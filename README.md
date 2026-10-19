@@ -1,11 +1,19 @@
 # Shnoor Intern Backend
 
-A small Express backend with Prisma, Neon PostgreSQL, and email/password account registration and login.
+An Express backend with Prisma, Neon PostgreSQL, legacy email/password authentication, and Firebase Authentication integration supporting Email/Password and Google sign-in.
 
 ## Run the backend
 
 1. Install packages with `npm install`.
-2. Set `DATABASE_URL` and optionally `PORT` in the root `.env` file. Use `.env.example` as a template.
+2. Configure `.env` in the project root using `.env.example` as a template:
+   - `DATABASE_URL`: Connection string for Neon PostgreSQL.
+   - `PORT`: (Optional) TCP port (defaults to `3000`).
+   - `FIREBASE_PROJECT_ID`: Firebase project identifier (`shnoor-intern`).
+   - `FIREBASE_API_KEY`: Firebase web API key.
+   - `FIREBASE_AUTH_DOMAIN`: Firebase authentication domain.
+   - `FIREBASE_STORAGE_BUCKET`: Firebase storage bucket.
+   - `FIREBASE_MESSAGING_SENDER_ID`: Firebase messaging sender ID.
+   - `FIREBASE_APP_ID`: Firebase application ID.
 3. Generate Prisma Client with `npm run prisma:generate`.
 4. Apply the Prisma schema to the database with `npm run prisma:push`.
 5. Start the server with `npm start`, or use `npm run dev` while developing.
@@ -14,9 +22,32 @@ The API runs on port `3000` by default.
 
 ## API endpoints
 
-Registration and login remain available. Both return the user's public fields only; neither issues a JWT or creates a session.
+### Public endpoints
 
-### `POST /api/auth/register`
+#### `GET /api/health`
+
+Returns `{ "status": "ok" }` when the API is responding.
+
+#### `GET /api/auth/config`
+
+Returns the public Firebase Client SDK configuration needed by frontend clients to initialize Firebase.
+
+Response (`200 OK`):
+
+```json
+{
+  "apiKey": "AIzaSyCvinLMqw4HE_edjFg2zmETGzi97H43kIc",
+  "authDomain": "shnoor-intern.firebaseapp.com",
+  "projectId": "shnoor-intern",
+  "storageBucket": "shnoor-intern.firebasestorage.app",
+  "messagingSenderId": "848586424833",
+  "appId": "1:848586424833:web:178fa9c8593531a83ff600"
+}
+```
+
+#### `POST /api/auth/register`
+
+Legacy email/password registration.
 
 Request:
 
@@ -28,9 +59,11 @@ Request:
 }
 ```
 
-Creates an account and returns HTTP `201` with the public user fields. The password is stored as a bcrypt hash and is never included in the response.
+Creates an account and returns HTTP `201` with the public user fields. The password is stored as a bcrypt hash.
 
-### `POST /api/auth/login`
+#### `POST /api/auth/login`
+
+Legacy email/password login.
 
 Request:
 
@@ -41,21 +74,79 @@ Request:
 }
 ```
 
-Checks the password and returns HTTP `200` with the public user fields.
+Verifies the password and returns HTTP `200` with the public user fields.
 
-Successful registration and login responses have this shape:
+### Protected endpoints (Firebase Authentication)
+
+All protected endpoints require an `Authorization: Bearer <idToken>` header containing a valid Firebase ID token obtained from the Firebase Client SDK.
+
+#### `POST /api/auth/sync`
+
+Synchronizes the authenticated Firebase user with the application database. An alias `POST /api/auth/firebase` is also available.
+
+Headers:
+- `Authorization: Bearer <FIREBASE_ID_TOKEN>`
+
+Optional Request Body:
+
+```json
+{
+  "name": "Display Name"
+}
+```
+
+Behavior:
+- If a user with the `firebaseUid` exists, returns the existing record idempotently.
+- If a user with the verified `email` exists without a `firebaseUid`, links the Firebase UID to the existing record while preserving existing password hashes and user data.
+- If the user does not exist, creates a new user record with `firebaseUid`, `email`, and `name`.
+
+Response (`200 OK`):
 
 ```json
 {
   "id": 1,
-  "name": "Ada Lovelace",
-  "email": "ada@example.com"
+  "firebaseUid": "FIREBASE_USER_UID",
+  "name": "Display Name",
+  "email": "user@example.com"
 }
 ```
 
-### `GET /api/health`
+#### `GET /api/auth/me`
 
-Returns `{ "status": "ok" }` when the API is responding.
+Retrieves the authenticated user's database profile.
+
+Headers:
+- `Authorization: Bearer <FIREBASE_ID_TOKEN>`
+
+Response (`200 OK`):
+
+```json
+{
+  "id": 1,
+  "firebaseUid": "FIREBASE_USER_UID",
+  "name": "Display Name",
+  "email": "user@example.com"
+}
+```
+
+### Error responses
+
+All API errors return a standard JSON structure:
+
+```json
+{
+  "error": {
+    "message": "Error description."
+  }
+}
+```
+
+Common status codes:
+- `400 Bad Request`: Validation failure or malformed JSON.
+- `401 Unauthorized`: Missing, expired, or invalid Firebase ID token.
+- `404 Not Found`: Route not found.
+- `409 Conflict`: Unique constraint violation (e.g. duplicate email).
+- `500 Internal Server Error`: Unexpected server error.
 
 ## File guide
 
@@ -63,24 +154,26 @@ Returns `{ "status": "ok" }` when the API is responding.
 
 | File | Purpose |
 | --- | --- |
-| `.env` | Local environment values, including the database URL. Keep this file private. |
-| `.env.example` | Safe template showing the environment variables the backend needs. |
+| `.env` | Local environment values (database URL, Firebase configuration). Keep this file private. |
+| `.env.example` | Template showing the environment variables the backend requires. |
 | `.gitignore` | Keeps local environment files and generated Prisma Client out of version control. |
 | `package.json` | Project metadata, dependencies, and npm commands. |
-| `package-lock.json` | Locks dependency versions so installs are repeatable. |
-| `README.md` | Setup instructions, endpoint examples, and this file guide. |
+| `package-lock.json` | Locks dependency versions for repeatable installs. |
+| `README.md` | Setup instructions, endpoint examples, and file guide. |
+| `prisma.config.ts` | Configuration for Prisma CLI commands and datasource loading. |
 
 ### Application files
 
 | File | Purpose |
 | --- | --- |
-| `src/app.js` | Configures Express, security headers, CORS, JSON parsing, routes, and error responses. |
+| `src/app.js` | Configures Express, security headers, CORS, JSON parsing, routes, and error handling. |
 | `src/server.js` | Connects Prisma, starts the HTTP server, and disconnects cleanly during shutdown. |
-| `src/config/env.js` | Loads `.env` and validates the database URL and port. |
+| `src/config/env.js` | Loads `.env` and validates the database URL, port, and Firebase configuration. |
+| `src/config/firebase.js` | Initializes the Firebase Admin SDK and exports the public client configuration. |
 | `src/lib/prisma.js` | Creates and exports the shared Prisma Client with the PostgreSQL adapter. |
-| `src/db-check.js` | Connects to the database and exits; useful for checking the database connection. |
-| `src/routes/index.js` | Registers the health check and authentication routes. |
-| `src/middlewares/error.middleware.js` | Converts validation, duplicate-email, and unexpected errors into HTTP responses. |
-| `src/modules/auth/auth.routes.js` | Maps authentication URLs to their controller functions. |
-| `src/modules/auth/auth.controller.js` | Handles HTTP requests and sends authentication responses. |
-| `src/modules/auth/auth.service.js` | Validates credentials, hashes and checks passwords, and accesses users through Prisma. |
+| `src/routes/index.js` | Registers health check and authentication routes under `/api`. |
+| `src/middlewares/error.middleware.js` | Converts validation, auth, duplicate-email, and unexpected errors into HTTP responses. |
+| `src/middlewares/firebase-auth.middleware.js` | Verifies Firebase ID tokens from Bearer headers and attaches `req.user`. |
+| `src/modules/auth/auth.routes.js` | Maps authentication routes (`/register`, `/login`, `/sync`, `/firebase`, `/me`, `/config`). |
+| `src/modules/auth/auth.controller.js` | Handles HTTP requests and dispatches responses for authentication workflows. |
+| `src/modules/auth/auth.service.js` | Manages credential validation, bcrypt hashing, and Prisma user synchronization. |
