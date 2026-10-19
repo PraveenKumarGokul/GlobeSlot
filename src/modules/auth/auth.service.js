@@ -50,7 +50,7 @@ async function login(body) {
   const { email, password } = validateCredentials(body, false);
   const user = await prisma.user.findUnique({ where: { email } });
 
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+  if (!user || !user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
     const error = new Error("Invalid email or password.");
     error.statusCode = 401;
     throw error;
@@ -59,4 +59,118 @@ async function login(body) {
   return { id: user.id, name: user.name, email: user.email };
 }
 
-module.exports = { register, login };
+async function syncUser(firebaseUser, body = {}) {
+  if (!firebaseUser || typeof firebaseUser.uid !== "string" || !firebaseUser.uid.trim()) {
+    const error = new Error("Invalid Firebase user identity.");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const firebaseUid = firebaseUser.uid.trim();
+  const rawEmail = typeof firebaseUser.email === "string" ? firebaseUser.email.trim().toLowerCase() : "";
+
+  if (!rawEmail || !emailPattern.test(rawEmail) || rawEmail.length > 254) {
+    throw invalidInput("A valid email is required from the authentication provider.");
+  }
+
+  let name = "";
+  if (body && typeof body.name === "string" && body.name.trim()) {
+    name = body.name.trim().slice(0, 100);
+  } else if (typeof firebaseUser.name === "string" && firebaseUser.name.trim()) {
+    name = firebaseUser.name.trim().slice(0, 100);
+  } else {
+    name = rawEmail.split("@")[0].slice(0, 100) || "User";
+  }
+
+  let user = await prisma.user.findUnique({
+    where: { firebaseUid },
+  });
+
+  if (user) {
+    if (!user.name && name) {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { name },
+      });
+    }
+    return {
+      id: user.id,
+      firebaseUid: user.firebaseUid,
+      name: user.name,
+      email: user.email,
+    };
+  }
+
+  user = await prisma.user.findUnique({
+    where: { email: rawEmail },
+  });
+
+  if (user) {
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        firebaseUid,
+        name: user.name || name,
+      },
+    });
+    return {
+      id: user.id,
+      firebaseUid: user.firebaseUid,
+      name: user.name,
+      email: user.email,
+    };
+  }
+
+  try {
+    user = await prisma.user.create({
+      data: {
+        firebaseUid,
+        email: rawEmail,
+        name,
+      },
+    });
+  } catch (error) {
+    if (error.code === "P2002") {
+      user = await prisma.user.findFirst({
+        where: {
+          OR: [{ firebaseUid }, { email: rawEmail }],
+        },
+      });
+    } else {
+      throw error;
+    }
+  }
+
+  return {
+    id: user.id,
+    firebaseUid: user.firebaseUid,
+    name: user.name,
+    email: user.email,
+  };
+}
+
+async function getCurrentUser(firebaseUser) {
+  if (!firebaseUser || typeof firebaseUser.uid !== "string" || !firebaseUser.uid.trim()) {
+    const error = new Error("Invalid Firebase user identity.");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const firebaseUid = firebaseUser.uid.trim();
+  const user = await prisma.user.findUnique({
+    where: { firebaseUid },
+  });
+
+  if (user) {
+    return {
+      id: user.id,
+      firebaseUid: user.firebaseUid,
+      name: user.name,
+      email: user.email,
+    };
+  }
+
+  return syncUser(firebaseUser);
+}
+
+module.exports = { register, login, syncUser, getCurrentUser };

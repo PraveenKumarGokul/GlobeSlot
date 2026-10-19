@@ -12,6 +12,16 @@ function errorMiddleware(error, req, res, next) {
   } else if (error.code === "P2002") {
     statusCode = 409;
     message = "An account with this email already exists.";
+  } else if (error.code === "auth/id-token-expired") {
+    statusCode = 401;
+    message = "Firebase ID token has expired.";
+  } else if (
+    error.code === "auth/argument-error" ||
+    error.code === "auth/invalid-id-token" ||
+    error.code === "auth/id-token-revoked"
+  ) {
+    statusCode = 401;
+    message = "Invalid Firebase ID token.";
   } else if (statusCode >= 500) {
     console.error(error);
   }

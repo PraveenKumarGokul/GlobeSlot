@@ -1,9 +1,14 @@
 const { Router } = require("express");
 const authController = require("./auth.controller");
+const firebaseAuthMiddleware = require("../../middlewares/firebase-auth.middleware");
 
 const router = Router();
 
+router.get("/config", authController.getConfig);
 router.post("/register", authController.register);
 router.post("/login", authController.login);
+router.post("/sync", firebaseAuthMiddleware, authController.syncUser);
+router.post("/firebase", firebaseAuthMiddleware, authController.syncUser);
+router.get("/me", firebaseAuthMiddleware, authController.me);
 
 module.exports = router;
