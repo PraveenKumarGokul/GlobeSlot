@@ -40,23 +40,24 @@ function validateCredentials(body, registering) {
 async function register(body) {
   const { name, email, password } = validateCredentials(body, true);
   const passwordHash = await bcrypt.hash(password, 12);
-  return prisma.user.create({
-    data: { name, email, passwordHash },
-    select: { id: true, name: true, email: true },
+  const user = await prisma.user.create({
+    data: { fullName: name, email, password: passwordHash },
+    select: { id: true, fullName: true, email: true },
   });
+  return { id: user.id, name: user.fullName, email: user.email };
 }
 
 async function login(body) {
   const { email, password } = validateCredentials(body, false);
   const user = await prisma.user.findUnique({ where: { email } });
 
-  if (!user || !user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
+  if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
     const error = new Error("Invalid email or password.");
     error.statusCode = 401;
     throw error;
   }
 
-  return { id: user.id, name: user.name, email: user.email };
+  return { id: user.id, name: user.fullName, email: user.email };
 }
 
 async function syncUser(firebaseUser, body = {}) {
@@ -66,7 +67,7 @@ async function syncUser(firebaseUser, body = {}) {
     throw error;
   }
 
-  const firebaseUid = firebaseUser.uid.trim();
+  const firebaseUuid = firebaseUser.uid.trim();
   const rawEmail = typeof firebaseUser.email === "string" ? firebaseUser.email.trim().toLowerCase() : "";
 
   if (!rawEmail || !emailPattern.test(rawEmail) || rawEmail.length > 254) {
@@ -83,20 +84,20 @@ async function syncUser(firebaseUser, body = {}) {
   }
 
   let user = await prisma.user.findUnique({
-    where: { firebaseUid },
+    where: { firebaseUuid },
   });
 
   if (user) {
-    if (!user.name && name) {
+    if (!user.fullName && name) {
       user = await prisma.user.update({
         where: { id: user.id },
-        data: { name },
+        data: { fullName: name },
       });
     }
     return {
       id: user.id,
-      firebaseUid: user.firebaseUid,
-      name: user.name,
+      firebaseUid: user.firebaseUuid,
+      name: user.fullName,
       email: user.email,
     };
   }
@@ -109,14 +110,14 @@ async function syncUser(firebaseUser, body = {}) {
     user = await prisma.user.update({
       where: { id: user.id },
       data: {
-        firebaseUid,
-        name: user.name || name,
+        firebaseUuid,
+        fullName: user.fullName || name,
       },
     });
     return {
       id: user.id,
-      firebaseUid: user.firebaseUid,
-      name: user.name,
+      firebaseUid: user.firebaseUuid,
+      name: user.fullName,
       email: user.email,
     };
   }
@@ -124,16 +125,17 @@ async function syncUser(firebaseUser, body = {}) {
   try {
     user = await prisma.user.create({
       data: {
-        firebaseUid,
+        firebaseUuid,
         email: rawEmail,
-        name,
+        fullName: name,
+        password: await bcrypt.hash(firebaseUuid, 10),
       },
     });
   } catch (error) {
     if (error.code === "P2002") {
       user = await prisma.user.findFirst({
         where: {
-          OR: [{ firebaseUid }, { email: rawEmail }],
+          OR: [{ firebaseUuid }, { email: rawEmail }],
         },
       });
     } else {
@@ -143,8 +145,8 @@ async function syncUser(firebaseUser, body = {}) {
 
   return {
     id: user.id,
-    firebaseUid: user.firebaseUid,
-    name: user.name,
+    firebaseUid: user.firebaseUuid,
+    name: user.fullName,
     email: user.email,
   };
 }
@@ -156,16 +158,16 @@ async function getCurrentUser(firebaseUser) {
     throw error;
   }
 
-  const firebaseUid = firebaseUser.uid.trim();
+  const firebaseUuid = firebaseUser.uid.trim();
   const user = await prisma.user.findUnique({
-    where: { firebaseUid },
+    where: { firebaseUuid },
   });
 
   if (user) {
     return {
       id: user.id,
-      firebaseUid: user.firebaseUid,
-      name: user.name,
+      firebaseUid: user.firebaseUuid,
+      name: user.fullName,
       email: user.email,
     };
   }

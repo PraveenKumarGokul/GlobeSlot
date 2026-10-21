@@ -7,11 +7,318 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  SUPER_ADMIN
+  BUSINESS
+  STAFF
+  CUSTOMER
+}
+
+enum BusinessType {
+  SALON
+  CLINIC
+  OTHERS
+}
+
+enum BusinessStatus {
+  ONBOARDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum MembershipRole {
+  OWNER
+  STAFF
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+  ONLINE
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  DELIVERED
+}
+
 model User {
-  id           Int      @id @default(autoincrement())
-  firebaseUid  String?  @unique
-  name         String
-  email        String   @unique
-  passwordHash String?
-  createdAt    DateTime @default(now())
+  id           String   @id @default(uuid()) @db.Uuid
+  firebaseUuid String?  @unique @map("firebase_uuid") @db.VarChar
+  fullName     String   @map("full_name") @db.VarChar
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  email        String   @unique @db.VarChar
+  role         UserRole @default(CUSTOMER)
+  password     String   @map("password") @db.VarChar
+
+  superAdmin        SuperAdmin?
+  businessMember    BusinessMember?
+  staffProfiles     StaffProfile[]
+  customers         Customer[]
+  staffAppointments Appointment[]              @relation("AppointmentStaffUser")
+  statusChanges     AppointmentStatusHistory[] @relation("AppointmentStatusChangedBy")
+
+  @@map("users")
+}
+
+model SuperAdmin {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("superadmin")
+}
+
+model Business {
+  id        String         @id @default(uuid()) @db.Uuid
+  name      String         @db.VarChar
+  type      BusinessType
+  timezone  String         @default("ASIA/KOLKATA") @db.VarChar
+  status    BusinessStatus @default(ONBOARDING)
+  createdAt DateTime       @default(now()) @map("created_at")
+  email     String         @db.VarChar
+  phone     String         @db.VarChar
+
+  members          BusinessMember[]
+  subscriptions    Subscription[]
+  staffProfiles    StaffProfile[]
+  services         Service[]
+  customers        Customer[]
+  appointments     Appointment[]
+  notificationLogs NotificationLog[]
+
+  @@map("businesses")
+}
+
+model BusinessMember {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String           @unique @map("user_id") @db.Uuid
+  businessId String           @map("business_id") @db.Uuid
+  role       MembershipRole
+  status     MembershipStatus @default(INVITED)
+  joinedAt   DateTime?        @map("joined_at") @db.Timestamptz
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("business_members")
+}
+
+model Plan {
+  id                  String          @id @default(uuid()) @db.Uuid
+  name                String          @unique @db.VarChar
+  pricePaise          Int             @map("price_paise")
+  billingInterval     BillingInterval @map("billing_interval")
+  staffLimit          Int             @map("staff_limit")
+  branchLimit         Int             @map("branch_limit")
+  monthlyBookingLimit Int?            @map("monthly_booking_limit")
+  features            Json            @default("{}") @db.JsonB
+  isActive            Boolean         @default(true) @map("is_active")
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id                     String             @id @default(uuid()) @db.Uuid
+  businessId             String             @map("business_id") @db.Uuid
+  planId                 String             @map("plan_id") @db.Uuid
+  status                 SubscriptionStatus
+  providerSubscriptionId String?            @unique @map("provider_subscription") @db.VarChar
+  currentPeriodStart     DateTime?          @map("current_period_start")
+  currentPeriodEnd       DateTime?          @map("current_period_end")
+  cancelAtPeriodEnd      Boolean            @default(false) @map("cancel_at_period_end")
+
+  business Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  plan     Plan                  @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payments SubscriptionPayment[]
+
+  @@map("subscriptions")
+}
+
+model SubscriptionPayment {
+  id                String        @id @default(uuid()) @db.Uuid
+  subscriptionId    String        @map("subscription_id") @db.Uuid
+  providerPaymentId String        @unique @map("provider_payment_id") @db.VarChar
+  amountPaise       Int           @map("amount_paise")
+  currency          String        @default("INR") @map("currency") @db.VarChar
+  status            PaymentStatus
+  paidAt            DateTime?     @map("paid_at")
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@map("subscription_payments")
+}
+
+model StaffProfile {
+  id          String  @id @default(uuid()) @db.Uuid
+  businessId  String  @map("business_id") @db.Uuid
+  userId      String  @map("user_id") @db.Uuid
+  displayName String  @map("display_name") @db.VarChar
+  designation String? @db.VarChar
+  isActive    Boolean @default(true) @map("is_active")
+
+  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  staffServices StaffService[]
+  appointments  Appointment[]
+
+  @@unique([businessId, userId])
+  @@map("staff_profiles")
+}
+
+model Service {
+  id              String  @id @default(uuid()) @db.Uuid
+  businessId      String  @map("business_id") @db.Uuid
+  name            String  @db.VarChar
+  description     String? @db.Text
+  durationMinutes Int     @map("duration_minutes")
+  pricePaise      Int     @map("price_paise")
+  isActive        Boolean @default(true) @map("is_active")
+
+  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staffServices StaffService[]
+  appointments  Appointment[]
+
+  @@map("services")
+}
+
+model StaffService {
+  id        String @id @default(uuid()) @db.Uuid
+  staffId   String @map("staff_id") @db.Uuid
+  serviceId String @map("service_id") @db.Uuid
+
+  staffProfile StaffProfile @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, serviceId])
+  @@map("staff_services")
+}
+
+model Customer {
+  id         String  @id @default(uuid()) @db.Uuid
+  businessId String  @map("business_id") @db.Uuid
+  userId     String  @map("user_id") @db.Uuid
+  fullName   String  @map("full_name") @db.VarChar
+  email      String? @db.VarChar
+  phone      String? @db.VarChar
+
+  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@unique([businessId, userId])
+  @@map("customers")
+}
+
+model Appointment {
+  id             String            @id @default(uuid()) @db.Uuid
+  businessId     String            @map("business_id") @db.Uuid
+  staffProfileId String            @map("staff_profile") @db.Uuid
+  customerId     String            @map("customer_id") @db.Uuid
+  staffId        String            @map("staff_id") @db.Uuid
+  serviceId      String            @map("service_id") @db.Uuid
+  startTime      DateTime          @map("start_time") @db.Timestamptz
+  endTime        DateTime          @map("end_time") @db.Timestamptz
+  price          Int               @map("price")
+  status         AppointmentStatus @default(PENDING)
+
+  business         Business                   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staffProfile     StaffProfile               @relation(fields: [staffProfileId], references: [id], onDelete: Cascade)
+  customer         Customer                   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  staff            User                       @relation("AppointmentStaffUser", fields: [staffId], references: [id], onDelete: Cascade)
+  service          Service                    @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  statusHistory    AppointmentStatusHistory[]
+  payments         AppointmentPayment[]
+  notificationLogs NotificationLog[]
+
+  @@map("appointments")
+}
+
+model AppointmentStatusHistory {
+  id             String             @id @default(uuid()) @db.Uuid
+  appointmentId  String             @map("appointment_id") @db.Uuid
+  previousStatus AppointmentStatus? @map("previous_status")
+  newStatus      AppointmentStatus  @map("new_status")
+  changedBy      String             @map("changed_by") @db.Uuid
+  reason         String?            @db.Text
+  createdAt      DateTime?          @default(now()) @map("created_at")
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  user        User        @relation("AppointmentStatusChangedBy", fields: [changedBy], references: [id], onDelete: Cascade)
+
+  @@map("appointment_status_history")
+}
+
+model AppointmentPayment {
+  id                String        @id @default(uuid()) @db.Uuid
+  appointmentId     String        @map("appointment_id") @db.Uuid
+  amountPaise       Int           @map("amount_paise")
+  paymentMethod     PaymentMethod @map("payment_method")
+  status            PaymentStatus @default(PENDING)
+  providerPaymentId String?       @map("provider_payment_id") @db.VarChar
+  paidAt            DateTime?     @map("paid_at")
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@map("appointment_payments")
+}
+
+model NotificationLog {
+  id                String             @id @default(uuid()) @db.Uuid
+  businessId        String             @map("business_id") @db.Uuid
+  appointmentId     String             @map("appointment_id") @db.Uuid
+  recipientEmail    String             @map("recipient_email") @db.VarChar
+  templateType      String             @map("template_type") @db.VarChar
+  providerMessageId String?            @map("provider_message_id") @db.VarChar
+  status            NotificationStatus @default(PENDING)
+  scheduledAt       DateTime?          @map("scheduled_at")
+  sentAt            DateTime?          @map("sent_at")
+
+  business    Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@map("notification_logs")
 }
