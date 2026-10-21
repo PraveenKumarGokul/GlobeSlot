@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import './App.css'
 import Navbar from './components/layout/Navbar.jsx'
 import PageContainer from './components/layout/PageContainer.jsx'
@@ -11,11 +12,24 @@ import UseCasesSection from './components/use-cases/UseCasesSection.jsx'
 import PricingSection from './components/pricing/PricingSection.jsx'
 import FAQSection from './components/faq/FAQSection.jsx'
 import CTASection from './components/cta/CTASection.jsx'
+import { api } from './lib/utils.js'
 
 export default function App() {
+  const [backendHealth, setBackendHealth] = useState(null)
+
+  useEffect(() => {
+    api.health
+      .check()
+      .then((res) => {
+        setBackendHealth(res.data.status)
+      })
+      .catch(() => {
+        setBackendHealth('offline')
+      })
+  }, [])
   return (
     <PageContainer>
-      <Navbar />
+      <Navbar serverHealth={backendHealth} />
       <main className="flex-1 w-full">
         <HeroSection />
         <FeaturesSection />
