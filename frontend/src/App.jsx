@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Routes, Route } from 'react-router-dom'
 import './App.css'
 import Navbar from './components/layout/Navbar.jsx'
 import PageContainer from './components/layout/PageContainer.jsx'
@@ -12,24 +13,14 @@ import UseCasesSection from './components/use-cases/UseCasesSection.jsx'
 import PricingSection from './components/pricing/PricingSection.jsx'
 import FAQSection from './components/faq/FAQSection.jsx'
 import CTASection from './components/cta/CTASection.jsx'
+import LoginPage from './components/auth/login/LoginPage.jsx'
+import SignupPage from './components/auth/signup/SignupPage.jsx'
 import { api } from './lib/utils.js'
 
-export default function App() {
-  const [backendHealth, setBackendHealth] = useState(null)
-
-  useEffect(() => {
-    api.health
-      .check()
-      .then((res) => {
-        setBackendHealth(res.data.status)
-      })
-      .catch(() => {
-        setBackendHealth('offline')
-      })
-  }, [])
+function HomePage({ serverHealth }) {
   return (
     <PageContainer>
-      <Navbar serverHealth={backendHealth} />
+      <Navbar serverHealth={serverHealth} />
       <main className="flex-1 w-full">
         <HeroSection />
         <FeaturesSection />
@@ -45,3 +36,36 @@ export default function App() {
     </PageContainer>
   )
 }
+
+export default function App() {
+  const [backendHealth, setBackendHealth] = useState(null)
+
+  useEffect(() => {
+    let isMounted = true
+    const checkHealth = () => {
+      api.health
+        .check()
+        .then((res) => {
+          if (isMounted) setBackendHealth(res.data.status)
+        })
+        .catch(() => {
+          if (isMounted) setBackendHealth('offline')
+        })
+    }
+    checkHealth()
+    const timer = setInterval(checkHealth, 15000)
+    return () => {
+      isMounted = false
+      clearInterval(timer)
+    }
+  }, [])
+
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage serverHealth={backendHealth} />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+    </Routes>
+  )
+}
+

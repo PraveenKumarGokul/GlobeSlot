@@ -3,7 +3,11 @@ const prisma = require("./lib/prisma");
 const { port } = require("./config/env");
 
 async function startServer() {
-  await prisma.$connect();
+  try {
+    await prisma.$connect();
+  } catch (error) {
+    console.error("Prisma initial connection error:", error.message);
+  }
 
   const server = app.listen(port, () => {
     console.log(`Server listening on port ${port}.`);

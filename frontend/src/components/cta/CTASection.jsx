@@ -36,6 +36,8 @@ export default function CTASection() {
         email: formData.email.trim().toLowerCase(),
         password: formData.password,
       })
+      localStorage.setItem('globeslot_user', JSON.stringify(response.data))
+      window.dispatchEvent(new Event('auth:login'))
       setRegisteredUser(response.data)
       setFormData({ name: '', email: '', password: '' })
     } catch (err) {
