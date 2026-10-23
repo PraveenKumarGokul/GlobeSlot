@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Globe, Menu, X, User, LogOut } from 'lucide-react'
 import { Button } from '../ui/button.jsx'
+import { logoutUser } from '../../lib/utils.js'
 
 const navLinks = [
   { href: '#features', label: 'Features', id: 'features' },
@@ -95,12 +96,10 @@ export default function Navbar({ serverHealth }) {
     }
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setCurrentUser(null)
     try {
-      localStorage.removeItem('globeslot_user')
-      localStorage.removeItem('globeslot_token')
-      window.dispatchEvent(new Event('auth:unauthorized'))
+      await logoutUser()
     } catch {
       return
     }

@@ -17,6 +17,9 @@ export default defineConfig({
       },
     },
   },
+  optimizeDeps: {
+    include: ['firebase/app', 'firebase/auth'],
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

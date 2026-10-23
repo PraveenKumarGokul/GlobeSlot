@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Globe, Loader2, AlertCircle } from 'lucide-react'
-import { api, getErrorMessage } from '../../../lib/utils.js'
+import { loginWithEmailPassword, loginWithGoogle, getErrorMessage } from '../../../lib/utils.js'
 
 export default function LoginForm() {
   const navigate = useNavigate()
@@ -28,17 +28,25 @@ export default function LoginForm() {
     setLoading(true)
     setErrorMsg('')
     try {
-      const response = await api.auth.login({
-        email: form.email.trim().toLowerCase(),
-        password: form.password,
-      })
-      localStorage.setItem('globeslot_user', JSON.stringify(response.data))
+      await loginWithEmailPassword(form.email.trim().toLowerCase(), form.password)
       if (rememberMe) {
         localStorage.setItem('globeslot_remember_email', form.email.trim())
       } else {
         localStorage.removeItem('globeslot_remember_email')
       }
-      window.dispatchEvent(new Event('auth:login'))
+      navigate('/')
+    } catch (err) {
+      setErrorMsg(getErrorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleGoogleSignIn = async () => {
+    setLoading(true)
+    setErrorMsg('')
+    try {
+      await loginWithGoogle()
       navigate('/')
     } catch (err) {
       setErrorMsg(getErrorMessage(err))
@@ -152,10 +160,9 @@ export default function LoginForm() {
 
           <button
             type="button"
-            onClick={() => {
-              setErrorMsg('Google sign-in is managed by your workspace administrator.')
-            }}
-            className="w-full mt-3 py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 font-medium text-xs sm:text-sm transition-all shadow-2xs flex items-center justify-center gap-2.5 cursor-pointer"
+            disabled={loading}
+            onClick={handleGoogleSignIn}
+            className="w-full mt-3 py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 font-medium text-xs sm:text-sm transition-all shadow-2xs flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-70"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
               <path
