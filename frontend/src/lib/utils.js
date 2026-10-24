@@ -169,7 +169,7 @@ export async function loginWithEmailPassword(email, password) {
   }
 }
 
-export async function signupWithEmailPassword(name, email, password) {
+export async function signupWithEmailPassword(name, email, password, role = 'CUSTOMER') {
   try {
     const credential = await createUserWithEmailAndPassword(auth, email, password)
     if (name && credential.user) {
@@ -181,7 +181,7 @@ export async function signupWithEmailPassword(name, email, password) {
     }
     const token = await credential.user.getIdToken()
     const response = await api.auth.sync(
-      { name, email: credential.user.email },
+      { name, email: credential.user.email, role },
       token
     )
     localStorage.setItem('globeslot_token', token)
@@ -191,7 +191,7 @@ export async function signupWithEmailPassword(name, email, password) {
   } catch (error) {
     if (error?.code) {
       try {
-        const fallbackRes = await api.auth.register({ name, email, password })
+        const fallbackRes = await api.auth.register({ name, email, password, role })
         localStorage.setItem('globeslot_user', JSON.stringify(fallbackRes.data))
         window.dispatchEvent(new Event('auth:login'))
         return fallbackRes.data
@@ -210,6 +210,7 @@ export async function loginWithGoogle() {
     {
       name: credential.user.displayName || '',
       email: credential.user.email,
+      role: 'CUSTOMER',
     },
     token
   )

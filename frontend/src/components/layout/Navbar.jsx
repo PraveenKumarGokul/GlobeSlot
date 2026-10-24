@@ -157,6 +157,12 @@ export default function Navbar({ serverHealth }) {
             <div className="hidden md:flex items-center space-x-3 lg:space-x-4">
               {currentUser ? (
                 <div className="flex items-center space-x-3">
+                  <Link
+                    to="/dashboard"
+                    className="inline-flex items-center text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 shadow-2xs transition-colors cursor-pointer"
+                  >
+                    Dashboard
+                  </Link>
                   <div className="flex items-center space-x-2 bg-slate-100 py-1.5 px-3 rounded-lg text-sm font-medium text-slate-800">
                     <User className="w-4 h-4 text-blue-600" />
                     <span>{currentUser.name}</span>

@@ -37,14 +37,30 @@ function validateCredentials(body, registering) {
   return { name, email, password };
 }
 
+const allowedRoles = ["SUPER_ADMIN", "BUSINESS", "STAFF", "CUSTOMER"];
+
+function parseRole(role) {
+  if (typeof role === "string") {
+    const normalized = role.trim().toUpperCase();
+    if (normalized === "TENANT_ADMIN" || normalized === "TENANT ADMIN" || normalized === "BUSINESS") {
+      return "BUSINESS";
+    }
+    if (allowedRoles.includes(normalized)) {
+      return normalized;
+    }
+  }
+  return "CUSTOMER";
+}
+
 async function register(body) {
   const { name, email, password } = validateCredentials(body, true);
+  const role = parseRole(body && body.role);
   const passwordHash = await bcrypt.hash(password, 12);
   const user = await prisma.user.create({
-    data: { fullName: name, email, password: passwordHash },
-    select: { id: true, fullName: true, email: true },
+    data: { fullName: name, email, password: passwordHash, role },
+    select: { id: true, fullName: true, email: true, role: true },
   });
-  return { id: user.id, name: user.fullName, email: user.email };
+  return { id: user.id, name: user.fullName, email: user.email, role: user.role };
 }
 
 async function login(body) {
@@ -57,7 +73,7 @@ async function login(body) {
     throw error;
   }
 
-  return { id: user.id, name: user.fullName, email: user.email };
+  return { id: user.id, name: user.fullName, email: user.email, role: user.role };
 }
 
 async function syncUser(firebaseUser, body = {}) {
@@ -74,6 +90,19 @@ async function syncUser(firebaseUser, body = {}) {
     throw invalidInput("A valid email is required from the authentication provider.");
   }
 
+  const isGoogleProvider =
+    firebaseUser.firebase?.sign_in_provider === "google.com" ||
+    firebaseUser.app_metadata?.provider === "google" ||
+    (Array.isArray(firebaseUser.firebase?.identities?.["google.com"]) && firebaseUser.firebase.identities["google.com"].length > 0);
+
+  const requestedRole = parseRole(body && body.role);
+
+  if (isGoogleProvider && body && body.role && parseRole(body.role) !== "CUSTOMER") {
+    const error = new Error("Google OAuth is only available for customer accounts.");
+    error.statusCode = 403;
+    throw error;
+  }
+
   let name = "";
   if (body && typeof body.name === "string" && body.name.trim()) {
     name = body.name.trim().slice(0, 100);
@@ -88,6 +117,11 @@ async function syncUser(firebaseUser, body = {}) {
   });
 
   if (user) {
+    if (isGoogleProvider && user.role !== "CUSTOMER") {
+      const error = new Error("Google OAuth is only available for customer accounts.");
+      error.statusCode = 403;
+      throw error;
+    }
     if (!user.fullName && name) {
       user = await prisma.user.update({
         where: { id: user.id },
@@ -99,6 +133,7 @@ async function syncUser(firebaseUser, body = {}) {
       firebaseUid: user.firebaseUuid,
       name: user.fullName,
       email: user.email,
+      role: user.role,
     };
   }
 
@@ -107,6 +142,11 @@ async function syncUser(firebaseUser, body = {}) {
   });
 
   if (user) {
+    if (isGoogleProvider && user.role !== "CUSTOMER") {
+      const error = new Error("Google OAuth is only available for customer accounts.");
+      error.statusCode = 403;
+      throw error;
+    }
     user = await prisma.user.update({
       where: { id: user.id },
       data: {
@@ -119,8 +159,11 @@ async function syncUser(firebaseUser, body = {}) {
       firebaseUid: user.firebaseUuid,
       name: user.fullName,
       email: user.email,
+      role: user.role,
     };
   }
+
+  const role = isGoogleProvider ? "CUSTOMER" : requestedRole;
 
   try {
     user = await prisma.user.create({
@@ -128,6 +171,7 @@ async function syncUser(firebaseUser, body = {}) {
         firebaseUuid,
         email: rawEmail,
         fullName: name,
+        role,
         password: await bcrypt.hash(firebaseUuid, 10),
       },
     });
@@ -148,6 +192,7 @@ async function syncUser(firebaseUser, body = {}) {
     firebaseUid: user.firebaseUuid,
     name: user.fullName,
     email: user.email,
+    role: user.role,
   };
 }
 
@@ -169,6 +214,7 @@ async function getCurrentUser(firebaseUser) {
       firebaseUid: user.firebaseUuid,
       name: user.fullName,
       email: user.email,
+      role: user.role,
     };
   }
 

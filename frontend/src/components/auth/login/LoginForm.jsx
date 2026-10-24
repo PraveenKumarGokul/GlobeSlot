@@ -5,14 +5,10 @@ import { loginWithEmailPassword, loginWithGoogle, getErrorMessage } from '../../
 
 export default function LoginForm() {
   const navigate = useNavigate()
-  const [form, setForm] = useState(() => ({
-    email: localStorage.getItem('globeslot_remember_email') || '',
-    password: '',
-  }))
+  const [form, setForm] = useState({ email: '', password: '' })
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [rememberMe, setRememberMe] = useState(() => Boolean(localStorage.getItem('globeslot_remember_email')))
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -29,12 +25,7 @@ export default function LoginForm() {
     setErrorMsg('')
     try {
       await loginWithEmailPassword(form.email.trim().toLowerCase(), form.password)
-      if (rememberMe) {
-        localStorage.setItem('globeslot_remember_email', form.email.trim())
-      } else {
-        localStorage.removeItem('globeslot_remember_email')
-      }
-      navigate('/')
+      navigate('/dashboard')
     } catch (err) {
       setErrorMsg(getErrorMessage(err))
     } finally {
@@ -47,7 +38,7 @@ export default function LoginForm() {
     setErrorMsg('')
     try {
       await loginWithGoogle()
-      navigate('/')
+      navigate('/dashboard')
     } catch (err) {
       setErrorMsg(getErrorMessage(err))
     } finally {
@@ -119,28 +110,6 @@ export default function LoginForm() {
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
-          </div>
-
-          <div className="flex items-center justify-between mt-4">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
-              />
-              <span className="text-xs text-slate-600 font-normal">Remember me</span>
-            </label>
-            <a
-              href="#forgot"
-              onClick={(e) => {
-                e.preventDefault()
-                setErrorMsg('Password reset link has been dispatched to your email if registered.')
-              }}
-              className="text-xs font-medium text-blue-600 hover:text-blue-700 transition-colors"
-            >
-              Forgot password?
-            </a>
           </div>
 
           <button
