@@ -24,8 +24,12 @@ export default function LoginForm() {
     setLoading(true)
     setErrorMsg('')
     try {
-      await loginWithEmailPassword(form.email.trim().toLowerCase(), form.password)
-      navigate('/dashboard')
+      const user = await loginWithEmailPassword(form.email.trim().toLowerCase(), form.password)
+      const role = user?.role
+      if (role === 'SUPER_ADMIN') navigate('/super-admin')
+      else if (role === 'TENANT_ADMIN' || role === 'BUSINESS') navigate('/tenant-admin')
+      else if (role === 'STAFF') navigate('/staff')
+      else navigate('/customer')
     } catch (err) {
       setErrorMsg(getErrorMessage(err))
     } finally {
@@ -37,8 +41,12 @@ export default function LoginForm() {
     setLoading(true)
     setErrorMsg('')
     try {
-      await loginWithGoogle()
-      navigate('/dashboard')
+      const user = await loginWithGoogle()
+      const role = user?.role
+      if (role === 'SUPER_ADMIN') navigate('/super-admin')
+      else if (role === 'TENANT_ADMIN' || role === 'BUSINESS') navigate('/tenant-admin')
+      else if (role === 'STAFF') navigate('/staff')
+      else navigate('/customer')
     } catch (err) {
       setErrorMsg(getErrorMessage(err))
     } finally {

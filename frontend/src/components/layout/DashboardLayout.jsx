@@ -7,9 +7,11 @@ import MobileNavigation from './MobileNavigation.jsx'
 export default function DashboardLayout({
   items = [],
   bottomItems,
+  workspaceLabel,
   activePath,
   title,
   breadcrumb,
+  searchPlaceholder,
   roleLabel = 'Customer Account',
   user,
   onLogout,
@@ -35,11 +37,12 @@ export default function DashboardLayout({
   const resolvedBreadcrumb = breadcrumb || `Home / ${resolvedTitle}`
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans">
       <div className="hidden lg:block fixed inset-y-0 left-0 z-30 w-64">
         <Sidebar
           items={items}
           bottomItems={bottomItems}
+          workspaceLabel={workspaceLabel}
           activePath={activePath}
           onLogout={handleLogout}
         />
@@ -55,6 +58,7 @@ export default function DashboardLayout({
             <Sidebar
               items={items}
               bottomItems={bottomItems}
+              workspaceLabel={workspaceLabel}
               activePath={activePath}
               onLogout={() => {
                 setIsMobileOpen(false)
@@ -69,6 +73,7 @@ export default function DashboardLayout({
         <Header
           title={resolvedTitle}
           breadcrumb={resolvedBreadcrumb}
+          searchPlaceholder={searchPlaceholder}
           roleLabel={roleLabel}
           user={defaultUser}
           onLogout={handleLogout}
