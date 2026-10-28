@@ -14,6 +14,11 @@ export default function DashboardLayout({
   searchPlaceholder,
   roleLabel = 'Customer Account',
   user,
+  statusCard,
+  versionLabel,
+  showMessages = true,
+  notificationCount = 3,
+  messageCount = 1,
   onLogout,
   children
 }) {
@@ -44,6 +49,8 @@ export default function DashboardLayout({
           bottomItems={bottomItems}
           workspaceLabel={workspaceLabel}
           activePath={activePath}
+          statusCard={statusCard}
+          versionLabel={versionLabel}
           onLogout={handleLogout}
         />
       </div>
@@ -60,6 +67,8 @@ export default function DashboardLayout({
               bottomItems={bottomItems}
               workspaceLabel={workspaceLabel}
               activePath={activePath}
+              statusCard={statusCard}
+              versionLabel={versionLabel}
               onLogout={() => {
                 setIsMobileOpen(false)
                 handleLogout()
@@ -76,6 +85,9 @@ export default function DashboardLayout({
           searchPlaceholder={searchPlaceholder}
           roleLabel={roleLabel}
           user={defaultUser}
+          showMessages={showMessages}
+          notificationCount={notificationCount}
+          messageCount={messageCount}
           onLogout={handleLogout}
           onToggleSidebar={() => setIsMobileOpen(!isMobileOpen)}
         />

@@ -18,6 +18,10 @@ export default function ProfileMenu({ user, onLogout }) {
     (typeof accountLabel === 'string' && accountLabel.toLowerCase().includes('staff')) ||
     (typeof window !== 'undefined' && window.location.pathname.startsWith('/staff'))
 
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN' ||
+    (typeof accountLabel === 'string' && accountLabel.toLowerCase().includes('super admin')) ||
+    (typeof window !== 'undefined' && window.location.pathname.startsWith('/super-admin'))
+
   return (
     <div className="relative">
       <button
@@ -60,6 +64,25 @@ export default function ProfileMenu({ user, onLogout }) {
                 >
                   <Calendar className="w-3.5 h-3.5 text-slate-400" />
                   <span>Schedule & Availability</span>
+                </Link>
+              </>
+            ) : isSuperAdmin ? (
+              <>
+                <Link
+                  to="/super-admin"
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <User className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Platform Overview</span>
+                </Link>
+                <Link
+                  to="/super-admin/settings"
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <Settings className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Platform Settings</span>
                 </Link>
               </>
             ) : (

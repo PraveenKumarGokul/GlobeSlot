@@ -10,6 +10,7 @@ export default function Header({
   user,
   notificationCount = 3,
   messageCount = 1,
+  showMessages = true,
   onLogout,
   onToggleSidebar
 }) {
@@ -36,16 +37,18 @@ export default function Header({
         <div className="hidden md:block w-56 lg:w-72">
           <SearchBar placeholder={searchPlaceholder} />
         </div>
-        <button
-          type="button"
-          className="relative p-2 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-          aria-label="Messages"
-        >
-          <MessageSquare className="w-5 h-5" />
-          {messageCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-blue-600 ring-2 ring-white" />
-          )}
-        </button>
+        {showMessages && messageCount !== false && messageCount !== null && (
+          <button
+            type="button"
+            className="relative p-2 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            aria-label="Messages"
+          >
+            <MessageSquare className="w-5 h-5" />
+            {messageCount > 0 && (
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-blue-600 ring-2 ring-white" />
+            )}
+          </button>
+        )}
         <NotificationBell count={notificationCount} />
         <div className="h-8 w-px bg-slate-200/80 hidden sm:block" />
         <ProfileMenu user={user} onLogout={onLogout} />

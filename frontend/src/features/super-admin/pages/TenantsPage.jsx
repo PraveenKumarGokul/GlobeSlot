@@ -1,29 +1,1406 @@
-import PageHeader from '../../../components/common/PageHeader.jsx'
-import SearchBar from '../../../components/common/SearchBar.jsx'
-import TenantCard from '../components/TenantCard.jsx'
+import { useState, useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  Building2,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+  Plus,
+  Search,
+  Eye,
+  RotateCcw,
+  ExternalLink,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  TrendingUp,
+  Download,
+  SearchX,
+  Calendar,
+  CreditCard,
+  Pencil,
+  AlertTriangle,
+  Loader2,
+  Check
+} from 'lucide-react'
+import { tenantService } from '../../../services/tenantService.js'
+
+const initialTenants = [
+  {
+    id: 'TEN-8841',
+    name: 'Wellness Health',
+    category: 'Healthcare & Medical',
+    domain: 'wellnesshealth.globeslot.io',
+    contact: 'Dr. Evelyn Reed',
+    email: 'evelyn@wellnesshealth.com',
+    plan: 'Enterprise',
+    status: 'Active',
+    usersCount: 42,
+    registrationDate: 'Oct 14, 2026'
+  },
+  {
+    id: 'TEN-8835',
+    name: 'Studio North',
+    category: 'Design & Architecture',
+    domain: 'studionorth.globeslot.io',
+    contact: 'Marcus Vance',
+    email: 'marcus@studionorth.design',
+    plan: 'Pro',
+    status: 'Active',
+    usersCount: 19,
+    registrationDate: 'Oct 11, 2026'
+  },
+  {
+    id: 'TEN-8828',
+    name: 'Horizon Dental',
+    category: 'Dental Specialists',
+    domain: 'horizondental.globeslot.io',
+    contact: 'Dr. Clara Thorne',
+    email: 'clara@horizondental.org',
+    plan: 'Pro',
+    status: 'Pending',
+    usersCount: 14,
+    registrationDate: 'Oct 25, 2026'
+  },
+  {
+    id: 'TEN-8812',
+    name: 'Atlas Consulting',
+    category: 'Management Consulting',
+    domain: 'atlasconsulting.globeslot.io',
+    contact: 'Julian Drake',
+    email: 'julian@atlasconsulting.io',
+    plan: 'Enterprise',
+    status: 'Suspended',
+    usersCount: 56,
+    registrationDate: 'Sep 29, 2026'
+  },
+  {
+    id: 'TEN-8804',
+    name: 'Bloom Wellness',
+    category: 'Health & Fitness',
+    domain: 'bloomwellness.globeslot.io',
+    contact: 'Maya Patel',
+    email: 'maya@bloomwellness.com',
+    plan: 'Starter',
+    status: 'Active',
+    usersCount: 8,
+    registrationDate: 'Sep 18, 2026'
+  },
+  {
+    id: 'TEN-8796',
+    name: 'Apex Legal Solutions',
+    category: 'Legal & Compliance',
+    domain: 'apexlegal.globeslot.io',
+    contact: 'Robert Sterling',
+    email: 'r.sterling@apexlegal.com',
+    plan: 'Enterprise',
+    status: 'Active',
+    usersCount: 38,
+    registrationDate: 'Sep 08, 2026'
+  },
+  {
+    id: 'TEN-8788',
+    name: 'Nova Dental Specialists',
+    category: 'Dental Specialists',
+    domain: 'novadental.globeslot.io',
+    contact: 'Dr. Kevin Zhao',
+    email: 'kevin@novadental.com',
+    plan: 'Pro',
+    status: 'Pending',
+    usersCount: 11,
+    registrationDate: 'Oct 26, 2026'
+  },
+  {
+    id: 'TEN-8774',
+    name: 'Beacon Veterinary Care',
+    category: 'Veterinary Medicine',
+    domain: 'beaconvet.globeslot.io',
+    contact: 'Sarah Jenkins',
+    email: 's.jenkins@beaconvet.net',
+    plan: 'Starter',
+    status: 'Suspended',
+    usersCount: 6,
+    registrationDate: 'Aug 24, 2026'
+  },
+  {
+    id: 'TEN-8761',
+    name: 'Zenith Therapy Collective',
+    category: 'Mental Health & Therapy',
+    domain: 'zeniththerapy.globeslot.io',
+    contact: 'Amara Finch',
+    email: 'amara@zeniththerapy.org',
+    plan: 'Pro',
+    status: 'Active',
+    usersCount: 22,
+    registrationDate: 'Aug 12, 2026'
+  },
+  {
+    id: 'TEN-8750',
+    name: 'Aura Aesthetics Clinic',
+    category: 'Dermatology & Aesthetics',
+    domain: 'auraaesthetics.globeslot.io',
+    contact: 'Dr. Liam Thorne',
+    email: 'liam@auraaesthetics.io',
+    plan: 'Enterprise',
+    status: 'Active',
+    usersCount: 31,
+    registrationDate: 'Jul 30, 2026'
+  },
+  {
+    id: 'TEN-8742',
+    name: 'Summit Physical Therapy',
+    category: 'Physical Therapy',
+    domain: 'summitpt.globeslot.io',
+    contact: 'David Miller',
+    email: 'david@summitpt.org',
+    plan: 'Pro',
+    status: 'Pending',
+    usersCount: 16,
+    registrationDate: 'Oct 27, 2026'
+  },
+  {
+    id: 'TEN-8730',
+    name: 'Vanguard Dynamics',
+    category: 'Technology & Software',
+    domain: 'vanguarddynamics.globeslot.io',
+    contact: 'Alicia Zhang',
+    email: 'alicia@vanguarddynamics.com',
+    plan: 'Enterprise',
+    status: 'Active',
+    usersCount: 64,
+    registrationDate: 'Jun 15, 2026'
+  }
+]
 
 export default function TenantsPage() {
-  const tenants = [
-    { name: 'Acme Health Clinic', plan: 'Enterprise', status: 'Active', usersCount: 34 },
-    { name: 'Zenith Wellness Spa', plan: 'Pro', status: 'Active', usersCount: 18 },
-    { name: 'Apex Legal Consultants', plan: 'Enterprise', status: 'Active', usersCount: 52 }
+  const [tenants, setTenants] = useState(initialTenants)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('ALL')
+  const [planFilter, setPlanFilter] = useState('ALL')
+  const [dateFilter, setDateFilter] = useState('ALL')
+  const [pageSize, setPageSize] = useState(6)
+  const [currentPage, setCurrentPage] = useState(1)
+
+  const [selectedTenant, setSelectedTenant] = useState(null)
+  const [editingTenant, setEditingTenant] = useState(null)
+  const [subscriptionTenant, setSubscriptionTenant] = useState(null)
+  const [confirmationAction, setConfirmationAction] = useState(null)
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [toast, setToast] = useState(null)
+
+  const [newTenantData, setNewTenantData] = useState({
+    name: '',
+    category: 'Healthcare & Medical',
+    contact: '',
+    email: '',
+    plan: 'Pro',
+    status: 'Active'
+  })
+
+  const [editFormData, setEditFormData] = useState({
+    name: '',
+    category: '',
+    contact: '',
+    email: ''
+  })
+
+  const [selectedNewPlan, setSelectedNewPlan] = useState('Pro')
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type })
+    setTimeout(() => {
+      setToast(null)
+    }, 3500)
+  }
+
+  const handleCreateTenant = async (e) => {
+    e.preventDefault()
+    if (!newTenantData.name.trim()) return
+
+    setIsSubmitting(true)
+    const randomId = `TEN-${Math.floor(1000 + Math.random() * 9000)}`
+    const sanitizedDomain = `${newTenantData.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.globeslot.io`
+
+    const newTenant = {
+      id: randomId,
+      name: newTenantData.name.trim(),
+      category: newTenantData.category || 'Professional Services',
+      domain: sanitizedDomain,
+      contact: newTenantData.contact.trim() || 'Platform Administrator',
+      email: newTenantData.email.trim() || `admin@${sanitizedDomain}`,
+      plan: newTenantData.plan,
+      status: newTenantData.status,
+      usersCount: 1,
+      registrationDate: 'Oct 28, 2026'
+    }
+
+    try {
+      await tenantService.create(newTenant)
+    } catch {
+      // Local state fallback
+    }
+
+    setTenants((prev) => [newTenant, ...prev])
+    setIsSubmitting(false)
+    setIsAddModalOpen(false)
+    setNewTenantData({
+      name: '',
+      category: 'Healthcare & Medical',
+      contact: '',
+      email: '',
+      plan: 'Pro',
+      status: 'Active'
+    })
+    showToast(`Provisioned new tenant: ${newTenant.name}`, 'success')
+  }
+
+  const handleOpenEdit = (tenant) => {
+    setEditingTenant(tenant)
+    setEditFormData({
+      name: tenant.name,
+      category: tenant.category,
+      contact: tenant.contact,
+      email: tenant.email
+    })
+  }
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault()
+    if (!editingTenant) return
+
+    setIsSubmitting(true)
+    const updated = {
+      ...editingTenant,
+      name: editFormData.name.trim(),
+      category: editFormData.category,
+      contact: editFormData.contact.trim(),
+      email: editFormData.email.trim()
+    }
+
+    try {
+      await tenantService.update(editingTenant.id, updated)
+    } catch {
+      // Local state fallback
+    }
+
+    setTenants((prev) => prev.map((t) => (t.id === editingTenant.id ? updated : t)))
+    if (selectedTenant && selectedTenant.id === editingTenant.id) {
+      setSelectedTenant(updated)
+    }
+    setIsSubmitting(false)
+    setEditingTenant(null)
+    showToast(`Updated details for ${updated.name}`, 'success')
+  }
+
+  const handleOpenSubscription = (tenant) => {
+    setSubscriptionTenant(tenant)
+    setSelectedNewPlan(tenant.plan)
+  }
+
+  const handleSaveSubscription = async () => {
+    if (!subscriptionTenant) return
+
+    setIsSubmitting(true)
+    const updated = { ...subscriptionTenant, plan: selectedNewPlan }
+
+    try {
+      await tenantService.update(subscriptionTenant.id, { plan: selectedNewPlan })
+    } catch {
+      // Local state fallback
+    }
+
+    setTenants((prev) => prev.map((t) => (t.id === subscriptionTenant.id ? updated : t)))
+    if (selectedTenant && selectedTenant.id === subscriptionTenant.id) {
+      setSelectedTenant(updated)
+    }
+    setIsSubmitting(false)
+    setSubscriptionTenant(null)
+    showToast(`Updated subscription for ${updated.name} to ${selectedNewPlan}`, 'success')
+  }
+
+  const handleExecuteConfirmation = async () => {
+    if (!confirmationAction) return
+
+    const { type, tenant } = confirmationAction
+    setIsSubmitting(true)
+
+    let targetStatus = tenant.status
+    if (type === 'SUSPEND') targetStatus = 'Suspended'
+    if (type === 'REACTIVATE' || type === 'APPROVE') targetStatus = 'Active'
+
+    try {
+      await tenantService.update(tenant.id, { status: targetStatus })
+    } catch {
+      // Local state fallback
+    }
+
+    if (type === 'REJECT') {
+      setTenants((prev) => prev.filter((t) => t.id !== tenant.id))
+      showToast(`Rejected registration request for ${tenant.name}`, 'warning')
+    } else {
+      setTenants((prev) =>
+        prev.map((t) => (t.id === tenant.id ? { ...t, status: targetStatus } : t))
+      )
+      if (selectedTenant && selectedTenant.id === tenant.id) {
+        setSelectedTenant({ ...selectedTenant, status: targetStatus })
+      }
+      showToast(
+        type === 'SUSPEND'
+          ? `Suspended tenant account: ${tenant.name}`
+          : type === 'APPROVE'
+          ? `Approved tenant registration: ${tenant.name}`
+          : `Reactivated tenant account: ${tenant.name}`,
+        type === 'SUSPEND' ? 'warning' : 'success'
+      )
+    }
+
+    setIsSubmitting(false)
+    setConfirmationAction(null)
+  }
+
+  const handleExportTenants = () => {
+    const csvHeader = 'Tenant ID,Business Name,Category,Contact,Email,Plan,Status,Users,Registration Date\n'
+    const csvRows = tenants
+      .map(
+        (t) =>
+          `"${t.id}","${t.name}","${t.category}","${t.contact}","${t.email}","${t.plan}","${t.status}",${t.usersCount},"${t.registrationDate}"`
+      )
+      .join('\n')
+    const blob = new Blob([csvHeader + csvRows], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', `tenants-directory-${new Date().toISOString().split('T')[0]}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    showToast('Exported tenants directory as CSV', 'info')
+  }
+
+  const handleResetFilters = () => {
+    setSearchQuery('')
+    setStatusFilter('ALL')
+    setPlanFilter('ALL')
+    setDateFilter('ALL')
+    setCurrentPage(1)
+  }
+
+  const summary = useMemo(() => {
+    const total = tenants.length
+    const active = tenants.filter((t) => t.status === 'Active').length
+    const pending = tenants.filter((t) => t.status === 'Pending').length
+    const suspended = tenants.filter((t) => t.status === 'Suspended').length
+    return { total, active, pending, suspended }
+  }, [tenants])
+
+  const filteredTenants = useMemo(() => {
+    return tenants.filter((tenant) => {
+      const q = searchQuery.toLowerCase().trim()
+      const matchesSearch =
+        !q ||
+        tenant.name.toLowerCase().includes(q) ||
+        tenant.id.toLowerCase().includes(q) ||
+        tenant.category.toLowerCase().includes(q) ||
+        tenant.email.toLowerCase().includes(q)
+
+      const matchesStatus =
+        statusFilter === 'ALL' || tenant.status.toUpperCase() === statusFilter.toUpperCase()
+
+      const matchesPlan =
+        planFilter === 'ALL' || tenant.plan.toUpperCase() === planFilter.toUpperCase()
+
+      const matchesDate =
+        dateFilter === 'ALL' ||
+        (dateFilter === 'THIS_MONTH' && tenant.registrationDate.startsWith('Oct')) ||
+        (dateFilter === 'LAST_MONTH' && tenant.registrationDate.startsWith('Sep')) ||
+        (dateFilter === 'OLDER' && !tenant.registrationDate.startsWith('Oct') && !tenant.registrationDate.startsWith('Sep'))
+
+      return matchesSearch && matchesStatus && matchesPlan && matchesDate
+    })
+  }, [tenants, searchQuery, statusFilter, planFilter, dateFilter])
+
+  const totalPages = Math.max(1, Math.ceil(filteredTenants.length / pageSize))
+  const paginatedTenants = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize
+    return filteredTenants.slice(startIndex, startIndex + pageSize)
+  }, [filteredTenants, currentPage, pageSize])
+
+  const summaryCards = [
+    {
+      label: 'Total Tenants',
+      value: summary.total.toString(),
+      trend: '+12% vs last month',
+      trendType: 'positive',
+      icon: Building2,
+      iconBg: 'bg-blue-50 text-blue-600',
+      description: 'Registered organizations'
+    },
+    {
+      label: 'Active Tenants',
+      value: summary.active.toString(),
+      trend: `${((summary.active / (summary.total || 1)) * 100).toFixed(0)}% operational`,
+      trendType: 'positive',
+      icon: CheckCircle2,
+      iconBg: 'bg-emerald-50 text-emerald-600',
+      description: 'Active subscriptions'
+    },
+    {
+      label: 'Pending Tenants',
+      value: summary.pending.toString(),
+      trend: 'Requires review',
+      trendType: 'warning',
+      icon: Clock,
+      iconBg: 'bg-amber-50 text-amber-600',
+      description: 'Awaiting onboarding'
+    },
+    {
+      label: 'Suspended Tenants',
+      value: summary.suspended.toString(),
+      trend: 'Policy or billing holds',
+      trendType: 'danger',
+      icon: AlertCircle,
+      iconBg: 'bg-rose-50 text-rose-600',
+      description: 'Inactive accounts'
+    }
   ]
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <PageHeader
-          title="Tenant Management"
-          subtitle="Provision, monitor, and configure multi-tenant organizations."
-        />
-        <div className="w-full sm:w-72">
-          <SearchBar placeholder="Search tenants..." />
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 text-white shadow-xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">
+          {toast.type === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
+          {toast.type === 'warning' && <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />}
+          {toast.type === 'info' && <Clock className="w-4 h-4 text-blue-400 shrink-0" />}
+          {toast.type === 'error' && <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />}
+          <span>{toast.message}</span>
+          <button
+            onClick={() => setToast(null)}
+            className="ml-2 text-slate-400 hover:text-white cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
+      )}
+
+      {confirmationAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-start gap-3.5">
+              <div
+                className={`p-3 rounded-xl shrink-0 ${
+                  confirmationAction.type === 'SUSPEND' || confirmationAction.type === 'REJECT'
+                    ? 'bg-rose-50 text-rose-600'
+                    : 'bg-blue-50 text-blue-600'
+                }`}
+              >
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 text-base">
+                  {confirmationAction.type === 'SUSPEND' && 'Suspend Tenant Account'}
+                  {confirmationAction.type === 'REACTIVATE' && 'Reactivate Tenant Account'}
+                  {confirmationAction.type === 'APPROVE' && 'Approve Tenant Onboarding'}
+                  {confirmationAction.type === 'REJECT' && 'Reject Tenant Registration'}
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  {confirmationAction.type === 'SUSPEND' && (
+                    <>
+                      Are you sure you want to suspend <strong>{confirmationAction.tenant.name}</strong> ({confirmationAction.tenant.id})? All tenant staff logins, appointment booking endpoints, and customer portals will be temporarily disabled.
+                    </>
+                  )}
+                  {confirmationAction.type === 'REACTIVATE' && (
+                    <>
+                      Reactivating <strong>{confirmationAction.tenant.name}</strong> ({confirmationAction.tenant.id}) will restore immediate platform access, booking services, and API integrations.
+                    </>
+                  )}
+                  {confirmationAction.type === 'APPROVE' && (
+                    <>
+                      Approve onboarding for <strong>{confirmationAction.tenant.name}</strong> ({confirmationAction.tenant.id}) on the <strong>{confirmationAction.tenant.plan}</strong> tier. An activation email will be dispatched to {confirmationAction.tenant.email}.
+                    </>
+                  )}
+                  {confirmationAction.type === 'REJECT' && (
+                    <>
+                      Are you sure you want to reject the registration request for <strong>{confirmationAction.tenant.name}</strong>? This application will be removed from pending onboarding.
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 text-xs">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setConfirmationAction(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleExecuteConfirmation}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50 ${
+                  confirmationAction.type === 'SUSPEND' || confirmationAction.type === 'REJECT'
+                    ? 'bg-rose-600 hover:bg-rose-700'
+                    : confirmationAction.type === 'APPROVE'
+                    ? 'bg-emerald-600 hover:bg-emerald-700'
+                    : 'bg-blue-600 hover:bg-blue-700'
+                }`}
+              >
+                {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>
+                  {confirmationAction.type === 'SUSPEND' && 'Confirm Suspension'}
+                  {confirmationAction.type === 'REACTIVATE' && 'Confirm Reactivation'}
+                  {confirmationAction.type === 'APPROVE' && 'Approve Onboarding'}
+                  {confirmationAction.type === 'REJECT' && 'Confirm Rejection'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isAddModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                  <Building2 className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">Provision New Tenant</h3>
+                  <p className="text-xs text-slate-400">Configure new business account</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsAddModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateTenant} className="space-y-3.5 text-xs">
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-700">Business Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Horizon Health Partners"
+                  value={newTenantData.name}
+                  onChange={(e) => setNewTenantData({ ...newTenantData, name: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-700">Business Category / Industry</label>
+                <select
+                  value={newTenantData.category}
+                  onChange={(e) => setNewTenantData({ ...newTenantData, category: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 font-medium cursor-pointer"
+                >
+                  <option value="Healthcare & Medical">Healthcare & Medical</option>
+                  <option value="Design & Architecture">Design & Architecture</option>
+                  <option value="Dental Specialists">Dental Specialists</option>
+                  <option value="Management Consulting">Management Consulting</option>
+                  <option value="Health & Fitness">Health & Fitness</option>
+                  <option value="Legal & Compliance">Legal & Compliance</option>
+                  <option value="Veterinary Medicine">Veterinary Medicine</option>
+                  <option value="Technology & Software">Technology & Software</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-700">Primary Contact Name</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Dr. Arthur Vance"
+                  value={newTenantData.contact}
+                  onChange={(e) => setNewTenantData({ ...newTenantData, contact: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-700">Primary Email</label>
+                <input
+                  type="email"
+                  placeholder="e.g. contact@horizonhealth.com"
+                  value={newTenantData.email}
+                  onChange={(e) => setNewTenantData({ ...newTenantData, email: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-700">Subscription Plan</label>
+                  <select
+                    value={newTenantData.plan}
+                    onChange={(e) => setNewTenantData({ ...newTenantData, plan: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 font-medium cursor-pointer"
+                  >
+                    <option value="Starter">Starter ($49/mo)</option>
+                    <option value="Pro">Pro ($149/mo)</option>
+                    <option value="Enterprise">Enterprise ($499/mo)</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-700">Initial Status</label>
+                  <select
+                    value={newTenantData.status}
+                    onChange={(e) => setNewTenantData({ ...newTenantData, status: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 font-medium cursor-pointer"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Pending">Pending Review</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
+                >
+                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Create Tenant</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {editingTenant && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                  <Pencil className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">Edit Tenant Details</h3>
+                  <p className="text-xs text-slate-400 font-mono">{editingTenant.id}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setEditingTenant(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="space-y-3.5 text-xs">
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-700">Business Name</label>
+                <input
+                  type="text"
+                  required
+                  value={editFormData.name}
+                  onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-700">Industry / Category</label>
+                <select
+                  value={editFormData.category}
+                  onChange={(e) => setEditFormData({ ...editFormData, category: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 font-medium cursor-pointer"
+                >
+                  <option value="Healthcare & Medical">Healthcare & Medical</option>
+                  <option value="Design & Architecture">Design & Architecture</option>
+                  <option value="Dental Specialists">Dental Specialists</option>
+                  <option value="Management Consulting">Management Consulting</option>
+                  <option value="Health & Fitness">Health & Fitness</option>
+                  <option value="Legal & Compliance">Legal & Compliance</option>
+                  <option value="Veterinary Medicine">Veterinary Medicine</option>
+                  <option value="Technology & Software">Technology & Software</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-700">Primary Contact Person</label>
+                <input
+                  type="text"
+                  value={editFormData.contact}
+                  onChange={(e) => setEditFormData({ ...editFormData, contact: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-700">Contact Email</label>
+                <input
+                  type="email"
+                  value={editFormData.email}
+                  onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setEditingTenant(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
+                >
+                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Save Changes</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {subscriptionTenant && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
+                  <CreditCard className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">Manage Subscription</h3>
+                  <p className="text-xs text-slate-400">{subscriptionTenant.name}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSubscriptionTenant(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <div
+                onClick={() => setSelectedNewPlan('Starter')}
+                className={`p-3 rounded-xl border cursor-pointer transition-all ${
+                  selectedNewPlan === 'Starter'
+                    ? 'border-blue-600 bg-blue-50/50 shadow-2xs'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between font-semibold">
+                  <span className="text-slate-900 text-sm">Starter Plan</span>
+                  <span className="text-slate-700 font-bold">$49 / month</span>
+                </div>
+                <p className="text-slate-500 text-[11px] mt-1">
+                  Includes up to 10 staff seats, essential appointments scheduling, and basic analytics.
+                </p>
+              </div>
+
+              <div
+                onClick={() => setSelectedNewPlan('Pro')}
+                className={`p-3 rounded-xl border cursor-pointer transition-all ${
+                  selectedNewPlan === 'Pro'
+                    ? 'border-blue-600 bg-blue-50/50 shadow-2xs'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between font-semibold">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-900 text-sm">Professional Plan</span>
+                    <span className="px-1.5 py-0.2 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">Recommended</span>
+                  </div>
+                  <span className="text-slate-700 font-bold">$149 / month</span>
+                </div>
+                <p className="text-slate-500 text-[11px] mt-1">
+                  Up to 35 staff seats, custom domain, automated SMS/email reminders, and team roster telemetry.
+                </p>
+              </div>
+
+              <div
+                onClick={() => setSelectedNewPlan('Enterprise')}
+                className={`p-3 rounded-xl border cursor-pointer transition-all ${
+                  selectedNewPlan === 'Enterprise'
+                    ? 'border-blue-600 bg-blue-50/50 shadow-2xs'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between font-semibold">
+                  <span className="text-slate-900 text-sm">Enterprise Plan</span>
+                  <span className="text-slate-700 font-bold">$499 / month</span>
+                </div>
+                <p className="text-slate-500 text-[11px] mt-1">
+                  Unlimited staff seats, dedicated database shard, webhook API endpoints, and priority 99.99% SLA.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2 text-xs">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setSubscriptionTenant(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleSaveSubscription}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
+              >
+                {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Update Plan</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedTenant && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 font-bold flex items-center justify-center text-sm">
+                  {selectedTenant.name.slice(0, 2).toUpperCase()}
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">{selectedTenant.name}</h3>
+                  <p className="text-xs text-slate-500 font-mono">{selectedTenant.id}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedTenant(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                <span className="text-slate-400">Industry / Category</span>
+                <p className="font-semibold text-slate-800">{selectedTenant.category}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                <span className="text-slate-400">Subscription Plan</span>
+                <p className="font-semibold text-slate-800">{selectedTenant.plan}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                <span className="text-slate-400">Account Status</span>
+                <p className="font-semibold text-slate-800">{selectedTenant.status}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                <span className="text-slate-400">Primary Contact</span>
+                <p className="font-semibold text-slate-800">{selectedTenant.contact}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                <span className="text-slate-400">Registered Date</span>
+                <p className="font-semibold text-slate-800">{selectedTenant.registrationDate}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                <span className="text-slate-400">Active User Seats</span>
+                <p className="font-semibold text-slate-800">{selectedTenant.usersCount} Accounts</p>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1 text-xs">
+              <span className="text-slate-400">Custom Domain</span>
+              <p className="font-medium text-blue-600 flex items-center gap-1.5">
+                <span>{selectedTenant.domain}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    handleOpenEdit(selectedTenant)
+                    setSelectedTenant(null)
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer flex items-center gap-1"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  onClick={() => {
+                    handleOpenSubscription(selectedTenant)
+                    setSelectedTenant(null)
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer flex items-center gap-1"
+                >
+                  <CreditCard className="w-3.5 h-3.5" />
+                  <span>Subscription</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setSelectedTenant(null)}
+                  className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer"
+                >
+                  Close
+                </button>
+                {selectedTenant.status === 'Active' && (
+                  <button
+                    onClick={() => {
+                      setConfirmationAction({ type: 'SUSPEND', tenant: selectedTenant })
+                      setSelectedTenant(null)
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-semibold hover:bg-rose-100 cursor-pointer"
+                  >
+                    Suspend Tenant
+                  </button>
+                )}
+                {selectedTenant.status === 'Suspended' && (
+                  <button
+                    onClick={() => {
+                      setConfirmationAction({ type: 'REACTIVATE', tenant: selectedTenant })
+                      setSelectedTenant(null)
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 shadow-2xs cursor-pointer"
+                  >
+                    Reactivate Tenant
+                  </button>
+                )}
+                {selectedTenant.status === 'Pending' && (
+                  <button
+                    onClick={() => {
+                      setConfirmationAction({ type: 'APPROVE', tenant: selectedTenant })
+                      setSelectedTenant(null)
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-2xs cursor-pointer"
+                  >
+                    Approve Registration
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-400 mb-1">
+            <Link to="/super-admin" className="hover:text-blue-600 transition-colors">Super Admin</Link>
+            <span>/</span>
+            <span className="text-slate-600 font-semibold">Tenant Management</span>
+          </div>
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            Tenant Management
+          </h2>
+          <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+            Monitor registered business organizations, provision instances, and manage subscription statuses across clusters.
+          </p>
+        </div>
+
+        <button
+          onClick={() => setIsAddModalOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 shrink-0 cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Tenant</span>
+        </button>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {tenants.map((tenant, idx) => (
-          <TenantCard key={idx} tenant={tenant} />
-        ))}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        {summaryCards.map((card, idx) => {
+          const IconComponent = card.icon
+          return (
+            <div
+              key={idx}
+              className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  {card.label}
+                </span>
+                <div className={`p-2 rounded-xl ${card.iconBg}`}>
+                  <IconComponent className="w-4.5 h-4.5" />
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <div className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                  {card.value}
+                </div>
+                <div className="flex items-center gap-2 mt-2">
+                  <span
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold ${
+                      card.trendType === 'positive'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : card.trendType === 'warning'
+                        ? 'bg-amber-50 text-amber-700'
+                        : 'bg-rose-50 text-rose-700'
+                    }`}
+                  >
+                    {card.trendType === 'positive' && <TrendingUp className="w-3 h-3" />}
+                    {card.trend}
+                  </span>
+                  <span className="text-[11px] text-slate-400 font-medium">
+                    {card.description}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col justify-between">
+        <div>
+          <div className="p-5 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div>
+              <h3 className="font-bold text-slate-900 text-base">All Registered Tenants</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Directory of tenant accounts, operational statuses, and administration actions
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Filter by name, ID, category..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value)
+                    setCurrentPage(1)
+                  }}
+                  className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-slate-900 placeholder:text-slate-400 w-52 sm:w-60"
+                />
+              </div>
+
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value)
+                  setCurrentPage(1)
+                }}
+                className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer font-medium"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="ACTIVE">Active</option>
+                <option value="PENDING">Pending</option>
+                <option value="SUSPENDED">Suspended</option>
+              </select>
+
+              <select
+                value={planFilter}
+                onChange={(e) => {
+                  setPlanFilter(e.target.value)
+                  setCurrentPage(1)
+                }}
+                className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer font-medium"
+              >
+                <option value="ALL">All Plans</option>
+                <option value="ENTERPRISE">Enterprise</option>
+                <option value="PRO">Pro</option>
+                <option value="STARTER">Starter</option>
+              </select>
+
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50">
+                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                <select
+                  value={dateFilter}
+                  onChange={(e) => {
+                    setDateFilter(e.target.value)
+                    setCurrentPage(1)
+                  }}
+                  className="text-xs text-slate-700 bg-transparent focus:outline-none cursor-pointer font-medium pr-1"
+                >
+                  <option value="ALL">All Dates</option>
+                  <option value="THIS_MONTH">October 2026</option>
+                  <option value="LAST_MONTH">September 2026</option>
+                  <option value="OLDER">Older</option>
+                </select>
+              </div>
+
+              <button
+                onClick={handleExportTenants}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <span>Export</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs text-slate-600">
+              <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
+                <tr>
+                  <th className="px-5 py-3.5">Business Name</th>
+                  <th className="px-5 py-3.5">Tenant ID</th>
+                  <th className="px-5 py-3.5">Industry / Category</th>
+                  <th className="px-5 py-3.5">Registration Date</th>
+                  <th className="px-5 py-3.5">Subscription Plan</th>
+                  <th className="px-5 py-3.5">Account Status</th>
+                  <th className="px-5 py-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {paginatedTenants.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="px-5 py-14 text-center">
+                      <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
+                        <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                          <SearchX className="w-6 h-6" />
+                        </div>
+                        <h4 className="text-sm font-bold text-slate-900">No tenants found</h4>
+                        <p className="text-xs text-slate-500 mt-1 text-center">
+                          No organizations match your current search query or applied filters. Try adjusting your query or resetting filters.
+                        </p>
+                        <button
+                          onClick={handleResetFilters}
+                          className="mt-4 px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                        >
+                          Reset All Filters
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedTenants.map((tenant) => (
+                    <tr key={tenant.id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-100">
+                            {tenant.name.slice(0, 2).toUpperCase()}
+                          </div>
+                          <div>
+                            <div className="font-semibold text-slate-900">{tenant.name}</div>
+                            <div className="text-[11px] text-slate-400">{tenant.domain}</div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-5 py-3.5 font-mono text-slate-700 text-xs">
+                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">
+                          {tenant.id}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-3.5 text-slate-600 font-medium">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-50 text-slate-600 border border-slate-200/50 text-[11px]">
+                          {tenant.category}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-3.5 text-slate-500 font-medium">
+                        {tenant.registrationDate}
+                      </td>
+
+                      <td className="px-5 py-3.5">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            tenant.plan === 'Enterprise'
+                              ? 'bg-purple-50 text-purple-700 border border-purple-200/50'
+                              : tenant.plan === 'Pro'
+                              ? 'bg-blue-50 text-blue-700 border border-blue-200/50'
+                              : 'bg-slate-100 text-slate-700 border border-slate-200/50'
+                          }`}
+                        >
+                          {tenant.plan}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-3.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                            tenant.status === 'Active'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/50'
+                              : tenant.status === 'Pending'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200/50'
+                              : 'bg-rose-50 text-rose-700 border border-rose-200/50'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              tenant.status === 'Active'
+                                ? 'bg-emerald-500'
+                                : tenant.status === 'Pending'
+                                ? 'bg-amber-500'
+                                : 'bg-rose-500'
+                            }`}
+                          />
+                          {tenant.status}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-3.5 text-right">
+                        <div className="inline-flex items-center gap-1 justify-end">
+                          <button
+                            onClick={() => setSelectedTenant(tenant)}
+                            className="px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors font-medium text-xs flex items-center gap-1 cursor-pointer"
+                            title="View Details"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">View</span>
+                          </button>
+
+                          <button
+                            onClick={() => handleOpenEdit(tenant)}
+                            className="px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors font-medium text-xs flex items-center gap-1 cursor-pointer"
+                            title="Edit Tenant"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Edit</span>
+                          </button>
+
+                          {tenant.status === 'Active' && (
+                            <>
+                              <button
+                                onClick={() => handleOpenSubscription(tenant)}
+                                className="px-2 py-1 rounded-lg text-blue-600 hover:text-blue-700 hover:bg-blue-50 transition-colors font-semibold text-xs cursor-pointer flex items-center gap-1"
+                                title="Manage Subscription"
+                              >
+                                <CreditCard className="w-3.5 h-3.5" />
+                                <span className="hidden sm:inline">Subscription</span>
+                              </button>
+                              <button
+                                onClick={() => setConfirmationAction({ type: 'SUSPEND', tenant })}
+                                className="px-2 py-1 rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50 transition-colors font-medium text-xs cursor-pointer"
+                                title="Suspend Tenant"
+                              >
+                                Suspend
+                              </button>
+                            </>
+                          )}
+
+                          {tenant.status === 'Pending' && (
+                            <>
+                              <button
+                                onClick={() => setConfirmationAction({ type: 'APPROVE', tenant })}
+                                className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors font-semibold text-xs shadow-2xs cursor-pointer flex items-center gap-1"
+                              >
+                                <Check className="w-3 h-3" />
+                                <span>Approve</span>
+                              </button>
+                              <button
+                                onClick={() => setConfirmationAction({ type: 'REJECT', tenant })}
+                                className="px-2 py-1 rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50 transition-colors font-medium text-xs cursor-pointer"
+                              >
+                                Reject
+                              </button>
+                            </>
+                          )}
+
+                          {tenant.status === 'Suspended' && (
+                            <button
+                              onClick={() => setConfirmationAction({ type: 'REACTIVATE', tenant })}
+                              className="px-2.5 py-1 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors font-semibold text-xs shadow-2xs flex items-center gap-1 cursor-pointer"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Reactivate</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
+          <div className="flex items-center gap-4">
+            <div>
+              Showing{' '}
+              <strong className="text-slate-700">
+                {filteredTenants.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}
+              </strong>{' '}
+              to{' '}
+              <strong className="text-slate-700">
+                {Math.min(currentPage * pageSize, filteredTenants.length)}
+              </strong>{' '}
+              of <strong className="text-slate-700">{filteredTenants.length}</strong> tenants
+            </div>
+
+            <div className="hidden sm:flex items-center gap-1.5 pl-3 border-l border-slate-200">
+              <span className="text-slate-400">Rows:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value))
+                  setCurrentPage(1)
+                }}
+                className="px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-700 text-xs font-medium focus:outline-none cursor-pointer"
+              >
+                <option value={6}>6</option>
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 self-end sm:self-auto">
+            <button
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Prev</span>
+            </button>
+
+            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+              <button
+                key={pageNum}
+                onClick={() => setCurrentPage(pageNum)}
+                className={`px-3 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                  currentPage === pageNum
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {pageNum}
+              </button>
+            ))}
+
+            <button
+              disabled={currentPage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
+            >
+              <span>Next</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   )
