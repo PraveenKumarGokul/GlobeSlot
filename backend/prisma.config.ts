@@ -11,7 +11,7 @@ dotenv.config({ path: resolve(currentDir, "../.env") });
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
-    path: "prisma/migrations",
+    path: "src/migrations",
   },
   datasource: {
     url: process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5432/postgres",

@@ -11,7 +11,6 @@ export const superAdminRoutes = (
     <Route index element={<SuperAdminDashboardPage />} />
     <Route path="dashboard" element={<SuperAdminDashboardPage />} />
     <Route path="tenants" element={<TenantsPage />} />
-    <Route path="approvals" element={<TenantsPage />} />
     <Route path="subscriptions" element={<SuperAdminDashboardPage />} />
     <Route path="users" element={<PlatformUsersPage />} />
     <Route path="health" element={<SystemHealthPage />} />
