@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="globeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#4f46e5" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#globeGrad)" />
+  <g transform="translate(14, 14)" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <circle cx="18" cy="18" r="15" />
+    <path d="M18 3a22 22 0 0 0 0 30 22 22 0 0 0 0-30" />
+    <path d="M3 18h30" />
+  </g>
+</svg>
