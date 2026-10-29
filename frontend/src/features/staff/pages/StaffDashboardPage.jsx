@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useLocation, Link } from 'react-router-dom'
 import {
   Calendar,
@@ -16,13 +16,24 @@ import {
   AlertCircle,
   X,
   CalendarCheck,
-  Mail
+  Mail,
+  Search,
+  Filter,
+  Check,
+  XCircle,
+  Info,
+  CalendarPlus,
+  Eye,
+  RefreshCw,
+  SlidersHorizontal,
+  ChevronDown,
+  Trash2,
+  RotateCcw
 } from 'lucide-react'
 
 export default function StaffDashboardPage() {
   const location = useLocation()
   const isLeaveRequests = location.pathname.includes('leave-requests')
-  const isNotifications = location.pathname.includes('notifications')
 
   const [activeFilter, setActiveFilter] = useState('All Appointments')
   const [currentNextIndex, setCurrentNextIndex] = useState(0)
@@ -89,35 +100,6 @@ export default function StaffDashboardPage() {
     }
   ])
 
-  const [notificationsList, setNotificationsList] = useState([
-    {
-      id: 'notif-1',
-      title: 'Appointment Confirmed',
-      desc: 'Jessica Taylor confirmed Wellness Consultation for 03:45 PM.',
-      time: '15m ago',
-      icon: CheckCircle2,
-      iconBg: 'bg-emerald-50 text-emerald-600',
-      unread: true
-    },
-    {
-      id: 'notif-2',
-      title: 'Reschedule Update',
-      desc: 'Michael Chang moved session time from 10:15 AM to 01:15 PM.',
-      time: '1h ago',
-      icon: Clock,
-      iconBg: 'bg-blue-50 text-blue-600',
-      unread: true
-    },
-    {
-      id: 'notif-3',
-      title: 'Leave Request Submitted',
-      desc: '3-day leave request (Nov 14 - 16) is pending clinic manager review.',
-      time: '3h ago',
-      icon: FileText,
-      iconBg: 'bg-amber-50 text-amber-600',
-      unread: true
-    }
-  ])
 
   const upcomingList = appointments.filter((a) => a.status === 'Confirmed' || a.status === 'In Progress')
   const currentNext = upcomingList[currentNextIndex] || upcomingList[0]
@@ -143,11 +125,6 @@ export default function StaffDashboardPage() {
   }
 
 
-  const toggleNotificationRead = (id) => {
-    setNotificationsList((prev) =>
-      prev.map((notif) => (notif.id === id ? { ...notif, unread: !notif.unread } : notif))
-    )
-  }
 
   const statCards = [
     {
@@ -192,11 +169,7 @@ export default function StaffDashboardPage() {
     }
   ]
 
-  const leaveRequests = [
-    { type: 'Annual Leave', dates: 'Nov 14 - Nov 16, 2026', days: '3 days', status: 'Pending Review', reason: 'Family trip' },
-    { type: 'Sick Leave', dates: 'Oct 08, 2026', days: '1 day', status: 'Approved', reason: 'Medical recovery' },
-    { type: 'Casual Leave', dates: 'Sep 22, 2026', days: '1 day', status: 'Approved', reason: 'Personal errands' }
-  ]
+
 
   const currentDateLabel = selectedDateOffset === 0
     ? 'Today, Oct 26, 2026'
@@ -235,113 +208,1021 @@ export default function StaffDashboardPage() {
     }
   }
 
-  if (isLeaveRequests) {
-    return (
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Leave Requests</h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">Submit, monitor, and track all your scheduled time-off requests.</p>
-          </div>
-          <button
-            type="button"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-medium text-xs sm:text-sm hover:bg-blue-700 shadow-sm transition-colors cursor-pointer self-start sm:self-auto"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Request Time Off</span>
-          </button>
-        </div>
+  const [leaveRequestsData, setLeaveRequestsData] = useState([
+    {
+      id: 'LR-2026-088',
+      type: 'Annual Leave',
+      startDate: '2026-11-14',
+      endDate: '2026-11-16',
+      dates: 'Nov 14, 2026 – Nov 16, 2026',
+      days: 3,
+      daysLabel: '3 days',
+      appliedOn: 'Oct 24, 2026',
+      reason: 'Annual family reunion and personal travel out of state.',
+      status: 'Pending',
+      supervisor: 'Dr. Harrison Vance',
+      managerNote: 'Awaiting departmental holiday rotation sign-off.',
+      emergencyContact: 'Mark Martin (Brother) • +1 (555) 345-6789'
+    },
+    {
+      id: 'LR-2026-085',
+      type: 'Casual Leave',
+      startDate: '2026-11-04',
+      endDate: '2026-11-04',
+      dates: 'Nov 04, 2026 – Nov 04, 2026',
+      days: 1,
+      daysLabel: '1 day',
+      appliedOn: 'Oct 22, 2026',
+      reason: 'Personal banking and local government administrative documentation.',
+      status: 'Pending',
+      supervisor: 'Dr. Harrison Vance',
+      managerNote: 'Pending station coverage confirmation with afternoon shift.',
+      emergencyContact: 'Self (Cell phone active)'
+    },
+    {
+      id: 'LR-2026-079',
+      type: 'Sick Leave',
+      startDate: '2026-10-12',
+      endDate: '2026-10-14',
+      dates: 'Oct 12, 2026 – Oct 14, 2026',
+      days: 3,
+      daysLabel: '3 days',
+      appliedOn: 'Oct 12, 2026',
+      reason: 'Acute seasonal influenza and fever. Medical fitness certificate provided.',
+      status: 'Approved',
+      supervisor: 'Dr. Harrison Vance',
+      managerNote: 'Medical documentation verified and approved on Oct 12.',
+      emergencyContact: 'Clinic Helpline / Home phone'
+    },
+    {
+      id: 'LR-2026-071',
+      type: 'Casual Leave',
+      startDate: '2026-09-22',
+      endDate: '2026-09-22',
+      dates: 'Sep 22, 2026 – Sep 22, 2026',
+      days: 1,
+      daysLabel: '1 day',
+      appliedOn: 'Sep 18, 2026',
+      reason: 'Family school orientation and personal errands.',
+      status: 'Approved',
+      supervisor: 'Dr. Harrison Vance',
+      managerNote: 'Approved. Shift swapped with Nurse Rachel B.',
+      emergencyContact: 'David Martin (Spouse) • +1 (555) 789-0123'
+    },
+    {
+      id: 'LR-2026-064',
+      type: 'Emergency Leave',
+      startDate: '2026-09-05',
+      endDate: '2026-09-06',
+      dates: 'Sep 05, 2026 – Sep 06, 2026',
+      days: 2,
+      daysLabel: '2 days',
+      appliedOn: 'Sep 05, 2026',
+      reason: 'Urgent domestic pipeline leakage and electrical contractor emergency repairs.',
+      status: 'Approved',
+      supervisor: 'Dr. Harrison Vance',
+      managerNote: 'Retroactive emergency authorization granted.',
+      emergencyContact: 'Self • +1 (555) 456-7890'
+    },
+    {
+      id: 'LR-2026-058',
+      type: 'Annual Leave',
+      startDate: '2026-08-10',
+      endDate: '2026-08-15',
+      dates: 'Aug 10, 2026 – Aug 15, 2026',
+      days: 6,
+      daysLabel: '6 days',
+      appliedOn: 'Jul 15, 2026',
+      reason: 'Summer vacation and wellness retreat with family.',
+      status: 'Approved',
+      supervisor: 'Dr. Harrison Vance',
+      managerNote: 'Approved in advance. Station B-12 covered by rotating team.',
+      emergencyContact: 'David Martin • +1 (555) 789-0123'
+    },
+    {
+      id: 'LR-2026-050',
+      type: 'Sick Leave',
+      startDate: '2026-07-28',
+      endDate: '2026-07-28',
+      dates: 'Jul 28, 2026 – Jul 28, 2026',
+      days: 1,
+      daysLabel: '1 day',
+      appliedOn: 'Jul 28, 2026',
+      reason: 'Wisdom tooth extraction procedure and outpatient recovery.',
+      status: 'Approved',
+      supervisor: 'Dr. Harrison Vance',
+      managerNote: 'Approved with dental clinic doctor note.',
+      emergencyContact: 'Self • +1 (555) 456-7890'
+    },
+    {
+      id: 'LR-2026-042',
+      type: 'Casual Leave',
+      startDate: '2026-07-02',
+      endDate: '2026-07-04',
+      dates: 'Jul 02, 2026 – Jul 04, 2026',
+      days: 3,
+      daysLabel: '3 days',
+      appliedOn: 'Jun 29, 2026',
+      reason: 'Extended weekend trip prior to July holiday rush.',
+      status: 'Rejected',
+      supervisor: 'Dr. Harrison Vance',
+      managerNote: 'Peak clinic appointment demand during holiday period; minimum quorum required.',
+      emergencyContact: 'Self • +1 (555) 456-7890'
+    },
+    {
+      id: 'LR-2026-035',
+      type: 'Annual Leave',
+      startDate: '2026-06-12',
+      endDate: '2026-06-16',
+      dates: 'Jun 12, 2026 – Jun 16, 2026',
+      days: 5,
+      daysLabel: '5 days',
+      appliedOn: 'Jun 01, 2026',
+      reason: 'Pre-scheduled overseas family conference.',
+      status: 'Approved',
+      supervisor: 'Dr. Harrison Vance',
+      managerNote: 'Approved. Schedule blocked in advance.',
+      emergencyContact: 'Overseas Roaming +1 (555) 456-7890'
+    },
+    {
+      id: 'LR-2026-029',
+      type: 'Casual Leave',
+      startDate: '2026-05-18',
+      endDate: '2026-05-19',
+      dates: 'May 18, 2026 – May 19, 2026',
+      days: 2,
+      daysLabel: '2 days',
+      appliedOn: 'May 17, 2026',
+      reason: 'Attending regional healthcare symposium.',
+      status: 'Rejected',
+      supervisor: 'Dr. Harrison Vance',
+      managerNote: 'Application submitted under 24 hours prior without emergency justification.',
+      emergencyContact: 'Self • +1 (555) 456-7890'
+    }
+  ])
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Annual Leave</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">10 <span className="text-xs font-normal text-slate-500">days available</span></p>
-          </div>
-          <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Sick Leave</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">4 <span className="text-xs font-normal text-slate-500">days available</span></p>
-          </div>
-          <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Pending Approvals</p>
-            <p className="text-2xl font-bold text-amber-600 mt-1">1 <span className="text-xs font-normal text-slate-500">request in review</span></p>
-          </div>
-        </div>
+  const [leaveSearch, setLeaveSearch] = useState('')
+  const [leaveStatusFilter, setLeaveStatusFilter] = useState('All Statuses')
+  const [leaveTypeFilter, setLeaveTypeFilter] = useState('All Types')
+  const [leaveDateFilter, setLeaveDateFilter] = useState('All Dates')
+  const [leavePage, setLeavePage] = useState(1)
+  const [showApplyModal, setShowApplyModal] = useState(false)
+  const [selectedLeaveDetail, setSelectedLeaveDetail] = useState(null)
+  const [leaveFeedback, setLeaveFeedback] = useState(null)
+  const [newLeaveForm, setNewLeaveForm] = useState({
+    type: 'Annual Leave',
+    startDate: '',
+    endDate: '',
+    reason: '',
+    emergencyContact: ''
+  })
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="font-bold text-slate-900 text-sm">Recent Requests</h3>
-            <span className="text-xs font-semibold text-blue-600">3 total</span>
-          </div>
-          <div className="divide-y divide-slate-100">
-            {leaveRequests.map((req, idx) => (
-              <div key={idx} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/50 transition-colors">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-900 text-sm">{req.type}</span>
-                    <span className="text-xs text-slate-400">({req.days})</span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">{req.dates} &bull; {req.reason}</p>
-                </div>
-                <span className={`inline-flex self-start sm:self-auto px-2.5 py-1 rounded-full text-xs font-semibold border ${
-                  req.status === 'Approved'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-amber-50 text-amber-700 border-amber-200'
-                }`}>
-                  {req.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    )
+  const leaveTotalCount = leaveRequestsData.length
+  const leavePendingCount = leaveRequestsData.filter((r) => r.status === 'Pending').length
+  const leaveApprovedCount = leaveRequestsData.filter((r) => r.status === 'Approved').length
+  const leaveRejectedCount = leaveRequestsData.filter((r) => r.status === 'Rejected').length
+
+  const filteredLeaveRequests = useMemo(() => {
+    return leaveRequestsData.filter((req) => {
+      if (leaveStatusFilter !== 'All Statuses' && req.status !== leaveStatusFilter) {
+        return false
+      }
+      if (leaveTypeFilter !== 'All Types' && req.type !== leaveTypeFilter) {
+        return false
+      }
+      if (leaveDateFilter !== 'All Dates') {
+        if (leaveDateFilter === 'Oct 2026' && !req.appliedOn.includes('Oct')) return false
+        if (leaveDateFilter === 'Sep 2026' && !req.appliedOn.includes('Sep')) return false
+        if (leaveDateFilter === 'Aug 2026' && !req.appliedOn.includes('Aug')) return false
+        if (leaveDateFilter === 'Jul 2026' && !req.appliedOn.includes('Jul')) return false
+        if (leaveDateFilter === 'Earlier 2026' && (req.appliedOn.includes('Oct') || req.appliedOn.includes('Sep') || req.appliedOn.includes('Aug') || req.appliedOn.includes('Jul'))) return false
+      }
+      if (leaveSearch.trim()) {
+        const query = leaveSearch.toLowerCase()
+        const matchesId = req.id.toLowerCase().includes(query)
+        const matchesType = req.type.toLowerCase().includes(query)
+        const matchesReason = req.reason.toLowerCase().includes(query)
+        const matchesDates = req.dates.toLowerCase().includes(query)
+        const matchesNote = req.managerNote ? req.managerNote.toLowerCase().includes(query) : false
+        return matchesId || matchesType || matchesReason || matchesDates || matchesNote
+      }
+      return true
+    })
+  }, [leaveRequestsData, leaveSearch, leaveStatusFilter, leaveTypeFilter, leaveDateFilter])
+
+  const leavePageSize = 6
+  const leaveTotalPages = Math.max(1, Math.ceil(filteredLeaveRequests.length / leavePageSize))
+  const paginatedLeaveRequests = useMemo(() => {
+    const start = (leavePage - 1) * leavePageSize
+    return filteredLeaveRequests.slice(start, start + leavePageSize)
+  }, [filteredLeaveRequests, leavePage])
+
+  const handleApplyLeaveSubmit = (e) => {
+    e.preventDefault()
+    if (!newLeaveForm.startDate || !newLeaveForm.endDate || !newLeaveForm.reason.trim()) {
+      return
+    }
+
+    const start = new Date(newLeaveForm.startDate)
+    const end = new Date(newLeaveForm.endDate)
+    if (end < start) {
+      setLeaveFeedback({ type: 'warning', message: 'End date cannot be prior to start date.' })
+      return
+    }
+
+    const diffDays = Math.max(1, Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1)
+    const startMonth = start.toLocaleString('default', { month: 'short' })
+    const endMonth = end.toLocaleString('default', { month: 'short' })
+    const startDay = String(start.getDate()).padStart(2, '0')
+    const endDay = String(end.getDate()).padStart(2, '0')
+    const startYear = start.getFullYear()
+    const endYear = end.getFullYear()
+
+    const datesLabel = start.getTime() === end.getTime()
+      ? `${startMonth} ${startDay}, ${startYear}`
+      : `${startMonth} ${startDay}, ${startYear} – ${endMonth} ${endDay}, ${endYear}`
+
+    const newReqId = `LR-2026-0${Math.floor(100 + Math.random() * 900)}`
+    const newEntry = {
+      id: newReqId,
+      type: newLeaveForm.type,
+      startDate: newLeaveForm.startDate,
+      endDate: newLeaveForm.endDate,
+      dates: datesLabel,
+      days: diffDays,
+      daysLabel: `${diffDays} ${diffDays === 1 ? 'day' : 'days'}`,
+      appliedOn: 'Today, Oct 29, 2026',
+      reason: newLeaveForm.reason.trim(),
+      status: 'Pending',
+      supervisor: 'Dr. Harrison Vance',
+      managerNote: 'Submitted just now. Pending initial supervisor queue evaluation.',
+      emergencyContact: newLeaveForm.emergencyContact.trim() || 'Self (Phone active)'
+    }
+
+    setLeaveRequestsData((prev) => [newEntry, ...prev])
+    setShowApplyModal(false)
+    setNewLeaveForm({
+      type: 'Annual Leave',
+      startDate: '',
+      endDate: '',
+      reason: '',
+      emergencyContact: ''
+    })
+    setLeaveFeedback({
+      type: 'success',
+      message: `Leave request ${newReqId} submitted successfully and routed for supervisor review.`
+    })
+    setLeavePage(1)
   }
 
-  if (isNotifications) {
+  const handleWithdrawLeave = (reqId) => {
+    setLeaveRequestsData((prev) => prev.filter((r) => r.id !== reqId))
+    if (selectedLeaveDetail?.id === reqId) {
+      setSelectedLeaveDetail(null)
+    }
+    setLeaveFeedback({
+      type: 'info',
+      message: `Leave request ${reqId} has been successfully withdrawn.`
+    })
+  }
+
+  const handleResetLeaveFilters = () => {
+    setLeaveSearch('')
+    setLeaveStatusFilter('All Statuses')
+    setLeaveTypeFilter('All Types')
+    setLeaveDateFilter('All Dates')
+    setLeavePage(1)
+  }
+
+  const isLeaveFiltered =
+    leaveSearch.trim() !== '' ||
+    leaveStatusFilter !== 'All Statuses' ||
+    leaveTypeFilter !== 'All Types' ||
+    leaveDateFilter !== 'All Dates'
+
+  const leaveSummaryCards = [
+    {
+      title: 'Total Requests',
+      value: String(leaveTotalCount),
+      caption: 'All-time submissions',
+      badge: `${leaveTotalCount} recorded`,
+      icon: FileText,
+      iconBg: 'bg-blue-50',
+      iconColor: 'text-blue-600',
+      statusClass: 'bg-blue-50 text-blue-700 border-blue-200'
+    },
+    {
+      title: 'Pending Requests',
+      value: String(leavePendingCount),
+      caption: 'Awaiting admin review',
+      badge: `${leavePendingCount} in review`,
+      icon: Clock,
+      iconBg: 'bg-amber-50',
+      iconColor: 'text-amber-600',
+      statusClass: 'bg-amber-50 text-amber-700 border-amber-200',
+      pulse: leavePendingCount > 0
+    },
+    {
+      title: 'Approved Leaves',
+      value: String(leaveApprovedCount),
+      caption: 'Confirmed time off',
+      badge: 'Authorized',
+      icon: CheckCircle2,
+      iconBg: 'bg-emerald-50',
+      iconColor: 'text-emerald-600',
+      statusClass: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+    },
+    {
+      title: 'Rejected Requests',
+      value: String(leaveRejectedCount),
+      caption: 'Declined applications',
+      badge: 'Not approved',
+      icon: XCircle,
+      iconBg: 'bg-rose-50',
+      iconColor: 'text-rose-600',
+      statusClass: 'bg-rose-50 text-rose-700 border-rose-200'
+    }
+  ]
+
+  const getLeaveStatusBadgeClass = (status) => {
+    switch (status) {
+      case 'Approved':
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      case 'Pending':
+        return 'bg-amber-50 text-amber-700 border-amber-200'
+      case 'Rejected':
+        return 'bg-rose-50 text-rose-700 border-rose-200'
+      default:
+        return 'bg-slate-100 text-slate-700 border-slate-200'
+    }
+  }
+
+  const getLeaveTypeBadgeClass = (type) => {
+    switch (type) {
+      case 'Annual Leave':
+        return 'bg-blue-50 text-blue-700 border-blue-200'
+      case 'Sick Leave':
+        return 'bg-rose-50 text-rose-700 border-rose-200'
+      case 'Casual Leave':
+        return 'bg-purple-50 text-purple-700 border-purple-200'
+      case 'Emergency Leave':
+        return 'bg-amber-50 text-amber-700 border-amber-200'
+      default:
+        return 'bg-slate-100 text-slate-700 border-slate-200'
+    }
+  }
+
+  if (isLeaveRequests) {
     return (
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Staff Notifications</h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">Updates on queue changes, assigned appointments, and team alerts.</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotificationsList((prev) => prev.map((n) => ({ ...n, unread: false })))}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs self-start sm:self-auto cursor-pointer"
+      <div className="space-y-6 sm:space-y-7">
+        {leaveFeedback && (
+          <div
+            className={`p-4 rounded-xl border text-xs sm:text-sm flex items-center justify-between shadow-2xs transition-all ${
+              leaveFeedback.type === 'success'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : leaveFeedback.type === 'warning'
+                ? 'bg-amber-50 border-amber-200 text-amber-800'
+                : 'bg-blue-50 border-blue-200 text-blue-800'
+            }`}
           >
-            Mark All as Read
-          </button>
+            <div className="flex items-center gap-2.5">
+              <Info className="w-4 h-4 shrink-0" />
+              <span className="font-semibold">{leaveFeedback.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLeaveFeedback(null)}
+              className="p-1 rounded hover:bg-black/5 cursor-pointer"
+              aria-label="Dismiss feedback"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <nav className="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-1.5">
+              <Link to="/staff" className="hover:text-blue-600 transition-colors">
+                Staff
+              </Link>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+              <span className="text-slate-900 font-semibold">Leave Requests</span>
+            </nav>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              Leave Requests
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
+              Submit and track leave applications, review approval statuses, and manage your scheduled time-off balances.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0 self-start md:self-auto">
+            <button
+              type="button"
+              onClick={() => setShowApplyModal(true)}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-medium text-xs sm:text-sm hover:bg-blue-700 shadow-sm transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Apply for Leave</span>
+            </button>
+          </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden divide-y divide-slate-100">
-          {notificationsList.map((notif) => {
-            const Icon = notif.icon
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          {leaveSummaryCards.map((card, idx) => {
+            const Icon = card.icon
             return (
               <div
-                key={notif.id}
-                onClick={() => toggleNotificationRead(notif.id)}
-                className={`p-4 sm:p-5 flex items-start gap-4 transition-colors cursor-pointer ${
-                  notif.unread ? 'bg-blue-50/30' : 'hover:bg-slate-50/50'
-                }`}
+                key={idx}
+                className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between space-y-3"
               >
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${notif.unread ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-900 truncate">{notif.title}</p>
-                    <span className="text-[11px] text-slate-400 shrink-0">{notif.time}</span>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      {card.title}
+                    </p>
+                    <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1">
+                      {card.value}
+                    </h3>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">{notif.desc}</p>
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg} ${card.iconColor}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                </div>
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-500 font-medium truncate">{card.caption}</span>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 border ${card.statusClass}`}
+                  >
+                    {card.pulse && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />}
+                    {card.badge}
+                  </span>
                 </div>
               </div>
             )
           })}
         </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Current Leave Balances</h2>
+              <p className="text-xs text-slate-500">Allocated allowances for the calendar year 2026</p>
+            </div>
+            <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100 self-start sm:self-auto">
+              Active Contract &bull; Staff Level 2
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
+              <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Annual Leave</p>
+              <div className="flex items-baseline gap-1.5 mt-1">
+                <span className="text-xl font-bold text-slate-900">10</span>
+                <span className="text-xs text-slate-400">/ 18 days left</span>
+              </div>
+              <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
+                <div className="bg-blue-600 h-full rounded-full" style={{ width: '55%' }} />
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
+              <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Sick Leave</p>
+              <div className="flex items-baseline gap-1.5 mt-1">
+                <span className="text-xl font-bold text-slate-900">4</span>
+                <span className="text-xs text-slate-400">/ 10 days left</span>
+              </div>
+              <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
+                <div className="bg-rose-500 h-full rounded-full" style={{ width: '40%' }} />
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
+              <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Casual Leave</p>
+              <div className="flex items-baseline gap-1.5 mt-1">
+                <span className="text-xl font-bold text-slate-900">3</span>
+                <span className="text-xs text-slate-400">/ 6 days left</span>
+              </div>
+              <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
+                <div className="bg-purple-500 h-full rounded-full" style={{ width: '50%' }} />
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
+              <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Compensatory Off</p>
+              <div className="flex items-baseline gap-1.5 mt-1">
+                <span className="text-xl font-bold text-slate-900">2</span>
+                <span className="text-xs text-slate-400">days earned</span>
+              </div>
+              <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
+                <div className="bg-emerald-500 h-full rounded-full" style={{ width: '100%' }} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+          <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h2 className="font-bold text-slate-900 text-base sm:text-lg tracking-tight">
+                  Leave Request History
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">
+                  {filteredLeaveRequests.length} {filteredLeaveRequests.length === 1 ? 'request' : 'requests'}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Search, filter, and track approval feedback across all submitted applications.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 self-start lg:self-auto">
+              {isLeaveFiltered && (
+                <button
+                  type="button"
+                  onClick={handleResetLeaveFilters}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Filters</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5 bg-slate-50/50 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={leaveSearch}
+                onChange={(e) => {
+                  setLeaveSearch(e.target.value)
+                  setLeavePage(1)
+                }}
+                placeholder="Search by ID, reason, or notes..."
+                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-900 placeholder:text-slate-400"
+              />
+              {leaveSearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLeaveSearch('')
+                    setLeavePage(1)
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="relative">
+              <select
+                value={leaveStatusFilter}
+                onChange={(e) => {
+                  setLeaveStatusFilter(e.target.value)
+                  setLeavePage(1)
+                }}
+                className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer pr-8"
+              >
+                <option value="All Statuses">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            <div className="relative">
+              <select
+                value={leaveTypeFilter}
+                onChange={(e) => {
+                  setLeaveTypeFilter(e.target.value)
+                  setLeavePage(1)
+                }}
+                className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer pr-8"
+              >
+                <option value="All Types">All Leave Types</option>
+                <option value="Annual Leave">Annual Leave</option>
+                <option value="Sick Leave">Sick Leave</option>
+                <option value="Casual Leave">Casual Leave</option>
+                <option value="Emergency Leave">Emergency Leave</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            <div className="relative">
+              <select
+                value={leaveDateFilter}
+                onChange={(e) => {
+                  setLeaveDateFilter(e.target.value)
+                  setLeavePage(1)
+                }}
+                className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer pr-8"
+              >
+                <option value="All Dates">All Date Periods</option>
+                <option value="Oct 2026">October 2026</option>
+                <option value="Sep 2026">September 2026</option>
+                <option value="Aug 2026">August 2026</option>
+                <option value="Jul 2026">July 2026</option>
+                <option value="Earlier 2026">Earlier in 2026</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs sm:text-sm border-collapse min-w-[760px]">
+              <thead>
+                <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">
+                  <th className="py-3 px-4 sm:px-6">Request ID</th>
+                  <th className="py-3 px-4">Leave Type</th>
+                  <th className="py-3 px-4">Duration & Dates</th>
+                  <th className="py-3 px-4">Applied On</th>
+                  <th className="py-3 px-4 max-w-xs">Reason</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 sm:px-6 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {paginatedLeaveRequests.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-12 px-6 text-center">
+                      <div className="max-w-sm mx-auto flex flex-col items-center justify-center space-y-3">
+                        <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
+                          <FileText className="w-6 h-6" />
+                        </div>
+                        <h3 className="font-bold text-slate-900 text-sm">No leave requests found</h3>
+                        <p className="text-xs text-slate-500 text-center">
+                          We could not find any leave records matching your current search terms or filter selection.
+                        </p>
+                        {isLeaveFiltered && (
+                          <button
+                            type="button"
+                            onClick={handleResetLeaveFilters}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors cursor-pointer mt-1"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Reset Filters</span>
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedLeaveRequests.map((req) => (
+                    <tr
+                      key={req.id}
+                      className="hover:bg-slate-50/70 transition-colors group"
+                    >
+                      <td className="py-3.5 px-4 sm:px-6">
+                        <span className="font-mono text-xs font-semibold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">
+                          {req.id}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getLeaveTypeBadgeClass(
+                            req.type
+                          )}`}
+                        >
+                          {req.type}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div>
+                          <p className="font-medium text-slate-900 text-xs sm:text-sm">
+                            {req.dates}
+                          </p>
+                          <span className="text-[11px] font-semibold text-slate-500">
+                            {req.daysLabel}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600 text-xs sm:text-sm whitespace-nowrap">
+                        {req.appliedOn}
+                      </td>
+                      <td className="py-3.5 px-4 max-w-xs">
+                        <p className="text-xs text-slate-600 truncate" title={req.reason}>
+                          {req.reason}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getLeaveStatusBadgeClass(
+                            req.status
+                          )}`}
+                        >
+                          {req.status === 'Approved' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
+                          {req.status === 'Pending' && <Clock className="w-3 h-3 text-amber-600 animate-pulse" />}
+                          {req.status === 'Rejected' && <XCircle className="w-3 h-3 text-rose-600" />}
+                          <span>{req.status}</span>
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedLeaveDetail(req)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 transition-colors cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View Details</span>
+                          </button>
+                          {req.status === 'Pending' && (
+                            <button
+                              type="button"
+                              onClick={() => handleWithdrawLeave(req.id)}
+                              title="Withdraw request"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="p-4 sm:px-6 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
+            <div>
+              {filteredLeaveRequests.length > 0 ? (
+                <span>
+                  Showing{' '}
+                  <strong className="text-slate-900 font-semibold">
+                    {(leavePage - 1) * leavePageSize + 1}
+                  </strong>{' '}
+                  to{' '}
+                  <strong className="text-slate-900 font-semibold">
+                    {Math.min(leavePage * leavePageSize, filteredLeaveRequests.length)}
+                  </strong>{' '}
+                  of{' '}
+                  <strong className="text-slate-900 font-semibold">
+                    {filteredLeaveRequests.length}
+                  </strong>{' '}
+                  requests
+                </span>
+              ) : (
+                <span>No records to show</span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 self-end sm:self-auto">
+              <button
+                type="button"
+                disabled={leavePage <= 1}
+                onClick={() => setLeavePage((p) => Math.max(1, p - 1))}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Previous</span>
+              </button>
+
+              <span className="px-2 font-semibold text-slate-700">
+                {leavePage} / {leaveTotalPages}
+              </span>
+
+              <button
+                type="button"
+                disabled={leavePage >= leaveTotalPages}
+                onClick={() => setLeavePage((p) => Math.min(leaveTotalPages, p + 1))}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {showApplyModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95">
+              <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">Apply for Leave</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Submit your scheduled absence for supervisor approval.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowApplyModal(false)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleApplyLeaveSubmit} className="p-6 space-y-4 text-xs sm:text-sm">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
+                    Leave Type <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={newLeaveForm.type}
+                    onChange={(e) => setNewLeaveForm({ ...newLeaveForm, type: e.target.value })}
+                    className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  >
+                    <option value="Annual Leave">Annual Leave (10 days remaining)</option>
+                    <option value="Sick Leave">Sick Leave (4 days remaining)</option>
+                    <option value="Casual Leave">Casual Leave (3 days remaining)</option>
+                    <option value="Emergency Leave">Emergency Leave</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
+                      Start Date <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={newLeaveForm.startDate}
+                      onChange={(e) => setNewLeaveForm({ ...newLeaveForm, startDate: e.target.value })}
+                      className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
+                      End Date <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={newLeaveForm.endDate}
+                      onChange={(e) => setNewLeaveForm({ ...newLeaveForm, endDate: e.target.value })}
+                      className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
+                    Reason / Justification <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={newLeaveForm.reason}
+                    onChange={(e) => setNewLeaveForm({ ...newLeaveForm, reason: e.target.value })}
+                    placeholder="Provide context or description for this time-off request..."
+                    className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
+                    Contact During Absence / Handover
+                  </label>
+                  <input
+                    type="text"
+                    value={newLeaveForm.emergencyContact}
+                    onChange={(e) => setNewLeaveForm({ ...newLeaveForm, emergencyContact: e.target.value })}
+                    placeholder="e.g. Spouse +1 (555) 000-0000 or Shift coverage notes"
+                    className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  />
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowApplyModal(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors shadow-sm cursor-pointer"
+                  >
+                    Submit Request
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {selectedLeaveDetail && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95">
+              <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span className="font-mono text-xs font-semibold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+                    {selectedLeaveDetail.id}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getLeaveStatusBadgeClass(
+                      selectedLeaveDetail.status
+                    )}`}
+                  >
+                    {selectedLeaveDetail.status}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedLeaveDetail(null)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-4 text-xs sm:text-sm">
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">
+                    {selectedLeaveDetail.type} Application
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Submitted on {selectedLeaveDetail.appliedOn} by Sophie Martin (ST-4402)
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                  <div>
+                    <span className="text-[11px] font-semibold text-slate-400 uppercase">Duration</span>
+                    <p className="font-bold text-slate-900 mt-0.5">{selectedLeaveDetail.daysLabel}</p>
+                  </div>
+                  <div>
+                    <span className="text-[11px] font-semibold text-slate-400 uppercase">Dates</span>
+                    <p className="font-medium text-slate-900 mt-0.5">{selectedLeaveDetail.dates}</p>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+                    Application Reason
+                  </span>
+                  <p className="p-3 bg-slate-50/70 rounded-xl text-slate-700 leading-relaxed border border-slate-100">
+                    {selectedLeaveDetail.reason}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+                    Supervisor Review & Notes
+                  </span>
+                  <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-100 space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-blue-900">{selectedLeaveDetail.supervisor}</span>
+                      <span className="text-blue-700 font-medium">Station Lead</span>
+                    </div>
+                    <p className="text-xs text-blue-800 leading-relaxed">
+                      {selectedLeaveDetail.managerNote}
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+                    Contact During Absence
+                  </span>
+                  <p className="text-xs text-slate-600">
+                    {selectedLeaveDetail.emergencyContact}
+                  </p>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                  {selectedLeaveDetail.status === 'Pending' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleWithdrawLeave(selectedLeaveDetail.id)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Withdraw Request</span>
+                    </button>
+                  ) : (
+                    <div />
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLeaveDetail(null)}
+                    className="px-4 py-2 rounded-xl bg-slate-900 text-white font-medium text-xs sm:text-sm hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     )
   }
+
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -868,48 +1749,60 @@ export default function StaffDashboardPage() {
 
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-slate-900 text-sm">Recent Notifications</h3>
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-200">
-                  {notificationsList.filter((n) => n.unread).length} New
-                </span>
-              </div>
-              <Link
-                to="/staff/notifications"
-                className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-0.5"
-              >
-                <span>View All</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
+              <h3 className="font-bold text-slate-900 text-sm">Station & Quick Actions</h3>
+              <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                Active
+              </span>
             </div>
 
-            <div className="space-y-3">
-              {notificationsList.map((item) => {
-                const Icon = item.icon
-                return (
-                  <div
-                    key={item.id}
-                    onClick={() => toggleNotificationRead(item.id)}
-                    className={`p-3 rounded-xl border transition-colors flex items-start gap-3 cursor-pointer ${
-                      item.unread ? 'bg-blue-50/30 border-blue-100/60' : 'bg-slate-50/50 border-slate-100'
-                    }`}
-                  >
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.iconBg}`}>
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-1">
-                        <p className="text-xs font-semibold text-slate-900 truncate">{item.title}</p>
-                        <div className="flex items-center gap-1 shrink-0">
-                          {item.unread && <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />}
-                          <span className="text-[10px] text-slate-400">{item.time}</span>
-                        </div>
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5 leading-snug line-clamp-2">{item.desc}</p>
-                    </div>
+            <div className="space-y-2.5 text-xs">
+              <Link
+                to="/staff/appointments"
+                className="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 hover:bg-blue-50/50 hover:border-blue-200 transition-colors group cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <Clock className="w-4 h-4" />
                   </div>
-                )
-              })}
+                  <div>
+                    <span className="font-bold text-slate-900 block group-hover:text-blue-700">My Appointments</span>
+                    <span className="text-[11px] text-slate-400">View and manage assigned client slots</span>
+                  </div>
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-colors" />
+              </Link>
+
+              <Link
+                to="/staff/schedule"
+                className="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 hover:bg-indigo-50/50 hover:border-indigo-200 transition-colors group cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <Calendar className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-900 block group-hover:text-indigo-700">Schedule & Availability</span>
+                    <span className="text-[11px] text-slate-400">Configure weekly shifts and blocks</span>
+                  </div>
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-colors" />
+              </Link>
+
+              <Link
+                to="/staff/leave-requests"
+                className="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 hover:bg-amber-50/50 hover:border-amber-200 transition-colors group cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <FileText className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-900 block group-hover:text-amber-700">Leave Requests</span>
+                    <span className="text-[11px] text-slate-400">Manage time off and approvals</span>
+                  </div>
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-amber-600 transition-colors" />
+              </Link>
             </div>
           </div>
         </div>
