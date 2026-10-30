@@ -1,0 +1,201 @@
+const prisma = require("../../lib/prisma");
+
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseDate(value) {
+  if (typeof value !== "string" || !DATE_PATTERN.test(value)) return null;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date;
+}
+
+async function getAvailability(req, res) {
+  const staff = await prisma.staffProfile.findMany({
+    where: { businessId: req.tenant.business.id, isActive: true },
+    select: {
+      id: true,
+      displayName: true,
+      designation: true,
+      availability: {
+        orderBy: { weekday: "asc" },
+        select: {
+          weekday: true,
+          isAvailable: true,
+          startTime: true,
+          endTime: true,
+        },
+      },
+    },
+    orderBy: { displayName: "asc" },
+  });
+
+  res.json({
+    staff: staff.map(({ id, displayName, designation, availability }) => ({
+      id,
+      name: displayName,
+      designation,
+      availability,
+    })),
+  });
+}
+
+async function saveAvailability(req, res) {
+  const businessId = req.tenant.business.id;
+  const schedules = req.body?.schedules;
+
+  if (!Array.isArray(schedules) || schedules.length > 1400) {
+    return res.status(400).json({ error: { message: "Provide a valid weekly schedule." } });
+  }
+
+  const seenDays = new Set();
+  for (const entry of schedules) {
+    const key = `${entry?.staffProfileId}:${entry?.weekday}`;
+    if (
+      typeof entry?.staffProfileId !== "string" ||
+      !Number.isInteger(entry.weekday) ||
+      entry.weekday < 0 ||
+      entry.weekday > 6 ||
+      typeof entry.isAvailable !== "boolean" ||
+      seenDays.has(key)
+    ) {
+      return res.status(400).json({ error: { message: "The weekly schedule contains invalid entries." } });
+    }
+    seenDays.add(key);
+
+    if (entry.isAvailable) {
+      if (
+        typeof entry.startTime !== "string" ||
+        typeof entry.endTime !== "string" ||
+        !TIME_PATTERN.test(entry.startTime) ||
+        !TIME_PATTERN.test(entry.endTime) ||
+        entry.endTime <= entry.startTime
+      ) {
+        return res.status(400).json({ error: { message: "Available days need a valid start and end time." } });
+      }
+    }
+  }
+
+  const staffIds = [...new Set(schedules.map((entry) => entry.staffProfileId))];
+  const staffCount = staffIds.length
+    ? await prisma.staffProfile.count({
+        where: { businessId, id: { in: staffIds }, isActive: true },
+      })
+    : 0;
+
+  if (staffCount !== staffIds.length) {
+    return res.status(400).json({ error: { message: "One or more staff members are unavailable." } });
+  }
+
+  await prisma.$transaction(async (transaction) => {
+    await transaction.staffAvailability.deleteMany({ where: { businessId } });
+    if (schedules.length) {
+      await transaction.staffAvailability.createMany({
+        data: schedules.map((entry) => ({
+          businessId,
+          staffProfileId: entry.staffProfileId,
+          weekday: entry.weekday,
+          isAvailable: entry.isAvailable,
+          startTime: entry.isAvailable ? entry.startTime : null,
+          endTime: entry.isAvailable ? entry.endTime : null,
+        })),
+      });
+    }
+  });
+
+  return res.json({ saved: schedules.length });
+}
+
+async function getTimeOff(req, res) {
+  const items = await prisma.staffTimeOff.findMany({
+    where: { businessId: req.tenant.business.id },
+    include: { staffProfile: { select: { displayName: true } } },
+    orderBy: [{ startDate: "asc" }, { createdAt: "desc" }],
+  });
+
+  res.json({
+    timeOff: items.map((item) => ({
+      id: item.id,
+      staffProfileId: item.staffProfileId,
+      staffName: item.staffProfile.displayName,
+      startDate: item.startDate,
+      endDate: item.endDate,
+      reason: item.reason,
+      isCancelled: item.isCancelled,
+    })),
+  });
+}
+
+async function createTimeOff(req, res) {
+  const businessId = req.tenant.business.id;
+  const { staffProfileId, startDate: startInput, endDate: endInput, reason: reasonInput } = req.body || {};
+  const startDate = parseDate(startInput);
+  const endDate = parseDate(endInput);
+  const reason = typeof reasonInput === "string" ? reasonInput.trim() : "";
+
+  if (
+    typeof staffProfileId !== "string" ||
+    !startDate ||
+    !endDate ||
+    endDate < startDate ||
+    reason.length > 160
+  ) {
+    return res.status(400).json({ error: { message: "Enter a staff member and a valid time-off date range." } });
+  }
+
+  const staff = await prisma.staffProfile.findFirst({
+    where: { id: staffProfileId, businessId, isActive: true },
+    select: { id: true, displayName: true },
+  });
+  if (!staff) {
+    return res.status(400).json({ error: { message: "Choose an active staff member from this workspace." } });
+  }
+
+  const overlap = await prisma.staffTimeOff.findFirst({
+    where: {
+      businessId,
+      staffProfileId,
+      isCancelled: false,
+      startDate: { lte: endDate },
+      endDate: { gte: startDate },
+    },
+    select: { id: true },
+  });
+  if (overlap) {
+    return res.status(409).json({ error: { message: "This time-off period overlaps an existing request for this staff member." } });
+  }
+
+  const item = await prisma.staffTimeOff.create({
+    data: { businessId, staffProfileId, startDate, endDate, reason: reason || null },
+  });
+
+  return res.status(201).json({
+    timeOff: {
+      id: item.id,
+      staffProfileId,
+      staffName: staff.displayName,
+      startDate: item.startDate,
+      endDate: item.endDate,
+      reason: item.reason,
+      isCancelled: item.isCancelled,
+    },
+  });
+}
+
+async function cancelTimeOff(req, res) {
+  const result = await prisma.staffTimeOff.updateMany({
+    where: {
+      id: req.params.id,
+      businessId: req.tenant.business.id,
+      isCancelled: false,
+    },
+    data: { isCancelled: true },
+  });
+
+  if (result.count === 0) {
+    return res.status(404).json({ error: { message: "The time-off entry was not found." } });
+  }
+
+  return res.json({ cancelled: true });
+}
+
+module.exports = { getAvailability, saveAvailability, getTimeOff, createTimeOff, cancelTimeOff };
