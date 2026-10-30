@@ -1,5 +1,4 @@
 import { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
 import {
   Building2,
   CheckCircle2,
@@ -1250,18 +1249,6 @@ export default function TenantsPage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-400 mb-1">
-            <Link
-              to="/super-admin"
-              className="hover:text-blue-600 transition-colors"
-            >
-              Super Admin
-            </Link>
-            <span>/</span>
-            <span className="text-slate-600 font-semibold">
-              Tenant Management
-            </span>
-          </div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Tenant Management
           </h2>

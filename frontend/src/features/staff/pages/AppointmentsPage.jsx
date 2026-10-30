@@ -1,10 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
-import { Link } from 'react-router-dom'
 import appointmentService from '../../../services/appointmentService.js'
 import {
   Calendar,
-  CalendarDays,
-  CalendarCheck,
   Clock,
   CheckCircle2,
   Activity,
@@ -14,16 +11,12 @@ import {
   List,
   MapPin,
   Video,
-  Phone,
-  Mail,
   X,
   RotateCcw,
-  SlidersHorizontal,
   ChevronDown,
   ExternalLink,
   XCircle,
   RefreshCw,
-  FileText,
   User,
   Check,
   Info,
@@ -31,7 +24,6 @@ import {
   MoreVertical,
   Copy,
   AlertTriangle,
-  Loader2
 } from 'lucide-react'
 
 const initialAppointments = [
@@ -354,8 +346,10 @@ export default function AppointmentsPage() {
   }, [])
 
   const loadAppointmentsFromApi = async (silent = false) => {
-    if (!silent) setIsLoading(true)
-    setIsRefreshing(true)
+    if (!silent) {
+      setIsLoading(true)
+      setIsRefreshing(true)
+    }
     try {
       const res = await appointmentService.getAll()
       const apiData = res.data?.data || res.data
@@ -364,17 +358,41 @@ export default function AppointmentsPage() {
         try {
           localStorage.setItem('globeslot_staff_appointments', JSON.stringify(apiData))
         } catch {
+          // Ignore localStorage write error
         }
       }
     } catch {
+      // Ignore API fetch error, fallback to initial/cached data
     } finally {
-      setIsLoading(false)
-      setIsRefreshing(false)
+      if (!silent) {
+        setIsLoading(false)
+        setIsRefreshing(false)
+      }
     }
   }
 
   useEffect(() => {
-    loadAppointmentsFromApi(true)
+    let ignore = false
+    const loadInitial = async () => {
+      try {
+        const res = await appointmentService.getAll()
+        const apiData = res.data?.data || res.data
+        if (!ignore && Array.isArray(apiData) && apiData.length > 0) {
+          setAppointments(apiData)
+          try {
+            localStorage.setItem('globeslot_staff_appointments', JSON.stringify(apiData))
+          } catch {
+            // Ignore localStorage write error
+          }
+        }
+      } catch {
+        // Fallback to cache/defaults silently
+      }
+    }
+    loadInitial()
+    return () => {
+      ignore = true
+    }
   }, [])
 
   const handleRefresh = () => {
@@ -390,7 +408,7 @@ export default function AppointmentsPage() {
       await appointmentService.update(id, { status: 'Completed' })
       savedRemotely = true
     } catch {
-      savedRemotely = false
+      // Remote sync failed, keep offline state
     }
 
     const updated = appointments.map((app) =>
@@ -400,6 +418,7 @@ export default function AppointmentsPage() {
     try {
       localStorage.setItem('globeslot_staff_appointments', JSON.stringify(updated))
     } catch {
+      // Ignore localStorage write error
     }
 
     if (selectedAppointment?.id === id) {
@@ -428,7 +447,7 @@ export default function AppointmentsPage() {
       await appointmentService.update(id, { status: 'In Progress' })
       savedRemotely = true
     } catch {
-      savedRemotely = false
+      // Remote sync failed, keep offline state
     }
 
     const updated = appointments.map((app) =>
@@ -438,6 +457,7 @@ export default function AppointmentsPage() {
     try {
       localStorage.setItem('globeslot_staff_appointments', JSON.stringify(updated))
     } catch {
+      // Ignore localStorage write error
     }
 
     if (selectedAppointment?.id === id) {
@@ -467,7 +487,7 @@ export default function AppointmentsPage() {
       await appointmentService.cancel(id)
       savedRemotely = true
     } catch {
-      savedRemotely = false
+      // Remote sync failed, keep offline state
     }
 
     const updated = appointments.map((app) =>
@@ -483,6 +503,7 @@ export default function AppointmentsPage() {
     try {
       localStorage.setItem('globeslot_staff_appointments', JSON.stringify(updated))
     } catch {
+      // Ignore localStorage write error
     }
 
     if (selectedAppointment?.id === id) {
@@ -517,7 +538,7 @@ export default function AppointmentsPage() {
       })
       savedRemotely = true
     } catch {
-      savedRemotely = false
+      // Remote sync failed, keep offline state
     }
 
     const updated = appointments.map((app) =>
@@ -535,6 +556,7 @@ export default function AppointmentsPage() {
     try {
       localStorage.setItem('globeslot_staff_appointments', JSON.stringify(updated))
     } catch {
+      // Ignore localStorage write error
     }
 
     if (selectedAppointment?.id === id) {
@@ -782,13 +804,7 @@ export default function AppointmentsPage() {
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <nav className="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-1.5">
-            <Link to="/staff" className="hover:text-blue-600 transition-colors">
-              Staff
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-900 font-semibold">My Appointments</span>
-          </nav>
+         
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             My Appointments
           </h1>
@@ -1303,7 +1319,7 @@ export default function AppointmentsPage() {
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold text-slate-900">Weekly Schedule</h3>
-                <span className="text-xs text-slate-500">Oct 26 – Nov 01, 2026</span>
+                <span className="text-xs text-slate-500">{weekOffset === 0 ? "Oct 26 – Nov 01, 2026" : weekOffset > 0 ? `+${weekOffset} week(s)` : `${weekOffset} week(s)`}</span>
               </div>
               <div className="flex items-center gap-2">
                 <button

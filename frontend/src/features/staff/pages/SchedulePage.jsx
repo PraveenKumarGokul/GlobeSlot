@@ -1,11 +1,9 @@
-import { useState, useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import {useNavigate } from 'react-router-dom'
 import {
-  Calendar,
   CalendarDays,
   CalendarCheck,
   Clock,
-  CheckCircle2,
   Coffee,
   Lock,
   Unlock,
@@ -14,23 +12,19 @@ import {
   Plus,
   X,
   SlidersHorizontal,
-  Settings,
-  MapPin,
-  Video,
-  Phone,
   Info,
   Sparkles,
   RefreshCw,
-  FileText,
   Check,
   AlertTriangle,
   RotateCcw,
   CalendarPlus,
   Trash2,
   ExternalLink,
-  User,
   Mail,
-  ArrowRight
+  Phone,
+  ArrowRight,
+  MapPin
 } from 'lucide-react'
 
 const initialDaysSchedule = [
@@ -568,13 +562,7 @@ export default function SchedulePage() {
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <nav className="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-1.5">
-            <Link to="/staff" className="hover:text-blue-600 transition-colors">
-              Staff
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-900 font-semibold">Schedule & Availability</span>
-          </nav>
+      
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             Schedule & Availability
           </h1>
@@ -894,7 +882,7 @@ export default function SchedulePage() {
                   <div
                     key={idx}
                     onClick={() => setSelectedDayIndex(idx)}
-                    className={`rounded-2xl border p-3 flex flex-col justify-between min-h-[380px] transition-all cursor-pointer ${
+                    className={`rounded-2xl border p-3 flex flex-col justify-between min-h-95 transition-all cursor-pointer ${
                       day.isToday
                         ? 'bg-blue-50/40 border-blue-300 ring-2 ring-blue-500/15 shadow-xs'
                         : day.isOff

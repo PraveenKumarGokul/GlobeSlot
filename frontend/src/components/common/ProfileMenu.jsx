@@ -66,26 +66,7 @@ export default function ProfileMenu({ user, onLogout }) {
                   <span>Schedule & Availability</span>
                 </Link>
               </>
-            ) : isSuperAdmin ? (
-              <>
-                <Link
-                  to="/super-admin"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <User className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Platform Overview</span>
-                </Link>
-                <Link
-                  to="/super-admin/settings"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <Settings className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Platform Settings</span>
-                </Link>
-              </>
-            ) : (
+            ) : isSuperAdmin ? null : (
               <>
                 <Link
                   to="/customer/profile"
@@ -112,7 +93,9 @@ export default function ProfileMenu({ user, onLogout }) {
                   setIsOpen(false)
                   onLogout()
                 }}
-                className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 text-left cursor-pointer border-t border-slate-100 mt-1"
+                className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 text-left cursor-pointer ${
+                  isSuperAdmin ? '' : 'border-t border-slate-100 mt-1'
+                }`}
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Log Out</span>

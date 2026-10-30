@@ -18,10 +18,6 @@ export default function StaffLayout({ user, onLogout, items = staffNavigation })
     ? 'Dashboard'
     : (currentItem?.label || 'Dashboard')
 
-  const resolvedBreadcrumb = location.pathname === '/staff'
-    ? 'Home / Dashboard'
-    : `Staff / ${resolvedTitle}`
-
   return (
     <DashboardLayout
       items={items}
@@ -29,10 +25,11 @@ export default function StaffLayout({ user, onLogout, items = staffNavigation })
       workspaceLabel="STAFF WORKSPACE"
       activePath={location.pathname}
       title={resolvedTitle}
-      breadcrumb={resolvedBreadcrumb}
+      breadcrumb={null}
       searchPlaceholder="Search appointments..."
       roleLabel="Staff"
       user={staffUser}
+      showSidebarLogout={false}
       onLogout={onLogout}
     >
       <Outlet />

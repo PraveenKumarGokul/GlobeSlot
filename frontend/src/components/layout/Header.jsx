@@ -5,7 +5,7 @@ import ProfileMenu from '../common/ProfileMenu.jsx'
 
 export default function Header({
   title = 'Dashboard',
-  breadcrumb = 'Home / Dashboard',
+  breadcrumb = null,
   searchPlaceholder = 'Search appointments...',
   user,
   notificationCount = 3,
@@ -29,7 +29,9 @@ export default function Header({
         )}
         <div className="flex flex-col">
           <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">{title}</h1>
-          <p className="text-xs text-slate-400 font-medium leading-tight mt-0.5">{breadcrumb}</p>
+          {breadcrumb ? (
+            <p className="text-xs text-slate-400 font-medium leading-tight mt-0.5">{breadcrumb}</p>
+          ) : null}
         </div>
       </div>
 

@@ -8,11 +8,19 @@ export default function Sidebar({
   workspaceLabel,
   statusCard,
   versionLabel,
-  onLogout
+  onLogout,
+  showLogout = true
 }) {
   const renderedBottomItems = bottomItems !== undefined
     ? bottomItems
     : [{ label: 'Settings', path: '/customer/settings', icon: Settings }]
+
+  const hasBottomContent = Boolean(
+    statusCard ||
+    renderedBottomItems.length > 0 ||
+    (showLogout && onLogout) ||
+    versionLabel
+  )
 
   return (
     <aside className="w-64 bg-white border-r border-slate-200/80 flex flex-col h-full shrink-0 select-none">
@@ -71,74 +79,78 @@ export default function Sidebar({
         </nav>
       </div>
 
-      <div className="p-4 border-t border-slate-200/80 mt-auto space-y-2.5">
-        {statusCard && (
-          <div>
-            {typeof statusCard === 'boolean' ? (
-              <div className="p-3 rounded-xl bg-slate-50/90 border border-slate-200/80">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+      {hasBottomContent && (
+        <div className="p-4 border-t border-slate-200/80 mt-auto space-y-2.5">
+          {statusCard && (
+            <div>
+              {typeof statusCard === 'boolean' ? (
+                <div className="p-3 rounded-xl bg-slate-50/90 border border-slate-200/80">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                      </span>
+                      <span className="text-xs font-semibold text-slate-800">Production</span>
+                    </div>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                      Live
                     </span>
-                    <span className="text-xs font-semibold text-slate-800">Production</span>
                   </div>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                    Live
-                  </span>
                 </div>
-              </div>
-            ) : (
-              statusCard
-            )}
-          </div>
-        )}
+              ) : (
+                statusCard
+              )}
+            </div>
+          )}
 
-        {renderedBottomItems.length > 0 && (
-          <div className="space-y-1">
-            {renderedBottomItems.map((item) => {
-              const Icon = item.icon
-              const isActive = activePath === item.path
-              return (
-                <Link
-                  key={item.label}
-                  to={item.path}
-                  className={`flex items-center gap-3.5 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-all ${
-                    isActive
-                      ? 'bg-blue-50 text-blue-600 font-semibold shadow-2xs'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
-                >
-                  {Icon && (
-                    <Icon
-                      className={`w-4.5 h-4.5 shrink-0 ${
-                        isActive ? 'text-blue-600' : 'text-slate-400'
-                      }`}
-                    />
-                  )}
-                  <span className="truncate">{item.label}</span>
-                </Link>
-              )
-            })}
-          </div>
-        )}
+          {renderedBottomItems.length > 0 && (
+            <div className="space-y-1">
+              {renderedBottomItems.map((item) => {
+                const Icon = item.icon
+                const isActive = activePath === item.path
+                return (
+                  <Link
+                    key={item.label}
+                    to={item.path}
+                    className={`flex items-center gap-3.5 px-3.5 py-2.5 text-sm font-medium rounded-xl transition-all ${
+                      isActive
+                        ? 'bg-blue-50 text-blue-600 font-semibold shadow-2xs'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    }`}
+                  >
+                    {Icon && (
+                      <Icon
+                        className={`w-4.5 h-4.5 shrink-0 ${
+                          isActive ? 'text-blue-600' : 'text-slate-400'
+                        }`}
+                      />
+                    )}
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                )
+              })}
+            </div>
+          )}
 
-        <button
-          type="button"
-          onClick={onLogout}
-          className="w-full flex items-center gap-3.5 px-3.5 py-2.5 text-sm font-medium rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all text-left cursor-pointer group"
-        >
-          <LogOut className="w-4.5 h-4.5 shrink-0 text-slate-400 group-hover:text-rose-500 transition-colors" />
-          <span>Log Out</span>
-        </button>
+          {showLogout && onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="w-full flex items-center gap-3.5 px-3.5 py-2.5 text-sm font-medium rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-all text-left cursor-pointer group"
+            >
+              <LogOut className="w-4.5 h-4.5 shrink-0 text-slate-400 group-hover:text-rose-500 transition-colors" />
+              <span>Log Out</span>
+            </button>
+          )}
 
-        {versionLabel && (
-          <div className="px-3.5 pt-0.5 text-[11px] font-medium text-slate-400 tracking-wide">
-            {versionLabel}
-          </div>
-        )}
-      </div>
+          {versionLabel && (
+            <div className="px-3.5 pt-0.5 text-[11px] font-medium text-slate-400 tracking-wide">
+              {versionLabel}
+            </div>
+          )}
+        </div>
+      )}
     </aside>
   )
 }

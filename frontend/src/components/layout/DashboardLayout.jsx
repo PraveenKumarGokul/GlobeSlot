@@ -19,6 +19,7 @@ export default function DashboardLayout({
   showMessages = true,
   notificationCount = 3,
   messageCount = 1,
+  showSidebarLogout = true,
   onLogout,
   children
 }) {
@@ -39,7 +40,7 @@ export default function DashboardLayout({
 
   const currentItem = items.find((item) => item.path === activePath)
   const resolvedTitle = title || currentItem?.label || 'Dashboard'
-  const resolvedBreadcrumb = breadcrumb || `Home / ${resolvedTitle}`
+  const resolvedBreadcrumb = breadcrumb !== undefined ? breadcrumb : `Home / ${resolvedTitle}`
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans">
@@ -51,6 +52,7 @@ export default function DashboardLayout({
           activePath={activePath}
           statusCard={statusCard}
           versionLabel={versionLabel}
+          showLogout={showSidebarLogout}
           onLogout={handleLogout}
         />
       </div>
@@ -69,6 +71,7 @@ export default function DashboardLayout({
               activePath={activePath}
               statusCard={statusCard}
               versionLabel={versionLabel}
+              showLogout={showSidebarLogout}
               onLogout={() => {
                 setIsMobileOpen(false)
                 handleLogout()

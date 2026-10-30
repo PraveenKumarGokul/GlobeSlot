@@ -10,7 +10,6 @@ export const ROUTES = {
     DASHBOARD: '/super-admin',
     TENANTS: '/super-admin/tenants',
     USERS: '/super-admin/users',
-    HEALTH: '/super-admin/health',
     SETTINGS: '/super-admin/settings'
   },
   TENANT_ADMIN: {

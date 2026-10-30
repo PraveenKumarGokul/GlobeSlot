@@ -18,10 +18,6 @@ export default function SuperAdminLayout({ user, onLogout, items = superAdminNav
     ? 'Super Admin Dashboard'
     : (currentItem?.label || 'Super Admin Dashboard')
 
-  const resolvedBreadcrumb = location.pathname === '/super-admin'
-    ? 'Home / Super Admin Dashboard'
-    : `Home / Super Admin / ${currentItem?.label || 'Dashboard'}`
-
   return (
     <DashboardLayout
       items={items}
@@ -29,12 +25,13 @@ export default function SuperAdminLayout({ user, onLogout, items = superAdminNav
       workspaceLabel="WORKSPACE"
       activePath={location.pathname}
       title={resolvedTitle}
-      breadcrumb={resolvedBreadcrumb}
+      breadcrumb={null}
       searchPlaceholder="Search tenants, accounts, and logs..."
       roleLabel="Super Admin"
       user={adminUser}
       showMessages={false}
       notificationCount={5}
+      showSidebarLogout={false}
       onLogout={onLogout}
     >
       <Outlet />

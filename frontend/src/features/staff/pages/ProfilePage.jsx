@@ -1,330 +1,399 @@
-import { useState, useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
-import api from '../../../services/api.js'
-import authService from '../../../services/authService.js'
+import { useState, useEffect, useRef } from "react";
+import api from "../../../services/api.js";
+import authService from "../../../services/authService.js";
 import {
   User,
   Mail,
   Phone,
   MapPin,
   Briefcase,
-  Calendar,
   Building2,
-  Award,
   CheckCircle2,
   Edit3,
   Save,
   X,
-  ChevronRight,
-  Info,
   Clock,
   BadgeCheck,
-  ShieldCheck,
   Lock,
   Camera,
   Trash2,
   AlertCircle,
   RefreshCw,
   Loader2,
-  AlertTriangle
-} from 'lucide-react'
+  AlertTriangle,
+} from "lucide-react";
 
 const initialProfileData = {
   avatarUrl: null,
-  fullName: 'Dr. Sophie Claire Martin',
-  email: 'sophie.martin@globeslot.com',
-  phone: '+1 (555) 349-8120',
-  dateOfBirth: '1988-04-14',
-  dateOfBirthFormatted: 'April 14, 1988 (38 yrs)',
-  gender: 'Female',
-  nationality: 'United States',
-  bloodGroup: 'O Positive (O+)',
-  languages: 'English (Native), French (Fluent)',
-  bio: 'Dedicated healthcare practitioner with over 9 years of outpatient care and diagnostics experience. Specializing in routine clinical evaluations, preventive health management, and telehealth triage across GlobeSlot medical services.',
-  address: '742 Evergreen Terrace, Suite 4A',
-  city: 'Springfield',
-  state: 'Oregon',
-  postalCode: '97477',
-  employeeId: 'EMP-ST-4402',
-  jobDesignation: 'Senior Clinical Specialist & General Practitioner',
-  department: 'Clinical Operations & Outpatient Services',
-  joiningDate: 'March 15, 2021',
-  tenure: '5 Years, 7 Months',
-  reportingManager: 'Dr. Harrison Vance, MD (Chief Medical Officer)',
-  accountStatus: 'Active Staff',
-  primaryStation: 'Station B-12 (Clinic Wing)',
-  licenseNumber: 'MD-892410-OR',
-  workingShift: 'Day Shift • 08:30 AM - 04:30 PM (Mon - Fri)'
-}
+  fullName: "Dr. Sophie Claire Martin",
+  email: "sophie.martin@globeslot.com",
+  phone: "+1 (555) 349-8120",
+  dateOfBirth: "1988-04-14",
+  dateOfBirthFormatted: "April 14, 1988 (38 yrs)",
+  gender: "Female",
+  nationality: "United States",
+  bloodGroup: "O Positive (O+)",
+  languages: "English (Native), French (Fluent)",
+  bio: "Dedicated healthcare practitioner with over 9 years of outpatient care and diagnostics experience. Specializing in routine clinical evaluations, preventive health management, and telehealth triage across GlobeSlot medical services.",
+  address: "742 Evergreen Terrace, Suite 4A",
+  city: "Springfield",
+  state: "Oregon",
+  postalCode: "97477",
+  employeeId: "EMP-ST-4402",
+  jobDesignation: "Senior Clinical Specialist & General Practitioner",
+  department: "Clinical Operations & Outpatient Services",
+  joiningDate: "March 15, 2021",
+  tenure: "5 Years, 7 Months",
+  reportingManager: "Dr. Harrison Vance, MD (Chief Medical Officer)",
+  accountStatus: "Active Staff",
+  primaryStation: "Station B-12 (Clinic Wing)",
+  licenseNumber: "MD-892410-OR",
+  workingShift: "Day Shift • 08:30 AM - 04:30 PM (Mon - Fri)",
+};
 
 export default function ProfilePage() {
-  const fileInputRef = useRef(null)
+  const fileInputRef = useRef(null);
   const [profile, setProfile] = useState(() => {
     try {
-      const stored = localStorage.getItem('globeslot_staff_profile')
+      const stored = localStorage.getItem("globeslot_staff_profile");
       if (stored) {
-        return { ...initialProfileData, ...JSON.parse(stored) }
+        return { ...initialProfileData, ...JSON.parse(stored) };
       }
     } catch {
-      return initialProfileData
+      return initialProfileData;
     }
-    return initialProfileData
-  })
+    return initialProfileData;
+  });
 
-  const [editFormData, setEditFormData] = useState({ ...profile })
-  const [isEditing, setIsEditing] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
-  const [isRefreshing, setIsRefreshing] = useState(false)
-  const [feedback, setFeedback] = useState(null)
-  const [errors, setErrors] = useState({})
+  const [editFormData, setEditFormData] = useState({ ...profile });
+  const [isEditing, setIsEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+  const [errors, setErrors] = useState({});
+
+  const applyRemoteUser = (remoteUser) => {
+    if (remoteUser && typeof remoteUser === "object") {
+      setProfile((prev) => {
+        const merged = {
+          ...prev,
+          fullName: remoteUser.name || remoteUser.fullName || prev.fullName,
+          email: remoteUser.email || prev.email,
+          phone: remoteUser.phone || remoteUser.phoneNumber || prev.phone,
+          department: remoteUser.department || prev.department,
+          jobDesignation:
+            remoteUser.role || remoteUser.designation || prev.jobDesignation,
+          avatarUrl:
+            remoteUser.avatar || remoteUser.avatarUrl || prev.avatarUrl,
+        };
+        try {
+          localStorage.setItem("globeslot_staff_profile", JSON.stringify(merged));
+        } catch {
+          // Ignore localStorage write error
+        }
+        return merged;
+      });
+      setEditFormData((prev) => ({
+        ...prev,
+        fullName: remoteUser.name || remoteUser.fullName || prev.fullName,
+        email: remoteUser.email || prev.email,
+        phone: remoteUser.phone || remoteUser.phoneNumber || prev.phone,
+        department: remoteUser.department || prev.department,
+        jobDesignation:
+          remoteUser.role || remoteUser.designation || prev.jobDesignation,
+        avatarUrl:
+          remoteUser.avatar || remoteUser.avatarUrl || prev.avatarUrl,
+      }));
+    }
+  };
 
   const fetchProfile = async (silent = false) => {
-    if (!silent) setIsLoading(true)
-    setIsRefreshing(true)
+    if (!silent) {
+      setIsLoading(true);
+      setIsRefreshing(true);
+    }
 
     try {
-      let remoteUser = null
+      let remoteUser = null;
 
       try {
-        const res = await api.get('/staff/profile')
-        remoteUser = res.data?.data || res.data
+        const res = await api.get("/staff/profile");
+        remoteUser = res.data?.data || res.data;
       } catch {
         try {
-          const authRes = await authService.me()
-          remoteUser = authRes.data?.data || authRes.data
+          const authRes = await authService.me();
+          remoteUser = authRes.data?.data || authRes.data;
         } catch {
-          remoteUser = null
+          remoteUser = null;
         }
       }
 
-      if (remoteUser && typeof remoteUser === 'object') {
-        const merged = {
-          ...profile,
-          fullName: remoteUser.name || remoteUser.fullName || profile.fullName,
-          email: remoteUser.email || profile.email,
-          phone: remoteUser.phone || remoteUser.phoneNumber || profile.phone,
-          department: remoteUser.department || profile.department,
-          jobDesignation: remoteUser.role || remoteUser.designation || profile.jobDesignation,
-          avatarUrl: remoteUser.avatar || remoteUser.avatarUrl || profile.avatarUrl
-        }
-        setProfile(merged)
-        setEditFormData(merged)
-        localStorage.setItem('globeslot_staff_profile', JSON.stringify(merged))
-      }
-    } catch {
+      applyRemoteUser(remoteUser);
+    } catch (err) {
+      console.error("Failed to fetch staff profile:", err);
     } finally {
-      setIsLoading(false)
-      setIsRefreshing(false)
+      if (!silent) {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
     }
-  }
+  };
 
   useEffect(() => {
-    fetchProfile(true)
-  }, [])
+    let ignore = false;
+    const loadInitialProfile = async () => {
+      try {
+        let remoteUser = null;
+        try {
+          const res = await api.get("/staff/profile");
+          remoteUser = res.data?.data || res.data;
+        } catch {
+          try {
+            const authRes = await authService.me();
+            remoteUser = authRes.data?.data || authRes.data;
+          } catch {
+            remoteUser = null;
+          }
+        }
+        if (!ignore && remoteUser) {
+          applyRemoteUser(remoteUser);
+        }
+      } catch (err) {
+        console.error("Failed to load initial staff profile:", err);
+      }
+    };
+    loadInitialProfile();
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const handleStartEdit = () => {
-    setEditFormData({ ...profile })
-    setErrors({})
-    setIsEditing(true)
-  }
+    setEditFormData({ ...profile });
+    setErrors({});
+    setIsEditing(true);
+  };
 
   const handleCancelEdit = () => {
-    setEditFormData({ ...profile })
-    setErrors({})
-    setIsEditing(false)
-  }
+    setEditFormData({ ...profile });
+    setErrors({});
+    setIsEditing(false);
+  };
 
   const handleImageChange = (e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      setFeedback({ type: 'error', message: 'Please select a valid image file (PNG, JPG, WebP).' })
-      return
+    if (!file.type.startsWith("image/")) {
+      setFeedback({
+        type: "error",
+        message: "Please select a valid image file (PNG, JPG, WebP).",
+      });
+      return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setFeedback({ type: 'error', message: 'Image size must be smaller than 5 MB.' })
-      return
+      setFeedback({
+        type: "error",
+        message: "Image size must be smaller than 5 MB.",
+      });
+      return;
     }
 
-    const objectUrl = URL.createObjectURL(file)
-    setEditFormData((prev) => ({ ...prev, avatarUrl: objectUrl }))
+    const objectUrl = URL.createObjectURL(file);
+    setEditFormData((prev) => ({ ...prev, avatarUrl: objectUrl }));
     if (!isEditing) {
       setProfile((prev) => {
-        const updated = { ...prev, avatarUrl: objectUrl }
+        const updated = { ...prev, avatarUrl: objectUrl };
         try {
-          localStorage.setItem('globeslot_staff_profile', JSON.stringify(updated))
+          localStorage.setItem(
+            "globeslot_staff_profile",
+            JSON.stringify(updated),
+          );
         } catch {
+          // Ignore localStorage errors
         }
-        return updated
-      })
-      setFeedback({ type: 'success', message: 'Profile photo updated successfully.' })
+        return updated;
+      });
+      setFeedback({
+        type: "success",
+        message: "Profile photo updated successfully.",
+      });
     }
-  }
+  };
 
   const handleRemovePhoto = () => {
-    setEditFormData((prev) => ({ ...prev, avatarUrl: null }))
+    setEditFormData((prev) => ({ ...prev, avatarUrl: null }));
     if (!isEditing) {
       setProfile((prev) => {
-        const updated = { ...prev, avatarUrl: null }
+        const updated = { ...prev, avatarUrl: null };
         try {
-          localStorage.setItem('globeslot_staff_profile', JSON.stringify(updated))
+          localStorage.setItem(
+            "globeslot_staff_profile",
+            JSON.stringify(updated),
+          );
         } catch {
+          // Ignore localStorage errors
         }
-        return updated
-      })
-      setFeedback({ type: 'success', message: 'Profile photo removed.' })
+        return updated;
+      });
+      setFeedback({ type: "success", message: "Profile photo removed." });
     }
     if (fileInputRef.current) {
-      fileInputRef.current.value = ''
+      fileInputRef.current.value = "";
     }
-  }
+  };
 
   const validate = () => {
-    const newErrors = {}
+    const newErrors = {};
 
     if (!editFormData.fullName.trim()) {
-      newErrors.fullName = 'Full name is required'
+      newErrors.fullName = "Full name is required";
     } else if (editFormData.fullName.trim().length < 2) {
-      newErrors.fullName = 'Full name must be at least 2 characters'
+      newErrors.fullName = "Full name must be at least 2 characters";
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!editFormData.email.trim()) {
-      newErrors.email = 'Email address is required'
+      newErrors.email = "Email address is required";
     } else if (!emailRegex.test(editFormData.email.trim())) {
-      newErrors.email = 'Please enter a valid email address'
+      newErrors.email = "Please enter a valid email address";
     }
 
-    const phoneDigits = editFormData.phone.replace(/\D/g, '')
+    const phoneDigits = editFormData.phone.replace(/\D/g, "");
     if (!editFormData.phone.trim()) {
-      newErrors.phone = 'Phone number is required'
+      newErrors.phone = "Phone number is required";
     } else if (phoneDigits.length < 10) {
-      newErrors.phone = 'Please enter a valid phone number with at least 10 digits'
+      newErrors.phone =
+        "Please enter a valid phone number with at least 10 digits";
     }
 
     if (!editFormData.dateOfBirth) {
-      newErrors.dateOfBirth = 'Date of birth is required'
+      newErrors.dateOfBirth = "Date of birth is required";
     } else {
-      const dob = new Date(editFormData.dateOfBirth)
-      const today = new Date()
+      const dob = new Date(editFormData.dateOfBirth);
+      const today = new Date();
       if (dob >= today) {
-        newErrors.dateOfBirth = 'Date of birth must be in the past'
+        newErrors.dateOfBirth = "Date of birth must be in the past";
       }
     }
 
     if (!editFormData.gender) {
-      newErrors.gender = 'Gender is required'
+      newErrors.gender = "Gender is required";
     }
 
     if (!editFormData.address.trim()) {
-      newErrors.address = 'Street address is required'
+      newErrors.address = "Street address is required";
     }
 
     if (!editFormData.city.trim()) {
-      newErrors.city = 'City is required'
+      newErrors.city = "City is required";
     }
 
     if (!editFormData.state.trim()) {
-      newErrors.state = 'State is required'
+      newErrors.state = "State is required";
     }
 
-    const postalRegex = /^[A-Za-z0-9\s-]{3,10}$/
+    const postalRegex = /^[A-Za-z0-9\s-]{3,10}$/;
     if (!editFormData.postalCode.trim()) {
-      newErrors.postalCode = 'Postal code is required'
+      newErrors.postalCode = "Postal code is required";
     } else if (!postalRegex.test(editFormData.postalCode.trim())) {
-      newErrors.postalCode = 'Please enter a valid postal code'
+      newErrors.postalCode = "Please enter a valid postal code";
     }
 
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
-  }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleSaveEdit = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
     if (!validate()) {
       setFeedback({
-        type: 'error',
-        message: 'Please resolve the highlighted validation errors before saving.'
-      })
-      return
+        type: "error",
+        message:
+          "Please resolve the highlighted validation errors before saving.",
+      });
+      return;
     }
 
-    setIsSaving(true)
+    setIsSaving(true);
 
-    const parts = editFormData.dateOfBirth.split('-')
-    const formattedDob = parts.length === 3
-      ? `${new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} (38 yrs)`
-      : editFormData.dateOfBirth
+    const parts = editFormData.dateOfBirth.split("-");
+    const formattedDob =
+      parts.length === 3
+        ? `${new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })} (38 yrs)`
+        : editFormData.dateOfBirth;
 
     const updatedProfile = {
       ...editFormData,
-      dateOfBirthFormatted: formattedDob
-    }
+      dateOfBirthFormatted: formattedDob,
+    };
 
-    let savedRemotely = false
+    let savedRemotely = false;
+
+    const payload = {
+      name: updatedProfile.fullName,
+      email: updatedProfile.email,
+      phone: updatedProfile.phone,
+      address: updatedProfile.address,
+      city: updatedProfile.city,
+      state: updatedProfile.state,
+      postalCode: updatedProfile.postalCode,
+      gender: updatedProfile.gender,
+      dateOfBirth: updatedProfile.dateOfBirth,
+      bio: updatedProfile.bio,
+      avatarUrl: updatedProfile.avatarUrl,
+    };
 
     try {
-      const payload = {
-        name: updatedProfile.fullName,
-        email: updatedProfile.email,
-        phone: updatedProfile.phone,
-        address: updatedProfile.address,
-        city: updatedProfile.city,
-        state: updatedProfile.state,
-        postalCode: updatedProfile.postalCode,
-        gender: updatedProfile.gender,
-        dateOfBirth: updatedProfile.dateOfBirth,
-        bio: updatedProfile.bio,
-        avatarUrl: updatedProfile.avatarUrl
-      }
-
+      await api.put("/staff/profile", payload);
+      savedRemotely = true;
+    } catch {
       try {
-        await api.put('/staff/profile', payload)
-        savedRemotely = true
+        await api.patch("/auth/me", payload);
+        savedRemotely = true;
       } catch {
-        try {
-          await api.patch('/auth/me', payload)
-          savedRemotely = true
-        } catch {
-          savedRemotely = false
-        }
+        // Fallback to local offline state
       }
-    } catch {
-      savedRemotely = false
     }
 
-    setProfile(updatedProfile)
+    setProfile(updatedProfile);
     try {
-      localStorage.setItem('globeslot_staff_profile', JSON.stringify(updatedProfile))
+      localStorage.setItem(
+        "globeslot_staff_profile",
+        JSON.stringify(updatedProfile),
+      );
     } catch {
+      // Ignore localStorage errors
     }
 
-    setErrors({})
-    setIsEditing(false)
-    setIsSaving(false)
+    setErrors({});
+    setIsEditing(false);
+    setIsSaving(false);
 
     if (savedRemotely) {
       setFeedback({
-        type: 'success',
-        message: 'Profile details updated and saved successfully to server.'
-      })
+        type: "success",
+        message: "Profile details updated and saved successfully to server.",
+      });
     } else {
       setFeedback({
-        type: 'warning',
-        message: 'Profile updated for this session (offline mode - changes saved locally).'
-      })
+        type: "warning",
+        message:
+          "Profile updated for this session (offline mode - changes saved locally).",
+      });
     }
-  }
+  };
 
   const renderValueOrEmpty = (val) => {
-    if (val === null || val === undefined || String(val).trim() === '') {
-      return <span className="text-slate-400 italic font-normal">Not provided</span>
+    if (val === null || val === undefined || String(val).trim() === "") {
+      return (
+        <span className="text-slate-400 italic font-normal">Not provided</span>
+      );
     }
-    return val
-  }
+    return val;
+  };
 
   if (isLoading) {
     return (
@@ -344,7 +413,7 @@ export default function ProfilePage() {
           <div className="h-48 bg-white rounded-2xl border border-slate-200/80 shadow-2xs" />
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -360,17 +429,23 @@ export default function ProfilePage() {
       {feedback && (
         <div
           className={`p-4 rounded-xl border text-xs sm:text-sm flex items-center justify-between shadow-2xs transition-all ${
-            feedback.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : feedback.type === 'warning'
-              ? 'bg-amber-50 border-amber-200 text-amber-800'
-              : 'bg-rose-50 border-rose-200 text-rose-800'
+            feedback.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+              : feedback.type === "warning"
+                ? "bg-amber-50 border-amber-200 text-amber-800"
+                : "bg-rose-50 border-rose-200 text-rose-800"
           }`}
         >
           <div className="flex items-center gap-2.5">
-            {feedback.type === 'success' && <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />}
-            {feedback.type === 'warning' && <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />}
-            {feedback.type === 'error' && <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />}
+            {feedback.type === "success" && (
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+            )}
+            {feedback.type === "warning" && (
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
+            )}
+            {feedback.type === "error" && (
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            )}
             <span className="font-semibold">{feedback.message}</span>
           </div>
           <button
@@ -386,18 +461,12 @@ export default function ProfilePage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <nav className="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-1.5">
-            <Link to="/staff" className="hover:text-blue-600 transition-colors">
-              Staff
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-900 font-semibold">My Profile</span>
-          </nav>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             My Profile
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Manage your personal credentials, contact details, clinic assignments, and professional certification records.
+            Manage your personal credentials, contact details, clinic
+            assignments, and professional certification records.
           </p>
         </div>
 
@@ -409,7 +478,9 @@ export default function ProfilePage() {
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
             title="Refresh profile from backend"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-blue-600' : 'text-slate-500'}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-blue-600" : "text-slate-500"}`}
+            />
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
@@ -531,24 +602,40 @@ export default function ProfilePage() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-3 pt-4 lg:pt-0 border-t lg:border-t-0 border-slate-100 shrink-0">
             <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-center">
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Completed</p>
+              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                Completed
+              </p>
               <p className="text-lg font-bold text-slate-900 mt-0.5">342</p>
-              <span className="text-[10px] text-emerald-600 font-medium">Appointments</span>
+              <span className="text-[10px] text-emerald-600 font-medium">
+                Appointments
+              </span>
             </div>
             <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-center">
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Satisfaction</p>
+              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                Satisfaction
+              </p>
               <p className="text-lg font-bold text-slate-900 mt-0.5">98.4%</p>
-              <span className="text-[10px] text-blue-600 font-medium">Patient Score</span>
+              <span className="text-[10px] text-blue-600 font-medium">
+                Patient Score
+              </span>
             </div>
             <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-center">
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Staff Rating</p>
+              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                Staff Rating
+              </p>
               <p className="text-lg font-bold text-slate-900 mt-0.5">4.9 / 5</p>
-              <span className="text-[10px] text-amber-600 font-medium">Peer Feedback</span>
+              <span className="text-[10px] text-amber-600 font-medium">
+                Peer Feedback
+              </span>
             </div>
             <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-center">
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Shift Tenure</p>
+              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                Shift Tenure
+              </p>
               <p className="text-lg font-bold text-slate-900 mt-0.5">5 Years</p>
-              <span className="text-[10px] text-purple-600 font-medium">Since Mar 2021</span>
+              <span className="text-[10px] text-purple-600 font-medium">
+                Since Mar 2021
+              </span>
             </div>
           </div>
         </div>
@@ -562,8 +649,12 @@ export default function ProfilePage() {
                 <User className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 text-sm sm:text-base">Personal Information</h3>
-                <p className="text-xs text-slate-500">Personal identity, demographic background, and profile bio.</p>
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                  Personal Information
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Personal identity, demographic background, and profile bio.
+                </p>
               </div>
             </div>
             {isEditing && (
@@ -584,17 +675,28 @@ export default function ProfilePage() {
                     <input
                       type="text"
                       value={editFormData.fullName}
-                      onChange={(e) => setEditFormData({ ...editFormData, fullName: e.target.value })}
+                      onChange={(e) =>
+                        setEditFormData({
+                          ...editFormData,
+                          fullName: e.target.value,
+                        })
+                      }
                       className={`mt-1 w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
-                        errors.fullName ? 'border-rose-300 focus:ring-rose-500/20' : 'border-slate-300 focus:ring-blue-500/20 focus:border-blue-500'
+                        errors.fullName
+                          ? "border-rose-300 focus:ring-rose-500/20"
+                          : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
                       }`}
                     />
                     {errors.fullName && (
-                      <p className="text-[11px] text-rose-500 font-medium mt-1">{errors.fullName}</p>
+                      <p className="text-[11px] text-rose-500 font-medium mt-1">
+                        {errors.fullName}
+                      </p>
                     )}
                   </div>
                 ) : (
-                  <p className="font-semibold text-slate-900 mt-1">{renderValueOrEmpty(profile.fullName)}</p>
+                  <p className="font-semibold text-slate-900 mt-1">
+                    {renderValueOrEmpty(profile.fullName)}
+                  </p>
                 )}
               </div>
 
@@ -607,17 +709,28 @@ export default function ProfilePage() {
                     <input
                       type="date"
                       value={editFormData.dateOfBirth}
-                      onChange={(e) => setEditFormData({ ...editFormData, dateOfBirth: e.target.value })}
+                      onChange={(e) =>
+                        setEditFormData({
+                          ...editFormData,
+                          dateOfBirth: e.target.value,
+                        })
+                      }
                       className={`mt-1 w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
-                        errors.dateOfBirth ? 'border-rose-300 focus:ring-rose-500/20' : 'border-slate-300 focus:ring-blue-500/20 focus:border-blue-500'
+                        errors.dateOfBirth
+                          ? "border-rose-300 focus:ring-rose-500/20"
+                          : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
                       }`}
                     />
                     {errors.dateOfBirth && (
-                      <p className="text-[11px] text-rose-500 font-medium mt-1">{errors.dateOfBirth}</p>
+                      <p className="text-[11px] text-rose-500 font-medium mt-1">
+                        {errors.dateOfBirth}
+                      </p>
                     )}
                   </div>
                 ) : (
-                  <p className="font-semibold text-slate-900 mt-1">{renderValueOrEmpty(profile.dateOfBirthFormatted)}</p>
+                  <p className="font-semibold text-slate-900 mt-1">
+                    {renderValueOrEmpty(profile.dateOfBirthFormatted)}
+                  </p>
                 )}
               </div>
 
@@ -629,20 +742,31 @@ export default function ProfilePage() {
                   <div>
                     <select
                       value={editFormData.gender}
-                      onChange={(e) => setEditFormData({ ...editFormData, gender: e.target.value })}
+                      onChange={(e) =>
+                        setEditFormData({
+                          ...editFormData,
+                          gender: e.target.value,
+                        })
+                      }
                       className="mt-1 w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     >
                       <option value="Female">Female</option>
                       <option value="Male">Male</option>
                       <option value="Non-Binary">Non-Binary</option>
-                      <option value="Prefer not to say">Prefer not to say</option>
+                      <option value="Prefer not to say">
+                        Prefer not to say
+                      </option>
                     </select>
                     {errors.gender && (
-                      <p className="text-[11px] text-rose-500 font-medium mt-1">{errors.gender}</p>
+                      <p className="text-[11px] text-rose-500 font-medium mt-1">
+                        {errors.gender}
+                      </p>
                     )}
                   </div>
                 ) : (
-                  <p className="font-semibold text-slate-900 mt-1">{renderValueOrEmpty(profile.gender)}</p>
+                  <p className="font-semibold text-slate-900 mt-1">
+                    {renderValueOrEmpty(profile.gender)}
+                  </p>
                 )}
               </div>
 
@@ -654,11 +778,18 @@ export default function ProfilePage() {
                   <input
                     type="text"
                     value={editFormData.nationality}
-                    onChange={(e) => setEditFormData({ ...editFormData, nationality: e.target.value })}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        nationality: e.target.value,
+                      })
+                    }
                     className="mt-1 w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   />
                 ) : (
-                  <p className="font-semibold text-slate-900 mt-1">{renderValueOrEmpty(profile.nationality)}</p>
+                  <p className="font-semibold text-slate-900 mt-1">
+                    {renderValueOrEmpty(profile.nationality)}
+                  </p>
                 )}
               </div>
 
@@ -670,11 +801,18 @@ export default function ProfilePage() {
                   <input
                     type="text"
                     value={editFormData.bloodGroup}
-                    onChange={(e) => setEditFormData({ ...editFormData, bloodGroup: e.target.value })}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        bloodGroup: e.target.value,
+                      })
+                    }
                     className="mt-1 w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   />
                 ) : (
-                  <p className="font-semibold text-slate-900 mt-1">{renderValueOrEmpty(profile.bloodGroup)}</p>
+                  <p className="font-semibold text-slate-900 mt-1">
+                    {renderValueOrEmpty(profile.bloodGroup)}
+                  </p>
                 )}
               </div>
 
@@ -686,11 +824,18 @@ export default function ProfilePage() {
                   <input
                     type="text"
                     value={editFormData.languages}
-                    onChange={(e) => setEditFormData({ ...editFormData, languages: e.target.value })}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        languages: e.target.value,
+                      })
+                    }
                     className="mt-1 w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   />
                 ) : (
-                  <p className="font-semibold text-slate-900 mt-1">{renderValueOrEmpty(profile.languages)}</p>
+                  <p className="font-semibold text-slate-900 mt-1">
+                    {renderValueOrEmpty(profile.languages)}
+                  </p>
                 )}
               </div>
             </div>
@@ -703,7 +848,9 @@ export default function ProfilePage() {
                 <textarea
                   rows={3}
                   value={editFormData.bio}
-                  onChange={(e) => setEditFormData({ ...editFormData, bio: e.target.value })}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, bio: e.target.value })
+                  }
                   className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none"
                 />
               ) : (
@@ -722,8 +869,13 @@ export default function ProfilePage() {
                 <Phone className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 text-sm sm:text-base">Contact Information</h3>
-                <p className="text-xs text-slate-500">Official email, phone channels, residential address, and postal details.</p>
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                  Contact Information
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Official email, phone channels, residential address, and
+                  postal details.
+                </p>
               </div>
             </div>
           </div>
@@ -739,13 +891,22 @@ export default function ProfilePage() {
                     <input
                       type="email"
                       value={editFormData.email}
-                      onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                      onChange={(e) =>
+                        setEditFormData({
+                          ...editFormData,
+                          email: e.target.value,
+                        })
+                      }
                       className={`mt-1 w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
-                        errors.email ? 'border-rose-300 focus:ring-rose-500/20' : 'border-slate-300 focus:ring-blue-500/20 focus:border-blue-500'
+                        errors.email
+                          ? "border-rose-300 focus:ring-rose-500/20"
+                          : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
                       }`}
                     />
                     {errors.email && (
-                      <p className="text-[11px] text-rose-500 font-medium mt-1">{errors.email}</p>
+                      <p className="text-[11px] text-rose-500 font-medium mt-1">
+                        {errors.email}
+                      </p>
                     )}
                   </div>
                 ) : (
@@ -765,13 +926,22 @@ export default function ProfilePage() {
                     <input
                       type="text"
                       value={editFormData.phone}
-                      onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                      onChange={(e) =>
+                        setEditFormData({
+                          ...editFormData,
+                          phone: e.target.value,
+                        })
+                      }
                       className={`mt-1 w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
-                        errors.phone ? 'border-rose-300 focus:ring-rose-500/20' : 'border-slate-300 focus:ring-blue-500/20 focus:border-blue-500'
+                        errors.phone
+                          ? "border-rose-300 focus:ring-rose-500/20"
+                          : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
                       }`}
                     />
                     {errors.phone && (
-                      <p className="text-[11px] text-rose-500 font-medium mt-1">{errors.phone}</p>
+                      <p className="text-[11px] text-rose-500 font-medium mt-1">
+                        {errors.phone}
+                      </p>
                     )}
                   </div>
                 ) : (
@@ -792,13 +962,22 @@ export default function ProfilePage() {
                   <input
                     type="text"
                     value={editFormData.address}
-                    onChange={(e) => setEditFormData({ ...editFormData, address: e.target.value })}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        address: e.target.value,
+                      })
+                    }
                     className={`mt-1 w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
-                      errors.address ? 'border-rose-300 focus:ring-rose-500/20' : 'border-slate-300 focus:ring-blue-500/20 focus:border-blue-500'
+                      errors.address
+                        ? "border-rose-300 focus:ring-rose-500/20"
+                        : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
                     }`}
                   />
                   {errors.address && (
-                    <p className="text-[11px] text-rose-500 font-medium mt-1">{errors.address}</p>
+                    <p className="text-[11px] text-rose-500 font-medium mt-1">
+                      {errors.address}
+                    </p>
                   )}
                 </div>
               ) : (
@@ -819,17 +998,28 @@ export default function ProfilePage() {
                     <input
                       type="text"
                       value={editFormData.city}
-                      onChange={(e) => setEditFormData({ ...editFormData, city: e.target.value })}
+                      onChange={(e) =>
+                        setEditFormData({
+                          ...editFormData,
+                          city: e.target.value,
+                        })
+                      }
                       className={`mt-1 w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
-                        errors.city ? 'border-rose-300 focus:ring-rose-500/20' : 'border-slate-300 focus:ring-blue-500/20 focus:border-blue-500'
+                        errors.city
+                          ? "border-rose-300 focus:ring-rose-500/20"
+                          : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
                       }`}
                     />
                     {errors.city && (
-                      <p className="text-[11px] text-rose-500 font-medium mt-1">{errors.city}</p>
+                      <p className="text-[11px] text-rose-500 font-medium mt-1">
+                        {errors.city}
+                      </p>
                     )}
                   </div>
                 ) : (
-                  <p className="font-semibold text-slate-900 mt-1">{renderValueOrEmpty(profile.city)}</p>
+                  <p className="font-semibold text-slate-900 mt-1">
+                    {renderValueOrEmpty(profile.city)}
+                  </p>
                 )}
               </div>
 
@@ -842,17 +1032,28 @@ export default function ProfilePage() {
                     <input
                       type="text"
                       value={editFormData.state}
-                      onChange={(e) => setEditFormData({ ...editFormData, state: e.target.value })}
+                      onChange={(e) =>
+                        setEditFormData({
+                          ...editFormData,
+                          state: e.target.value,
+                        })
+                      }
                       className={`mt-1 w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
-                        errors.state ? 'border-rose-300 focus:ring-rose-500/20' : 'border-slate-300 focus:ring-blue-500/20 focus:border-blue-500'
+                        errors.state
+                          ? "border-rose-300 focus:ring-rose-500/20"
+                          : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
                       }`}
                     />
                     {errors.state && (
-                      <p className="text-[11px] text-rose-500 font-medium mt-1">{errors.state}</p>
+                      <p className="text-[11px] text-rose-500 font-medium mt-1">
+                        {errors.state}
+                      </p>
                     )}
                   </div>
                 ) : (
-                  <p className="font-semibold text-slate-900 mt-1">{renderValueOrEmpty(profile.state)}</p>
+                  <p className="font-semibold text-slate-900 mt-1">
+                    {renderValueOrEmpty(profile.state)}
+                  </p>
                 )}
               </div>
 
@@ -865,17 +1066,28 @@ export default function ProfilePage() {
                     <input
                       type="text"
                       value={editFormData.postalCode}
-                      onChange={(e) => setEditFormData({ ...editFormData, postalCode: e.target.value })}
+                      onChange={(e) =>
+                        setEditFormData({
+                          ...editFormData,
+                          postalCode: e.target.value,
+                        })
+                      }
                       className={`mt-1 w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
-                        errors.postalCode ? 'border-rose-300 focus:ring-rose-500/20' : 'border-slate-300 focus:ring-blue-500/20 focus:border-blue-500'
+                        errors.postalCode
+                          ? "border-rose-300 focus:ring-rose-500/20"
+                          : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
                       }`}
                     />
                     {errors.postalCode && (
-                      <p className="text-[11px] text-rose-500 font-medium mt-1">{errors.postalCode}</p>
+                      <p className="text-[11px] text-rose-500 font-medium mt-1">
+                        {errors.postalCode}
+                      </p>
                     )}
                   </div>
                 ) : (
-                  <p className="font-semibold text-slate-900 mt-1 font-mono">{renderValueOrEmpty(profile.postalCode)}</p>
+                  <p className="font-semibold text-slate-900 mt-1 font-mono">
+                    {renderValueOrEmpty(profile.postalCode)}
+                  </p>
                 )}
               </div>
             </div>
@@ -889,8 +1101,13 @@ export default function ProfilePage() {
                 <Briefcase className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 text-sm sm:text-base">Professional & Employment Information</h3>
-                <p className="text-xs text-slate-500">Official employee record, managerial hierarchy, and clinical credentials.</p>
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                  Professional & Employment Information
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Official employee record, managerial hierarchy, and clinical
+                  credentials.
+                </p>
               </div>
             </div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
@@ -908,7 +1125,9 @@ export default function ProfilePage() {
                   </span>
                   <Lock className="w-3 h-3 text-slate-400" />
                 </div>
-                <p className="font-mono text-xs font-bold text-slate-900 mt-1">{renderValueOrEmpty(profile.employeeId)}</p>
+                <p className="font-mono text-xs font-bold text-slate-900 mt-1">
+                  {renderValueOrEmpty(profile.employeeId)}
+                </p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
@@ -918,7 +1137,9 @@ export default function ProfilePage() {
                   </span>
                   <Lock className="w-3 h-3 text-slate-400" />
                 </div>
-                <p className="font-semibold text-slate-900 mt-1">{renderValueOrEmpty(profile.jobDesignation)}</p>
+                <p className="font-semibold text-slate-900 mt-1">
+                  {renderValueOrEmpty(profile.jobDesignation)}
+                </p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
@@ -928,7 +1149,9 @@ export default function ProfilePage() {
                   </span>
                   <Lock className="w-3 h-3 text-slate-400" />
                 </div>
-                <p className="font-semibold text-slate-900 mt-1">{renderValueOrEmpty(profile.department)}</p>
+                <p className="font-semibold text-slate-900 mt-1">
+                  {renderValueOrEmpty(profile.department)}
+                </p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
@@ -939,7 +1162,10 @@ export default function ProfilePage() {
                   <Lock className="w-3 h-3 text-slate-400" />
                 </div>
                 <p className="font-semibold text-slate-900 mt-1">
-                  {renderValueOrEmpty(profile.joiningDate)} <span className="text-xs font-normal text-slate-500">({profile.tenure})</span>
+                  {renderValueOrEmpty(profile.joiningDate)}{" "}
+                  <span className="text-xs font-normal text-slate-500">
+                    ({profile.tenure})
+                  </span>
                 </p>
               </div>
 
@@ -950,7 +1176,9 @@ export default function ProfilePage() {
                   </span>
                   <Lock className="w-3 h-3 text-slate-400" />
                 </div>
-                <p className="font-semibold text-slate-900 mt-1">{renderValueOrEmpty(profile.reportingManager)}</p>
+                <p className="font-semibold text-slate-900 mt-1">
+                  {renderValueOrEmpty(profile.reportingManager)}
+                </p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
@@ -962,7 +1190,9 @@ export default function ProfilePage() {
                     Verified
                   </span>
                 </div>
-                <p className="font-mono text-xs font-bold text-slate-900 mt-1">{renderValueOrEmpty(profile.licenseNumber)}</p>
+                <p className="font-mono text-xs font-bold text-slate-900 mt-1">
+                  {renderValueOrEmpty(profile.licenseNumber)}
+                </p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
@@ -1010,7 +1240,8 @@ export default function ProfilePage() {
         {isEditing && (
           <div className="p-4 sm:p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
-              Review your modified contact and personal details above. Click Save Changes to apply updates.
+              Review your modified contact and personal details above. Click
+              Save Changes to apply updates.
             </p>
             <div className="flex items-center gap-2.5 self-end sm:self-auto shrink-0">
               <button
@@ -1040,5 +1271,5 @@ export default function ProfilePage() {
         )}
       </form>
     </div>
-  )
+  );
 }
