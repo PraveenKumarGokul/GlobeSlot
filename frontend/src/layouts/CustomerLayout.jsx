@@ -10,13 +10,41 @@ export default function CustomerLayout({
 }) {
   const location = useLocation()
 
+  const customerUser = user || {
+    name: 'Alex Morgan',
+    email: 'alex.morgan@example.com',
+    roleLabel: 'Customer Account',
+    accountType: 'Personal Account',
+    role: 'CUSTOMER',
+    avatar: 'AM'
+  }
+
+  const normalizedPath = location.pathname.endsWith('/') && location.pathname.length > 1
+    ? location.pathname.slice(0, -1)
+    : location.pathname
+
+  const currentItem = items.find((item) => item.path === normalizedPath)
+  const resolvedTitle = normalizedPath === '/customer'
+    ? 'Dashboard'
+    : (currentItem?.label || 'Dashboard')
+
+  const resolvedBreadcrumb = normalizedPath === '/customer'
+    ? 'Home / Dashboard'
+    : `Home / Customer / ${resolvedTitle}`
+
   return (
     <DashboardLayout
       items={items}
       bottomItems={bottomItems}
-      activePath={location.pathname}
+      workspaceLabel="CUSTOMER PORTAL"
+      activePath={normalizedPath}
+      title={resolvedTitle}
+      breadcrumb={resolvedBreadcrumb}
+      searchPlaceholder="Search services..."
       roleLabel="Customer Account"
-      user={user}
+      user={customerUser}
+      showMessages={false}
+      notificationCount={3}
       onLogout={onLogout}
     >
       <Outlet />
