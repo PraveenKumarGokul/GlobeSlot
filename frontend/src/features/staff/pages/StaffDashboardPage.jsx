@@ -1791,30 +1791,44 @@ export default function StaffDashboardPage() {
                         </p>
                       </div>
 
-                      <div className="mt-4 pt-2.5 border-t border-slate-100 space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-[11px] text-slate-400">
+                      <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-2 text-xs">
+                        <div>
+                          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
                             Hours
                           </span>
                           <span
-                            className={`text-[11px] font-semibold ${isCurrent || isSelected ? "text-blue-800" : isOff ? "text-slate-400" : "text-slate-700"}`}
+                            className={`text-xs font-semibold mt-0.5 block truncate ${
+                              isCurrent || isSelected
+                                ? "text-blue-800"
+                                : isOff
+                                  ? "text-slate-400"
+                                  : "text-slate-700"
+                            }`}
                           >
                             {day.hours}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-[11px] text-slate-400">
-                            Booked
+
+                        <div>
+                          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                            Bookings
                           </span>
                           <span
-                            className={`text-[11px] font-bold ${isCurrent || isSelected ? "text-blue-600" : isOff ? "text-slate-400" : "text-slate-800"}`}
+                            className={`text-xs font-bold mt-0.5 block truncate ${
+                              isCurrent || isSelected
+                                ? "text-blue-600"
+                                : isOff
+                                  ? "text-slate-400"
+                                  : "text-slate-800"
+                            }`}
                           >
                             {day.bookings}
                           </span>
                         </div>
-                        <div className="pt-1">
+
+                        <div className="pt-0.5">
                           <span
-                            className={`block text-center text-[10px] font-semibold py-0.5 rounded-md border ${
+                            className={`block text-center text-[10px] font-semibold py-1 rounded-md border ${
                               isCurrent || isSelected
                                 ? "bg-blue-100/70 text-blue-700 border-blue-200"
                                 : isOff
