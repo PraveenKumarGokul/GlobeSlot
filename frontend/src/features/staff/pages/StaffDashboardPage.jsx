@@ -1668,32 +1668,13 @@ export default function StaffDashboardPage() {
                         </span>
                       </td>
                       <td className="py-3.5 pl-3 pr-6 whitespace-nowrap text-right">
-                        {app.status === "In Progress" ? (
-                          <div className="flex items-center justify-end gap-3">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedDetailApp(app)}
-                              className="text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
-                            >
-                              Details
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleCompleteAppointment(app.id)}
-                              className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 shadow-2xs transition-colors cursor-pointer"
-                            >
-                              Complete
-                            </button>
-                          </div>
-                        ) : app.status === "Confirmed" ? (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedDetailApp(app)}
-                            className="text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
-                          >
-                            Details
-                          </button>
-                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDetailApp(app)}
+                          className="text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                        >
+                          Details
+                        </button>
                       </td>
                     </tr>
                   ))}
