@@ -49,17 +49,13 @@ export default function SignupForm() {
     setLoading(true)
     setErrorMsg('')
     try {
-      const user = await signupWithEmailPassword(
+      await signupWithEmailPassword(
         form.name.trim(),
         form.email.trim().toLowerCase(),
         form.password,
         form.role
       )
-      const role = user?.role || form.role
-      if (role === 'SUPER_ADMIN') navigate('/super-admin')
-      else if (role === 'TENANT_ADMIN' || role === 'BUSINESS') navigate('/tenant-admin')
-      else if (role === 'STAFF') navigate('/staff')
-      else navigate('/customer')
+      navigate('/dashboard')
     } catch (err) {
       setErrorMsg(getErrorMessage(err))
     } finally {
@@ -75,12 +71,8 @@ export default function SignupForm() {
     setLoading(true)
     setErrorMsg('')
     try {
-      const user = await signupWithGoogle(form.role)
-      const role = user?.role || 'CUSTOMER'
-      if (role === 'SUPER_ADMIN') navigate('/super-admin')
-      else if (role === 'TENANT_ADMIN' || role === 'BUSINESS') navigate('/tenant-admin')
-      else if (role === 'STAFF') navigate('/staff')
-      else navigate('/customer')
+      await signupWithGoogle(form.role)
+      navigate('/dashboard')
     } catch (err) {
       setErrorMsg(getErrorMessage(err))
     } finally {

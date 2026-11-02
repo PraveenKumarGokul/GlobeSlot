@@ -6,7 +6,11 @@ function errorMiddleware(error, req, res, next) {
   let statusCode = Number.isInteger(error.statusCode) ? error.statusCode : 500;
   let message = statusCode >= 500 ? "Internal server error." : error.message;
 
-  if (error.type === "entity.parse.failed") {
+  if (["P1000", "P1001", "P1002", "P1017"].includes(error.code)) {
+    statusCode = 503;
+    message = "The database is unavailable. Check the backend database connection and try again.";
+    console.error(`Database request failed (${error.code}).`);
+  } else if (error.type === "entity.parse.failed") {
     statusCode = 400;
     message = "Request body contains invalid JSON.";
   } else if (error.code === "P2002") {

@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { useLocation, Link } from "react-router-dom";
+import { useAuth } from "../../../hooks/useAuth.js";
 import {
   Calendar,
   Clock,
@@ -29,6 +30,11 @@ import {
 export default function StaffDashboardPage() {
   const location = useLocation();
   const isLeaveRequests = location.pathname.includes("leave-requests");
+  const { user } = useAuth();
+  const staffName = user?.name || user?.fullName || "Sophie";
+  const staffEmail = user?.email || "sophie.martin@globeslot.com";
+  const staffRoleLabel = user?.roleLabel || "Staff";
+  const designation = user?.designation || "Clinical Staff";
 
   const [activeFilter, setActiveFilter] = useState("All Appointments");
   const [currentNextIndex, setCurrentNextIndex] = useState(0);
@@ -1465,8 +1471,17 @@ export default function StaffDashboardPage() {
     <div className="space-y-6 sm:space-y-8">
       <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/60">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+              {staffRoleLabel} &bull; {designation}
+            </span>
+            <span className="text-xs text-slate-400 font-medium font-mono">
+              {staffEmail}
+            </span>
+          </div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Good morning, Sophie,
+            Good morning, {staffName},
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 max-w-2xl">
             You have {appointments.length} appointments scheduled for today

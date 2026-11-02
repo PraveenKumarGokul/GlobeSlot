@@ -4,6 +4,7 @@ import SuperAdminDashboardPage from './pages/SuperAdminDashboardPage.jsx'
 import TenantsPage from './pages/TenantsPage.jsx'
 import PlatformUsersPage from './pages/PlatformUsersPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
+import ProfilePage from './pages/ProfilePage.jsx'
 
 export const superAdminRoutes = (
   <Route path="/super-admin" element={<SuperAdminLayout />}>
@@ -14,6 +15,7 @@ export const superAdminRoutes = (
     <Route path="users" element={<PlatformUsersPage />} />
     <Route path="analytics" element={<SuperAdminDashboardPage />} />
     <Route path="audit-logs" element={<SuperAdminDashboardPage />} />
+    <Route path="profile" element={<ProfilePage />} />
     <Route path="settings" element={<SettingsPage />} />
   </Route>
 )

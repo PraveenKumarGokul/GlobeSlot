@@ -258,7 +258,7 @@ function ThemedSelect({
             onClick={() => setIsOpen(false)}
           />
           <div
-            className={`absolute z-50 left-0 top-full mt-1.5 min-w-[150px] w-max max-w-xs bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
+            className={`absolute z-50 left-0 top-full mt-1.5 min-w-[150px] w-max max-w-xs bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
           >
             {options.map((option) => {
               const isSelected = option.value === value;
@@ -776,7 +776,7 @@ export default function TenantsPage() {
                   }
                   options={CATEGORY_OPTIONS}
                   buttonClassName="w-full justify-between h-10 px-3"
-                  menuClassName="w-full max-h-56 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                  menuClassName="w-full max-h-56 overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                 />
               </div>
 
@@ -925,7 +925,7 @@ export default function TenantsPage() {
                   }
                   options={CATEGORY_OPTIONS}
                   buttonClassName="w-full justify-between h-10 px-3"
-                  menuClassName="w-full max-h-56 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                  menuClassName="w-full max-h-56 overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                 />
               </div>
 
@@ -1379,7 +1379,7 @@ export default function TenantsPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-[300px]">
+          <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-[300px]">
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                 <tr>

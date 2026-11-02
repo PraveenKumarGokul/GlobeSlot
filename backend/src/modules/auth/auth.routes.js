@@ -10,5 +10,7 @@ router.post("/login", authController.login);
 router.post("/sync", firebaseAuthMiddleware, authController.syncUser);
 router.post("/firebase", firebaseAuthMiddleware, authController.syncUser);
 router.get("/me", firebaseAuthMiddleware, authController.me);
+router.get("/user", firebaseAuthMiddleware, authController.me);
+router.get("/profile", firebaseAuthMiddleware, authController.me);
 
 module.exports = router;

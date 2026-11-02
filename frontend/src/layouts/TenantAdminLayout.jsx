@@ -8,7 +8,10 @@ export default function TenantAdminLayout({ user, onLogout, items = tenantAdminN
   return (
     <DashboardLayout
       items={items}
+      bottomItems={[]}
+      showLogout={false}
       activePath={location.pathname}
+      title={location.pathname === '/tenant-admin/profile' ? 'My Profile' : undefined}
       roleLabel="Tenant Admin"
       user={user}
       onLogout={onLogout}

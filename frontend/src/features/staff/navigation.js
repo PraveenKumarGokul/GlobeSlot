@@ -1,9 +1,10 @@
-import { LayoutDashboard, Clock, FileText } from 'lucide-react'
+import { LayoutDashboard, Calendar, Clock, User } from 'lucide-react'
 
 export const staffNavigation = [
-  { label: 'Dashboard', path: '/staff', icon: LayoutDashboard },
-  { label: 'My Appointments', path: '/staff/appointments', icon: Clock },
-  { label: 'Leave Requests', path: '/staff/leave-requests', icon: FileText, badge: '2', badgeClass: 'bg-blue-50 text-blue-600 border border-blue-100' }
+  { label: 'Overview', path: '/staff', icon: LayoutDashboard },
+  { label: 'My Schedule', path: '/staff/schedule', icon: Calendar },
+  { label: 'Appointments', path: '/staff/appointments', icon: Clock },
+  { label: 'My Profile', path: '/staff/profile', icon: User }
 ]
 
 export default staffNavigation

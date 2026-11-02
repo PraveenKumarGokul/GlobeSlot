@@ -121,14 +121,35 @@ model Business {
   phone     String         @db.VarChar
 
   members          BusinessMember[]
+  branches         Branch[]
   subscriptions    Subscription[]
+  planCheckouts    PlanCheckout[]
   staffProfiles    StaffProfile[]
   services         Service[]
   customers        Customer[]
   appointments     Appointment[]
   notificationLogs NotificationLog[]
+  staffAvailability StaffAvailability[]
+  staffTimeOff     StaffTimeOff[]
 
   @@map("businesses")
+}
+
+model Branch {
+  id         String         @id @default(uuid()) @db.Uuid
+  businessId String         @map("business_id") @db.Uuid
+  name       String         @db.VarChar
+  type       BusinessType   @default(OTHERS)
+  status     BusinessStatus @default(ONBOARDING)
+  timezone   String         @default("ASIA/KOLKATA") @db.VarChar
+  phone      String?        @db.VarChar
+  address    Json?          @db.JsonB
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@map("branches")
 }
 
 model BusinessMember {
@@ -157,6 +178,7 @@ model Plan {
   isActive            Boolean         @default(true) @map("is_active")
 
   subscriptions Subscription[]
+  planCheckouts PlanCheckout[]
 
   @@map("plans")
 }
@@ -182,14 +204,36 @@ model SubscriptionPayment {
   id                String        @id @default(uuid()) @db.Uuid
   subscriptionId    String        @map("subscription_id") @db.Uuid
   providerPaymentId String        @unique @map("provider_payment_id") @db.VarChar
+  providerOrderId   String?       @map("provider_order_id") @db.VarChar
   amountPaise       Int           @map("amount_paise")
   currency          String        @default("INR") @map("currency") @db.VarChar
   status            PaymentStatus
   paidAt            DateTime?     @map("paid_at")
+  paymentMethod     String?       @map("payment_method") @db.VarChar
+  cardLast4         String?       @map("card_last4") @db.VarChar(4)
+  cardNetwork       String?       @map("card_network") @db.VarChar
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
   @@map("subscription_payments")
+}
+
+model PlanCheckout {
+  id              String        @id @default(uuid()) @db.Uuid
+  businessId      String        @map("business_id") @db.Uuid
+  planId          String        @map("plan_id") @db.Uuid
+  providerOrderId String?       @unique @map("provider_order_id") @db.VarChar
+  amountPaise     Int           @map("amount_paise")
+  currency        String        @default("INR") @db.VarChar
+  status          PaymentStatus @default(PENDING)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  plan     Plan     @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, status])
+  @@map("plan_checkouts")
 }
 
 model StaffProfile {
@@ -204,6 +248,8 @@ model StaffProfile {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   staffServices StaffService[]
   appointments  Appointment[]
+  availability   StaffAvailability[]
+  timeOff        StaffTimeOff[]
 
   @@unique([businessId, userId])
   @@map("staff_profiles")
@@ -235,6 +281,43 @@ model StaffService {
 
   @@unique([staffId, serviceId])
   @@map("staff_services")
+}
+
+model StaffAvailability {
+  id             String   @id @default(uuid()) @db.Uuid
+  businessId     String   @map("business_id") @db.Uuid
+  staffProfileId String   @map("staff_profile_id") @db.Uuid
+  weekday        Int      @db.SmallInt
+  isAvailable    Boolean  @default(false) @map("is_available")
+  startTime      String?  @map("start_time") @db.VarChar(5)
+  endTime        String?  @map("end_time") @db.VarChar(5)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  business     Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staffProfile StaffProfile @relation(fields: [staffProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([staffProfileId, weekday])
+  @@index([businessId])
+  @@map("staff_availability")
+}
+
+model StaffTimeOff {
+  id             String   @id @default(uuid()) @db.Uuid
+  businessId     String   @map("business_id") @db.Uuid
+  staffProfileId String   @map("staff_profile_id") @db.Uuid
+  startDate      DateTime @map("start_date") @db.Date
+  endDate        DateTime @map("end_date") @db.Date
+  reason         String?  @db.VarChar(160)
+  isCancelled    Boolean  @default(false) @map("is_cancelled")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  business     Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staffProfile StaffProfile @relation(fields: [staffProfileId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, startDate, endDate])
+  @@index([staffProfileId, startDate, endDate])
+  @@map("staff_time_off")
 }
 
 model Customer {

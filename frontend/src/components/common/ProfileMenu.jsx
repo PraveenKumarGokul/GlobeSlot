@@ -1,26 +1,18 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronDown, User, Calendar, Settings, LogOut } from 'lucide-react'
+import { ChevronDown, User, LogOut } from 'lucide-react'
 
-export default function ProfileMenu({ user, onLogout }) {
+export default function ProfileMenu({ user, onLogout, profilePath = '/customer/profile' }) {
   const [isOpen, setIsOpen] = useState(false)
 
-  const displayName = user?.name || 'Sophie Martin'
-  const accountLabel = user?.roleLabel || user?.accountLabel || 'Staff Workspace'
+  const displayName = user?.name || 'Alex Morgan'
+  const accountLabel = user?.accountLabel || user?.roleLabel || 'Customer Account'
   const initials = displayName
     .split(' ')
     .map((n) => n[0])
     .join('')
     .slice(0, 2)
     .toUpperCase()
-
-  const isStaff = user?.role === 'STAFF' ||
-    (typeof accountLabel === 'string' && accountLabel.toLowerCase().includes('staff')) ||
-    (typeof window !== 'undefined' && window.location.pathname.startsWith('/staff'))
-
-  const isSuperAdmin = user?.role === 'SUPER_ADMIN' ||
-    (typeof accountLabel === 'string' && accountLabel.toLowerCase().includes('super admin')) ||
-    (typeof window !== 'undefined' && window.location.pathname.startsWith('/super-admin'))
 
   return (
     <div className="relative">
@@ -42,50 +34,19 @@ export default function ProfileMenu({ user, onLogout }) {
       {isOpen && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-slate-200/80 py-1.5 z-40">
+          <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-40">
             <div className="px-4 py-2 border-b border-slate-100 sm:hidden">
               <p className="text-sm font-semibold text-slate-800">{displayName}</p>
               <p className="text-xs text-slate-400">{accountLabel}</p>
             </div>
-            {isStaff ? (
-              <>
-                <Link
-                  to="/staff/profile"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <User className="w-3.5 h-3.5 text-slate-400" />
-                  <span>My Profile</span>
-                </Link>
-                <Link
-                  to="/staff/schedule"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Schedule & Availability</span>
-                </Link>
-              </>
-            ) : isSuperAdmin ? null : (
-              <>
-                <Link
-                  to="/customer/profile"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <User className="w-3.5 h-3.5 text-slate-400" />
-                  <span>My Profile</span>
-                </Link>
-                <Link
-                  to="/customer/settings"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <Settings className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Settings</span>
-                </Link>
-              </>
-            )}
+            <Link
+              to={profilePath}
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <User className="w-3.5 h-3.5 text-slate-400" />
+              <span>My Profile</span>
+            </Link>
             {onLogout && (
               <button
                 type="button"
@@ -93,9 +54,7 @@ export default function ProfileMenu({ user, onLogout }) {
                   setIsOpen(false)
                   onLogout()
                 }}
-                className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 text-left cursor-pointer ${
-                  isSuperAdmin ? '' : 'border-t border-slate-100 mt-1'
-                }`}
+                className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 text-left cursor-pointer border-t border-slate-100 mt-1"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Log Out</span>

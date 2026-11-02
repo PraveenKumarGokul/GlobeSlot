@@ -11,7 +11,6 @@ import UseCasesSection from '../components/use-cases/UseCasesSection.jsx'
 import PricingSection from '../components/pricing/PricingSection.jsx'
 import FAQSection from '../components/faq/FAQSection.jsx'
 import CTASection from '../components/cta/CTASection.jsx'
-import DashboardPage from '../components/dashboard/DashboardPage.jsx'
 
 import { authRoutes } from '../features/auth/routes.jsx'
 import { superAdminRoutes } from '../features/super-admin/routes.jsx'
@@ -39,6 +38,27 @@ function HomePage({ serverHealth }) {
   )
 }
 
+function RoleDashboardRedirect() {
+  const role = (() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('globeslot_user') || 'null');
+      return (stored?.role || stored?.user?.role || '').toUpperCase();
+    } catch {
+      return '';
+    }
+  })();
+
+  const destinations = {
+    SUPER_ADMIN: '/super-admin',
+    BUSINESS: '/tenant-admin',
+    TENANT_ADMIN: '/tenant-admin',
+    STAFF: '/staff',
+    CUSTOMER: '/customer',
+  };
+
+  return <Navigate to={destinations[role] || '/login'} replace />;
+}
+
 export function AppRouter({ serverHealth }) {
   return (
     <Routes>
@@ -49,7 +69,7 @@ export function AppRouter({ serverHealth }) {
       {staffRoutes}
       {customerRoutes}
 
-      <Route path="/dashboard" element={<DashboardPage />} />
+      <Route path="/dashboard" element={<RoleDashboardRedirect />} />
       <Route path="/dashboard/super-admin" element={<Navigate to="/super-admin" replace />} />
       <Route path="/dashboard/tenant" element={<Navigate to="/tenant-admin" replace />} />
       <Route path="/dashboard/staff" element={<Navigate to="/staff" replace />} />

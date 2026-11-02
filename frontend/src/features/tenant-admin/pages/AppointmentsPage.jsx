@@ -1,26 +1,421 @@
-import PageHeader from '../../../components/common/PageHeader.jsx'
-import SearchBar from '../../../components/common/SearchBar.jsx'
-import AppointmentList from '../components/AppointmentList.jsx'
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  RotateCw,
+  Search,
+  UserRound,
+  BriefcaseBusiness,
+} from "lucide-react";
+import PageHeader from "../../../components/common/PageHeader.jsx";
+import appointmentService from "../../../services/appointmentService.js";
+import { EXAMPLE_APPOINTMENTS } from "../data/exampleData.js";
+
+const filters = ["All", "Upcoming", "Completed", "Cancelled"];
+const completed = ["completed", "complete", "done"];
+const cancelled = ["cancelled", "canceled", "no-show", "no_show"];
+const closed = [...completed, ...cancelled];
+function getList(p) {
+  if (Array.isArray(p)) return p;
+  if (Array.isArray(p?.appointments)) return p.appointments;
+  if (Array.isArray(p?.data)) return p.data;
+  if (Array.isArray(p?.data?.appointments)) return p.data.appointments;
+  return null;
+}
+function statusOf(a) {
+  return String(a.status || a.state || "").toLowerCase();
+}
+function dateOf(a) {
+  const raw =
+    a.startTime || a.startAt || a.scheduledAt || a.date || a.appointmentDate;
+  if (!raw) return null;
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+function client(a) {
+  return (
+    a.customerName ||
+    a.clientName ||
+    a.patientName ||
+    a.customer?.name ||
+    a.client?.name ||
+    "Customer not listed"
+  );
+}
+function service(a) {
+  return (
+    a.serviceName ||
+    a.service?.name ||
+    (typeof a.service === "string" ? a.service : "") ||
+    "Service not specified"
+  );
+}
+function staff(a) {
+  return (
+    a.staffName ||
+    a.staff?.name ||
+    a.staffProfile?.name ||
+    a.provider?.name ||
+    "Staff not assigned"
+  );
+}
+function upcoming(a) {
+  const d = dateOf(a);
+  return Boolean(d && d >= new Date() && !closed.includes(statusOf(a)));
+}
+function sameDay(a, b) {
+  return (
+    a &&
+    b &&
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+function weekStart(d) {
+  const s = new Date(d);
+  s.setHours(0, 0, 0, 0);
+  s.setDate(s.getDate() - ((s.getDay() + 6) % 7));
+  return s;
+}
+function time(a) {
+  const d = dateOf(a);
+  return d
+    ? d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+    : "Time unavailable";
+}
+function statusStyle(a) {
+  const s = statusOf(a);
+  return completed.includes(s)
+    ? "bg-emerald-50 text-emerald-700"
+    : cancelled.includes(s)
+      ? "bg-rose-50 text-rose-700"
+      : s === "pending"
+        ? "bg-amber-50 text-amber-700"
+        : "bg-blue-50 text-blue-700";
+}
 
 export default function AppointmentsPage() {
-  const appointments = [
-    { customerName: 'Emma Watson', service: 'Consultation', staffName: 'Dr. Carol Vance', time: '10:00 AM', status: 'Confirmed' },
-    { customerName: 'David Miller', service: 'General Checkup', staffName: 'Dr. Carol Vance', time: '11:30 AM', status: 'Pending' },
-    { customerName: 'Sophia Lee', service: 'Follow-up', staffName: 'Nurse Taylor', time: '02:00 PM', status: 'Confirmed' }
-  ]
-
+  const [items, setItems] = useState([]);
+  const [selected, setSelected] = useState(() => new Date());
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [showingExampleData, setShowingExampleData] = useState(false);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    setShowingExampleData(false);
+    try {
+      const response = await appointmentService.getAll();
+      const list = getList(response.data);
+      if (!list) throw new Error("Unexpected appointments response.");
+      if (list.length === 0) {
+        setItems(EXAMPLE_APPOINTMENTS);
+        setShowingExampleData(true);
+      } else {
+        setItems(list);
+      }
+    } catch {
+      setItems(EXAMPLE_APPOINTMENTS);
+      setShowingExampleData(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  const start = useMemo(() => weekStart(selected), [selected]);
+  const week = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(start);
+        d.setDate(d.getDate() + i);
+        return d;
+      }),
+    [start],
+  );
+  const dayItems = useMemo(
+    () =>
+      items
+        .filter((a) => sameDay(dateOf(a), selected))
+        .filter((a) => {
+          const s = statusOf(a);
+          const match =
+            filter === "All" ||
+            (filter === "Upcoming" && upcoming(a)) ||
+            (filter === "Completed" && completed.includes(s)) ||
+            (filter === "Cancelled" && cancelled.includes(s));
+          return (
+            match &&
+            `${client(a)} ${service(a)} ${staff(a)} ${a.id || ""}`
+              .toLowerCase()
+              .includes(query.trim().toLowerCase())
+          );
+        })
+        .sort(
+          (a, b) => (dateOf(a)?.getTime() || 0) - (dateOf(b)?.getTime() || 0),
+        ),
+    [items, selected, filter, query],
+  );
+  const shift = (n) =>
+    setSelected((d) => {
+      const next = new Date(d);
+      next.setDate(next.getDate() + 7 * n);
+      return next;
+    });
+  const weekCount = items.filter((a) =>
+    week.some((d) => sameDay(dateOf(a), d)),
+  ).length;
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <PageHeader
-          title="Appointments Management"
-          subtitle="View and manage customer bookings, slots, and service calendars."
-        />
-        <div className="w-full sm:w-72">
-          <SearchBar placeholder="Search appointments..." />
+    <div className="mx-auto max-w-[1600px] space-y-6 pb-8">
+      <PageHeader
+        title="Appointments"
+        description="Plan the week and follow each day’s booking timeline."
+      >
+        <button
+          onClick={load}
+          disabled={loading}
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-60"
+        >
+          <RotateCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          {loading ? "Refreshing…" : "Refresh schedule"}
+        </button>
+      </PageHeader>
+      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,.8fr)]">
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-col gap-4 border-b p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-600">
+                Weekly planner
+              </p>
+              <h2 className="mt-1 text-xl font-bold">
+                {selected.toLocaleDateString(undefined, {
+                  month: "long",
+                  year: "numeric",
+                })}
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Choose a day to review its agenda.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => shift(-1)}
+                aria-label="Previous week"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border hover:bg-slate-50"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => setSelected(new Date())}
+                className="rounded-xl border px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Today
+              </button>
+              <button
+                onClick={() => shift(1)}
+                aria-label="Next week"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border hover:bg-slate-50"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+          <div className="grid grid-cols-7 gap-2 p-4 sm:gap-3 sm:p-6">
+            {week.map((d) => {
+              const count = items.filter((a) => sameDay(dateOf(a), d)).length;
+              const chosen = sameDay(d, selected);
+              const today = sameDay(d, new Date());
+              return (
+                <button
+                  key={d.toISOString()}
+                  onClick={() => setSelected(d)}
+                  aria-pressed={chosen}
+                  className={`flex min-h-24 flex-col items-center justify-center rounded-2xl border p-2 transition sm:min-h-28 ${chosen ? "border-blue-600 bg-blue-600 text-white shadow-md" : "border-slate-100 bg-slate-50 text-slate-600 hover:border-blue-200 hover:bg-blue-50"}`}
+                >
+                  <span
+                    className={`text-[11px] font-semibold uppercase ${chosen ? "text-blue-100" : "text-slate-400"}`}
+                  >
+                    {d.toLocaleDateString(undefined, { weekday: "short" })}
+                  </span>
+                  <span className="mt-2 text-xl font-bold">{d.getDate()}</span>
+                  <span
+                    className={`mt-2 text-[10px] ${chosen ? "text-blue-100" : "text-slate-400"}`}
+                  >
+                    {today
+                      ? "Today"
+                      : count
+                        ? `${count} booking${count === 1 ? "" : "s"}`
+                        : "—"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mx-5 mb-5 flex justify-between rounded-xl bg-blue-50 px-4 py-3 text-sm sm:mx-6">
+            <span className="text-slate-600">Appointments this week</span>
+            <b className="text-blue-700">
+              {loading || error ? "—" : weekCount}
+            </b>
+          </div>
         </div>
-      </div>
-      <AppointmentList appointments={appointments} />
+        <aside className="flex flex-col rounded-3xl bg-gradient-to-br from-blue-700 to-indigo-700 p-6 text-white shadow-lg">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
+            <CalendarDays className="h-6 w-6" />
+          </span>
+          <p className="mt-6 text-xs font-bold uppercase tracking-widest text-blue-200">
+            Selected day
+          </p>
+          <h2 className="mt-2 text-2xl font-bold">
+            {selected.toLocaleDateString(undefined, { weekday: "long" })}
+          </h2>
+          <p className="mt-1 text-sm text-blue-100">
+            {selected.toLocaleDateString(undefined, {
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            })}
+          </p>
+          <div className="mt-7 border-t border-white/15 pt-5">
+            <p className="text-4xl font-bold">
+              {loading || error
+                ? "—"
+                : items.filter((a) => sameDay(dateOf(a), selected)).length}
+            </p>
+            <p className="mt-1 text-sm text-blue-100">appointments scheduled</p>
+          </div>
+          <p className="mt-auto pt-7 text-xs leading-5 text-blue-100">
+            Choose a date in the planner to review its schedule.
+          </p>
+        </aside>
+      </section>
+      {showingExampleData && (
+        <div
+          role="status"
+          className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900"
+        >
+          <b>Example appointments are shown</b>
+          <p className="mt-1">
+            These sample records are for preview only and are not live company
+            data.
+          </p>
+        </div>
+      )}
+      {error && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900"
+        >
+          <b>Live appointment data is unavailable</b>
+          <p className="mt-1">{error}</p>
+        </div>
+      )}
+      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div className="space-y-4 border-b p-5 sm:px-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-600">
+                Daily agenda
+              </p>
+              <h2 className="mt-1 text-xl font-bold">
+                {selected.toLocaleDateString(undefined, {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                })}
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                {loading || error ? "—" : dayItems.length} appointments in this
+                view.
+              </p>
+            </div>
+            <label className="relative sm:w-72">
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <span className="sr-only">Search appointments</span>
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search this day…"
+                className="w-full rounded-xl border bg-slate-50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {filters.map((f) => (
+              <button
+                key={f}
+                onClick={() => setFilter(f)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${filter === f ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+        {loading ? (
+          <div className="p-12 text-center text-sm text-slate-500">
+            Loading schedule…
+          </div>
+        ) : error ? (
+          <div className="p-12 text-center text-sm text-slate-500">
+            Agenda appears when the appointments service is available.
+          </div>
+        ) : dayItems.length === 0 ? (
+          <div className="px-6 py-14 text-center">
+            <CalendarDays className="mx-auto h-8 w-8 text-blue-600" />
+            <h3 className="mt-4 font-semibold">
+              No appointments for this view
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Choose another day or adjust filters and search.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {dayItems.map((a, i) => (
+              <article
+                key={a.id || a._id || i}
+                className="grid gap-4 p-5 sm:grid-cols-[110px_1fr_auto] sm:items-center sm:px-6"
+              >
+                <div className="flex items-center gap-2 text-sm font-bold">
+                  <Clock3 className="h-4 w-4 text-blue-600" />
+                  {time(a)}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-semibold">{client(a)}</h3>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyle(a)}`}
+                    >
+                      {String(
+                        a.status || a.state || "Status unavailable",
+                      ).replaceAll("_", " ")}
+                    </span>
+                  </div>
+                  <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
+                    <span className="inline-flex items-center gap-1.5">
+                      <BriefcaseBusiness className="h-3.5 w-3.5" />
+                      {service(a)}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <UserRound className="h-3.5 w-3.5" />
+                      {staff(a)}
+                    </span>
+                  </p>
+                </div>
+                <span className="text-xs text-slate-400">
+                  {a.id || a._id || ""}
+                </span>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
-  )
+  );
 }
