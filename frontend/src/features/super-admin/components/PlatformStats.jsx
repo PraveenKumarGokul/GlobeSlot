@@ -1,15 +1,51 @@
 export default function PlatformStats({ stats = [] }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-      {stats.map((stat, idx) => (
-        <div key={idx} className="p-5 bg-white rounded-xl border border-slate-200 shadow-sm">
-          <div className="text-sm font-medium text-slate-500">{stat.label}</div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">{stat.value}</div>
-          {stat.change && (
-            <div className="text-xs text-emerald-600 mt-1 font-medium">{stat.change}</div>
-          )}
-        </div>
-      ))}
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-5">
+      {stats.map((stat, idx) => {
+        const Icon = stat.icon
+        return (
+          <div
+            key={idx}
+            className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                {stat.label}
+              </span>
+              {Icon && (
+                <div className={`p-2 rounded-xl ${stat.iconBg || 'bg-blue-50 text-blue-600'}`}>
+                  <Icon className="w-4.5 h-4.5" />
+                </div>
+              )}
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                {stat.value}
+              </div>
+              {stat.change && (
+                <div className="flex items-center gap-2 mt-2">
+                  <span
+                    className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold ${
+                      stat.isNeutral
+                        ? 'bg-slate-100 text-slate-700'
+                        : stat.isNegative
+                        ? 'bg-rose-50 text-rose-700'
+                        : 'bg-emerald-50 text-emerald-700'
+                    }`}
+                  >
+                    {stat.change}
+                  </span>
+                  {stat.description && (
+                    <span className="text-[11px] text-slate-400 font-medium">
+                      {stat.description}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

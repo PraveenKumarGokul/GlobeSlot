@@ -1,11 +1,17 @@
-import { LayoutDashboard, Building2, Users, Activity, Settings } from 'lucide-react'
+import {
+  LayoutDashboard,
+  Building2,
+  CreditCard,
+  BarChart3,
+  FileText
+} from 'lucide-react'
 
 export const superAdminNavigation = [
-  { label: 'Overview', path: '/super-admin', icon: LayoutDashboard },
-  { label: 'Tenants', path: '/super-admin/tenants', icon: Building2 },
-  { label: 'Platform Users', path: '/super-admin/users', icon: Users },
-  { label: 'System Health', path: '/super-admin/health', icon: Activity },
-  { label: 'Settings', path: '/super-admin/settings', icon: Settings }
+  { label: 'Dashboard', path: '/super-admin', icon: LayoutDashboard },
+  { label: 'Tenant Management', path: '/super-admin/tenants', icon: Building2 },
+  { label: 'Subscription & Plan Management', path: '/super-admin/subscriptions', icon: CreditCard },
+  { label: 'Reports & Analytics', path: '/super-admin/analytics', icon: BarChart3 },
+  { label: 'Audit Logs', path: '/super-admin/audit-logs', icon: FileText }
 ]
 
 export default superAdminNavigation
