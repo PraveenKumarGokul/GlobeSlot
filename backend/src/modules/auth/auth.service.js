@@ -163,12 +163,6 @@ async function syncUser(firebaseUser, body = {}) {
     };
   }
 
-  if (!body || (!body.allowCreate && !body.isSignUp)) {
-    const error = new Error("No account found with this email. Please sign up first.");
-    error.statusCode = 404;
-    throw error;
-  }
-
   const role = isGoogleProvider ? "CUSTOMER" : requestedRole;
 
   try {

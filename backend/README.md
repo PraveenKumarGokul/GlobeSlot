@@ -20,6 +20,20 @@ An Express backend with Prisma, Neon PostgreSQL, legacy email/password authentic
 
 The API runs on port `3000` by default.
 
+### Create the first tenant workspace
+
+The initial tenant administrator must be linked to an existing Firebase account by email. Set these values in `.env` before running the setup command:
+
+```dotenv
+TENANT_ADMIN_NAME="Workspace Administrator"
+TENANT_ADMIN_EMAIL="admin@example.com"
+TENANT_BUSINESS_NAME="Example Workspace"
+TENANT_BUSINESS_TYPE="OTHERS"
+TENANT_BUSINESS_PHONE="Not provided"
+```
+
+Then run `npm run tenant:setup`. The command is safe to rerun for an account that already has a workspace membership. If the account already exists with a different role, setup stops without changing it. Create or sign into the Firebase account using the same email afterward; `/api/auth/sync` links it to the provisioned tenant admin record.
+
 ## API endpoints
 
 ### Public endpoints
@@ -128,6 +142,22 @@ Response (`200 OK`):
   "email": "user@example.com"
 }
 ```
+
+### Tenant workspace endpoints
+
+These endpoints require a valid Firebase ID token and an active `BusinessMember` link for the signed-in `BUSINESS` account. Every query is scoped to that member's business.
+
+| Method | Endpoint | Returns |
+| --- | --- | --- |
+| `GET` | `/api/tenant` | The current workspace details |
+| `GET` | `/api/appointments` | Appointments with customer, service, and staff names |
+| `GET` | `/api/services` | Services belonging to the current workspace |
+| `GET` | `/api/staff` | Staff profiles and their service assignments |
+| `GET` | `/api/branches` | Branches belonging to the current workspace |
+| `GET` | `/api/billing` | The current subscription and plan usage |
+| `GET` | `/api/payments/history` | Subscription payment history |
+
+The database schema includes a `Branch` table for tenant locations. Run `npm run prisma:push` after updating the schema before starting the server.
 
 ### Error responses
 

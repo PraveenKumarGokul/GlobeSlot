@@ -105,14 +105,6 @@ export default function Navbar({ serverHealth }) {
     }
   }
 
-  const getDashboardUrl = () => {
-    if (!currentUser?.role) return '/customer'
-    if (currentUser.role === 'SUPER_ADMIN') return '/super-admin'
-    if (currentUser.role === 'TENANT_ADMIN' || currentUser.role === 'BUSINESS') return '/tenant-admin'
-    if (currentUser.role === 'STAFF') return '/staff'
-    return '/customer'
-  }
-
   return (
     <>
       <nav className="w-full bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50">
@@ -166,7 +158,7 @@ export default function Navbar({ serverHealth }) {
               {currentUser ? (
                 <div className="flex items-center space-x-3">
                   <Link
-                    to={getDashboardUrl()}
+                    to="/dashboard"
                     className="inline-flex items-center text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 shadow-2xs transition-colors cursor-pointer"
                   >
                     Dashboard
@@ -247,13 +239,6 @@ export default function Navbar({ serverHealth }) {
                     <User className="w-4 h-4 text-blue-600" />
                     <span>{currentUser.name}</span>
                   </div>
-                  <Link
-                    to={getDashboardUrl()}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="text-left py-2 px-3 text-sm font-semibold text-blue-600 hover:bg-blue-50 rounded-lg cursor-pointer flex items-center"
-                  >
-                    Dashboard
-                  </Link>
                   <button
                     type="button"
                     onClick={handleLogout}

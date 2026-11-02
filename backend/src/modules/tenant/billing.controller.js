@@ -1,0 +1,303 @@
+const prisma = require("../../lib/prisma");
+const razorpay = require("./razorpay.service");
+function requestError(statusCode, message) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+function periodEnd(startDate, interval) {
+  const months = interval === "YEARLY" ? 12 : 1;
+  const targetMonth = startDate.getUTCMonth() + months;
+  const firstOfTargetMonth = new Date(
+    Date.UTC(startDate.getUTCFullYear(), targetMonth, 1),
+  );
+  const lastDay = new Date(
+    Date.UTC(
+      firstOfTargetMonth.getUTCFullYear(),
+      firstOfTargetMonth.getUTCMonth() + 1,
+      0,
+    ),
+  ).getUTCDate();
+
+  firstOfTargetMonth.setUTCDate(Math.min(startDate.getUTCDate(), lastDay));
+  firstOfTargetMonth.setUTCHours(
+    startDate.getUTCHours(),
+    startDate.getUTCMinutes(),
+    startDate.getUTCSeconds(),
+    startDate.getUTCMilliseconds(),
+  );
+  return firstOfTargetMonth;
+}
+
+async function getPlans(req, res, next) {
+  try {
+    const plans = await prisma.plan.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        name: true,
+        pricePaise: true,
+        billingInterval: true,
+        staffLimit: true,
+        branchLimit: true,
+        monthlyBookingLimit: true,
+        features: true,
+      },
+      orderBy: [{ pricePaise: "asc" }, { name: "asc" }],
+    });
+
+    const checkoutReady = Boolean(
+      process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET,
+    );
+    res.json({ plans, checkoutReady, checkoutMode: "RAZORPAY_TEST" });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function activatePlan(businessId, plan) {
+  const now = new Date();
+  const end = periodEnd(now, plan.billingInterval);
+
+  return prisma.$transaction(async (tx) => {
+    const current = await tx.subscription.findFirst({
+      where: {
+        businessId,
+        status: { in: ["ACTIVE", "TRIALING"] },
+      },
+      orderBy: { currentPeriodEnd: "desc" },
+    });
+
+    const subscription = current
+      ? await tx.subscription.update({
+          where: { id: current.id },
+          data: {
+            planId: plan.id,
+            status: "ACTIVE",
+            currentPeriodStart: now,
+            currentPeriodEnd: end,
+            cancelAtPeriodEnd: false,
+          },
+        })
+      : await tx.subscription.create({
+          data: {
+            businessId,
+            planId: plan.id,
+            status: "ACTIVE",
+            currentPeriodStart: now,
+            currentPeriodEnd: end,
+          },
+        });
+
+    return subscription;
+  });
+}
+
+async function createCheckout(req, res, next) {
+  try {
+    const { planId } = req.body || {};
+    if (typeof planId !== "string" || !planId.trim()) {
+      throw requestError(400, "Choose a valid plan to continue.");
+    }
+
+    const plan = await prisma.plan.findFirst({
+      where: { id: planId, isActive: true },
+    });
+    if (!plan) throw requestError(404, "That plan is not available.");
+    if (!Number.isInteger(plan.pricePaise) || plan.pricePaise < 0) {
+      throw requestError(400, "The selected plan has an invalid price.");
+    }
+
+    if (plan.pricePaise === 0) {
+      await activatePlan(req.tenant.business.id, plan);
+      return res.json({ status: "ACTIVE", planName: plan.name });
+    }
+    razorpay.getCredentials();
+
+    const checkout = await prisma.planCheckout.create({
+      data: {
+        businessId: req.tenant.business.id,
+        planId: plan.id,
+        amountPaise: plan.pricePaise,
+      },
+    });
+    try {
+      const order = await razorpay.createOrder({
+        amount: checkout.amountPaise,
+        currency: checkout.currency,
+        receipt: checkout.id,
+        notes: {
+          businessId: checkout.businessId,
+          planId: checkout.planId,
+          checkoutId: checkout.id,
+        },
+      });
+
+      await prisma.planCheckout.update({
+        where: { id: checkout.id },
+        data: { providerOrderId: order.id },
+      });
+
+      return res.status(201).json({
+        orderId: order.id,
+        amount: order.amount,
+        amountPaise: checkout.amountPaise,
+        currency: checkout.currency,
+        planName: plan.name,
+        billingInterval: plan.billingInterval,
+        keyId: process.env.RAZORPAY_KEY_ID,
+        checkoutMode: "RAZORPAY_TEST",
+      });
+    } catch (error) {
+      await prisma.planCheckout.update({
+        where: { id: checkout.id },
+        data: { status: "FAILED" },
+      });
+      throw error;
+    }
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function verifyRazorpayCheckout(req, res, next) {
+  try {
+    const {
+      razorpay_order_id: orderId,
+      razorpay_payment_id: paymentId,
+      razorpay_signature: signature,
+    } = req.body || {};
+    if (
+      typeof orderId !== "string" ||
+      !/^order_[A-Za-z0-9]+$/.test(orderId) ||
+      typeof paymentId !== "string" ||
+      !/^pay_[A-Za-z0-9]+$/.test(paymentId)
+    ) {
+      throw requestError(400, "Razorpay returned an incomplete payment response.");
+    }
+
+    const checkout = await prisma.planCheckout.findFirst({
+      where: {
+        providerOrderId: orderId,
+        businessId: req.tenant.business.id,
+      },
+      include: { plan: true },
+    });
+    if (!checkout) throw requestError(404, "This checkout does not belong to your workspace.");
+
+    if (checkout.status === "PAID") {
+      return res.json({ status: "PAID", planName: checkout.plan.name });
+    }
+    if (checkout.status !== "PENDING") {
+      return res.json({ status: checkout.status, planName: checkout.plan.name });
+    }
+
+    if (!razorpay.verifyCheckoutSignature(orderId, paymentId, signature)) {
+      throw requestError(400, "Razorpay payment verification failed. No plan changes were made.");
+    }
+
+    const payment = await razorpay.fetchPayment(paymentId);
+    if (
+      payment.order_id !== orderId ||
+      Number(payment.amount) !== checkout.amountPaise ||
+      payment.currency !== checkout.currency
+    ) {
+      throw requestError(400, "Razorpay payment details do not match this workspace checkout.");
+    }
+    if (payment.status !== "captured" || payment.captured !== true) {
+      throw requestError(409, "Razorpay has not confirmed a captured payment yet. Refresh billing shortly.");
+    }
+
+    const paidAt = payment.created_at
+      ? new Date(Number(payment.created_at) * 1000)
+      : new Date();
+    const paymentMethod = String(payment.method || "").toLowerCase() || null;
+    const cardLast4 = /^\d{4}$/.test(String(payment.card?.last4 || ""))
+      ? String(payment.card.last4)
+      : null;
+    const cardNetwork = paymentMethod === "card"
+      ? String(payment.card?.network || "") || null
+      : null;
+
+    await prisma.$transaction(async (tx) => {
+      const alreadyRecorded = await tx.subscriptionPayment.findUnique({
+        where: { providerPaymentId: paymentId },
+        include: { subscription: { select: { businessId: true } } },
+      });
+      if (alreadyRecorded) {
+        if (alreadyRecorded.subscription.businessId !== req.tenant.business.id) {
+          throw requestError(409, "This Razorpay payment has already been recorded for another workspace.");
+        }
+        if (alreadyRecorded.providerOrderId !== orderId) {
+          throw requestError(409, "This Razorpay payment is already linked to a different checkout.");
+        }
+        await tx.planCheckout.update({
+          where: { id: checkout.id },
+          data: { status: "PAID" },
+        });
+        return;
+      }
+
+      const periodEndAt = periodEnd(paidAt, checkout.plan.billingInterval);
+      const current = await tx.subscription.findFirst({
+        where: {
+          businessId: req.tenant.business.id,
+          status: { in: ["ACTIVE", "TRIALING"] },
+        },
+        orderBy: { currentPeriodEnd: "desc" },
+      });
+
+      const subscription = current
+        ? await tx.subscription.update({
+            where: { id: current.id },
+            data: {
+              planId: checkout.planId,
+              status: "ACTIVE",
+              currentPeriodStart: paidAt,
+              currentPeriodEnd: periodEndAt,
+              cancelAtPeriodEnd: false,
+            },
+          })
+        : await tx.subscription.create({
+            data: {
+              businessId: req.tenant.business.id,
+              planId: checkout.planId,
+              status: "ACTIVE",
+              currentPeriodStart: paidAt,
+              currentPeriodEnd: periodEndAt,
+            },
+          });
+
+      await tx.subscriptionPayment.create({
+        data: {
+          subscriptionId: subscription.id,
+          providerPaymentId: paymentId,
+          providerOrderId: orderId,
+          amountPaise: checkout.amountPaise,
+          currency: checkout.currency,
+          status: "PAID",
+          paidAt,
+          paymentMethod,
+          cardLast4,
+          cardNetwork,
+        },
+      });
+
+      await tx.planCheckout.update({
+        where: { id: checkout.id },
+        data: { status: "PAID" },
+      });
+    });
+
+    return res.json({
+      status: "PAID",
+      planName: checkout.plan.name,
+      paymentMethod,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { createCheckout, getPlans, verifyRazorpayCheckout };

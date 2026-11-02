@@ -3,34 +3,39 @@ import { useNavigate } from 'react-router-dom'
 import Sidebar from './Sidebar.jsx'
 import Header from './Header.jsx'
 import MobileNavigation from './MobileNavigation.jsx'
+import { useAuth } from '../../hooks/useAuth.js'
 
 export default function DashboardLayout({
   items = [],
   bottomItems,
-  workspaceLabel,
+  showLogout = true,
   activePath,
   title,
   breadcrumb,
-  searchPlaceholder,
   roleLabel = 'Customer Account',
   user,
-  statusCard,
-  versionLabel,
-  showMessages = true,
-  notificationCount = 3,
-  messageCount = 1,
-  showSidebarLogout = true,
   onLogout,
   children
 }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false)
   const navigate = useNavigate()
+  const { user: savedUser } = useAuth()
 
-  const defaultUser = user || {
-    name: 'Alex Morgan',
-    email: 'alex.morgan@example.com',
-    roleLabel
+  const signedInUser = user || savedUser
+  const defaultUser = signedInUser
+    ? { ...signedInUser, roleLabel: signedInUser.roleLabel || roleLabel }
+    : {
+        name: 'Alex Morgan',
+        email: 'alex.morgan@example.com',
+        roleLabel
+      }
+
+  const profilePathByRole = {
+    'Tenant Admin': '/tenant-admin/profile',
+    Staff: '/staff/profile',
+    'Super Admin': '/super-admin/settings',
   }
+  const profilePath = profilePathByRole[roleLabel] || '/customer/profile'
 
   const handleLogout = onLogout || (() => {
     localStorage.removeItem('globeslot_token')
@@ -40,19 +45,16 @@ export default function DashboardLayout({
 
   const currentItem = items.find((item) => item.path === activePath)
   const resolvedTitle = title || currentItem?.label || 'Dashboard'
-  const resolvedBreadcrumb = breadcrumb !== undefined ? breadcrumb : `Home / ${resolvedTitle}`
+  const resolvedBreadcrumb = breadcrumb || `Home / ${resolvedTitle}`
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
       <div className="hidden lg:block fixed inset-y-0 left-0 z-30 w-64">
         <Sidebar
           items={items}
           bottomItems={bottomItems}
-          workspaceLabel={workspaceLabel}
+          showLogout={showLogout}
           activePath={activePath}
-          statusCard={statusCard}
-          versionLabel={versionLabel}
-          showLogout={showSidebarLogout}
           onLogout={handleLogout}
         />
       </div>
@@ -67,11 +69,8 @@ export default function DashboardLayout({
             <Sidebar
               items={items}
               bottomItems={bottomItems}
-              workspaceLabel={workspaceLabel}
+              showLogout={showLogout}
               activePath={activePath}
-              statusCard={statusCard}
-              versionLabel={versionLabel}
-              showLogout={showSidebarLogout}
               onLogout={() => {
                 setIsMobileOpen(false)
                 handleLogout()
@@ -85,14 +84,11 @@ export default function DashboardLayout({
         <Header
           title={resolvedTitle}
           breadcrumb={resolvedBreadcrumb}
-          searchPlaceholder={searchPlaceholder}
           roleLabel={roleLabel}
           user={defaultUser}
-          showMessages={showMessages}
-          notificationCount={notificationCount}
-          messageCount={messageCount}
           onLogout={handleLogout}
           onToggleSidebar={() => setIsMobileOpen(!isMobileOpen)}
+          profilePath={profilePath}
         />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-20 lg:pb-8 bg-[#F8FAFC] overflow-y-auto">
           {children}

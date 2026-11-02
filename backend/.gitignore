@@ -3,5 +3,3 @@
 !.env.example
 src/generated/
 node_modules
-
-/src/generated/prisma

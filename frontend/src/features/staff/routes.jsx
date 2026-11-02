@@ -10,7 +10,6 @@ export const staffRoutes = (
     <Route index element={<StaffDashboardPage />} />
     <Route path="schedule" element={<SchedulePage />} />
     <Route path="appointments" element={<AppointmentsPage />} />
-    <Route path="leave-requests" element={<StaffDashboardPage />} />
     <Route path="profile" element={<ProfilePage />} />
   </Route>
 )

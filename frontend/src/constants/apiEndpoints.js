@@ -8,6 +8,9 @@ export const API_ENDPOINTS = {
     ME: '/auth/me'
   },
   APPOINTMENTS: '/appointments',
+  SERVICES: '/services',
+  STAFF: '/staff',
+  BRANCHES: '/branches',
   TENANTS: '/tenants',
   PAYMENTS: '/payments'
 }
