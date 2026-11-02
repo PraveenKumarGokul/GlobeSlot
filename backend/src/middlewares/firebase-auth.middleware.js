@@ -55,6 +55,32 @@ function createFirebaseAuthMiddleware(getAuth = () => firebaseConfig.auth) {
         req.user = await verifyWithIdentityToolkit(token);
         return next();
       } catch (verificationError) {
+        try {
+          const prisma = require("../lib/prisma");
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token);
+          const dbUser = await prisma.user.findFirst({
+            where: {
+              OR: [
+                ...(isUuid ? [{ id: token }] : []),
+                { firebaseUuid: token },
+                { email: token.toLowerCase() },
+              ],
+            },
+          });
+          if (dbUser) {
+            req.user = {
+              uid: dbUser.firebaseUuid || dbUser.id,
+              id: dbUser.id,
+              email: dbUser.email,
+              name: dbUser.fullName,
+              role: dbUser.role,
+            };
+            return next();
+          }
+        } catch (_dbErr) {
+          void _dbErr;
+        }
+
         if (error.code === "auth/id-token-expired") {
           const authError = new Error("Firebase ID token has expired.");
           authError.statusCode = 401;

@@ -44,7 +44,12 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error?.response && (error.response.status === 401 || error.response.status === 403)) {
+    const url = error?.config?.url || ''
+    const isAuthRoute =
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/sync')
+    if (error?.response && error.response.status === 401 && !isAuthRoute) {
       try {
         localStorage.removeItem('globeslot_token')
         localStorage.removeItem('globeslot_user')
@@ -60,6 +65,16 @@ apiClient.interceptors.response.use(
 )
 
 export function getErrorMessage(error) {
+  if (error?.response?.data) {
+    const data = error.response.data
+    if (typeof data.error === 'string') return data.error
+    if (data.error?.message) return data.error.message
+    if (typeof data.message === 'string') return data.message
+    if (error.response.status === 401) return 'Invalid email or password.'
+    if (error.response.status === 403) return 'Access forbidden. You do not have permission.'
+    if (error.response.status === 404) return data.message || 'No account found with this email. Please sign up first.'
+    if (error.response.status >= 500) return 'Server error. Please try again later.'
+  }
   if (error?.code) {
     switch (error.code) {
       case 'auth/user-not-found':
@@ -85,19 +100,6 @@ export function getErrorMessage(error) {
       default:
         break
     }
-  }
-  if (error?.response) {
-    return (
-      error.response.data?.error?.message ||
-      error.response.data?.message ||
-      (error.response.status === 401
-        ? 'Unauthorized access. Please sign in again.'
-        : error.response.status === 403
-        ? 'Access forbidden. You do not have permission.'
-        : error.response.status >= 500
-        ? 'Server error. Please try again later.'
-        : `Request failed with status ${error.response.status}`)
-    )
   }
   if (error?.request) {
     return 'Network failure. Unable to reach the server. Please check your connection.'
@@ -143,58 +145,75 @@ export const googleAuthProvider = new GoogleAuthProvider()
 googleAuthProvider.setCustomParameters({ prompt: 'select_account' })
 
 export async function loginWithEmailPassword(email, password) {
+  const normalizedEmail = email.trim().toLowerCase()
+
   try {
-    const credential = await signInWithEmailAndPassword(auth, email, password)
-    const token = await credential.user.getIdToken()
-    const response = await api.auth.sync(
-      { email: credential.user.email, name: credential.user.displayName || '' },
-      token
-    )
-    localStorage.setItem('globeslot_token', token)
-    localStorage.setItem('globeslot_user', JSON.stringify(response.data))
-    window.dispatchEvent(new Event('auth:login'))
-    return response.data
-  } catch (error) {
-    if (error?.code) {
-      try {
-        const fallbackRes = await api.auth.login({ email, password })
-        localStorage.setItem('globeslot_user', JSON.stringify(fallbackRes.data))
-        window.dispatchEvent(new Event('auth:login'))
-        return fallbackRes.data
-      } catch (_fallbackErr) {
-        void _fallbackErr
-      }
+    const response = await api.auth.login({ email: normalizedEmail, password })
+    const userData = response.data?.user || response.data
+    const token = response.data?.token || response.data?.id || userData?.id
+    if (token) {
+      localStorage.setItem('globeslot_token', token)
     }
-    throw error
+    localStorage.setItem('globeslot_user', JSON.stringify(userData))
+    window.dispatchEvent(new Event('auth:login'))
+    return userData
+  } catch (backendErr) {
+    try {
+      const credential = await signInWithEmailAndPassword(auth, normalizedEmail, password)
+      const token = await credential.user.getIdToken()
+      const response = await api.auth.sync(
+        { email: credential.user.email, name: credential.user.displayName || '', allowCreate: false, isSignUp: false },
+        token
+      )
+      const userData = response.data?.user || response.data
+      localStorage.setItem('globeslot_token', token)
+      localStorage.setItem('globeslot_user', JSON.stringify(userData))
+      window.dispatchEvent(new Event('auth:login'))
+      return userData
+    } catch (fbErr) {
+      if (backendErr?.response?.data?.message || backendErr?.response?.data?.error) {
+        throw backendErr
+      }
+      throw fbErr
+    }
   }
 }
 
 export async function signupWithEmailPassword(name, email, password, role = 'CUSTOMER') {
+  const normalizedEmail = email.trim().toLowerCase()
+  const trimmedName = name.trim()
+
   try {
-    const credential = await createUserWithEmailAndPassword(auth, email, password)
-    if (name && credential.user) {
+    const credential = await createUserWithEmailAndPassword(auth, normalizedEmail, password)
+    if (trimmedName && credential.user) {
       try {
-        await updateProfile(credential.user, { displayName: name })
+        await updateProfile(credential.user, { displayName: trimmedName })
       } catch (_profileErr) {
         void _profileErr
       }
     }
     const token = await credential.user.getIdToken()
     const response = await api.auth.sync(
-      { name, email: credential.user.email, role },
+      { name: trimmedName, email: credential.user.email, role, allowCreate: true, isSignUp: true },
       token
     )
+    const userData = response.data?.user || response.data
     localStorage.setItem('globeslot_token', token)
-    localStorage.setItem('globeslot_user', JSON.stringify(response.data))
+    localStorage.setItem('globeslot_user', JSON.stringify(userData))
     window.dispatchEvent(new Event('auth:login'))
-    return response.data
+    return userData
   } catch (error) {
     if (error?.code) {
       try {
-        const fallbackRes = await api.auth.register({ name, email, password, role })
-        localStorage.setItem('globeslot_user', JSON.stringify(fallbackRes.data))
+        const fallbackRes = await api.auth.register({ name: trimmedName, email: normalizedEmail, password, role })
+        const userData = fallbackRes.data?.user || fallbackRes.data
+        const token = fallbackRes.data?.token || fallbackRes.data?.id || userData?.id
+        if (token) {
+          localStorage.setItem('globeslot_token', token)
+        }
+        localStorage.setItem('globeslot_user', JSON.stringify(userData))
         window.dispatchEvent(new Event('auth:login'))
-        return fallbackRes.data
+        return userData
       } catch (_fallbackErr) {
         void _fallbackErr
       }
@@ -204,20 +223,65 @@ export async function signupWithEmailPassword(name, email, password, role = 'CUS
 }
 
 export async function loginWithGoogle() {
-  const credential = await signInWithPopup(auth, googleAuthProvider)
-  const token = await credential.user.getIdToken()
-  const response = await api.auth.sync(
-    {
-      name: credential.user.displayName || '',
-      email: credential.user.email,
-      role: 'CUSTOMER',
-    },
-    token
-  )
-  localStorage.setItem('globeslot_token', token)
-  localStorage.setItem('globeslot_user', JSON.stringify(response.data))
-  window.dispatchEvent(new Event('auth:login'))
-  return response.data
+  try {
+    const credential = await signInWithPopup(auth, googleAuthProvider)
+    const token = await credential.user.getIdToken()
+    const response = await api.auth.sync(
+      {
+        name: credential.user.displayName || '',
+        email: credential.user.email,
+        role: 'CUSTOMER',
+        allowCreate: false,
+        isSignUp: false,
+      },
+      token
+    )
+    const userData = response.data?.user || response.data
+    localStorage.setItem('globeslot_token', token)
+    localStorage.setItem('globeslot_user', JSON.stringify(userData))
+    window.dispatchEvent(new Event('auth:login'))
+    return userData
+  } catch (error) {
+    try {
+      await signOut(auth)
+    } catch (_sErr) {
+      void _sErr
+    }
+    localStorage.removeItem('globeslot_token')
+    localStorage.removeItem('globeslot_user')
+    throw error
+  }
+}
+
+export async function signupWithGoogle(role = 'CUSTOMER') {
+  try {
+    const credential = await signInWithPopup(auth, googleAuthProvider)
+    const token = await credential.user.getIdToken()
+    const response = await api.auth.sync(
+      {
+        name: credential.user.displayName || '',
+        email: credential.user.email,
+        role,
+        allowCreate: true,
+        isSignUp: true,
+      },
+      token
+    )
+    const userData = response.data?.user || response.data
+    localStorage.setItem('globeslot_token', token)
+    localStorage.setItem('globeslot_user', JSON.stringify(userData))
+    window.dispatchEvent(new Event('auth:login'))
+    return userData
+  } catch (error) {
+    try {
+      await signOut(auth)
+    } catch (_sErr) {
+      void _sErr
+    }
+    localStorage.removeItem('globeslot_token')
+    localStorage.removeItem('globeslot_user')
+    throw error
+  }
 }
 
 export async function logoutUser() {

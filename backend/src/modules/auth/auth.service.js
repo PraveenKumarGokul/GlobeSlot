@@ -52,20 +52,102 @@ function parseRole(role) {
   return "CUSTOMER";
 }
 
+function formatUserProfile(user) {
+  if (!user) return null;
+
+  const roleLabels = {
+    SUPER_ADMIN: "Super Admin",
+    BUSINESS: "Tenant Admin",
+    STAFF: "Staff",
+    CUSTOMER: "Customer Account",
+  };
+
+  const business =
+    user.businessMember?.business ||
+    user.staffProfiles?.[0]?.business ||
+    user.customers?.[0]?.business ||
+    null;
+
+  const designation =
+    user.staffProfiles?.[0]?.designation ||
+    (user.role === "SUPER_ADMIN"
+      ? "Platform Administrator"
+      : user.role === "BUSINESS"
+        ? "Workspace Administrator"
+        : null);
+
+  const phone = business?.phone || null;
+
+  const initials = (user.fullName || user.email || "U")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((n) => n[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  return {
+    id: user.id,
+    firebaseUid: user.firebaseUuid || user.id,
+    uid: user.firebaseUuid || user.id,
+    name: user.fullName,
+    fullName: user.fullName,
+    email: user.email,
+    role: user.role,
+    roleLabel: roleLabels[user.role] || "User",
+    isActive: user.isActive,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+    initials,
+    phone,
+    designation,
+    tenantId: business?.id || null,
+    tenantName: business?.name || null,
+    tenant: business
+      ? {
+          id: business.id,
+          name: business.name,
+          type: business.type,
+          status: business.status,
+          phone: business.phone,
+          email: business.email,
+        }
+      : null,
+  };
+}
+
 async function register(body) {
   const { name, email, password } = validateCredentials(body, true);
   const role = parseRole(body && body.role);
   const passwordHash = await bcrypt.hash(password, 12);
   const user = await prisma.user.create({
     data: { fullName: name, email, password: passwordHash, role },
-    select: { id: true, fullName: true, email: true, role: true },
+    include: {
+      superAdmin: true,
+      businessMember: { include: { business: true } },
+      staffProfiles: { include: { business: true } },
+      customers: { include: { business: true } },
+    },
   });
-  return { id: user.id, name: user.fullName, email: user.email, role: user.role };
+  const profile = formatUserProfile(user);
+  return {
+    ...profile,
+    token: user.id,
+  };
 }
 
 async function login(body) {
   const { email, password } = validateCredentials(body, false);
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findUnique({
+    where: { email },
+    include: {
+      superAdmin: true,
+      businessMember: { include: { business: true } },
+      staffProfiles: { include: { business: true } },
+      customers: { include: { business: true } },
+    },
+  });
 
   if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
     const error = new Error("Invalid email or password.");
@@ -73,7 +155,11 @@ async function login(body) {
     throw error;
   }
 
-  return { id: user.id, name: user.fullName, email: user.email, role: user.role };
+  const profile = formatUserProfile(user);
+  return {
+    ...profile,
+    token: user.id,
+  };
 }
 
 async function syncUser(firebaseUser, body = {}) {
@@ -114,6 +200,12 @@ async function syncUser(firebaseUser, body = {}) {
 
   let user = await prisma.user.findUnique({
     where: { firebaseUuid },
+    include: {
+      superAdmin: true,
+      businessMember: { include: { business: true } },
+      staffProfiles: { include: { business: true } },
+      customers: { include: { business: true } },
+    },
   });
 
   if (user) {
@@ -126,19 +218,26 @@ async function syncUser(firebaseUser, body = {}) {
       user = await prisma.user.update({
         where: { id: user.id },
         data: { fullName: name },
+        include: {
+          superAdmin: true,
+          businessMember: { include: { business: true } },
+          staffProfiles: { include: { business: true } },
+          customers: { include: { business: true } },
+        },
       });
     }
-    return {
-      id: user.id,
-      firebaseUid: user.firebaseUuid,
-      name: user.fullName,
-      email: user.email,
-      role: user.role,
-    };
+    const profile = formatUserProfile(user);
+    return { ...profile, token: user.id };
   }
 
   user = await prisma.user.findUnique({
     where: { email: rawEmail },
+    include: {
+      superAdmin: true,
+      businessMember: { include: { business: true } },
+      staffProfiles: { include: { business: true } },
+      customers: { include: { business: true } },
+    },
   });
 
   if (user) {
@@ -153,14 +252,21 @@ async function syncUser(firebaseUser, body = {}) {
         firebaseUuid,
         fullName: user.fullName || name,
       },
+      include: {
+        superAdmin: true,
+        businessMember: { include: { business: true } },
+        staffProfiles: { include: { business: true } },
+        customers: { include: { business: true } },
+      },
     });
-    return {
-      id: user.id,
-      firebaseUid: user.firebaseUuid,
-      name: user.fullName,
-      email: user.email,
-      role: user.role,
-    };
+    const profile = formatUserProfile(user);
+    return { ...profile, token: user.id };
+  }
+
+  if (!body || (!body.allowCreate && !body.isSignUp)) {
+    const error = new Error("No account found with this email. Please sign up first.");
+    error.statusCode = 404;
+    throw error;
   }
 
   const role = isGoogleProvider ? "CUSTOMER" : requestedRole;
@@ -174,6 +280,12 @@ async function syncUser(firebaseUser, body = {}) {
         role,
         password: await bcrypt.hash(firebaseUuid, 10),
       },
+      include: {
+        superAdmin: true,
+        businessMember: { include: { business: true } },
+        staffProfiles: { include: { business: true } },
+        customers: { include: { business: true } },
+      },
     });
   } catch (error) {
     if (error.code === "P2002") {
@@ -181,44 +293,64 @@ async function syncUser(firebaseUser, body = {}) {
         where: {
           OR: [{ firebaseUuid }, { email: rawEmail }],
         },
+        include: {
+          superAdmin: true,
+          businessMember: { include: { business: true } },
+          staffProfiles: { include: { business: true } },
+          customers: { include: { business: true } },
+        },
       });
     } else {
       throw error;
     }
   }
 
-  return {
-    id: user.id,
-    firebaseUid: user.firebaseUuid,
-    name: user.fullName,
-    email: user.email,
-    role: user.role,
-  };
+  const profile = formatUserProfile(user);
+  return { ...profile, token: user.id };
 }
 
-async function getCurrentUser(firebaseUser) {
-  if (!firebaseUser || typeof firebaseUser.uid !== "string" || !firebaseUser.uid.trim()) {
-    const error = new Error("Invalid Firebase user identity.");
+async function getCurrentUser(identity) {
+  if (!identity || typeof identity !== "object") {
+    const error = new Error("Invalid user identity.");
     error.statusCode = 401;
     throw error;
   }
 
-  const firebaseUuid = firebaseUser.uid.trim();
-  const user = await prisma.user.findUnique({
-    where: { firebaseUuid },
+  const uid = typeof identity.uid === "string" ? identity.uid.trim() : "";
+  const id = typeof identity.id === "string" ? identity.id.trim() : "";
+  const email = typeof identity.email === "string" ? identity.email.trim().toLowerCase() : "";
+
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || uid);
+
+  let user = await prisma.user.findFirst({
+    where: {
+      OR: [
+        ...(uid ? [{ firebaseUuid: uid }] : []),
+        ...(isUuid ? [{ id: id || uid }] : []),
+        ...(email ? [{ email }] : []),
+      ],
+    },
+    include: {
+      superAdmin: true,
+      businessMember: { include: { business: true } },
+      staffProfiles: { include: { business: true } },
+      customers: { include: { business: true } },
+    },
   });
 
   if (user) {
-    return {
-      id: user.id,
-      firebaseUid: user.firebaseUuid,
-      name: user.fullName,
-      email: user.email,
-      role: user.role,
-    };
+    const profile = formatUserProfile(user);
+    return { ...profile, token: user.id };
   }
 
-  return syncUser(firebaseUser);
+  if (uid && email) {
+    const synced = await syncUser(identity);
+    return getCurrentUser(synced);
+  }
+
+  const error = new Error("User record not found.");
+  error.statusCode = 404;
+  throw error;
 }
 
-module.exports = { register, login, syncUser, getCurrentUser };
+module.exports = { register, login, syncUser, getCurrentUser, formatUserProfile };

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Globe, Loader2, AlertCircle, ChevronDown, Check } from 'lucide-react'
-import { signupWithEmailPassword, loginWithGoogle, getErrorMessage } from '../../../lib/utils.js'
+import { signupWithEmailPassword, signupWithGoogle, getErrorMessage } from '../../../lib/utils.js'
 
 const ROLES = [
   { value: 'SUPER_ADMIN', label: 'Super Admin' },
@@ -71,7 +71,7 @@ export default function SignupForm() {
     setLoading(true)
     setErrorMsg('')
     try {
-      await loginWithGoogle()
+      await signupWithGoogle(form.role)
       navigate('/dashboard')
     } catch (err) {
       setErrorMsg(getErrorMessage(err))

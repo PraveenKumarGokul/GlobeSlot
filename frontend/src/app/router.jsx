@@ -41,7 +41,8 @@ function HomePage({ serverHealth }) {
 function RoleDashboardRedirect() {
   const role = (() => {
     try {
-      return JSON.parse(localStorage.getItem('globeslot_user') || 'null')?.role || '';
+      const stored = JSON.parse(localStorage.getItem('globeslot_user') || 'null');
+      return (stored?.role || stored?.user?.role || '').toUpperCase();
     } catch {
       return '';
     }

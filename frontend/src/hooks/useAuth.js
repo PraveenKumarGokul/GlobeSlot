@@ -1,20 +1,32 @@
-import { useState } from 'react'
+import { useContext } from 'react'
+import AuthContext from '../context/AuthContext.jsx'
 
 export function useAuth() {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('globeslot_user')
-      return saved ? JSON.parse(saved) : null
-    } catch {
-      return null
-    }
-  })
+  const context = useContext(AuthContext)
+  if (context) {
+    return context
+  }
 
-  return {
-    user,
-    setUser,
-    isAuthenticated: Boolean(user),
-    role: user?.role || 'CUSTOMER'
+  try {
+    const saved = localStorage.getItem('globeslot_user')
+    const user = saved ? JSON.parse(saved) : null
+    return {
+      user,
+      setUser: () => {},
+      isAuthenticated: Boolean(user),
+      loading: false,
+      refreshUser: async () => null,
+      role: user?.role || 'CUSTOMER'
+    }
+  } catch {
+    return {
+      user: null,
+      setUser: () => {},
+      isAuthenticated: false,
+      loading: false,
+      refreshUser: async () => null,
+      role: 'CUSTOMER'
+    }
   }
 }
 

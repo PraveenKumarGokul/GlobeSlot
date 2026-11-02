@@ -6,6 +6,7 @@ import AppointmentCalendar from '../components/AppointmentCalendar.jsx'
 import DashboardNotifications from '../components/DashboardNotifications.jsx'
 import SavedServicesWidget from '../components/SavedServicesWidget.jsx'
 import appointmentService from '../../../services/appointmentService.js'
+import { useAuth } from '../../../hooks/useAuth.js'
 
 function savedUserName() {
   try {
@@ -63,7 +64,9 @@ export default function CustomerDashboardPage() {
   const [appointments, setAppointments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const userName = useMemo(savedUserName, [])
+  const { user } = useAuth()
+  const fallbackName = useMemo(savedUserName, [])
+  const userName = user?.name || user?.fullName || fallbackName
 
   const loadAppointments = useCallback(async () => {
     setLoading(true)
@@ -112,7 +115,17 @@ export default function CustomerDashboardPage() {
         <div aria-hidden="true" className="absolute -bottom-32 right-1/3 -z-10 h-64 w-64 rounded-full bg-blue-400/20 blur-3xl" />
         <div className="relative flex flex-col items-start justify-between gap-7 sm:flex-row sm:items-center">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white shadow-sm backdrop-blur-sm"><span className="h-1.5 w-1.5 rounded-full bg-blue-100" />Customer Dashboard</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white shadow-sm backdrop-blur-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-100" />
+                Customer Dashboard
+              </span>
+              {user?.email && (
+                <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-blue-100 backdrop-blur-sm">
+                  {user.email}
+                </span>
+              )}
+            </div>
             <h2 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">{greeting}</h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-blue-100 sm:text-base">
               {loading ? 'Your appointment overview is loading.' : firstBooking ? `Your next appointment is ${firstBooking.service} on ${firstBooking.date} at ${firstBooking.time}.` : error ? 'Your appointment overview will appear when the service is available.' : 'You don’t have an upcoming appointment. Browse services or book a time that works for you.'}

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import appointmentService from "../../../services/appointmentService.js";
 import { EXAMPLE_APPOINTMENTS } from "../data/exampleData.js";
+import { useAuth } from "../../../hooks/useAuth.js";
 
 const closedStatuses = [
   "cancelled",
@@ -193,6 +194,11 @@ function groupForChart(appointments, period) {
 
 export default function TenantAdminDashboardPage() {
   const [appointments, setAppointments] = useState([]);
+  const { user } = useAuth();
+  const adminName = user?.name || user?.fullName || "Administrator";
+  const workspaceTitle = user?.tenantName || user?.tenant?.name || "Tenant Admin Workspace";
+  const adminEmail = user?.email || "";
+  const roleLabel = user?.roleLabel || "Tenant Admin";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [period, setPeriod] = useState("week");
@@ -336,12 +342,22 @@ export default function TenantAdminDashboardPage() {
         />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-100" />
-              Tenant Admin Workspace
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-100" />
+                {workspaceTitle}
+              </span>
+              <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-medium text-blue-100">
+                {roleLabel}
+              </span>
+              {adminEmail && (
+                <span className="text-xs text-blue-100/90 font-mono">
+                  {adminEmail}
+                </span>
+              )}
+            </div>
             <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
-              Dashboard
+              Welcome back, {adminName}
             </h1>
             <p className="mt-1 text-sm text-blue-100">
               Your appointment and operations overview for {monthLabel}.

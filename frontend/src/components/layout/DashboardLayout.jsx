@@ -23,7 +23,12 @@ export default function DashboardLayout({
 
   const signedInUser = user || savedUser
   const defaultUser = signedInUser
-    ? { ...signedInUser, roleLabel: signedInUser.roleLabel || roleLabel }
+    ? {
+        ...signedInUser,
+        name: signedInUser.name || signedInUser.fullName || 'Alex Morgan',
+        email: signedInUser.email || 'alex.morgan@example.com',
+        roleLabel: signedInUser.roleLabel || roleLabel
+      }
     : {
         name: 'Alex Morgan',
         email: 'alex.morgan@example.com',
@@ -33,7 +38,7 @@ export default function DashboardLayout({
   const profilePathByRole = {
     'Tenant Admin': '/tenant-admin/profile',
     Staff: '/staff/profile',
-    'Super Admin': '/super-admin/settings',
+    'Super Admin': '/super-admin/profile',
   }
   const profilePath = profilePathByRole[roleLabel] || '/customer/profile'
 

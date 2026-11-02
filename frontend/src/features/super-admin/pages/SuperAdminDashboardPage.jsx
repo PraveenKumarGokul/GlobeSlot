@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "../../../hooks/useAuth.js";
 import {
   Activity,
   AlertCircle,
@@ -722,6 +723,32 @@ const BILLING_INTERVAL_OPTIONS = [
   { value: "Annual", label: "Annual Only" },
 ];
 
+const BILLING_CYCLE_OPTIONS = [
+  { value: "Monthly", label: "Monthly" },
+  { value: "Annual", label: "Annual" },
+];
+
+const PAYMENT_STATUS_OPTIONS = [
+  { value: "Paid", label: "Paid" },
+  { value: "Pending Payment", label: "Pending Payment" },
+];
+
+const SUBSCRIPTION_STATUS_OPTIONS = [
+  { value: "Active", label: "Active" },
+  { value: "Trial", label: "Trial" },
+  { value: "Expiring Soon", label: "Expiring Soon" },
+  { value: "Expired", label: "Expired" },
+  { value: "Cancelled", label: "Cancelled" },
+];
+
+const CANCEL_REASON_OPTIONS = [
+  { value: "Client requested termination", label: "Client requested termination" },
+  { value: "Payment default / Non-payment", label: "Payment default / Non-payment" },
+  { value: "Business restructuring", label: "Business restructuring" },
+  { value: "Switching to another tier", label: "Switching to another tier" },
+  { value: "Other administrative reason", label: "Other administrative reason" },
+];
+
 const PLAN_STATUS_OPTIONS = [
   { value: "Active", label: "Active (Public)" },
   { value: "Draft", label: "Draft (Internal)" },
@@ -771,7 +798,7 @@ function ThemedSelect({
             onClick={() => setIsOpen(false)}
           />
           <div
-            className={`absolute z-50 left-0 top-full mt-1.5 min-w-37.5 w-max max-w-xs bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
+            className={`absolute z-50 left-0 top-full mt-1.5 min-w-37.5 w-max max-w-xs bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
           >
             {options.map((option) => {
               const isSelected = option.value === value;
@@ -1512,6 +1539,11 @@ const ANALYTICS_TENANTS_DATA = [
 ];
 export default function SuperAdminDashboardPage() {
   const location = useLocation();
+  const { user: authUser } = useAuth();
+  const adminName = authUser?.name || authUser?.fullName || "Alex Morgan";
+  const adminEmail = authUser?.email || "alex.morgan@globeslot.com";
+  const adminRoleLabel = authUser?.roleLabel || "Super Admin";
+  const accountId = authUser?.id || authUser?.uid || "";
   const isSubscriptions = location.pathname.startsWith(
     "/super-admin/subscriptions",
   );
@@ -3162,37 +3194,35 @@ export default function SuperAdminDashboardPage() {
                     <label className="font-semibold text-slate-700 block mb-1">
                       Billing Cycle
                     </label>
-                    <select
+                    <ThemedSelect
                       value={editingSub.billingCycle}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setEditingSub({
                           ...editingSub,
-                          billingCycle: e.target.value,
+                          billingCycle: val,
                         })
                       }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 cursor-pointer"
-                    >
-                      <option value="Monthly">Monthly</option>
-                      <option value="Annual">Annual</option>
-                    </select>
+                      options={BILLING_CYCLE_OPTIONS}
+                      buttonClassName="w-full justify-between h-10 px-3 bg-slate-50 focus:bg-white"
+                      menuClassName="w-full"
+                    />
                   </div>
                   <div>
                     <label className="font-semibold text-slate-700 block mb-1">
                       Payment Status
                     </label>
-                    <select
+                    <ThemedSelect
                       value={editingSub.paymentStatus}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setEditingSub({
                           ...editingSub,
-                          paymentStatus: e.target.value,
+                          paymentStatus: val,
                         })
                       }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 cursor-pointer"
-                    >
-                      <option value="Paid">Paid</option>
-                      <option value="Pending Payment">Pending Payment</option>
-                    </select>
+                      options={PAYMENT_STATUS_OPTIONS}
+                      buttonClassName="w-full justify-between h-10 px-3 bg-slate-50 focus:bg-white"
+                      menuClassName="w-full"
+                    />
                   </div>
                 </div>
 
@@ -3201,22 +3231,18 @@ export default function SuperAdminDashboardPage() {
                     <label className="font-semibold text-slate-700 block mb-1">
                       Subscription Status
                     </label>
-                    <select
+                    <ThemedSelect
                       value={editingSub.subscriptionStatus}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setEditingSub({
                           ...editingSub,
-                          subscriptionStatus: e.target.value,
+                          subscriptionStatus: val,
                         })
                       }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 cursor-pointer"
-                    >
-                      <option value="Active">Active</option>
-                      <option value="Trial">Trial</option>
-                      <option value="Expiring Soon">Expiring Soon</option>
-                      <option value="Expired">Expired</option>
-                      <option value="Cancelled">Cancelled</option>
-                    </select>
+                      options={SUBSCRIPTION_STATUS_OPTIONS}
+                      buttonClassName="w-full justify-between h-10 px-3 bg-slate-50 focus:bg-white"
+                      menuClassName="w-full"
+                    />
                   </div>
                   <div>
                     <label className="font-semibold text-slate-700 block mb-1">
@@ -3567,27 +3593,13 @@ export default function SuperAdminDashboardPage() {
                   <label className="font-semibold text-slate-700 block mb-1">
                     Reason for Cancellation
                   </label>
-                  <select
+                  <ThemedSelect
                     value={cancelReason}
-                    onChange={(e) => setCancelReason(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500 text-slate-900 cursor-pointer"
-                  >
-                    <option value="Client requested termination">
-                      Client requested termination
-                    </option>
-                    <option value="Payment default / Non-payment">
-                      Payment default / Non-payment
-                    </option>
-                    <option value="Business restructuring">
-                      Business restructuring
-                    </option>
-                    <option value="Switching to another tier">
-                      Switching to another tier
-                    </option>
-                    <option value="Other administrative reason">
-                      Other administrative reason
-                    </option>
-                  </select>
+                    onChange={(val) => setCancelReason(val)}
+                    options={CANCEL_REASON_OPTIONS}
+                    buttonClassName="w-full justify-between h-10 px-3 bg-slate-50 focus:bg-white"
+                    menuClassName="w-full"
+                  />
                 </div>
 
                 <label className="flex items-center gap-2 text-slate-600 select-none cursor-pointer">
@@ -3829,26 +3841,15 @@ export default function SuperAdminDashboardPage() {
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              Subscription & Plan Management
-            </h2>
-            <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-              Configure recurring tier pricing, oversee tenant subscription
-              lifecycles, track renewal deadlines, and monitor platform
-              recurring billing.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setIsCreatePlanOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 shrink-0 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create New Plan</span>
-          </button>
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            Subscription & Plan Management
+          </h2>
+          <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+            Configure recurring tier pricing, oversee tenant subscription
+            lifecycles, track renewal deadlines, and monitor platform
+            recurring billing.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -5491,7 +5492,7 @@ export default function SuperAdminDashboardPage() {
                   </div>
                 </div>
 
-                <div className="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                   <table className="w-full text-left text-xs text-slate-600">
                     <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                       <tr>
@@ -6242,7 +6243,7 @@ export default function SuperAdminDashboardPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                 <tr>
@@ -6496,13 +6497,26 @@ export default function SuperAdminDashboardPage() {
       )}
 
       <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 rounded-2xl p-6 sm:p-7 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-semibold backdrop-blur-xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            Platform Infrastructure Online
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-semibold backdrop-blur-xs">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              Platform Infrastructure Online
+            </div>
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-medium border border-white/20">
+              {adminRoleLabel}
+            </span>
+            <span className="text-xs text-blue-100 font-mono">
+              {adminEmail}
+            </span>
+            {accountId && (
+              <span className="text-[10px] text-blue-200 font-mono bg-white/10 px-2 py-0.5 rounded">
+                ID: {accountId.slice(0, 8)}
+              </span>
+            )}
           </div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-            Welcome to Super Admin Workspace
+            Welcome back, {adminName}
           </h2>
           <p className="text-sm text-blue-100 max-w-2xl">
             Monitor multi-tenant infrastructure, evaluate pending tenant
@@ -6887,7 +6901,7 @@ export default function SuperAdminDashboardPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               <table className="w-full text-left text-xs text-slate-600">
                 <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                   <tr>
