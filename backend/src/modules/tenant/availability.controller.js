@@ -1,4 +1,5 @@
 const prisma = require("../../lib/prisma");
+const { recordTenantActivity } = require("./activity-log");
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,13 +77,14 @@ async function saveAvailability(req, res) {
   }
 
   const staffIds = [...new Set(schedules.map((entry) => entry.staffProfileId))];
-  const staffCount = staffIds.length
-    ? await prisma.staffProfile.count({
+  const staffProfiles = staffIds.length
+    ? await prisma.staffProfile.findMany({
         where: { businessId, id: { in: staffIds }, isActive: true },
+        select: { id: true, displayName: true },
       })
-    : 0;
+    : [];
 
-  if (staffCount !== staffIds.length) {
+  if (staffProfiles.length !== staffIds.length) {
     return res.status(400).json({ error: { message: "One or more staff members are unavailable." } });
   }
 
@@ -100,6 +102,21 @@ async function saveAvailability(req, res) {
         })),
       });
     }
+    await recordTenantActivity(transaction, req, {
+      action: "UPDATED",
+      entityType: "STAFF_SCHEDULE",
+      summary: staffProfiles.length
+        ? `Updated weekly availability for ${staffProfiles.map((staff) => staff.displayName).join(", ")}.`
+        : "Cleared the weekly staff availability schedule.",
+      details: {
+        staffCount: staffProfiles.length,
+        dayCount: schedules.length,
+        staff: staffProfiles.map((staff) => ({
+          name: staff.displayName,
+          availableDays: schedules.filter((entry) => entry.staffProfileId === staff.id && entry.isAvailable).length,
+        })),
+      },
+    });
   });
 
   return res.json({ saved: schedules.length });
@@ -164,8 +181,18 @@ async function createTimeOff(req, res) {
     return res.status(409).json({ error: { message: "This time-off period overlaps an existing request for this staff member." } });
   }
 
-  const item = await prisma.staffTimeOff.create({
-    data: { businessId, staffProfileId, startDate, endDate, reason: reason || null },
+  const item = await prisma.$transaction(async (transaction) => {
+    const created = await transaction.staffTimeOff.create({
+      data: { businessId, staffProfileId, startDate, endDate, reason: reason || null },
+    });
+    await recordTenantActivity(transaction, req, {
+      action: "ADDED",
+      entityType: "STAFF_TIME_OFF",
+      entityId: created.id,
+      summary: `Added time off for ${staff.displayName}.`,
+      details: { staffProfileId, startDate: startInput, endDate: endInput },
+    });
+    return created;
   });
 
   return res.status(201).json({
@@ -182,18 +209,29 @@ async function createTimeOff(req, res) {
 }
 
 async function cancelTimeOff(req, res) {
-  const result = await prisma.staffTimeOff.updateMany({
+  const item = await prisma.staffTimeOff.findFirst({
     where: {
       id: req.params.id,
       businessId: req.tenant.business.id,
       isCancelled: false,
     },
-    data: { isCancelled: true },
+    include: { staffProfile: { select: { displayName: true } } },
   });
 
-  if (result.count === 0) {
+  if (!item) {
     return res.status(404).json({ error: { message: "The time-off entry was not found." } });
   }
+
+  await prisma.$transaction(async (transaction) => {
+    await transaction.staffTimeOff.update({ where: { id: item.id }, data: { isCancelled: true } });
+    await recordTenantActivity(transaction, req, {
+      action: "CANCELLED",
+      entityType: "STAFF_TIME_OFF",
+      entityId: item.id,
+      summary: `Cancelled time off for ${item.staffProfile.displayName}.`,
+      details: { staffProfileId: item.staffProfileId },
+    });
+  });
 
   return res.json({ cancelled: true });
 }

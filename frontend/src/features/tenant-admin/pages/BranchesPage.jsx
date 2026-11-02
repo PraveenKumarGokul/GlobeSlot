@@ -9,10 +9,73 @@ import {
   Clock3,
   Globe2,
   Sparkles,
+  CalendarDays,
+  Copy,
+  RotateCcw,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import branchService from "../../../services/branchService.js";
 import "../tenant-admin-pages.css";
+
+const WEEKDAYS = [
+  { value: 1, label: "Monday" },
+  { value: 2, label: "Tuesday" },
+  { value: 3, label: "Wednesday" },
+  { value: 4, label: "Thursday" },
+  { value: 5, label: "Friday" },
+  { value: 6, label: "Saturday" },
+  { value: 0, label: "Sunday" },
+];
+
+function blankHours() {
+  return Object.fromEntries(WEEKDAYS.map(({ value }) => [value, {
+    weekday: value,
+    isOpen: false,
+    opensAt: "09:00",
+    closesAt: "17:00",
+  }]));
+}
+
+function readHours(entries = []) {
+  const hours = blankHours();
+  entries.forEach((entry) => {
+    if (hours[entry.weekday]) {
+      hours[entry.weekday] = {
+        weekday: entry.weekday,
+        isOpen: Boolean(entry.isOpen),
+        opensAt: entry.opensAt || "09:00",
+        closesAt: entry.closesAt || "17:00",
+      };
+    }
+  });
+  return hours;
+}
+
+function closureDateLabel(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(date);
+}
+
+function localDateValue(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function hoursSummary(entries = []) {
+  if (entries.length !== 7) return "Opening hours are not set";
+  const openDays = entries.filter((entry) => entry.isOpen);
+  if (!openDays.length) return "Closed every day";
+
+  const labels = openDays.map((entry) => WEEKDAYS.find((day) => day.value === entry.weekday)?.label.slice(0, 3));
+  const dayText = labels.length === 7 ? "Every day" : labels.join(", ");
+  const times = new Set(openDays.map((entry) => `${entry.opensAt}–${entry.closesAt}`));
+  const timeText = times.size === 1 ? ` · ${[...times][0]}` : " · Hours vary by day";
+  return `${dayText}${timeText}`;
+}
 
 function getBranches(payload) {
   if (Array.isArray(payload)) return payload;
@@ -94,6 +157,13 @@ export default function BranchesPage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [editingBranchId, setEditingBranchId] = useState("");
+  const [hoursDraft, setHoursDraft] = useState(blankHours);
+  const [closureDraft, setClosureDraft] = useState({ closureDate: "", title: "", note: "" });
+  const [savingHours, setSavingHours] = useState(false);
+  const [savingClosure, setSavingClosure] = useState(false);
+  const [removingClosureId, setRemovingClosureId] = useState("");
+  const [branchMessage, setBranchMessage] = useState("");
 
   const loadBranches = useCallback(async () => {
     setLoading(true);
@@ -118,6 +188,86 @@ export default function BranchesPage() {
   useEffect(() => {
     loadBranches();
   }, [loadBranches]);
+
+  const openBranchHours = (branch) => {
+    setEditingBranchId((current) => current === branch.id ? "" : branch.id);
+    setHoursDraft(readHours(branch.operatingHours));
+    setClosureDraft({ closureDate: "", title: "", note: "" });
+    setBranchMessage("");
+  };
+
+  const saveBranchHours = async (branch) => {
+    const invalidDay = WEEKDAYS.find(({ value }) => {
+      const day = hoursDraft[value];
+      return day.isOpen && (!day.opensAt || !day.closesAt || day.closesAt <= day.opensAt);
+    });
+    if (invalidDay) {
+      setBranchMessage(`${invalidDay.label} needs a closing time after its opening time.`);
+      return;
+    }
+
+    setSavingHours(true);
+    setBranchMessage("");
+    try {
+      await branchService.saveHours(branch.id, Object.values(hoursDraft));
+      setBranches((current) => current.map((item) => item.id === branch.id
+        ? { ...item, operatingHours: Object.values(hoursDraft) }
+        : item));
+      setBranchMessage(`Opening hours saved for ${branch.name}.`);
+    } catch (error) {
+      setBranchMessage(error.response?.data?.error?.message || "Opening hours could not be saved. Try again.");
+    } finally {
+      setSavingHours(false);
+    }
+  };
+
+  const addBranchClosure = async (event, branch) => {
+    event.preventDefault();
+    if (!closureDraft.closureDate || !closureDraft.title.trim()) return;
+    setSavingClosure(true);
+    setBranchMessage("");
+    try {
+      const response = await branchService.addClosure(branch.id, closureDraft);
+      const closure = response.data?.closure;
+      if (!closure) throw new Error("The closure was not returned by the workspace service.");
+      setBranches((current) => current.map((item) => item.id === branch.id
+        ? { ...item, closures: [...(item.closures || []), closure].sort((a, b) => String(a.closureDate).localeCompare(String(b.closureDate))) }
+        : item));
+      setClosureDraft({ closureDate: "", title: "", note: "" });
+      setBranchMessage("Closure date added.");
+    } catch (error) {
+      setBranchMessage(error.response?.data?.error?.message || "Closure date could not be added. Try again.");
+    } finally {
+      setSavingClosure(false);
+    }
+  };
+
+  const removeBranchClosure = async (branch, closure) => {
+    setBranchMessage("");
+    setRemovingClosureId(closure.id);
+    try {
+      await branchService.removeClosure(branch.id, closure.id);
+      setBranches((current) => current.map((item) => item.id === branch.id
+        ? { ...item, closures: (item.closures || []).filter((entry) => entry.id !== closure.id) }
+        : item));
+      setBranchMessage("Closure date removed.");
+    } catch (error) {
+      setBranchMessage(error.response?.data?.error?.message || "Closure date could not be removed. Try again.");
+    } finally {
+      setRemovingClosureId("");
+    }
+  };
+
+  const copyMondayToWeekdays = () => {
+    const monday = hoursDraft[1];
+    setHoursDraft((current) => ({
+      ...current,
+      2: { ...monday, weekday: 2 },
+      3: { ...monday, weekday: 3 },
+      4: { ...monday, weekday: 4 },
+      5: { ...monday, weekday: 5 },
+    }));
+  };
 
   const activeCount = branches.filter(
     (branch) => statusOf(branch) === "Active",
@@ -289,7 +439,10 @@ export default function BranchesPage() {
           </div>
         ) : (
           <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
-            {filtered.map((branch, index) => (
+            {filtered.map((branch, index) => {
+              const isHoursSaved = Array.isArray(branch.operatingHours) && branch.operatingHours.length === 7;
+              const hoursHaveChanged = !isHoursSaved || JSON.stringify(Object.values(hoursDraft)) !== JSON.stringify(Object.values(readHours(branch.operatingHours)));
+              return (
               <article
                 key={branch.id || index}
                 className="group flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-950/5"
@@ -338,8 +491,138 @@ export default function BranchesPage() {
                     <span>{branch.timezone || "Timezone not specified"}</span>
                   </div>
                 </div>
+                <div className="mt-4 grid gap-2 rounded-xl bg-slate-50 p-3">
+                  <div className="flex items-start gap-2 text-xs text-slate-600">
+                    <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
+                    <span>{hoursSummary(branch.operatingHours)}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-slate-600">
+                    <CalendarDays className="h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
+                    <span>{(branch.closures || []).length} closure date{(branch.closures || []).length === 1 ? "" : "s"} listed</span>
+                  </div>
+                </div>
+                {branch.id && (
+                  <button
+                    type="button"
+                    onClick={() => openBranchHours(branch)}
+                    aria-expanded={editingBranchId === branch.id}
+                    className="mt-5 inline-flex items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+                  >
+                    {editingBranchId === branch.id ? "Close schedule editor" : "Manage hours & holidays"}
+                  </button>
+                )}
+
+                {editingBranchId === branch.id && (
+                  <div className="mt-4 space-y-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <section aria-label={`${branch.name} opening hours`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <h4 className="font-semibold text-slate-900">Opening hours</h4>
+                          <p className="mt-1 text-xs text-slate-500">Set the weekly schedule in {branch.timezone || "this branch’s local timezone"}.</p>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${hoursHaveChanged ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>
+                          {hoursHaveChanged ? "Unsaved changes" : "Saved"}
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" onClick={copyMondayToWeekdays} disabled={savingHours} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />Copy Monday to weekdays
+                          </button>
+                          <button type="button" onClick={() => setHoursDraft(readHours(branch.operatingHours))} disabled={!hoursHaveChanged || savingHours} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />Reset
+                          </button>
+                          <button type="button" onClick={() => saveBranchHours(branch)} disabled={!hoursHaveChanged || savingHours} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                            {savingHours ? "Saving…" : "Save hours"}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white px-3">
+                        {WEEKDAYS.map(({ value, label }) => {
+                          const day = hoursDraft[value];
+                          return (
+                            <div key={value} className="grid gap-2 py-3 sm:grid-cols-[1fr_auto_auto] sm:items-center">
+                              <span className="text-sm font-medium text-slate-700">{label}</span>
+                              <label className="flex items-center gap-2 text-xs text-slate-600">
+                                <input
+                                  type="checkbox"
+                                  checked={day.isOpen}
+                                  onChange={(event) => setHoursDraft((current) => ({ ...current, [value]: { ...current[value], isOpen: event.target.checked } }))}
+                                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                                />
+                                Open
+                              </label>
+                              <div className="flex gap-1.5">
+                                <input
+                                  type="time"
+                                  aria-label={`${label} opening time`}
+                                  value={day.opensAt}
+                                  disabled={!day.isOpen}
+                                  onChange={(event) => setHoursDraft((current) => ({ ...current, [value]: { ...current[value], opensAt: event.target.value } }))}
+                                  className="w-24 rounded-lg border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-100"
+                                />
+                                <input
+                                  type="time"
+                                  aria-label={`${label} closing time`}
+                                  value={day.closesAt}
+                                  disabled={!day.isOpen}
+                                  onChange={(event) => setHoursDraft((current) => ({ ...current, [value]: { ...current[value], closesAt: event.target.value } }))}
+                                  className="w-24 rounded-lg border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-100"
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+
+                    <section aria-label={`${branch.name} closure dates`} className="border-t border-slate-200 pt-4">
+                      <h4 className="font-semibold text-slate-900">Holidays & closure dates</h4>
+                      <p className="mt-1 text-xs text-slate-500">Keep public holidays and planned closures visible for your team.</p>
+                      <form onSubmit={(event) => addBranchClosure(event, branch)} className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+                        <label className="grid gap-1 text-xs font-medium text-slate-600">
+                          Date
+                          <input type="date" required min={localDateValue()} value={closureDraft.closureDate} onChange={(event) => setClosureDraft((current) => ({ ...current, closureDate: event.target.value }))} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                        </label>
+                        <label className="grid gap-1 text-xs font-medium text-slate-600">
+                          Holiday or closure name
+                          <input required maxLength={100} value={closureDraft.title} onChange={(event) => setClosureDraft((current) => ({ ...current, title: event.target.value }))} placeholder="e.g. Public holiday" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                        </label>
+                        <label className="grid gap-1 text-xs font-medium text-slate-600">
+                          Note <span className="font-normal text-slate-400">(optional)</span>
+                          <input maxLength={240} value={closureDraft.note} onChange={(event) => setClosureDraft((current) => ({ ...current, note: event.target.value }))} placeholder="Short note for your team" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                        </label>
+                        <button type="submit" disabled={savingClosure || !closureDraft.closureDate || !closureDraft.title.trim()} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50">
+                          {savingClosure ? "Adding…" : "Add closure date"}
+                        </button>
+                      </form>
+
+                      <div className="mt-3 space-y-2">
+                        {(branch.closures || []).length ? branch.closures.map((closure) => (
+                          <div key={closure.id} className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="text-sm font-semibold text-slate-800">{closure.title}</p>
+                                {String(closure.closureDate).slice(0, 10) < localDateValue() && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">Past</span>}
+                              </div>
+                              <p className="mt-0.5 text-xs text-slate-500">{closureDateLabel(closure.closureDate)}{closure.note ? ` · ${closure.note}` : ""}</p>
+                            </div>
+                            <button type="button" onClick={() => removeBranchClosure(branch, closure)} disabled={removingClosureId === closure.id} aria-label={`Remove ${closure.title} closure`} className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-50">
+                              {removingClosureId === closure.id ? "Removing…" : "Remove"}
+                            </button>
+                          </div>
+                        )) : <p className="rounded-xl bg-white p-3 text-xs text-slate-500">No closure dates are scheduled.</p>}
+                      </div>
+                    </section>
+
+                    {branchMessage && <p role="status" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">{branchMessage}</p>}
+                  </div>
+                )}
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
         {!loading && filtered.length > 0 && (

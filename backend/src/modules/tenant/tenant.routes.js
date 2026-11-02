@@ -4,15 +4,23 @@ const tenantContextMiddleware = require("../../middlewares/tenant-context.middle
 const tenantController = require("./tenant.controller");
 const billingController = require("./billing.controller");
 const availabilityController = require("./availability.controller");
+const branchController = require("./branch.controller");
+const activityController = require("./activity.controller");
 
 const router = Router();
 router.use(firebaseAuthMiddleware, tenantContextMiddleware);
 
 router.get("/tenant", tenantController.getWorkspace);
 router.get("/appointments", tenantController.getAppointments);
+router.patch("/appointments/:id/status", tenantController.updateAppointmentStatus);
 router.get("/services", tenantController.getServices);
+router.patch("/services/:id/status", tenantController.updateServiceStatus);
 router.get("/staff", tenantController.getStaff);
-router.get("/branches", tenantController.getBranches);
+router.get("/branches", branchController.getBranches);
+router.put("/branches/:id/hours", branchController.saveOperatingHours);
+router.post("/branches/:id/closures", branchController.createClosure);
+router.delete("/branches/:id/closures/:closureId", branchController.deleteClosure);
+router.get("/activity", activityController.getActivity);
 router.get("/availability", availabilityController.getAvailability);
 router.put("/availability", availabilityController.saveAvailability);
 router.get("/availability/time-off", availabilityController.getTimeOff);

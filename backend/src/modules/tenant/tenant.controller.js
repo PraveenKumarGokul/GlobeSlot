@@ -1,4 +1,5 @@
 const prisma = require("../../lib/prisma");
+const { recordTenantActivity } = require("./activity-log");
 
 function getWorkspace(req, res) {
   const { business } = req.tenant;
@@ -52,12 +53,67 @@ async function getAppointments(req, res) {
   });
 }
 
+async function updateAppointmentStatus(req, res) {
+  const allowedStatuses = ["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"];
+  const status = String(req.body?.status || "").toUpperCase();
+  if (!allowedStatuses.includes(status)) {
+    return res.status(400).json({ error: { message: "Choose a valid booking status." } });
+  }
+
+  const appointment = await prisma.appointment.findFirst({
+    where: { id: req.params.id, businessId: req.tenant.business.id },
+    include: { customer: { select: { fullName: true } } },
+  });
+  if (!appointment) return res.status(404).json({ error: { message: "Booking not found." } });
+  if (appointment.status === status) return res.json({ appointment });
+
+  const updated = await prisma.$transaction(async (transaction) => {
+    const saved = await transaction.appointment.update({ where: { id: appointment.id }, data: { status } });
+    await transaction.appointmentStatusHistory.create({
+      data: {
+        appointmentId: appointment.id,
+        previousStatus: appointment.status,
+        newStatus: status,
+        changedBy: req.tenant.user.id,
+      },
+    });
+    return saved;
+  });
+  return res.json({ appointment: updated });
+}
+
 async function getServices(req, res) {
   const services = await prisma.service.findMany({
     where: { businessId: req.tenant.business.id },
     orderBy: { name: "asc" },
   });
   res.json({ services });
+}
+
+async function updateServiceStatus(req, res) {
+  const isActive = req.body?.isActive;
+  if (typeof isActive !== "boolean") {
+    return res.status(400).json({ error: { message: "Choose whether the service is active." } });
+  }
+
+  const service = await prisma.service.findFirst({
+    where: { id: req.params.id, businessId: req.tenant.business.id },
+  });
+  if (!service) return res.status(404).json({ error: { message: "Service not found." } });
+  if (service.isActive === isActive) return res.json({ service });
+
+  const updated = await prisma.$transaction(async (transaction) => {
+    const saved = await transaction.service.update({ where: { id: service.id }, data: { isActive } });
+    await recordTenantActivity(transaction, req, {
+      action: isActive ? "ACTIVATED" : "DEACTIVATED",
+      entityType: "SERVICE",
+      entityId: service.id,
+      summary: `${isActive ? "Activated" : "Deactivated"} the ${service.name} service.`,
+      details: { isActive },
+    });
+    return saved;
+  });
+  return res.json({ service: updated });
 }
 
 async function getStaff(req, res) {
@@ -173,7 +229,9 @@ async function getPaymentHistory(req, res) {
 module.exports = {
   getWorkspace,
   getAppointments,
+  updateAppointmentStatus,
   getServices,
+  updateServiceStatus,
   getStaff,
   getBranches,
   getBilling,

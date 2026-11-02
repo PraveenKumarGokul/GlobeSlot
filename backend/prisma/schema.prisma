@@ -95,6 +95,7 @@ model User {
   customers         Customer[]
   staffAppointments Appointment[]              @relation("AppointmentStaffUser")
   statusChanges     AppointmentStatusHistory[] @relation("AppointmentStatusChangedBy")
+  tenantActivities  TenantActivity[]           @relation("TenantActivityActor")
 
   @@map("users")
 }
@@ -131,6 +132,7 @@ model Business {
   notificationLogs NotificationLog[]
   staffAvailability StaffAvailability[]
   staffTimeOff     StaffTimeOff[]
+  tenantActivities TenantActivity[]
 
   @@map("businesses")
 }
@@ -147,9 +149,63 @@ model Branch {
   createdAt  DateTime       @default(now()) @map("created_at")
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  operatingHours BranchOperatingHour[]
+  closures       BranchClosure[]
 
   @@index([businessId])
   @@map("branches")
+}
+
+model BranchOperatingHour {
+  id        String   @id @default(uuid()) @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  weekday   Int      @db.SmallInt
+  isOpen    Boolean  @default(false) @map("is_open")
+  opensAt   String?  @map("opens_at") @db.VarChar(5)
+  closesAt  String?  @map("closes_at") @db.VarChar(5)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, weekday])
+  @@index([branchId])
+  @@map("branch_operating_hours")
+}
+
+model BranchClosure {
+  id          String   @id @default(uuid()) @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  closureDate DateTime @map("closure_date") @db.Date
+  title       String   @db.VarChar(100)
+  note        String?  @db.VarChar(240)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, closureDate])
+  @@index([branchId, closureDate])
+  @@map("branch_closures")
+}
+
+model TenantActivity {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @map("business_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  actorName   String   @map("actor_name") @db.VarChar
+  action      String   @db.VarChar(40)
+  entityType  String   @map("entity_type") @db.VarChar(40)
+  entityId    String?  @map("entity_id") @db.Uuid
+  summary     String   @db.VarChar(240)
+  details     Json?    @db.JsonB
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  actor    User?    @relation("TenantActivityActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, createdAt])
+  @@index([businessId, entityType, createdAt])
+  @@map("tenant_activity")
 }
 
 model BusinessMember {

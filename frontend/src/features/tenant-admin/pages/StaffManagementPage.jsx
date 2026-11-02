@@ -86,7 +86,6 @@ export default function StaffManagementPage() {
 
     <section className="staff-hero"><div className="staff-hero-copy"><span className="staff-eyebrow"><Users />Team directory</span><h2>People make the schedule work.</h2><p>Find team members, check their roles and availability, and export the current directory.</p></div><div className="staff-hero-stats"><div><Users /><strong>{loading || error ? '—' : staff.length}</strong><span>Total team</span></div><div><UserCheck /><strong>{loading || error ? '—' : activeCount}</strong><span>Active</span></div><div><UserX /><strong>{loading || error ? '—' : staff.length - activeCount}</strong><span>Inactive</span></div></div></section>
 
-    {showingExampleData && <p role="status" className="tenant-alert"><strong>Example staff is shown.</strong> Sample profiles are for preview only and are not live company records.</p>}
     {error && <p role="alert" className="tenant-alert"><strong>Live staff data is unavailable.</strong> {error}</p>}
 
     <section className="tenant-panel staff-directory">

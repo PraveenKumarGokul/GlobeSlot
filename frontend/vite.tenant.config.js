@@ -36,17 +36,22 @@ function tenantShellDevRoutes() {
 }
 
 export default defineConfig({
-  cacheDir: path.resolve(projectRoot, "..", "loginpage", ".vite-tenant-cache"),
+  cacheDir: path.resolve(projectRoot, "node_modules", ".vite-tenant"),
   plugins: [react(), tailwindcss(), tenantShellDevRoutes()],
   server: {
     host: "localhost",
-    port: 5174,
+    port: 5176,
     strictPort: true,
     proxy: {
       "/api": {
         target: "http://localhost:3000",
         changeOrigin: true,
       },
+    },
+  },
+  build: {
+    rollupOptions: {
+      input: path.resolve(projectRoot, "tenant-admin.html"),
     },
   },
   optimizeDeps: {
