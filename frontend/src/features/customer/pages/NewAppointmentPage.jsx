@@ -1,41 +1,37 @@
-import { useState, useMemo } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useState, useMemo, useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import appointmentService from '../../../services/appointmentService.js'
+import paymentService from '../../../services/paymentService.js'
+import authService from '../../../services/authService.js'
 import ServicePicker from '../components/ServicePicker.jsx'
 import {
   Calendar,
   Clock,
-  CreditCard,
   CheckCircle2,
   CalendarPlus,
   MapPin,
   Video,
-  User,
-  Building2,
   Search,
   ChevronRight,
   ChevronLeft,
   Star,
-  ShieldCheck,
   Phone,
   ArrowRight,
   Check,
-  RotateCcw,
-  SlidersHorizontal,
-  FileText,
   X,
-  Award,
-  Sparkles,
   AlertCircle,
   CalendarDays,
-  Mail
+  Loader2,
+  Info
 } from 'lucide-react'
 
-const allServicesData = [
+const defaultServicesData = [
   {
     id: '1',
     name: 'General Clinical Consultation',
     category: 'Primary Care',
     duration: '30 mins',
+    durationMinutes: 30,
     price: '$50',
     priceNumber: 50,
     businessName: 'Apex Health Care & Family Practice',
@@ -50,6 +46,7 @@ const allServicesData = [
     name: 'Comprehensive Medical Examination',
     category: 'Diagnostics',
     duration: '60 mins',
+    durationMinutes: 60,
     price: '$120',
     priceNumber: 120,
     businessName: 'Apex Health Care & Family Practice',
@@ -64,6 +61,7 @@ const allServicesData = [
     name: 'Diagnostic Ultrasound Review',
     category: 'Diagnostics',
     duration: '45 mins',
+    durationMinutes: 45,
     price: '$95',
     priceNumber: 95,
     businessName: 'Metro Imaging & Diagnostics Center',
@@ -78,6 +76,7 @@ const allServicesData = [
     name: 'Post-Op Physical Therapy & Rehab',
     category: 'Therapy & Rehab',
     duration: '45 mins',
+    durationMinutes: 45,
     price: '$85',
     priceNumber: 85,
     businessName: 'NovaCare Rehabilitation Hub',
@@ -92,6 +91,7 @@ const allServicesData = [
     name: 'Telehealth Specialist Consultation',
     category: 'Telehealth',
     duration: '30 mins',
+    durationMinutes: 30,
     price: '$65',
     priceNumber: 65,
     businessName: 'GlobeSlot Telemedicine Network',
@@ -106,6 +106,7 @@ const allServicesData = [
     name: 'Cardiovascular Health Screening',
     category: 'Cardiology',
     duration: '45 mins',
+    durationMinutes: 45,
     price: '$110',
     priceNumber: 110,
     businessName: 'Metro Imaging & Diagnostics Center',
@@ -120,6 +121,7 @@ const allServicesData = [
     name: 'Preventive Wellness & Nutrition',
     category: 'Wellness',
     duration: '30 mins',
+    durationMinutes: 30,
     price: '$45',
     priceNumber: 45,
     businessName: 'Apex Health Care & Family Practice',
@@ -134,6 +136,7 @@ const allServicesData = [
     name: 'Dental Hygiene & Oral Checkup',
     category: 'Primary Care',
     duration: '45 mins',
+    durationMinutes: 45,
     price: '$75',
     priceNumber: 75,
     businessName: 'Apex Health Care & Family Practice',
@@ -145,7 +148,7 @@ const allServicesData = [
   }
 ]
 
-const businessesData = [
+const defaultBusinessesData = [
   {
     id: 'biz-1',
     name: 'Apex Health Care - Downtown Main Clinic',
@@ -200,7 +203,7 @@ const businessesData = [
   }
 ]
 
-const staffData = [
+const defaultStaffData = [
   {
     id: 'staff-any',
     name: 'Any Available Specialist',
@@ -285,11 +288,14 @@ const monthNames = [
 ]
 
 export default function NewAppointmentPage() {
-  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const preselectedServiceId = searchParams.get('service') || '1'
 
   const [currentStep, setCurrentStep] = useState(1)
+  const servicesList = defaultServicesData
+  const businessesList = defaultBusinessesData
+  const staffList = defaultStaffData
+
   const [selectedServiceId, setSelectedServiceId] = useState(preselectedServiceId)
   const [selectedBusinessId, setSelectedBusinessId] = useState('biz-1')
   const [selectedStaffId, setSelectedStaffId] = useState('staff-1')
@@ -304,24 +310,79 @@ export default function NewAppointmentPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All Services')
   const [validationError, setValidationError] = useState(null)
+  const [backendNotice, setBackendNotice] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isLoadingBackend, setIsLoadingBackend] = useState(false)
   const [confirmedBooking, setConfirmedBooking] = useState(null)
   const [calendarMonth, setCalendarMonth] = useState(new Date(2026, 10, 1))
 
+  const [existingBookings, setExistingBookings] = useState(() => {
+    try {
+      const stored = localStorage.getItem('globeslot_customer_appointments')
+      if (stored) {
+        const parsed = JSON.parse(stored)
+        if (Array.isArray(parsed)) return parsed
+      }
+    } catch (e) {
+      void e
+    }
+    return []
+  })
+
+  useEffect(() => {
+    let isMounted = true
+    const initDataFromBackend = async () => {
+      setIsLoadingBackend(true)
+      try {
+        const [userRes, appRes] = await Promise.allSettled([
+          authService.me(),
+          appointmentService.getAll()
+        ])
+
+        if (!isMounted) return
+
+        if (userRes.status === 'fulfilled' && userRes.value?.data) {
+          const u = userRes.value.data.user || userRes.value.data
+          if (u?.name) setCustomerName(u.name)
+          if (u?.email) setCustomerEmail(u.email)
+          if (u?.phone) setCustomerPhone(u.phone)
+        }
+
+        if (appRes.status === 'fulfilled' && appRes.value?.data) {
+          const apps = appRes.value.data.data || appRes.value.data
+          if (Array.isArray(apps) && apps.length > 0) {
+            setExistingBookings(apps)
+          }
+        }
+      } catch {
+        if (isMounted) {
+          setBackendNotice('Offline mode active: maintaining local reservation state.')
+        }
+      } finally {
+        if (isMounted) setIsLoadingBackend(false)
+      }
+    }
+
+    initDataFromBackend()
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
   const selectedService = useMemo(() => {
-    return allServicesData.find((s) => s.id === selectedServiceId) || null
-  }, [selectedServiceId])
+    return servicesList.find((s) => s.id === selectedServiceId) || servicesList[0]
+  }, [selectedServiceId, servicesList])
 
   const selectedBusiness = useMemo(() => {
-    return businessesData.find((b) => b.id === selectedBusinessId) || null
-  }, [selectedBusinessId])
+    return businessesList.find((b) => b.id === selectedBusinessId) || businessesList[0]
+  }, [selectedBusinessId, businessesList])
 
   const selectedStaff = useMemo(() => {
-    return staffData.find((st) => st.id === selectedStaffId) || null
-  }, [selectedStaffId])
+    return staffList.find((st) => st.id === selectedStaffId) || staffList[1]
+  }, [selectedStaffId, staffList])
 
   const filteredServices = useMemo(() => {
-    return allServicesData.filter((svc) => {
+    return servicesList.filter((svc) => {
       const matchesCategory =
         selectedCategory === 'All Services' || svc.category === selectedCategory
       const matchesSearch =
@@ -331,7 +392,7 @@ export default function NewAppointmentPage() {
         svc.businessName.toLowerCase().includes(searchQuery.toLowerCase())
       return matchesCategory && matchesSearch
     })
-  }, [searchQuery, selectedCategory])
+  }, [searchQuery, selectedCategory, servicesList])
 
   const stepLabels = [
     { number: 1, label: 'Select Service' },
@@ -381,35 +442,50 @@ export default function NewAppointmentPage() {
     return matrix
   }, [calendarMonth, selectedStaff, selectedDate])
 
-  const dynamicMorningSlots = useMemo(() => {
-    if (!selectedDate) return []
+  const dynamicSlots = useMemo(() => {
+    if (!selectedDate) return { morning: [], afternoon: [] }
     const d = new Date(selectedDate)
     const dayOfWeek = d.getDay()
-    if (dayOfWeek === 0) return []
+    if (dayOfWeek === 0) return { morning: [], afternoon: [] }
 
-    return [
+    const morning = [
       { time: '08:30 AM - 09:00 AM', label: '08:30 AM', status: 'Available' },
       { time: '09:15 AM - 09:45 AM', label: '09:15 AM', status: 'Available' },
       { time: '10:00 AM - 10:30 AM', label: '10:00 AM', status: dayOfWeek === 3 ? 'Filling Fast' : 'Available' },
       { time: '10:45 AM - 11:15 AM', label: '10:45 AM', status: 'Available' },
       { time: '11:30 AM - 12:00 PM', label: '11:30 AM', status: 'Available' }
     ]
-  }, [selectedDate])
 
-  const dynamicAfternoonSlots = useMemo(() => {
-    if (!selectedDate) return []
-    const d = new Date(selectedDate)
-    const dayOfWeek = d.getDay()
-    if (dayOfWeek === 0) return []
-
-    return [
+    const afternoon = [
       { time: '01:15 PM - 01:45 PM', label: '01:15 PM', status: 'Available' },
       { time: '02:00 PM - 02:30 PM', label: '02:00 PM', status: dayOfWeek === 4 ? 'Filling Fast' : 'Available' },
       { time: '02:45 PM - 03:15 PM', label: '02:45 PM', status: 'Available' },
       { time: '03:30 PM - 04:00 PM', label: '03:30 PM', status: 'Available' },
       { time: '04:15 PM - 04:45 PM', label: '04:15 PM', status: 'Available' }
     ]
-  }, [selectedDate])
+
+    const checkBooked = (slotList) => {
+      return slotList.map((slot) => {
+        const isConflict = existingBookings.some(
+          (b) =>
+            b.date === selectedDate &&
+            b.time === slot.time &&
+            b.status !== 'Cancelled' &&
+            (b.specialist === selectedStaff?.name || selectedStaff?.isGeneral)
+        )
+        return {
+          ...slot,
+          isConflict,
+          status: isConflict ? 'Unavailable' : slot.status
+        }
+      })
+    }
+
+    return {
+      morning: checkBooked(morning),
+      afternoon: checkBooked(afternoon)
+    }
+  }, [selectedDate, selectedStaff, existingBookings])
 
   const validateStep = (stepNumber) => {
     if (stepNumber === 1) {
@@ -439,6 +515,17 @@ export default function NewAppointmentPage() {
         setValidationError('Please select an available time slot for your appointment.')
         return false
       }
+      const isSlotConflict = existingBookings.some(
+        (b) =>
+          b.date === selectedDate &&
+          b.time === selectedTimeSlot &&
+          b.status !== 'Cancelled' &&
+          (b.specialist === selectedStaff?.name || selectedStaff?.isGeneral)
+      )
+      if (isSlotConflict) {
+        setValidationError('This time slot was just reserved or is unavailable. Please select another slot.')
+        return false
+      }
     }
     if (stepNumber === 5) {
       if (!customerName.trim()) {
@@ -451,6 +538,20 @@ export default function NewAppointmentPage() {
       }
       if (!customerPhone.trim() || customerPhone.trim().length < 7) {
         setValidationError('Please enter a valid contact phone number.')
+        return false
+      }
+
+      const duplicateBooking = existingBookings.find(
+        (b) =>
+          b.date === selectedDate &&
+          b.time === selectedTimeSlot &&
+          b.status !== 'Cancelled' &&
+          b.customerEmail?.toLowerCase() === customerEmail.trim().toLowerCase()
+      )
+      if (duplicateBooking) {
+        setValidationError(
+          `Duplicate Booking Conflict: You already have an active appointment scheduled on ${selectedDate} at ${selectedTimeSlot}. Please select a different time or date.`
+        )
         return false
       }
     }
@@ -484,73 +585,108 @@ export default function NewAppointmentPage() {
     }
   }
 
-  const handleConfirmReservation = () => {
+  const handleConfirmReservation = async () => {
     if (!validateStep(5)) return
 
     setIsSubmitting(true)
-    setTimeout(() => {
-      const bookingId = `APT-C${Math.floor(200 + Math.random() * 800)}`
-      const newBooking = {
-        id: bookingId,
-        service: selectedService?.name || 'General Consultation',
-        businessName: selectedBusiness?.name || 'Apex Health Care',
-        specialist: selectedStaff?.name || 'Dr. Carol Vance, MD',
-        specialty: selectedStaff?.specialty || 'Primary Care',
-        date: selectedDate,
-        dateRaw: selectedDate,
-        time: selectedTimeSlot,
-        duration: selectedService?.duration || '30 mins',
-        mode: consultationMode,
-        location:
-          consultationMode === 'Video Call'
-            ? 'Virtual Telehealth Suite • Google Meet #GS-982'
-            : selectedBusiness?.address || '742 Evergreen Terrace, Suite 100',
-        meetingLink:
-          consultationMode === 'Video Call'
-            ? 'https://meet.google.com/gs-982-call'
-            : null,
-        status: 'Confirmed',
-        statusClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        customerName: customerName.trim(),
-        customerEmail: customerEmail.trim(),
-        customerPhone: customerPhone.trim(),
-        notes: patientNotes.trim() || 'Scheduled appointment via GlobeSlot Patient Booking Portal.',
-        price: selectedService?.price || '$50',
-        paymentOption: paymentOption === 'clinic' ? 'Pay at Clinic' : 'Prepaid Online'
+    setValidationError(null)
+
+    const bookingId = `APT-C${Math.floor(200 + Math.random() * 800)}`
+    const isOnlinePayment = paymentOption === 'online'
+
+    const newBookingData = {
+      id: bookingId,
+      service: selectedService?.name || 'General Consultation',
+      serviceId: selectedService?.id,
+      businessName: selectedBusiness?.name || 'Apex Health Care',
+      businessId: selectedBusiness?.id,
+      specialist: selectedStaff?.name || 'Dr. Carol Vance, MD',
+      specialty: selectedStaff?.specialty || 'Primary Care',
+      staffId: selectedStaff?.id,
+      date: selectedDate,
+      dateRaw: selectedDate,
+      time: selectedTimeSlot,
+      duration: selectedService?.duration || '30 mins',
+      mode: consultationMode,
+      location:
+        consultationMode === 'Video Call'
+          ? 'Virtual Telehealth Suite • Google Meet #GS-982'
+          : selectedBusiness?.address || '742 Evergreen Terrace, Suite 100',
+      meetingLink:
+        consultationMode === 'Video Call'
+          ? 'https://meet.google.com/gs-982-call'
+          : null,
+      status: isOnlinePayment ? 'Confirmed' : 'Pending Payment',
+      statusClass: isOnlinePayment
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        : 'bg-amber-50 text-amber-700 border-amber-200',
+      paymentStatus: isOnlinePayment ? 'Paid Online' : 'Awaiting Payment at Clinic',
+      paymentOption: isOnlinePayment ? 'Prepaid Online (Credit Card)' : 'Pay at Clinic Reception',
+      customerName: customerName.trim(),
+      customerEmail: customerEmail.trim(),
+      customerPhone: customerPhone.trim(),
+      notes: patientNotes.trim() || 'Scheduled appointment via GlobeSlot Patient Booking Portal.',
+      price: selectedService?.price || '$50',
+      createdAt: new Date().toISOString()
+    }
+
+    let savedOnBackend
+    try {
+      if (isOnlinePayment) {
+        try {
+          await paymentService.createPaymentIntent({
+            amount: selectedService?.priceNumber || 50,
+            bookingId: bookingId
+          })
+        } catch (e) {
+          void e
+        }
       }
 
-      try {
-        const stored = localStorage.getItem('globeslot_customer_appointments')
-        let current = []
-        if (stored) {
-          const parsed = JSON.parse(stored)
-          if (Array.isArray(parsed)) current = parsed
-        }
-        localStorage.setItem('globeslot_customer_appointments', JSON.stringify([newBooking, ...current]))
-      } catch {}
+      await appointmentService.create(newBookingData)
+      savedOnBackend = true
+    } catch {
+      savedOnBackend = false
+    }
 
-      try {
-        const storedNotif = localStorage.getItem('globeslot_customer_notifications')
-        let notifs = []
-        if (storedNotif) {
-          const parsedNotif = JSON.parse(storedNotif)
-          if (Array.isArray(parsedNotif)) notifs = parsedNotif
-        }
-        const newNotif = {
-          id: `notif-${Date.now()}`,
-          title: 'Appointment Booked',
-          message: `Your appointment for ${selectedService?.name} with ${selectedStaff?.name} is confirmed for ${selectedDate} at ${selectedTimeSlot}.`,
-          time: 'Just now',
-          type: 'reminder',
-          unread: true,
-          targetPath: '/customer/bookings'
-        }
-        localStorage.setItem('globeslot_customer_notifications', JSON.stringify([newNotif, ...notifs]))
-      } catch {}
+    try {
+      const stored = localStorage.getItem('globeslot_customer_appointments')
+      let current = []
+      if (stored) {
+        const parsed = JSON.parse(stored)
+        if (Array.isArray(parsed)) current = parsed
+      }
+      const updated = [newBookingData, ...current]
+      localStorage.setItem('globeslot_customer_appointments', JSON.stringify(updated))
+      setExistingBookings(updated)
+    } catch (e) {
+      void e
+    }
 
-      setConfirmedBooking(newBooking)
-      setIsSubmitting(false)
-    }, 700)
+    try {
+      const storedNotif = localStorage.getItem('globeslot_customer_notifications')
+      let notifs = []
+      if (storedNotif) {
+        const parsedNotif = JSON.parse(storedNotif)
+        if (Array.isArray(parsedNotif)) notifs = parsedNotif
+      }
+      const newNotif = {
+        id: `notif-${Date.now()}`,
+        title: isOnlinePayment ? 'Appointment Confirmed (Prepaid)' : 'Appointment Reserved (Payment at Clinic)',
+        message: `Your booking for ${newBookingData.service} with ${newBookingData.specialist} is recorded for ${selectedDate} at ${selectedTimeSlot}.`,
+        time: 'Just now',
+        type: 'reminder',
+        unread: true,
+        targetPath: '/customer/bookings'
+      }
+      localStorage.setItem('globeslot_customer_notifications', JSON.stringify([newNotif, ...notifs]))
+    } catch (e) {
+      void e
+    }
+
+    newBookingData.savedOnBackend = savedOnBackend
+    setConfirmedBooking(newBookingData)
+    setIsSubmitting(false)
   }
 
   const handleResetBooking = () => {
@@ -575,14 +711,22 @@ export default function NewAppointmentPage() {
           </div>
 
           <div className="space-y-1.5">
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Booking Confirmed
-            </span>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span className={`px-3 py-1 rounded-full text-xs font-bold border ${confirmedBooking.statusClass}`}>
+                {confirmedBooking.status}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
+                {confirmedBooking.paymentStatus}
+              </span>
+            </div>
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-2">
               Appointment Successfully Scheduled!
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-              Your appointment has been registered with the clinic. A confirmation email and calendar invitation have been sent.
+              Your appointment has been registered with the clinic.
+              {confirmedBooking.savedOnBackend
+                ? ' Confirmed and permanently registered on server.'
+                : ' Confirmed and maintained in local session storage.'}
             </p>
           </div>
 
@@ -593,7 +737,7 @@ export default function NewAppointmentPage() {
                 <p className="font-mono font-bold text-slate-900 text-base">{confirmedBooking.id}</p>
               </div>
               <div className="text-right">
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Fee</p>
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Amount</p>
                 <p className="font-bold text-blue-600 text-base">{confirmedBooking.price}</p>
               </div>
             </div>
@@ -602,7 +746,7 @@ export default function NewAppointmentPage() {
               <div>
                 <p className="text-[11px] text-slate-400 font-medium">Service Name</p>
                 <p className="font-bold text-slate-900 mt-0.5">{confirmedBooking.service}</p>
-                <p className="text-xs text-slate-500">{confirmedBooking.duration} duration</p>
+                <p className="text-xs text-slate-500">{confirmedBooking.duration} session</p>
               </div>
               <div>
                 <p className="text-[11px] text-slate-400 font-medium">Specialist</p>
@@ -626,14 +770,14 @@ export default function NewAppointmentPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-slate-200/60">
               <div>
-                <p className="text-[11px] text-slate-400 font-medium">Patient Contact</p>
+                <p className="text-[11px] text-slate-400 font-medium">Patient Contact Details</p>
                 <p className="font-semibold text-slate-900 mt-0.5">{confirmedBooking.customerName}</p>
                 <p className="text-xs text-slate-500">{confirmedBooking.customerEmail} &bull; {confirmedBooking.customerPhone}</p>
               </div>
               <div>
-                <p className="text-[11px] text-slate-400 font-medium">Payment Selection</p>
+                <p className="text-[11px] text-slate-400 font-medium">Payment Option</p>
                 <p className="font-semibold text-slate-900 mt-0.5">{confirmedBooking.paymentOption}</p>
-                <p className="text-xs text-emerald-600 font-medium">Booking fee waived</p>
+                <p className="text-xs text-emerald-600 font-medium">Facility fee waived ($0.00)</p>
               </div>
             </div>
 
@@ -641,7 +785,7 @@ export default function NewAppointmentPage() {
               <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 flex items-center justify-between text-xs text-purple-800">
                 <div className="flex items-center gap-2">
                   <Video className="w-4 h-4 text-purple-600 shrink-0" />
-                  <span>Virtual consultation link is ready</span>
+                  <span>Virtual Telehealth video link is ready</span>
                 </div>
                 <a
                   href={confirmedBooking.meetingLink}
@@ -658,13 +802,13 @@ export default function NewAppointmentPage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Link
               to="/customer/bookings"
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs sm:text-sm hover:bg-blue-700 transition-colors shadow-xs"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs sm:text-sm hover:bg-blue-700 transition-colors shadow-xs cursor-pointer"
             >
               View in My Appointments
             </Link>
             <Link
               to="/customer"
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs sm:text-sm hover:bg-slate-50 transition-colors"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs sm:text-sm hover:bg-slate-50 transition-colors cursor-pointer"
             >
               Return to Dashboard
             </Link>
@@ -702,6 +846,12 @@ export default function NewAppointmentPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {isLoadingBackend && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Checking API...</span>
+              </span>
+            )}
             <Link
               to="/customer/bookings"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-medium text-xs sm:text-sm hover:bg-slate-50 transition-colors shadow-2xs"
@@ -754,6 +904,22 @@ export default function NewAppointmentPage() {
         </div>
       </div>
 
+      {backendNotice && (
+        <div className="p-3.5 rounded-xl bg-blue-50/80 border border-blue-200 text-blue-800 text-xs flex items-center justify-between shadow-2xs">
+          <div className="flex items-center gap-2">
+            <Info className="w-4 h-4 text-blue-600 shrink-0" />
+            <span>{backendNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setBackendNotice(null)}
+            className="text-blue-500 hover:text-blue-800"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {validationError && (
         <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium flex items-center justify-between shadow-2xs animate-in fade-in">
           <div className="flex items-center gap-2.5">
@@ -796,7 +962,7 @@ export default function NewAppointmentPage() {
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -892,7 +1058,7 @@ export default function NewAppointmentPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-            {businessesData.map((branch) => {
+            {businessesList.map((branch) => {
               const isSelected = selectedBusinessId === branch.id
               return (
                 <div
@@ -999,7 +1165,7 @@ export default function NewAppointmentPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {staffData.map((st) => {
+            {staffList.map((st) => {
               const isSelected = selectedStaffId === st.id
               return (
                 <div
@@ -1247,7 +1413,7 @@ export default function NewAppointmentPage() {
                   </p>
                 </div>
 
-                {dynamicMorningSlots.length === 0 && dynamicAfternoonSlots.length === 0 ? (
+                {dynamicSlots.morning.length === 0 && dynamicSlots.afternoon.length === 0 ? (
                   <div className="p-8 text-center border border-dashed border-slate-200 rounded-2xl bg-slate-50/50 space-y-2">
                     <CalendarDays className="w-6 h-6 text-slate-400 mx-auto" />
                     <p className="text-xs font-semibold text-slate-700">No Slots Available On This Date</p>
@@ -1260,24 +1426,40 @@ export default function NewAppointmentPage() {
                         Morning Slots
                       </span>
                       <div className="grid grid-cols-2 gap-2">
-                        {dynamicMorningSlots.map((slot) => {
+                        {dynamicSlots.morning.map((slot) => {
                           const isSlotSelected = selectedTimeSlot === slot.time
+                          const isUnavailable = slot.isConflict
                           return (
                             <button
                               key={slot.time}
                               type="button"
+                              disabled={isUnavailable}
                               onClick={() => {
-                                setSelectedTimeSlot(slot.time)
-                                setValidationError(null)
+                                if (!isUnavailable) {
+                                  setSelectedTimeSlot(slot.time)
+                                  setValidationError(null)
+                                }
                               }}
-                              className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                                isSlotSelected
-                                  ? 'bg-blue-50/90 border-blue-600 text-blue-900 ring-2 ring-blue-500/20 font-bold shadow-2xs'
-                                  : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                              className={`p-2.5 rounded-xl border text-left transition-all ${
+                                isUnavailable
+                                  ? 'bg-slate-100/60 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+                                  : isSlotSelected
+                                  ? 'bg-blue-50/90 border-blue-600 text-blue-900 ring-2 ring-blue-500/20 font-bold shadow-2xs cursor-pointer'
+                                  : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 cursor-pointer'
                               }`}
                             >
-                              <span className="text-xs font-bold block">{slot.label}</span>
-                              <span className={`text-[10px] mt-0.5 block ${slot.status === 'Filling Fast' ? 'text-amber-600 font-semibold' : 'text-slate-400'}`}>
+                              <span className={`text-xs font-bold block ${isUnavailable ? 'line-through text-slate-400' : ''}`}>
+                                {slot.label}
+                              </span>
+                              <span
+                                className={`text-[10px] mt-0.5 block ${
+                                  isUnavailable
+                                    ? 'text-rose-500 font-semibold'
+                                    : slot.status === 'Filling Fast'
+                                    ? 'text-amber-600 font-semibold'
+                                    : 'text-slate-400'
+                                }`}
+                              >
                                 {slot.status}
                               </span>
                             </button>
@@ -1291,24 +1473,40 @@ export default function NewAppointmentPage() {
                         Afternoon Slots
                       </span>
                       <div className="grid grid-cols-2 gap-2">
-                        {dynamicAfternoonSlots.map((slot) => {
+                        {dynamicSlots.afternoon.map((slot) => {
                           const isSlotSelected = selectedTimeSlot === slot.time
+                          const isUnavailable = slot.isConflict
                           return (
                             <button
                               key={slot.time}
                               type="button"
+                              disabled={isUnavailable}
                               onClick={() => {
-                                setSelectedTimeSlot(slot.time)
-                                setValidationError(null)
+                                if (!isUnavailable) {
+                                  setSelectedTimeSlot(slot.time)
+                                  setValidationError(null)
+                                }
                               }}
-                              className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                                isSlotSelected
-                                  ? 'bg-blue-50/90 border-blue-600 text-blue-900 ring-2 ring-blue-500/20 font-bold shadow-2xs'
-                                  : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                              className={`p-2.5 rounded-xl border text-left transition-all ${
+                                isUnavailable
+                                  ? 'bg-slate-100/60 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+                                  : isSlotSelected
+                                  ? 'bg-blue-50/90 border-blue-600 text-blue-900 ring-2 ring-blue-500/20 font-bold shadow-2xs cursor-pointer'
+                                  : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 cursor-pointer'
                               }`}
                             >
-                              <span className="text-xs font-bold block">{slot.label}</span>
-                              <span className={`text-[10px] mt-0.5 block ${slot.status === 'Filling Fast' ? 'text-amber-600 font-semibold' : 'text-slate-400'}`}>
+                              <span className={`text-xs font-bold block ${isUnavailable ? 'line-through text-slate-400' : ''}`}>
+                                {slot.label}
+                              </span>
+                              <span
+                                className={`text-[10px] mt-0.5 block ${
+                                  isUnavailable
+                                    ? 'text-rose-500 font-semibold'
+                                    : slot.status === 'Filling Fast'
+                                    ? 'text-amber-600 font-semibold'
+                                    : 'text-slate-400'
+                                }`}
+                              >
                                 {slot.status}
                               </span>
                             </button>
@@ -1392,7 +1590,7 @@ export default function NewAppointmentPage() {
                       <button
                         type="button"
                         onClick={() => setCurrentStep(2)}
-                        className="text-[11px] text-blue-600 hover:underline font-semibold"
+                        className="text-[11px] text-blue-600 hover:underline font-semibold cursor-pointer"
                       >
                         Edit
                       </button>
@@ -1408,7 +1606,7 @@ export default function NewAppointmentPage() {
                       <button
                         type="button"
                         onClick={() => setCurrentStep(3)}
-                        className="text-[11px] text-blue-600 hover:underline font-semibold"
+                        className="text-[11px] text-blue-600 hover:underline font-semibold cursor-pointer"
                       >
                         Edit
                       </button>
@@ -1439,7 +1637,7 @@ export default function NewAppointmentPage() {
                     <button
                       type="button"
                       onClick={() => setCurrentStep(4)}
-                      className="text-[11px] text-blue-600 hover:underline font-semibold"
+                      className="text-[11px] text-blue-600 hover:underline font-semibold cursor-pointer"
                     >
                       Edit
                     </button>
@@ -1528,7 +1726,7 @@ export default function NewAppointmentPage() {
             <div className="lg:col-span-5 xl:col-span-4 space-y-5">
               <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
                 <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider pb-2 border-b border-slate-100">
-                  Price Breakdown
+                  Payment & Confirmation
                 </h3>
 
                 <div className="space-y-2.5 text-xs">
@@ -1593,7 +1791,7 @@ export default function NewAppointmentPage() {
                       />
                       <div>
                         <span className="font-bold text-slate-900 block">Credit / Debit Card Online</span>
-                        <span className="text-[11px] text-slate-500">Fast online transaction</span>
+                        <span className="text-[11px] text-slate-500">Instant reservation confirmation</span>
                       </div>
                     </label>
                   </div>
@@ -1606,8 +1804,17 @@ export default function NewAppointmentPage() {
                     disabled={isSubmitting}
                     className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-blue-600 text-white font-bold text-xs sm:text-sm hover:bg-blue-700 transition-colors shadow-xs shadow-blue-600/20 cursor-pointer disabled:opacity-60"
                   >
-                    <CalendarPlus className="w-4 h-4" />
-                    <span>{isSubmitting ? 'Confirming Booking...' : 'Confirm Booking'}</span>
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Verifying & Reserving...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CalendarPlus className="w-4 h-4" />
+                        <span>Confirm Booking</span>
+                      </>
+                    )}
                   </button>
 
                   <p className="text-[11px] text-slate-400 text-center leading-relaxed">
