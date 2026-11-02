@@ -34,7 +34,14 @@ export default function SavedServicesWidget() {
       if (!Array.isArray(list)) throw new Error('The services API returned an unexpected response.')
       setServices(list.filter((service) => savedIds.includes(String(service.id))))
     } catch (requestError) {
-      setError(requestError.response?.data?.message || requestError.response?.data?.error || 'Saved services are unavailable until the services API is connected.')
+      const errData = requestError.response?.data
+      const msg =
+        (typeof errData?.error?.message === 'string' && errData.error.message) ||
+        (typeof errData?.message === 'string' && errData.message) ||
+        (typeof errData?.error === 'string' && errData.error) ||
+        (typeof requestError.message === 'string' && requestError.message) ||
+        'Saved services are unavailable until the services API is connected.'
+      setError(msg)
     } finally {
       setLoading(false)
     }

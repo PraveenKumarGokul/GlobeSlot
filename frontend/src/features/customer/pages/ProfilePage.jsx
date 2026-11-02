@@ -62,7 +62,14 @@ export default function ProfilePage() {
         // The profile can still be shown for this session if storage is unavailable.
       }
     } catch (error) {
-      setRefreshError(error.response?.data?.message || error.response?.data?.error || 'Could not refresh your profile from the account service.')
+      const errData = error.response?.data
+      const msg =
+        (typeof errData?.error?.message === 'string' && errData.error.message) ||
+        (typeof errData?.message === 'string' && errData.message) ||
+        (typeof errData?.error === 'string' && errData.error) ||
+        (typeof error.message === 'string' && error.message) ||
+        'Could not refresh your profile from the account service.'
+      setRefreshError(msg)
     } finally {
       setLoading(false)
     }

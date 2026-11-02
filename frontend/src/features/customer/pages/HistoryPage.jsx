@@ -80,7 +80,14 @@ export default function HistoryPage() {
       setPayments(list)
     } catch (requestError) {
       setPayments([])
-      setError(requestError.response?.data?.message || requestError.response?.data?.error || 'Payment history could not be loaded. Check that you are signed in and the payment history service is available.')
+      const errData = requestError.response?.data
+      const msg =
+        (typeof errData?.error?.message === 'string' && errData.error.message) ||
+        (typeof errData?.message === 'string' && errData.message) ||
+        (typeof errData?.error === 'string' && errData.error) ||
+        (typeof requestError.message === 'string' && requestError.message) ||
+        'Payment history could not be loaded. Check that you are signed in and the payment history service is available.'
+      setError(msg)
     } finally {
       setLoading(false)
     }

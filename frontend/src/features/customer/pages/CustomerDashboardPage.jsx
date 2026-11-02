@@ -78,7 +78,14 @@ export default function CustomerDashboardPage() {
       setAppointments(list)
     } catch (requestError) {
       setAppointments([])
-      setError(requestError.response?.data?.message || requestError.response?.data?.error || 'Appointment data could not be loaded. Check that you are signed in and the appointments service is available.')
+      const errData = requestError.response?.data
+      const msg =
+        (typeof errData?.error?.message === 'string' && errData.error.message) ||
+        (typeof errData?.message === 'string' && errData.message) ||
+        (typeof errData?.error === 'string' && errData.error) ||
+        (typeof requestError.message === 'string' && requestError.message) ||
+        'Appointment data could not be loaded. Check that you are signed in and the appointments service is available.'
+      setError(msg)
     } finally {
       setLoading(false)
     }

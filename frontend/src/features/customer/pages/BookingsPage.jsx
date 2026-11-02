@@ -64,7 +64,14 @@ export default function BookingsPage() {
       if (!list) throw new Error('The appointments API returned an unexpected response.')
       setAppointments(list.map(toBooking))
     } catch (requestError) {
-      setError(requestError.response?.data?.message || requestError.response?.data?.error || 'Your appointments could not be loaded. Check that you are signed in and the appointments service is available.')
+      const errData = requestError.response?.data
+      const msg =
+        (typeof errData?.error?.message === 'string' && errData.error.message) ||
+        (typeof errData?.message === 'string' && errData.message) ||
+        (typeof errData?.error === 'string' && errData.error) ||
+        (typeof requestError.message === 'string' && requestError.message) ||
+        'Your appointments could not be loaded. Check that you are signed in and the appointments service is available.'
+      setError(msg)
       setAppointments([])
     } finally {
       setLoading(false)

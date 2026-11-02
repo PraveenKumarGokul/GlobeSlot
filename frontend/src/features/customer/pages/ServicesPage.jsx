@@ -55,7 +55,14 @@ export default function ServicesPage() {
       setServices(list.filter((service) => service.isActive !== false))
     } catch (requestError) {
       setServices([])
-      setError(requestError.response?.data?.message || requestError.response?.data?.error || 'Services could not be loaded. Check that the services API is available.')
+      const errData = requestError.response?.data
+      const msg =
+        (typeof errData?.error?.message === 'string' && errData.error.message) ||
+        (typeof errData?.message === 'string' && errData.message) ||
+        (typeof errData?.error === 'string' && errData.error) ||
+        (typeof requestError.message === 'string' && requestError.message) ||
+        'Services could not be loaded. Check that the services API is available.'
+      setError(msg)
     } finally {
       setLoading(false)
     }
