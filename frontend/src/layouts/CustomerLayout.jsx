@@ -15,6 +15,7 @@ export default function CustomerLayout({
       items={items}
       bottomItems={bottomItems}
       activePath={location.pathname}
+      breadcrumb={null}
       roleLabel="Customer Account"
       user={user}
       onLogout={onLogout}

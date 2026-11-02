@@ -50,7 +50,7 @@ export default function DashboardLayout({
 
   const currentItem = items.find((item) => item.path === activePath)
   const resolvedTitle = title || currentItem?.label || 'Dashboard'
-  const resolvedBreadcrumb = breadcrumb || `Home / ${resolvedTitle}`
+  const resolvedBreadcrumb = breadcrumb !== undefined ? breadcrumb : (roleLabel === "Customer Account" ? null : null)
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
