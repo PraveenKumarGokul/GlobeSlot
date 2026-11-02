@@ -29,7 +29,7 @@ const INITIAL_PLATFORM_USERS = [
     id: 'USR-1002',
     name: 'Sarah Connor',
     email: 'sarah.connor@globeslot.com',
-    role: 'Security Admin',
+    role: 'Admin',
     tenant: 'Global Platform Operations',
     status: 'Active',
     lastActive: '18 mins ago',
@@ -111,7 +111,7 @@ const INITIAL_PLATFORM_USERS = [
   }
 ]
 
-const ROLE_OPTIONS = ['ALL', 'Super Admin', 'Security Admin', 'Tenant Admin', 'Staff']
+const ROLE_OPTIONS = ['ALL', 'Super Admin', 'Admin', 'Tenant Admin', 'Staff']
 const STATUS_OPTIONS = ['ALL', 'Active', 'Pending', 'Suspended']
 
 const THEMED_ROLE_OPTIONS = ROLE_OPTIONS.map((r) => ({
@@ -126,7 +126,7 @@ const THEMED_STATUS_OPTIONS = STATUS_OPTIONS.map((s) => ({
 
 const USER_FORM_ROLE_OPTIONS = [
   { value: 'Super Admin', label: 'Super Admin' },
-  { value: 'Security Admin', label: 'Security Admin' },
+  { value: 'Admin', label: 'Admin' },
   { value: 'Tenant Admin', label: 'Tenant Admin' },
   { value: 'Staff', label: 'Staff' }
 ]
@@ -167,7 +167,7 @@ export default function PlatformUsersPage() {
   const stats = useMemo(() => {
     return {
       total: users.length,
-      superAdmins: users.filter((u) => u.role === 'Super Admin' || u.role === 'Security Admin').length,
+      superAdmins: users.filter((u) => u.role === 'Super Admin' || u.role === 'Admin').length,
       tenantAdmins: users.filter((u) => u.role === 'Tenant Admin').length,
       active: users.filter((u) => u.status === 'Active').length
     }

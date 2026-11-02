@@ -4,19 +4,14 @@ import { useAuth } from "../../../hooks/useAuth.js";
 import {
   Activity,
   AlertCircle,
-  ArrowUpRight,
   Building2,
   Calendar,
-  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
   CreditCard,
-  Download,
   ExternalLink,
   Eye,
-  PieChart,
   RotateCcw,
   Search,
   TrendingUp,
@@ -204,13 +199,6 @@ const appointmentBars = [
   { month: "Oct", volume: "5,430", heightPercent: 100 },
 ];
 
-const DATE_RANGE_OPTIONS = [
-  { value: "7d", label: "Last 7 Days" },
-  { value: "30d", label: "Last 30 Days" },
-  { value: "90d", label: "Last 90 Days" },
-  { value: "ytd", label: "Year to Date" },
-];
-
 const STATUS_FILTER_OPTIONS = [
   { value: "ALL", label: "All Statuses" },
   { value: "ACTIVE", label: "Active" },
@@ -232,13 +220,12 @@ export default function SuperAdminDashboardPage() {
   const adminRoleLabel = authUser?.roleLabel || "Super Admin";
   const accountId = authUser?.id || authUser?.uid || "";
 
-  const [dateRange, setDateRange] = useState("30d");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [planFilter, setPlanFilter] = useState("ALL");
   const [currentPage, setCurrentPage] = useState(1);
   const [tenants, setTenants] = useState(initialTenants);
-  const [approvals, setApprovals] = useState(initialApprovals);
+  const [approvals] = useState(initialApprovals);
   const [selectedTenant, setSelectedTenant] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
   const [activeBar, setActiveBar] = useState(null);
@@ -289,57 +276,11 @@ export default function SuperAdminDashboardPage() {
     },
   ];
 
-  const subscriptionPlans = [
-    {
-      name: "Professional",
-      count: 64,
-      percent: 50.0,
-      color: "#3b82f6",
-      bgClass: "bg-blue-500",
-    },
-    {
-      name: "Enterprise",
-      count: 38,
-      percent: 29.7,
-      color: "#8b5cf6",
-      bgClass: "bg-purple-500",
-    },
-    {
-      name: "Starter",
-      count: 26,
-      percent: 20.3,
-      color: "#0ea5e9",
-      bgClass: "bg-sky-500",
-    },
-  ];
   const showToast = (message) => {
     setToastMessage(message);
     setTimeout(() => {
       setToastMessage("");
     }, 3200);
-  };
-
-  const handleExportReport = () => {
-    const csvHeader =
-      "Tenant ID,Business Name,Contact,Email,Plan,Status,Users,Registration Date\n";
-    const csvRows = tenants
-      .map(
-        (t) =>
-          `"${t.id}","${t.name}","${t.contact}","${t.email}","${t.plan}","${t.status}",${t.usersCount},"${t.registrationDate}"`,
-      )
-      .join("\n");
-    const blob = new Blob([csvHeader + csvRows], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `reports-analytics-${dateRange}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    showToast("Report exported successfully as CSV");
   };
 
   const handleUpdateTenantStatus = (id, newStatus) => {
@@ -349,34 +290,6 @@ export default function SuperAdminDashboardPage() {
       ),
     );
     showToast(`Tenant ${id} status updated to ${newStatus}`);
-  };
-
-  const handleApproveRequest = (request) => {
-    setApprovals((prev) => prev.filter((item) => item.id !== request.id));
-    setTenants((prev) => {
-      const exists = prev.some((t) => t.id === request.id);
-      if (exists) return prev;
-      return [
-        {
-          id: request.id,
-          name: request.businessName,
-          domain: `${request.businessName.toLowerCase().replace(/[^a-z0-9]/g, "")}.globeslot.io`,
-          contact: request.ownerName,
-          email: request.email,
-          plan: request.plan.includes("Enterprise") ? "Enterprise" : "Pro",
-          status: "Active",
-          usersCount: 1,
-          registrationDate: "Just now",
-        },
-        ...prev,
-      ];
-    });
-    showToast(`Approved registration for ${request.businessName}`);
-  };
-
-  const handleRejectRequest = (request) => {
-    setApprovals((prev) => prev.filter((item) => item.id !== request.id));
-    showToast(`Rejected registration request for ${request.businessName}`);
   };
 
   const filteredTenants = useMemo(() => {
@@ -601,33 +514,6 @@ export default function SuperAdminDashboardPage() {
       </div>
 
       <PlatformStats stats={stats} />
-
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
-            Reports & Analytics
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Operational metrics, user appointment volume, and tenant activity
-            telemetry
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <ThemedSelect
-            icon={Calendar}
-            value={dateRange}
-            onChange={(val) => setDateRange(val)}
-            options={DATE_RANGE_OPTIONS}
-          />
-          <button
-            onClick={handleExportReport}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all active:scale-98 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
-            <span>Export Report</span>
-          </button>
-        </div>
-      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-[320px]">
@@ -884,8 +770,8 @@ export default function SuperAdminDashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+      <div className="grid grid-cols-1 gap-6">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
           <div>
             <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-20">
               <div>
@@ -1159,248 +1045,6 @@ export default function SuperAdminDashboardPage() {
               </button>
             </div>
           </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-slate-900 text-sm">
-                  Pending Approvals
-                </h3>
-                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
-                  {approvals.length}
-                </span>
-              </div>
-              <Link
-                to="/super-admin/tenants"
-                className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1"
-              >
-                <span>Review All</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            <div className="divide-y divide-slate-100">
-              {approvals.length === 0 ? (
-                <div className="py-8 text-center text-slate-400 text-xs">
-                  All tenant onboarding requests have been reviewed.
-                </div>
-              ) : (
-                approvals.map((req) => (
-                  <div key={req.id} className="py-3.5 space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h4 className="font-semibold text-slate-900 text-xs">
-                          {req.businessName}
-                        </h4>
-                        <div className="text-[11px] text-slate-400 font-mono mt-0.5">
-                          {req.id}
-                        </div>
-                      </div>
-                      <span className="text-[10px] text-slate-400 flex items-center gap-1 shrink-0 font-medium">
-                        <Clock className="w-3 h-3 text-slate-400" />
-                        {req.submittedAt}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-600 font-medium">
-                        {req.plan}
-                      </span>
-                      {req.emailVerified ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-semibold text-[10px] border border-emerald-200/60">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          Email Verified
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full font-semibold text-[10px] border border-amber-200/60">
-                          <AlertCircle className="w-3 h-3 text-amber-600" />
-                          Unverified
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 bg-slate-50 p-2 rounded-lg">
-                      <span className="text-slate-600">{req.contactName}</span>
-                      <span className="text-slate-400 truncate max-w-[140px]">
-                        {req.email}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                      <button
-                        onClick={() => handleApproveRequest(req)}
-                        className="flex-1 py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs transition-colors flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Approve</span>
-                      </button>
-                      <button
-                        onClick={() => handleRejectRequest(req)}
-                        className="py-1.5 px-3 rounded-lg border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                        <span>Reject</span>
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-slate-100">
-            <Link
-              to="/super-admin/tenants"
-              className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/70 hover:border-blue-200 text-xs font-semibold text-slate-700 hover:text-blue-700 transition-all"
-            >
-              <span>Review All Requests</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between">
-        <div>
-          <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
-                <PieChart className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm">
-                  Subscription Overview
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Tiers, renewals, and billing health
-                </p>
-              </div>
-            </div>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-              128 Active
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center py-4">
-            <div className="sm:col-span-5 flex justify-center">
-              <div className="relative w-36 h-36">
-                <svg
-                  className="w-full h-full -rotate-90 origin-center"
-                  viewBox="0 0 140 140"
-                >
-                  <circle
-                    cx="70"
-                    cy="70"
-                    r="48"
-                    fill="none"
-                    stroke="#f1f5f9"
-                    strokeWidth="14"
-                  />
-                  <circle
-                    cx="70"
-                    cy="70"
-                    r="48"
-                    fill="none"
-                    stroke="#3b82f6"
-                    strokeWidth="14"
-                    strokeDasharray="150.80 301.59"
-                    strokeDashoffset="0"
-                    strokeLinecap="round"
-                  />
-                  <circle
-                    cx="70"
-                    cy="70"
-                    r="48"
-                    fill="none"
-                    stroke="#8b5cf6"
-                    strokeWidth="14"
-                    strokeDasharray="89.54 301.59"
-                    strokeDashoffset="-150.80"
-                    strokeLinecap="round"
-                  />
-                  <circle
-                    cx="70"
-                    cy="70"
-                    r="48"
-                    fill="none"
-                    stroke="#0ea5e9"
-                    strokeWidth="14"
-                    strokeDasharray="61.25 301.59"
-                    strokeDashoffset="-240.34"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-2xl font-bold tracking-tight text-slate-900">
-                    128
-                  </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    Active Plans
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="sm:col-span-7 space-y-2.5">
-              {subscriptionPlans.map((plan) => (
-                <div
-                  key={plan.name}
-                  className="flex items-center justify-between text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full ${plan.bgClass}`}
-                    />
-                    <span className="font-semibold text-slate-800">
-                      {plan.name}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900">
-                      {plan.count}
-                    </span>
-                    <span className="text-slate-400 text-[11px]">
-                      ({plan.percent}%)
-                    </span>
-                  </div>
-                </div>
-              ))}
-
-              <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px]">
-                <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block">
-                    Upcoming Renewals
-                  </span>
-                  <strong className="text-slate-800 font-semibold">
-                    14 Accounts ($12.4k)
-                  </strong>
-                </div>
-                <div className="p-2 rounded-xl bg-amber-50/80 border border-amber-100">
-                  <span className="text-amber-800 block">Pending Reviews</span>
-                  <strong className="text-amber-900 font-semibold">
-                    2 Flagged Manual
-                  </strong>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-          <Link
-            to="/super-admin/subscriptions"
-            className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors"
-          >
-            View Renewals
-          </Link>
-          <Link
-            to="/super-admin/subscriptions"
-            className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors"
-          >
-            Manage Plans
-          </Link>
         </div>
       </div>
     </div>

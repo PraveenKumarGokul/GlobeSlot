@@ -7,10 +7,8 @@ import FeaturesSection from '../components/features/FeaturesSection.jsx'
 import HowItWorksSection from '../components/how-it-works/HowItWorksSection.jsx'
 import BenefitsSection from '../components/benefits/BenefitsSection.jsx'
 import OperationsSection from '../components/operations/OperationsSection.jsx'
-import UseCasesSection from '../components/use-cases/UseCasesSection.jsx'
 import PricingSection from '../components/pricing/PricingSection.jsx'
 import FAQSection from '../components/faq/FAQSection.jsx'
-import CTASection from '../components/cta/CTASection.jsx'
 
 import { authRoutes } from '../features/auth/routes.jsx'
 import { superAdminRoutes } from '../features/super-admin/routes.jsx'
@@ -28,10 +26,8 @@ function HomePage() {
         <HowItWorksSection />
         <BenefitsSection />
         <OperationsSection />
-        <UseCasesSection />
         <PricingSection />
         <FAQSection />
-        <CTASection />
       </main>
       <Footer />
     </PageContainer>

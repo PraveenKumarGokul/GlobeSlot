@@ -4,6 +4,7 @@ import Sidebar from './Sidebar.jsx'
 import Header from './Header.jsx'
 import MobileNavigation from './MobileNavigation.jsx'
 import { useAuth } from '../../hooks/useAuth.js'
+import { logoutUser } from '../../lib/utils.js'
 
 export default function DashboardLayout({
   items = [],
@@ -44,9 +45,12 @@ export default function DashboardLayout({
   }
   const profilePath = profilePathByRole[roleLabel] || '/customer/profile'
 
-  const handleLogout = onLogout || (() => {
-    localStorage.removeItem('globeslot_token')
-    localStorage.removeItem('globeslot_user')
+  const handleLogout = onLogout || (async () => {
+    try {
+      await logoutUser()
+    } catch {
+      void 0
+    }
     navigate('/login')
   })
 
