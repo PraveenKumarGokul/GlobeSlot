@@ -13,19 +13,22 @@ export default function SuperAdminLayout({ user, onLogout, items = superAdminNav
         ...activeUser,
         name: activeUser.name || activeUser.fullName || 'Alex Morgan',
         email: activeUser.email || 'alex.morgan@globeslot.com',
-        roleLabel: activeUser.roleLabel || 'Super Admin',
-        role: activeUser.role || 'SUPER_ADMIN',
+        roleLabel: 'Super Admin',
+        accountLabel: 'Super Admin',
+        role: 'SUPER_ADMIN',
         avatar: activeUser.initials || 'AM'
       }
     : {
         name: 'Alex Morgan',
         email: 'alex.morgan@globeslot.com',
         roleLabel: 'Super Admin',
+        accountLabel: 'Super Admin',
         role: 'SUPER_ADMIN',
         avatar: 'AM'
       }
 
-  const currentItem = items.find((item) => item.path === location.pathname)
+  const flattenedItems = items.flatMap((item) => (item.items ? item.items : [item]))
+  const currentItem = flattenedItems.find((item) => item.path === location.pathname)
   const resolvedTitle = location.pathname === '/super-admin'
     ? 'Super Admin Dashboard'
     : location.pathname === '/super-admin/profile'
@@ -45,7 +48,7 @@ export default function SuperAdminLayout({ user, onLogout, items = superAdminNav
       user={adminUser}
       showMessages={false}
       notificationCount={5}
-      showSidebarLogout={false}
+      showLogout={false}
       onLogout={onLogout}
     >
       <Outlet />

@@ -13,7 +13,7 @@ const navLinks = [
   { href: '#faq', label: 'FAQ', id: 'faq' },
 ]
 
-export default function Navbar({ serverHealth }) {
+export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('')
   const [currentUser, setCurrentUser] = useState(() => {
@@ -118,17 +118,9 @@ export default function Navbar({ serverHealth }) {
               <div className="w-9 h-9 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20 group-hover:scale-105 transition-transform">
                 <Globe className="w-5 h-5" />
               </div>
-              <div className="flex flex-col">
-                <span className="text-xl font-bold tracking-tight text-slate-900 leading-none">
-                  Globeslot
-                </span>
-                {serverHealth === 'ok' && (
-                  <span className="text-[10px] text-emerald-600 font-medium flex items-center gap-1 mt-0.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    API connected
-                  </span>
-                )}
-              </div>
+              <span className="text-xl font-bold tracking-tight text-slate-900 leading-none">
+                Globeslot
+              </span>
             </a>
 
             <div className="hidden lg:flex items-center space-x-6 xl:space-x-8">

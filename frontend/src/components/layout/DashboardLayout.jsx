@@ -27,12 +27,14 @@ export default function DashboardLayout({
         ...signedInUser,
         name: signedInUser.name || signedInUser.fullName || 'Alex Morgan',
         email: signedInUser.email || 'alex.morgan@example.com',
-        roleLabel: signedInUser.roleLabel || roleLabel
+        roleLabel: roleLabel || signedInUser.roleLabel || 'Customer Account',
+        accountLabel: roleLabel || signedInUser.accountLabel || signedInUser.roleLabel || 'Customer Account'
       }
     : {
         name: 'Alex Morgan',
         email: 'alex.morgan@example.com',
-        roleLabel
+        roleLabel,
+        accountLabel: roleLabel
       }
 
   const profilePathByRole = {
@@ -48,7 +50,8 @@ export default function DashboardLayout({
     navigate('/login')
   })
 
-  const currentItem = items.find((item) => item.path === activePath)
+  const flattenedItems = items.flatMap((item) => (item.items ? item.items : [item]))
+  const currentItem = flattenedItems.find((item) => item.path === activePath)
   const resolvedTitle = title || currentItem?.label || 'Dashboard'
   const resolvedBreadcrumb = breadcrumb !== undefined ? breadcrumb : (roleLabel === "Customer Account" ? null : null)
 
