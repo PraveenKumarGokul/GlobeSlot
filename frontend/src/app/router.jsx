@@ -18,10 +18,10 @@ import { tenantAdminRoutes } from '../features/tenant-admin/routes.jsx'
 import { staffRoutes } from '../features/staff/routes.jsx'
 import { customerRoutes } from '../features/customer/routes.jsx'
 
-function HomePage({ serverHealth }) {
+function HomePage() {
   return (
     <PageContainer>
-      <Navbar serverHealth={serverHealth} />
+      <Navbar />
       <main className="flex-1 w-full">
         <HeroSection />
         <FeaturesSection />
@@ -59,10 +59,10 @@ function RoleDashboardRedirect() {
   return <Navigate to={destinations[role] || '/login'} replace />;
 }
 
-export function AppRouter({ serverHealth }) {
+export function AppRouter() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage serverHealth={serverHealth} />} />
+      <Route path="/" element={<HomePage />} />
       {authRoutes}
       {superAdminRoutes}
       {tenantAdminRoutes}

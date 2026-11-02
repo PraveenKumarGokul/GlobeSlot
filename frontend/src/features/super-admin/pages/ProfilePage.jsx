@@ -82,7 +82,8 @@ export default function ProfilePage() {
       } else {
         await authService.me();
       }
-    } catch {
+    } catch (err) {
+      void err;
     } finally {
       setTimeout(() => setIsRefreshing(false), 400);
     }
@@ -97,7 +98,8 @@ export default function ProfilePage() {
     };
     try {
       localStorage.setItem(SUPER_ADMIN_DETAILS_KEY, JSON.stringify(updated));
-    } catch {
+    } catch (err) {
+      void err;
     }
     setLocalDetails(updated);
     setIsEditing(false);
