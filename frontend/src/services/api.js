@@ -9,13 +9,13 @@ const api = axios.create({
 })
 
 api.interceptors.request.use(async (config) => {
-  let token = ''
+  let token
 
   try {
-    // Firebase can still be restoring its saved session on the first page load.
-    // Wait for that restore before deciding whether to use a saved token.
-    await auth.authStateReady()
-    const firebaseUser = auth.currentUser
+    if (auth && typeof auth.authStateReady === 'function') {
+      await auth.authStateReady()
+    }
+    const firebaseUser = auth?.currentUser
     token = firebaseUser
       ? await firebaseUser.getIdToken()
       : localStorage.getItem('globeslot_token') || ''
@@ -34,5 +34,28 @@ api.interceptors.request.use(async (config) => {
 
   return config
 })
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const url = error?.config?.url || ''
+    const isAuthRoute =
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/sync')
+    if (error?.response && error.response.status === 401 && !isAuthRoute) {
+      try {
+        localStorage.removeItem('globeslot_token')
+        localStorage.removeItem('globeslot_user')
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('auth:unauthorized'))
+        }
+      } catch {
+        return Promise.reject(error)
+      }
+    }
+    return Promise.reject(error)
+  }
+)
 
 export default api

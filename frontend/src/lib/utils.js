@@ -27,14 +27,24 @@ export const apiClient = axios.create({
 })
 
 apiClient.interceptors.request.use(
-  (config) => {
+  async (config) => {
+    let token
     try {
-      const token = localStorage.getItem('globeslot_token')
-      if (token && !config.headers.Authorization) {
-        config.headers.Authorization = `Bearer ${token}`
+      if (auth && typeof auth.authStateReady === 'function') {
+        await auth.authStateReady()
+      }
+      const firebaseUser = auth?.currentUser
+      token = firebaseUser
+        ? await firebaseUser.getIdToken()
+        : localStorage.getItem('globeslot_token') || ''
+      if (token) {
+        localStorage.setItem('globeslot_token', token)
       }
     } catch {
-      return config
+      token = localStorage.getItem('globeslot_token') || ''
+    }
+    if (token && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${token}`
     }
     return config
   },

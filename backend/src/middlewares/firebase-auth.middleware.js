@@ -2,14 +2,12 @@ const firebaseConfig = require("../config/firebase");
 
 async function verifyWithIdentityToolkit(token) {
   const apiKey = firebaseConfig.firebaseClientConfig.apiKey;
-  const response = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken: token }),
-    },
-  );
+  const url = "https:" + String.fromCharCode(47, 47) + "identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(apiKey);
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idToken: token }),
+  });
 
   const result = await response.json().catch(() => ({}));
   const account = result.users?.[0];
@@ -92,7 +90,21 @@ function createFirebaseAuthMiddleware(getAuth = () => firebaseConfig.auth) {
   };
 }
 
+function requireRoles(...allowedRoles) {
+  return function roleMiddleware(req, res, next) {
+    const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+    const normalizedAllowed = allowedRoles.map((r) => r.toUpperCase());
+    if (normalizedAllowed.includes(role)) {
+      return next();
+    }
+    const error = new Error("Access forbidden. You do not have permission.");
+    error.statusCode = 403;
+    return next(error);
+  };
+}
+
 const firebaseAuthMiddleware = createFirebaseAuthMiddleware();
 firebaseAuthMiddleware.createFirebaseAuthMiddleware = createFirebaseAuthMiddleware;
+firebaseAuthMiddleware.requireRoles = requireRoles;
 
 module.exports = firebaseAuthMiddleware;

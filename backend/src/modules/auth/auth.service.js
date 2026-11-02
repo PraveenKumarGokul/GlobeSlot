@@ -119,7 +119,13 @@ function formatUserProfile(user) {
 
 async function register(body) {
   const { name, email, password } = validateCredentials(body, true);
-  const role = parseRole(body && body.role);
+  const requestedRole = parseRole(body && body.role);
+  if (requestedRole !== "CUSTOMER") {
+    const error = new Error("Only customer accounts can be self-registered. Non-customer roles must be registered by a Super Admin.");
+    error.statusCode = 403;
+    throw error;
+  }
+  const role = "CUSTOMER";
   const passwordHash = await bcrypt.hash(password, 12);
   const user = await prisma.user.create({
     data: { fullName: name, email, password: passwordHash, role },
@@ -269,7 +275,12 @@ async function syncUser(firebaseUser, body = {}) {
     throw error;
   }
 
-  const role = isGoogleProvider ? "CUSTOMER" : requestedRole;
+  if (!isGoogleProvider && requestedRole !== "CUSTOMER") {
+    const error = new Error("Only customer accounts can be self-registered. Non-customer roles must be registered by a Super Admin.");
+    error.statusCode = 403;
+    throw error;
+  }
+  const role = "CUSTOMER";
 
   try {
     user = await prisma.user.create({

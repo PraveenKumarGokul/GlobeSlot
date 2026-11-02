@@ -1,5 +1,23 @@
-import { Route } from 'react-router-dom'
+import { Route, Navigate, Outlet } from 'react-router-dom'
 import CustomerLayout from '../../layouts/CustomerLayout.jsx'
+import { useAuth } from '../../hooks/useAuth.js'
+
+function CustomerGuard() {
+  const { user, loading } = useAuth()
+  if (loading) return null
+  if (!user) return <Navigate to="/login" replace />
+  const role = (user?.role || user?.user?.role || '').toUpperCase()
+  if (role !== 'CUSTOMER') {
+    const destinations = {
+      SUPER_ADMIN: '/super-admin',
+      BUSINESS: '/tenant-admin',
+      TENANT_ADMIN: '/tenant-admin',
+      STAFF: '/staff'
+    }
+    return <Navigate to={destinations[role] || '/login'} replace />
+  }
+  return <Outlet />
+}
 import CustomerDashboardPage from './pages/CustomerDashboardPage.jsx'
 import BookingsPage from './pages/BookingsPage.jsx'
 import NewAppointmentPage from './pages/NewAppointmentPage.jsx'
@@ -9,7 +27,8 @@ import NotificationsPage from './pages/NotificationsPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
 
 export const customerRoutes = (
-  <Route path="/customer" element={<CustomerLayout />}>
+  <Route path="/customer" element={<CustomerGuard />}>
+    <Route element={<CustomerLayout />}>
     <Route index element={<CustomerDashboardPage />} />
     <Route path="bookings" element={<BookingsPage />} />
     <Route path="new-appointment" element={<NewAppointmentPage />} />
@@ -18,6 +37,7 @@ export const customerRoutes = (
     <Route path="notifications" element={<NotificationsPage />} />
     <Route path="profile" element={<ProfilePage />} />
     <Route path="settings" element={<ProfilePage />} />
+    </Route>
   </Route>
 )
 

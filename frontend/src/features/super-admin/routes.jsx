@@ -1,5 +1,23 @@
-import { Route } from 'react-router-dom'
+import { Route, Navigate, Outlet } from 'react-router-dom'
 import SuperAdminLayout from '../../layouts/SuperAdminLayout.jsx'
+import { useAuth } from '../../hooks/useAuth.js'
+
+function SuperAdminGuard() {
+  const { user, loading } = useAuth()
+  if (loading) return null
+  if (!user) return <Navigate to="/login" replace />
+  const role = (user?.role || user?.user?.role || '').toUpperCase()
+  if (role !== 'SUPER_ADMIN') {
+    const destinations = {
+      BUSINESS: '/tenant-admin',
+      TENANT_ADMIN: '/tenant-admin',
+      STAFF: '/staff',
+      CUSTOMER: '/customer'
+    }
+    return <Navigate to={destinations[role] || '/login'} replace />
+  }
+  return <Outlet />
+}
 import SuperAdminDashboardPage from './pages/SuperAdminDashboardPage.jsx'
 import TenantsPage from './pages/TenantsPage.jsx'
 import PlatformUsersPage from './pages/PlatformUsersPage.jsx'
@@ -13,7 +31,8 @@ import HelpSupportPage from './pages/HelpSupportPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
 
 export const superAdminRoutes = (
-  <Route path="/super-admin" element={<SuperAdminLayout />}>
+  <Route path="/super-admin" element={<SuperAdminGuard />}>
+    <Route element={<SuperAdminLayout />}>
     <Route index element={<SuperAdminDashboardPage />} />
     <Route path="dashboard" element={<SuperAdminDashboardPage />} />
     <Route path="tenants" element={<TenantsPage />} />
@@ -26,6 +45,7 @@ export const superAdminRoutes = (
     <Route path="settings" element={<SettingsPage />} />
     <Route path="support" element={<HelpSupportPage />} />
     <Route path="profile" element={<ProfilePage />} />
+    </Route>
   </Route>
 )
 
