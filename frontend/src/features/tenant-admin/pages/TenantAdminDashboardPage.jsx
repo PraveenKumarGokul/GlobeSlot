@@ -195,13 +195,11 @@ export default function TenantAdminDashboardPage() {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [showingExampleData, setShowingExampleData] = useState(false);
   const [period, setPeriod] = useState("week");
 
   const loadAppointments = useCallback(async () => {
     setLoading(true);
     setError("");
-    setShowingExampleData(false);
     try {
       const response = await appointmentService.getAll();
       const list = getAppointmentList(response.data);
@@ -211,13 +209,11 @@ export default function TenantAdminDashboardPage() {
         );
       if (list.length === 0) {
         setAppointments(EXAMPLE_APPOINTMENTS);
-        setShowingExampleData(true);
       } else {
         setAppointments(list);
       }
     } catch {
       setAppointments(EXAMPLE_APPOINTMENTS);
-      setShowingExampleData(true);
     } finally {
       setLoading(false);
     }
@@ -372,19 +368,6 @@ export default function TenantAdminDashboardPage() {
           </div>
         </div>
       </section>
-
-      {showingExampleData && (
-        <div
-          role="status"
-          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
-        >
-          <p className="font-semibold">Example data is shown</p>
-          <p className="mt-1">
-            These sample appointments are for preview only and are not live
-            company records.
-          </p>
-        </div>
-      )}
 
       <section
         aria-label="Appointment summary"

@@ -1,0 +1,104 @@
+{
+  "hash": "71dbd714",
+  "configHash": "5410fae2",
+  "lockfileHash": "33f20571",
+  "browserHash": "aa39e23f",
+  "optimized": {
+    "@base-ui/react/button": {
+      "src": "../../../frontend/node_modules/@base-ui/react/button/index.mjs",
+      "file": "@base-ui_react_button.js",
+      "fileHash": "a527eed8",
+      "needsInterop": false
+    },
+    "axios": {
+      "src": "../../../frontend/node_modules/axios/index.js",
+      "file": "axios.js",
+      "fileHash": "71da04da",
+      "needsInterop": false
+    },
+    "class-variance-authority": {
+      "src": "../../../frontend/node_modules/class-variance-authority/dist/index.mjs",
+      "file": "class-variance-authority.js",
+      "fileHash": "8cc6cbce",
+      "needsInterop": false
+    },
+    "cn": {
+      "src": "../../../frontend/node_modules/cn/dist/index.js",
+      "file": "cn.js",
+      "fileHash": "ce8b468c",
+      "needsInterop": false
+    },
+    "firebase/app": {
+      "src": "../../../frontend/node_modules/firebase/app/dist/esm/index.esm.js",
+      "file": "firebase_app.js",
+      "fileHash": "68cf2812",
+      "needsInterop": false
+    },
+    "firebase/auth": {
+      "src": "../../../frontend/node_modules/firebase/auth/dist/esm/index.esm.js",
+      "file": "firebase_auth.js",
+      "fileHash": "6b736cf8",
+      "needsInterop": false
+    },
+    "lucide-react": {
+      "src": "../../../frontend/node_modules/lucide-react/dist/esm/lucide-react.mjs",
+      "file": "lucide-react.js",
+      "fileHash": "8c909dac",
+      "needsInterop": false
+    },
+    "react-dom": {
+      "src": "../../../frontend/node_modules/react-dom/index.js",
+      "file": "react-dom.js",
+      "fileHash": "981d94e9",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../../frontend/node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "d59ff2b0",
+      "needsInterop": true
+    },
+    "react-router-dom": {
+      "src": "../../../frontend/node_modules/react-router-dom/dist/index.mjs",
+      "file": "react-router-dom.js",
+      "fileHash": "06e1140e",
+      "needsInterop": false
+    },
+    "react": {
+      "src": "../../../frontend/node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "60d86805",
+      "needsInterop": true
+    },
+    "react/jsx-dev-runtime": {
+      "src": "../../../frontend/node_modules/react/jsx-dev-runtime.js",
+      "file": "react_jsx-dev-runtime.js",
+      "fileHash": "257f6ce3",
+      "needsInterop": true
+    },
+    "react/jsx-runtime": {
+      "src": "../../../frontend/node_modules/react/jsx-runtime.js",
+      "file": "react_jsx-runtime.js",
+      "fileHash": "463563d2",
+      "needsInterop": true
+    }
+  },
+  "chunks": {
+    "index.esm-DRy3Ph90": {
+      "file": "index.esm-DRy3Ph90.js",
+      "isDynamicEntry": false
+    },
+    "react-Bk9vEtng": {
+      "file": "react-Bk9vEtng.js",
+      "isDynamicEntry": false
+    },
+    "react-dom-f6U-7Wx1": {
+      "file": "react-dom-f6U-7Wx1.js",
+      "isDynamicEntry": false
+    },
+    "rolldown-runtime-Bk_YeHJf": {
+      "file": "rolldown-runtime-Bk_YeHJf.js",
+      "isDynamicEntry": false
+    }
+  }
+}
