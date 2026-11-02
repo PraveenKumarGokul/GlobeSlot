@@ -10,6 +10,7 @@ import SettingsPage from './pages/SettingsPage.jsx'
 import TenantAdminProfilePage from './pages/TenantAdminProfilePage.jsx'
 import AvailabilityPage from './pages/AvailabilityPage.jsx'
 import ReportsPage from './pages/ReportsPage.jsx'
+import ActivityHistoryPage from './pages/ActivityHistoryPage.jsx'
 
 export const tenantAdminRoutes = (
   <Route path="/tenant-admin" element={<TenantAdminLayout />}>
@@ -20,6 +21,7 @@ export const tenantAdminRoutes = (
     <Route path="branches" element={<BranchesPage />} />
     <Route path="availability" element={<AvailabilityPage />} />
     <Route path="reports" element={<ReportsPage />} />
+    <Route path="activity" element={<ActivityHistoryPage />} />
     <Route path="billing" element={<BillingPage />} />
     <Route path="settings" element={<SettingsPage />} />
     <Route path="profile" element={<TenantAdminProfilePage />} />

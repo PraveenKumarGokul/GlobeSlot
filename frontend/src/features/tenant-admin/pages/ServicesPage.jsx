@@ -60,6 +60,8 @@ export default function ServicesPage() {
   const [status, setStatus] = useState("All");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [updatingServiceId, setUpdatingServiceId] = useState("");
+  const [actionMessage, setActionMessage] = useState("");
 
   const loadServices = useCallback(async () => {
     setLoading(true);
@@ -84,6 +86,21 @@ export default function ServicesPage() {
   useEffect(() => {
     loadServices();
   }, [loadServices]);
+
+  const toggleServiceStatus = async (service) => {
+    setUpdatingServiceId(service.id);
+    setActionMessage("");
+    try {
+      const nextIsActive = !isActive(service);
+      await serviceService.updateStatus(service.id, nextIsActive);
+      setServices((current) => current.map((item) => item.id === service.id ? { ...item, isActive: nextIsActive } : item));
+      setActionMessage(`${service.name} is now ${nextIsActive ? "active" : "inactive"}.`);
+    } catch (error) {
+      setActionMessage(error.response?.data?.error?.message || "The service status could not be updated. Try again.");
+    } finally {
+      setUpdatingServiceId("");
+    }
+  };
 
   const activeCount = services.filter(isActive).length;
   const inactiveCount = services.length - activeCount;
@@ -145,6 +162,7 @@ export default function ServicesPage() {
           <strong>Services could not be loaded.</strong> {loadError}
         </p>
       )}
+      {actionMessage && <p role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">{actionMessage}</p>}
 
       <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 p-5 text-white shadow-lg shadow-blue-950/10 sm:p-7">
         <div
@@ -352,6 +370,14 @@ export default function ServicesPage() {
                       </p>
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleServiceStatus(service)}
+                    disabled={updatingServiceId === service.id}
+                    className="mt-5 inline-flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:border-blue-200 hover:bg-blue-50 disabled:opacity-60"
+                  >
+                    {updatingServiceId === service.id ? "Saving…" : active ? "Deactivate service" : "Activate service"}
+                  </button>
                 </article>
               );
             })}

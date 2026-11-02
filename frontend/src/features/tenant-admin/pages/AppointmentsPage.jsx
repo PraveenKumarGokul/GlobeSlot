@@ -105,6 +105,8 @@ export default function AppointmentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showingExampleData, setShowingExampleData] = useState(false);
+  const [updatingAppointmentId, setUpdatingAppointmentId] = useState("");
+  const [actionMessage, setActionMessage] = useState("");
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -129,6 +131,21 @@ export default function AppointmentsPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const changeAppointmentStatus = async (appointment, nextStatus) => {
+    if (!appointment.id || showingExampleData) return;
+    setUpdatingAppointmentId(appointment.id);
+    setActionMessage("");
+    try {
+      await appointmentService.updateStatus(appointment.id, nextStatus);
+      setItems((current) => current.map((item) => item.id === appointment.id ? { ...item, status: nextStatus } : item));
+      setActionMessage(`Booking status changed to ${nextStatus.toLowerCase()}.`);
+    } catch (statusError) {
+      setActionMessage(statusError.response?.data?.error?.message || "The booking status could not be updated. Try again.");
+    } finally {
+      setUpdatingAppointmentId("");
+    }
+  };
   const start = useMemo(() => weekStart(selected), [selected]);
   const week = useMemo(
     () =>
@@ -294,18 +311,6 @@ export default function AppointmentsPage() {
           </p>
         </aside>
       </section>
-      {showingExampleData && (
-        <div
-          role="status"
-          className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900"
-        >
-          <b>Example appointments are shown</b>
-          <p className="mt-1">
-            These sample records are for preview only and are not live company
-            data.
-          </p>
-        </div>
-      )}
       {error && (
         <div
           role="alert"
@@ -315,6 +320,7 @@ export default function AppointmentsPage() {
           <p className="mt-1">{error}</p>
         </div>
       )}
+      {actionMessage && <p role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">{actionMessage}</p>}
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="space-y-4 border-b p-5 sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -408,9 +414,25 @@ export default function AppointmentsPage() {
                     </span>
                   </p>
                 </div>
-                <span className="text-xs text-slate-400">
-                  {a.id || a._id || ""}
-                </span>
+                <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
+                  <span className="text-xs text-slate-400">{a.id || a._id || ""}</span>
+                  {!showingExampleData && a.id && (
+                    <label className="grid gap-1 text-[11px] font-medium text-slate-500">
+                      Booking status
+                      <select
+                        value={["pending", "confirmed", "completed", "cancelled"].includes(statusOf(a)) ? statusOf(a) : "pending"}
+                        onChange={(event) => changeAppointmentStatus(a, event.target.value.toUpperCase())}
+                        disabled={updatingAppointmentId === a.id}
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 disabled:opacity-60"
+                      >
+                        <option value="pending">Pending</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                      </select>
+                    </label>
+                  )}
+                </div>
               </article>
             ))}
           </div>
