@@ -3,6 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom'
 import appointmentService from '../../../services/appointmentService.js'
 import paymentService from '../../../services/paymentService.js'
 import authService from '../../../services/authService.js'
+import serviceService from '../../../services/serviceService.js'
+import branchService from '../../../services/branchService.js'
+import staffService from '../../../services/staffService.js'
 import ServicePicker from '../components/ServicePicker.jsx'
 import {
   Calendar,
@@ -22,127 +25,353 @@ import {
   AlertCircle,
   CalendarDays,
   Loader2,
-  Info
+  Info,
+  Store,
+  Building2,
+  Stethoscope,
+  Headphones,
+  Pill,
+  SlidersHorizontal,
+  RotateCcw,
+  Sparkles,
+  ShieldCheck,
+  CreditCard,
+  Package,
+  FileQuestion,
+  ShoppingBag,
+  HelpCircle,
+  UserRound
 } from 'lucide-react'
+
+const serviceCategories = [
+  {
+    id: 'Shops',
+    name: 'Shops',
+    icon: Store,
+    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    iconColor: 'text-emerald-600 bg-emerald-50',
+    activeRing: 'border-emerald-600 ring-2 ring-emerald-500/20 bg-emerald-50/30',
+    description: 'Retail consultations, custom fittings, product setups, & specialist shopping counters.'
+  },
+  {
+    id: 'Hospitals',
+    name: 'Hospitals',
+    icon: Building2,
+    badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
+    iconColor: 'text-blue-600 bg-blue-50',
+    activeRing: 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/30',
+    description: 'Specialist hospital departments, inpatient surgical consults, triage, & diagnostics.'
+  },
+  {
+    id: 'Clinics',
+    name: 'Clinics',
+    icon: Stethoscope,
+    badgeColor: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+    iconColor: 'text-cyan-600 bg-cyan-50',
+    activeRing: 'border-cyan-600 ring-2 ring-cyan-500/20 bg-cyan-50/30',
+    description: 'Family primary medicine, outpatient care, treatments, and dental hygiene visits.'
+  },
+  {
+    id: 'Service Desks',
+    name: 'Service Desks',
+    icon: Headphones,
+    badgeColor: 'bg-purple-50 text-purple-700 border-purple-200',
+    iconColor: 'text-purple-600 bg-purple-50',
+    activeRing: 'border-purple-600 ring-2 ring-purple-500/20 bg-purple-50/30',
+    description: 'IT technical helpdesks, municipal certification desks, and client intake counters.'
+  },
+  {
+    id: 'Pharmacies',
+    name: 'Pharmacies',
+    icon: Pill,
+    badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
+    iconColor: 'text-amber-600 bg-amber-50',
+    activeRing: 'border-amber-600 ring-2 ring-amber-500/20 bg-amber-50/30',
+    description: 'Clinical medication reviews, immunizations, and prescription collection slots.'
+  }
+]
+
+const categoryConfig = {
+  Shops: {
+    title: 'Select Shop Services or Products',
+    subtitle: 'Browse retail counters, bespoke wardrobe styling, and device diagnostics',
+    serviceLabel: 'Service / Product Slot',
+    businessLabel: 'Store or Showroom Branch',
+    staffLabel: 'Personal Stylist or Counter Specialist',
+    workflowNote: 'Includes fitting room reservation or dedicated setup technician counter.'
+  },
+  Hospitals: {
+    title: 'Select Hospital Department & Specialization',
+    subtitle: 'Choose clinical department, attending medical officer, and inpatient/ambulatory care',
+    serviceLabel: 'Medical Specialty / Procedure',
+    businessLabel: 'Hospital Medical Center / Wing',
+    staffLabel: 'Attending Physician or Surgeon',
+    workflowNote: 'Hospital triage records will be shared with the receiving medical team.'
+  },
+  Clinics: {
+    title: 'Select Clinical Treatment & Doctor',
+    subtitle: 'Book outpatient consultations, dental care, therapy, and family health visits',
+    serviceLabel: 'Clinical Treatment / Consultation',
+    businessLabel: 'Clinic Location / Practice',
+    staffLabel: 'Doctor or Clinical Specialist',
+    workflowNote: 'Standard clinical consultation policy applies with routine vital checkups.'
+  },
+  'Service Desks': {
+    title: 'Select Service Desk & Issue Type',
+    subtitle: 'Reserve technical support counters, citizen document notarization, and account desks',
+    serviceLabel: 'Support Category & Issue Type',
+    businessLabel: 'Service Desk Location / Center',
+    staffLabel: 'Assigned Desk Officer / Specialist',
+    workflowNote: 'Please have relevant verification credentials or device details ready.'
+  },
+  Pharmacies: {
+    title: 'Select Pharmacy Care or Collection',
+    subtitle: 'Book pharmacist therapy consults, flu shots, and priority prescription pickup',
+    serviceLabel: 'Pharmacy Service / Pickup Slot',
+    businessLabel: 'Pharmacy Branch Dispensary',
+    staffLabel: 'Licensed Clinical Pharmacist',
+    workflowNote: 'Refill consultation includes review of contraindications and dosage verification.'
+  }
+}
+
+const shopSubcategories = ['All Items', 'Personal Styling & Fitting', 'Tech Diagnostics & Repair', 'VIP Concierge Shopping', 'Bespoke Alterations']
+const hospitalDepartments = ['All Departments', 'Emergency & Triage', 'Cardiovascular Surgery', 'Diagnostic Radiology & Imaging', 'Internal Medicine & Inpatient']
+const clinicTreatments = ['All Treatments', 'General Family Health', 'Physical Therapy & Rehab', 'Preventative Dental Care', 'Pediatric Checkups']
+const serviceDeskIssues = ['All Issues', 'Hardware & VPN Setup', 'Document Certification & Notary', 'Software Credential Reset', 'Municipal Permit Consultation']
+const pharmacyServiceTypes = ['All Services', 'Prescription Medication Review', 'Seasonal Flu / COVID Vaccine', 'Medicine Collection Express', 'Chronic Condition Counseling']
 
 const defaultServicesData = [
   {
     id: '1',
     name: 'General Clinical Consultation',
-    category: 'Primary Care',
+    category: 'Clinics',
+    serviceType: 'Primary Care',
     duration: '30 mins',
     durationMinutes: 30,
     price: '$50',
     priceNumber: 50,
-    businessName: 'Apex Health Care & Family Practice',
+    businessName: 'Apex Health Care - Downtown Main Clinic',
     businessId: 'biz-1',
     rating: 4.9,
     reviewsCount: 142,
+    locationMode: 'In-Person & Telehealth',
+    availabilityStatus: 'Today',
     image: 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80',
     description: 'Comprehensive physical health examination, vital biometric evaluation, symptom review, and ongoing prescription management.'
   },
   {
     id: '2',
-    name: 'Comprehensive Medical Examination',
-    category: 'Diagnostics',
+    name: 'Comprehensive Hospital Specialty Exam',
+    category: 'Hospitals',
+    serviceType: 'Diagnostics',
     duration: '60 mins',
     durationMinutes: 60,
     price: '$120',
     priceNumber: 120,
-    businessName: 'Apex Health Care & Family Practice',
-    businessId: 'biz-1',
+    businessName: 'St. Jude Memorial Hospital & Medical Center',
+    businessId: 'biz-hosp-1',
     rating: 5.0,
-    reviewsCount: 98,
-    image: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=600&q=80',
-    description: 'Complete annual head-to-toe physical assessment, diagnostic lab testing, cardiovascular check, and preventive care strategy.'
+    reviewsCount: 198,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'This Week',
+    image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=600&q=80',
+    description: 'Full multi-specialty clinical workup with emergency triage readiness, lab diagnostics, and inpatient specialist review.'
   },
   {
     id: '3',
-    name: 'Diagnostic Ultrasound Review',
-    category: 'Diagnostics',
+    name: 'Diagnostic Ultrasound & Radiology',
+    category: 'Hospitals',
+    serviceType: 'Diagnostics',
     duration: '45 mins',
     durationMinutes: 45,
     price: '$95',
     priceNumber: 95,
-    businessName: 'Metro Imaging & Diagnostics Center',
+    businessName: 'Metro Imaging & Diagnostics Hospital',
     businessId: 'biz-2',
     rating: 4.8,
     reviewsCount: 84,
+    locationMode: 'In-Person & Telehealth',
+    availabilityStatus: 'Today',
     image: 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=600&q=80',
     description: 'Non-invasive acoustic imaging evaluation for abdominal, vascular, or musculoskeletal diagnostic assessment with specialist review.'
   },
   {
     id: '4',
     name: 'Post-Op Physical Therapy & Rehab',
-    category: 'Therapy & Rehab',
+    category: 'Clinics',
+    serviceType: 'Therapy & Rehab',
     duration: '45 mins',
     durationMinutes: 45,
     price: '$85',
     priceNumber: 85,
-    businessName: 'NovaCare Rehabilitation Hub',
+    businessName: 'NovaCare Sports & Orthopedic Pavilion',
     businessId: 'biz-3',
     rating: 4.9,
     reviewsCount: 116,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'This Week',
     image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=600&q=80',
     description: 'Personalized physical recovery session targeting joint mobility, muscle rebuilding, guided resistance, and posture correction.'
   },
   {
     id: '5',
-    name: 'Telehealth Specialist Consultation',
-    category: 'Telehealth',
+    name: 'Telehealth Clinical Specialist Consultation',
+    category: 'Clinics',
+    serviceType: 'Telehealth',
     duration: '30 mins',
     durationMinutes: 30,
     price: '$65',
     priceNumber: 65,
-    businessName: 'GlobeSlot Telemedicine Network',
+    businessName: 'Apex Health Care - Downtown Main Clinic',
     businessId: 'biz-1',
     rating: 4.9,
     reviewsCount: 210,
+    locationMode: 'Video Call',
+    availabilityStatus: 'Today',
     image: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=600&q=80',
     description: 'Convenient high-definition video consultation with accredited clinical specialists for follow-ups, advice, and e-prescriptions.'
   },
   {
     id: '6',
-    name: 'Cardiovascular Health Screening',
-    category: 'Cardiology',
+    name: 'Cardiovascular Hospital Screening',
+    category: 'Hospitals',
+    serviceType: 'Cardiology',
     duration: '45 mins',
     durationMinutes: 45,
     price: '$110',
     priceNumber: 110,
-    businessName: 'Metro Imaging & Diagnostics Center',
-    businessId: 'biz-2',
+    businessName: 'St. Jude Memorial Hospital & Medical Center',
+    businessId: 'biz-hosp-1',
     rating: 4.9,
     reviewsCount: 73,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'This Week',
     image: 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=600&q=80',
     description: 'Targeted cardiac assessment including resting ECG analysis, arterial rhythm tracking, cholesterol risk profiling, and blood pressure review.'
   },
   {
     id: '7',
-    name: 'Preventive Wellness & Nutrition',
-    category: 'Wellness',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$45',
-    priceNumber: 45,
-    businessName: 'Apex Health Care & Family Practice',
-    businessId: 'biz-4',
-    rating: 4.8,
-    reviewsCount: 62,
-    image: 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=600&q=80',
-    description: 'Holistic lifestyle consultation focusing on balanced dietary plans, sleep ergonomics, stress mitigation, and metabolic resilience.'
+    name: 'Personal Stylist & Wardrobe Fitting',
+    category: 'Shops',
+    serviceType: 'Retail & Styling',
+    duration: '45 mins',
+    durationMinutes: 45,
+    price: '$40',
+    priceNumber: 40,
+    businessName: 'GlobeSlot Metro Flagship Store & Retail Suite',
+    businessId: 'biz-shop-1',
+    rating: 4.9,
+    reviewsCount: 156,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=600&q=80',
+    description: 'One-on-one session with personal fashion specialists for apparel customization, size measurement, and seasonal wardrobe curation.'
   },
   {
     id: '8',
-    name: 'Dental Hygiene & Oral Checkup',
-    category: 'Primary Care',
+    name: 'Tech Gadget Diagnostics & Setup Counter',
+    category: 'Shops',
+    serviceType: 'Tech Services',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$35',
+    priceNumber: 35,
+    businessName: 'Apex Electronics & Smart Store',
+    businessId: 'biz-shop-2',
+    rating: 4.8,
+    reviewsCount: 92,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=600&q=80',
+    description: 'Hardware inspection, firmware configuration, gadget data migration, and expert device setup with accredited technicians.'
+  },
+  {
+    id: '9',
+    name: 'IT Technical Helpdesk & Device Onboarding',
+    category: 'Service Desks',
+    serviceType: 'Technical Support',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$30',
+    priceNumber: 30,
+    businessName: 'Central Municipal & IT Service Desk',
+    businessId: 'biz-desk-1',
+    rating: 4.9,
+    reviewsCount: 178,
+    locationMode: 'In-Person & Telehealth',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=600&q=80',
+    description: 'Dedicated one-on-one technology assistance, VPN configuration, workstation troubleshooting, and credential verification.'
+  },
+  {
+    id: '10',
+    name: 'Citizen Concierge & Document Certification',
+    category: 'Service Desks',
+    serviceType: 'Public Services',
+    duration: '45 mins',
+    durationMinutes: 45,
+    price: '$25',
+    priceNumber: 25,
+    businessName: 'Civic Center Public Service Desk',
+    businessId: 'biz-desk-2',
+    rating: 4.7,
+    reviewsCount: 88,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'This Week',
+    image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=600&q=80',
+    description: 'In-person assistance with notarization, official permit applications, government paperwork review, and queue express clearance.'
+  },
+  {
+    id: '11',
+    name: 'Prescription Medication Therapy Review',
+    category: 'Pharmacies',
+    serviceType: 'Clinical Pharmacy',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$20',
+    priceNumber: 20,
+    businessName: 'CarePlus Wellness & Compounding Pharmacy',
+    businessId: 'biz-pharm-1',
+    rating: 4.9,
+    reviewsCount: 164,
+    locationMode: 'In-Person & Telehealth',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=600&q=80',
+    description: 'Comprehensive medication evaluation with a licensed clinical pharmacist to assess drug interactions, side effects, and refill plans.'
+  },
+  {
+    id: '12',
+    name: 'Seasonal Immunization & Flu Vaccination',
+    category: 'Pharmacies',
+    serviceType: 'Immunizations',
+    duration: '15 mins',
+    durationMinutes: 15,
+    price: '$25',
+    priceNumber: 25,
+    businessName: 'HealthWay Express Pharmacy & Clinic',
+    businessId: 'biz-pharm-2',
+    rating: 4.8,
+    reviewsCount: 112,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80',
+    description: 'Rapid vaccine administration, health screening, digital immunisation record update, and preventive seasonal health advice.'
+  },
+  {
+    id: '13',
+    name: 'Dental Hygiene & Preventative Oral Care',
+    category: 'Clinics',
+    serviceType: 'Primary Care',
     duration: '45 mins',
     durationMinutes: 45,
     price: '$75',
     priceNumber: 75,
-    businessName: 'Apex Health Care & Family Practice',
+    businessName: 'Apex Health Care - Westside Plaza Clinic',
     businessId: 'biz-4',
     rating: 4.9,
     reviewsCount: 95,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'This Week',
     image: 'https://images.unsplash.com/photo-1606811841689-23dfddce3e95?auto=format&fit=crop&w=600&q=80',
     description: 'Thorough oral dental examination, ultrasonic tartar scaling, plaque removal, and preventative enamel fluoridation treatment.'
   }
@@ -152,54 +381,189 @@ const defaultBusinessesData = [
   {
     id: 'biz-1',
     name: 'Apex Health Care - Downtown Main Clinic',
+    category: 'Clinics',
     organization: 'Apex Health System',
     address: '742 Evergreen Terrace, Suite 100, Metro City',
     phone: '+1 (555) 234-8900',
     hours: 'Mon - Fri: 08:00 AM - 06:00 PM',
     distance: '1.2 miles away',
+    distanceMiles: 1.2,
     amenities: ['Free Parking', 'Wheelchair Access', 'On-Site Pharmacy', 'Lab Services'],
     mode: 'In-Person & Telehealth',
     rating: 4.9,
-    supportedDays: [1, 2, 3, 4, 5]
+    reviewsCount: 142,
+    supportedDays: [1, 2, 3, 4, 5],
+    description: 'Premier outpatient family medical clinic equipped with full diagnostic testing and preventative consultation suites.'
+  },
+  {
+    id: 'biz-hosp-1',
+    name: 'St. Jude Memorial Hospital & Medical Center',
+    category: 'Hospitals',
+    organization: 'St. Jude Health Network',
+    address: '100 Medical Center Way, Tower A, Metro City',
+    phone: '+1 (555) 777-4000',
+    hours: '24/7 Inpatient & Ambulatory Units',
+    distance: '3.1 miles away',
+    distanceMiles: 3.1,
+    amenities: ['Level 1 Trauma Center', 'Advanced Surgery', 'ICU Suites', 'Valet Parking'],
+    mode: 'In-Person Only',
+    rating: 5.0,
+    reviewsCount: 310,
+    supportedDays: [1, 2, 3, 4, 5, 6],
+    description: 'Flagship academic hospital facility providing tertiary care, emergency triage, and specialized surgical consultations.'
   },
   {
     id: 'biz-2',
-    name: 'Metro Imaging & Diagnostics Center',
+    name: 'Metro Imaging & Diagnostics Hospital',
+    category: 'Hospitals',
     organization: 'Metro Medical Group',
     address: '1200 Innovation Parkway, Central Tower, 4th Floor',
     phone: '+1 (555) 872-4100',
     hours: 'Mon - Sat: 07:30 AM - 07:00 PM',
     distance: '2.8 miles away',
-    amenities: ['Diagnostic Radiology', 'High-Speed Ultrasound', 'Express Results'],
+    distanceMiles: 2.8,
+    amenities: ['Diagnostic Radiology', 'High-Speed Ultrasound', 'Express Results', 'MRI Suite'],
     mode: 'In-Person & Telehealth',
     rating: 4.8,
-    supportedDays: [1, 2, 3, 4, 5, 6]
+    reviewsCount: 98,
+    supportedDays: [1, 2, 3, 4, 5, 6],
+    description: 'Comprehensive diagnostic hospital wing offering advanced nuclear radiology, ultrasound, and digital imaging.'
   },
   {
     id: 'biz-3',
     name: 'NovaCare Sports & Orthopedic Pavilion',
+    category: 'Clinics',
     organization: 'NovaCare Rehabilitation Network',
     address: '450 Olympic Boulevard, Suite 300, South District',
     phone: '+1 (555) 912-3344',
     hours: 'Mon - Fri: 08:30 AM - 05:30 PM',
     distance: '3.5 miles away',
+    distanceMiles: 3.5,
     amenities: ['Hydrotherapy Pool', 'Rehab Gym', 'Gait Analysis Lab'],
     mode: 'In-Person Only',
     rating: 4.9,
-    supportedDays: [1, 2, 3, 4, 5]
+    reviewsCount: 116,
+    supportedDays: [1, 2, 3, 4, 5],
+    description: 'Specialized clinic for sports injuries, musculoskeletal recovery, and joint physical rehabilitation.'
   },
   {
     id: 'biz-4',
     name: 'Apex Health Care - Westside Plaza Clinic',
+    category: 'Clinics',
     organization: 'Apex Health System',
     address: '880 Westside Avenue, Building B, Northgate',
     phone: '+1 (555) 432-8811',
     hours: 'Mon - Fri: 09:00 AM - 05:00 PM',
     distance: '4.1 miles away',
+    distanceMiles: 4.1,
     amenities: ['Family Waiting Lounge', 'Pediatric Care Wing', 'Free Wi-Fi'],
     mode: 'In-Person Clinic',
     rating: 4.8,
-    supportedDays: [1, 2, 3, 4, 5]
+    reviewsCount: 88,
+    supportedDays: [1, 2, 3, 4, 5],
+    description: 'Neighborhood medical and dental clinic catering to family health, child wellness, and routine preventive visits.'
+  },
+  {
+    id: 'biz-shop-1',
+    name: 'GlobeSlot Metro Flagship Store & Retail Suite',
+    category: 'Shops',
+    organization: 'GlobeSlot Retail Group',
+    address: '500 Fifth Avenue, Retail Level 2, Shopping Quarter',
+    phone: '+1 (555) 345-6789',
+    hours: 'Mon - Sun: 10:00 AM - 08:00 PM',
+    distance: '0.8 miles away',
+    distanceMiles: 0.8,
+    amenities: ['Private Fitting Rooms', 'Styling Lounge', 'Boutique Refreshments', 'Free Gift Wrap'],
+    mode: 'In-Person Only',
+    rating: 4.9,
+    reviewsCount: 220,
+    supportedDays: [1, 2, 3, 4, 5, 6],
+    description: 'High-end retail storefront offering personal shopping, VIP fittings, and concierge lifestyle consultations.'
+  },
+  {
+    id: 'biz-shop-2',
+    name: 'Apex Electronics & Smart Store',
+    category: 'Shops',
+    organization: 'Apex Consumer Tech',
+    address: '320 Tech Boulevard, Galleria Square',
+    phone: '+1 (555) 456-7890',
+    hours: 'Mon - Sat: 09:30 AM - 07:30 PM',
+    distance: '2.1 miles away',
+    distanceMiles: 2.1,
+    amenities: ['Diagnostic Genius Bench', 'Device Trade-In', 'Rapid Repair Bay'],
+    mode: 'In-Person Only',
+    rating: 4.8,
+    reviewsCount: 145,
+    supportedDays: [1, 2, 3, 4, 5, 6],
+    description: 'Authorized electronics showroom and technical assistance counter for smart devices, laptops, and hardware.'
+  },
+  {
+    id: 'biz-desk-1',
+    name: 'Central Municipal & IT Service Desk',
+    category: 'Service Desks',
+    organization: 'Metro Public Service Authority',
+    address: '100 City Hall Plaza, Customer Hall West',
+    phone: '+1 (555) 888-2121',
+    hours: 'Mon - Fri: 08:30 AM - 04:30 PM',
+    distance: '1.5 miles away',
+    distanceMiles: 1.5,
+    amenities: ['Document Scanning', 'Notary Available', 'Express Queue Entry'],
+    mode: 'In-Person & Telehealth',
+    rating: 4.9,
+    reviewsCount: 195,
+    supportedDays: [1, 2, 3, 4, 5],
+    description: 'Centralized civic and corporate IT support desk for credentialing, ID verification, and IT support services.'
+  },
+  {
+    id: 'biz-desk-2',
+    name: 'Civic Center Public Service Desk',
+    category: 'Service Desks',
+    organization: 'Government Services Branch',
+    address: '250 Civic Center Drive, Suite 10',
+    phone: '+1 (555) 888-3434',
+    hours: 'Mon - Fri: 09:00 AM - 05:00 PM',
+    distance: '3.7 miles away',
+    distanceMiles: 3.7,
+    amenities: ['Accessible Counters', 'Multilingual Assistance', 'Digital Kiosks'],
+    mode: 'In-Person Only',
+    rating: 4.7,
+    reviewsCount: 76,
+    supportedDays: [1, 2, 3, 4, 5],
+    description: 'Dedicated public service desk assisting citizens with municipal licenses, certificates, and agency appointments.'
+  },
+  {
+    id: 'biz-pharm-1',
+    name: 'CarePlus Wellness & Compounding Pharmacy',
+    category: 'Pharmacies',
+    organization: 'CarePlus Health Group',
+    address: '610 Broadway Central, Ground Floor',
+    phone: '+1 (555) 999-5500',
+    hours: 'Mon - Sat: 08:00 AM - 09:00 PM',
+    distance: '1.0 miles away',
+    distanceMiles: 1.0,
+    amenities: ['Drive-thru Window', 'Compounding Lab', 'Vaccine Room', 'Delivery Available'],
+    mode: 'In-Person & Telehealth',
+    rating: 4.9,
+    reviewsCount: 204,
+    supportedDays: [1, 2, 3, 4, 5, 6],
+    description: 'Full-service neighborhood pharmacy offering custom compounding, clinical therapy reviews, and rapid prescriptions.'
+  },
+  {
+    id: 'biz-pharm-2',
+    name: 'HealthWay Express Pharmacy & Clinic',
+    category: 'Pharmacies',
+    organization: 'HealthWay Group',
+    address: '940 East Market Street, Suite C',
+    phone: '+1 (555) 999-6611',
+    hours: 'Mon - Sun: 08:30 AM - 08:00 PM',
+    distance: '2.5 miles away',
+    distanceMiles: 2.5,
+    amenities: ['Rapid Flu/COVID Testing', 'Immunization Desk', 'OTC Consultation'],
+    mode: 'In-Person Only',
+    rating: 4.8,
+    reviewsCount: 130,
+    supportedDays: [1, 2, 3, 4, 5, 6],
+    description: 'Community retail pharmacy and walk-in clinical vaccine dispensary offering medication checks and preventative vaccines.'
   }
 ]
 
@@ -207,9 +571,10 @@ const defaultStaffData = [
   {
     id: 'staff-any',
     name: 'Any Available Specialist',
+    category: 'All',
     designation: 'Fastest Match Practitioner',
-    specialty: 'Accredited Medical Staff Member',
-    experience: 'Board-Certified Care Team',
+    specialty: 'Accredited Specialist or Consultant',
+    experience: 'Certified Care Team • Priority Queue',
     rating: '4.9 ★ (150+ reviews)',
     image: null,
     initials: 'ANY',
@@ -221,6 +586,7 @@ const defaultStaffData = [
   {
     id: 'staff-1',
     name: 'Dr. Carol Vance, MD',
+    category: 'Clinics',
     designation: 'Senior Attending Physician',
     specialty: 'Primary Care & Internal Medicine',
     experience: '14 years clinical experience • Board Certified',
@@ -234,8 +600,9 @@ const defaultStaffData = [
   {
     id: 'staff-2',
     name: 'Dr. Kenji Sato, MD',
+    category: 'Hospitals',
     designation: 'Consulting Diagnostic Radiologist',
-    specialty: 'Diagnostic Imaging & Ultrasound',
+    specialty: 'Hospital Diagnostic Imaging & Ultrasound',
     experience: '11 years clinical experience • ACR Fellow',
     rating: '4.8 ★ (110+ reviews)',
     image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=300&q=80',
@@ -247,6 +614,7 @@ const defaultStaffData = [
   {
     id: 'staff-3',
     name: 'Dr. Emily Chen, DPT',
+    category: 'Clinics',
     designation: 'Lead Physical Therapist',
     specialty: 'Orthopedic Rehabilitation & Mobility',
     experience: '9 years clinical experience • Sports Specialist',
@@ -260,26 +628,59 @@ const defaultStaffData = [
   {
     id: 'staff-4',
     name: 'Dr. Marcus Hayes, MD',
-    designation: 'Consultant Cardiologist',
-    specialty: 'Cardiovascular Health & Diagnostics',
-    experience: '16 years clinical experience • Chief of Cardiology',
+    category: 'Hospitals',
+    designation: 'Chief Hospital Cardiologist',
+    specialty: 'Cardiovascular Health & Triage Diagnostics',
+    experience: '16 years clinical experience • Hospital Chief',
     rating: '4.9 ★ (95+ reviews)',
     image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=300&q=80',
     initials: 'MH',
     color: 'bg-amber-100 text-amber-700',
     availabilityDays: 'Tuesday, Wednesday, Friday (10:00 AM - 06:00 PM)',
     supportedDays: [2, 3, 5]
+  },
+  {
+    id: 'staff-shop-1',
+    name: 'Sophie Laurent',
+    category: 'Shops',
+    designation: 'Senior Fashion & Retail Consultant',
+    specialty: 'Wardrobe Fitting & Personal Styling',
+    experience: '8 years styling experience • Flagship Lead',
+    rating: '4.9 ★ (130+ reviews)',
+    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+    initials: 'SL',
+    color: 'bg-rose-100 text-rose-700',
+    availabilityDays: 'Monday - Saturday (10:00 AM - 06:00 PM)',
+    supportedDays: [1, 2, 3, 4, 5, 6]
+  },
+  {
+    id: 'staff-desk-1',
+    name: 'Marcus Reynolds',
+    category: 'Service Desks',
+    designation: 'Senior Systems Support Specialist',
+    specialty: 'Workstation Setup & Identity Clearance',
+    experience: '7 years IT experience • Certified Admin',
+    rating: '4.9 ★ (115+ reviews)',
+    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
+    initials: 'MR',
+    color: 'bg-purple-100 text-purple-700',
+    availabilityDays: 'Monday - Friday (08:30 AM - 04:30 PM)',
+    supportedDays: [1, 2, 3, 4, 5]
+  },
+  {
+    id: 'staff-pharm-1',
+    name: 'PharmD. Maya Patel',
+    category: 'Pharmacies',
+    designation: 'Consultant Clinical Pharmacist',
+    specialty: 'Medication Therapy & Immunizations',
+    experience: '10 years pharmacy practice • Certified Immunizer',
+    rating: '4.9 ★ (170+ reviews)',
+    image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80',
+    initials: 'MP',
+    color: 'bg-amber-100 text-amber-700',
+    availabilityDays: 'Monday - Saturday (09:00 AM - 05:00 PM)',
+    supportedDays: [1, 2, 3, 4, 5, 6]
   }
-]
-
-const categories = [
-  'All Services',
-  'Primary Care',
-  'Diagnostics',
-  'Therapy & Rehab',
-  'Telehealth',
-  'Cardiology',
-  'Wellness'
 ]
 
 const monthNames = [
@@ -292,10 +693,82 @@ export default function NewAppointmentPage() {
   const preselectedServiceId = searchParams.get('service') || '1'
 
   const [currentStep, setCurrentStep] = useState(1)
-  const servicesList = defaultServicesData
-  const businessesList = defaultBusinessesData
-  const staffList = defaultStaffData
+  const [backendServices, setBackendServices] = useState([])
+  const [backendBranches, setBackendBranches] = useState([])
+  const [backendStaff, setBackendStaff] = useState([])
+  const [isBackendConnected, setIsBackendConnected] = useState(false)
 
+  const servicesList = useMemo(() => {
+    if (backendServices.length > 0) {
+      const mappedBackend = backendServices.map((bs) => ({
+        id: String(bs.id),
+        name: bs.name,
+        category: bs.category || 'Clinics',
+        serviceType: bs.type || 'Standard Care',
+        duration: bs.durationMinutes ? `${bs.durationMinutes} mins` : '30 mins',
+        durationMinutes: bs.durationMinutes || 30,
+        price: bs.price ? `$${bs.price}` : '$50',
+        priceNumber: Number(bs.price) || 50,
+        businessName: bs.business?.name || bs.branch?.name || 'Main Health Branch',
+        businessId: bs.businessId || 'biz-1',
+        rating: 4.9,
+        reviewsCount: 80,
+        locationMode: 'In-Person & Telehealth',
+        availabilityStatus: 'Today',
+        image: bs.image || 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80',
+        description: bs.description || 'Verified certified consultation with certified provider.'
+      }))
+      return [...mappedBackend, ...defaultServicesData.filter((d) => !mappedBackend.some((m) => m.id === d.id))]
+    }
+    return defaultServicesData
+  }, [backendServices])
+
+  const businessesList = useMemo(() => {
+    if (backendBranches.length > 0) {
+      const mappedBranches = backendBranches.map((br) => ({
+        id: String(br.id),
+        name: br.name,
+        category: br.category || 'Clinics',
+        organization: br.organization || 'GlobeSlot Partner Network',
+        address: br.address || 'Central Downtown Center',
+        phone: br.phone || '+1 (555) 000-1122',
+        hours: br.hours || 'Mon - Fri: 08:30 AM - 05:30 PM',
+        distance: '1.5 miles away',
+        distanceMiles: 1.5,
+        amenities: ['Verified Location', 'Express Check-In', 'Full Facilities'],
+        mode: 'In-Person & Telehealth',
+        rating: 4.9,
+        reviewsCount: 120,
+        supportedDays: [1, 2, 3, 4, 5, 6],
+        description: br.description || 'Verified provider facility connected to live backend booking infrastructure.'
+      }))
+      return [...mappedBranches, ...defaultBusinessesData.filter((d) => !mappedBranches.some((m) => m.id === d.id))]
+    }
+    return defaultBusinessesData
+  }, [backendBranches])
+
+  const staffList = useMemo(() => {
+    if (backendStaff.length > 0) {
+      const mappedStaff = backendStaff.map((st) => ({
+        id: String(st.id),
+        name: st.fullName || st.displayName || st.name || 'Practitioner',
+        category: st.category || 'Clinics',
+        designation: st.designation || st.role || 'Senior Specialist',
+        specialty: st.specialty || 'General Care & Consultation',
+        experience: 'Accredited Specialist',
+        rating: '4.9 ★ (Verified Staff)',
+        image: st.image || null,
+        initials: (st.fullName || st.name || 'ST').substring(0, 2).toUpperCase(),
+        color: 'bg-blue-100 text-blue-700',
+        availabilityDays: 'Monday - Saturday',
+        supportedDays: [1, 2, 3, 4, 5, 6]
+      }))
+      return [defaultStaffData[0], ...mappedStaff, ...defaultStaffData.slice(1).filter((d) => !mappedStaff.some((m) => m.id === d.id))]
+    }
+    return defaultStaffData
+  }, [backendStaff])
+
+  const [selectedCategory, setSelectedCategory] = useState('All Categories')
   const [selectedServiceId, setSelectedServiceId] = useState(preselectedServiceId)
   const [selectedBusinessId, setSelectedBusinessId] = useState('biz-1')
   const [selectedStaffId, setSelectedStaffId] = useState('staff-1')
@@ -308,7 +781,26 @@ export default function NewAppointmentPage() {
   const [patientNotes, setPatientNotes] = useState('')
   const [paymentOption, setPaymentOption] = useState('clinic')
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('All Services')
+
+  const [shopSubcategory, setShopSubcategory] = useState('All Items')
+  const [hospitalDept, setHospitalDept] = useState('All Departments')
+  const [clinicTreatment, setClinicTreatment] = useState('All Treatments')
+  const [serviceDeskIssue, setServiceDeskIssue] = useState('All Issues')
+  const [pharmacyType, setPharmacyType] = useState('All Services')
+
+  const [hospitalPatientType, setHospitalPatientType] = useState('Outpatient Consultation')
+  const [clinicConsultType, setClinicConsultType] = useState('Specialist Consultation')
+  const [pharmacyBookingIntent, setPharmacyBookingIntent] = useState('Clinical Consultation')
+  const [serviceDeskUrgency, setServiceDeskUrgency] = useState('Standard Desk Queue')
+  const [shopFittingType, setShopFittingType] = useState('In-Store VIP Session')
+
+  const [filterLocation, setFilterLocation] = useState('All')
+  const [filterAvailability, setFilterAvailability] = useState('All')
+  const [filterMaxDistance, setFilterMaxDistance] = useState('All')
+  const [filterMinRating, setFilterMinRating] = useState('All')
+  const [filterPriceRange, setFilterPriceRange] = useState('All')
+  const [showFiltersPanel, setShowFiltersPanel] = useState(false)
+
   const [validationError, setValidationError] = useState(null)
   const [backendNotice, setBackendNotice] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -334,29 +826,66 @@ export default function NewAppointmentPage() {
     const initDataFromBackend = async () => {
       setIsLoadingBackend(true)
       try {
-        const [userRes, appRes] = await Promise.allSettled([
+        const [userRes, appRes, svcRes, branchRes, staffRes] = await Promise.allSettled([
           authService.me(),
-          appointmentService.getAll()
+          appointmentService.getAll(),
+          serviceService.getAll(),
+          branchService.getAll(),
+          staffService.getAll()
         ])
 
         if (!isMounted) return
 
+        let connected = false
+
         if (userRes.status === 'fulfilled' && userRes.value?.data) {
           const u = userRes.value.data.user || userRes.value.data
-          if (u?.name) setCustomerName(u.name)
+          if (u?.name || u?.fullName) setCustomerName(u.name || u.fullName)
           if (u?.email) setCustomerEmail(u.email)
           if (u?.phone) setCustomerPhone(u.phone)
+          connected = true
         }
 
         if (appRes.status === 'fulfilled' && appRes.value?.data) {
-          const apps = appRes.value.data.data || appRes.value.data
-          if (Array.isArray(apps) && apps.length > 0) {
-            setExistingBookings(apps)
+          const raw = appRes.value.data.appointments || appRes.value.data.data || appRes.value.data
+          if (Array.isArray(raw) && raw.length > 0) {
+            setExistingBookings(raw)
+            connected = true
           }
+        }
+
+        if (svcRes.status === 'fulfilled' && svcRes.value?.data) {
+          const sList = svcRes.value.data.services || svcRes.value.data.data || svcRes.value.data
+          if (Array.isArray(sList) && sList.length > 0) {
+            setBackendServices(sList)
+            connected = true
+          }
+        }
+
+        if (branchRes.status === 'fulfilled' && branchRes.value?.data) {
+          const bList = branchRes.value.data.branches || branchRes.value.data.data || branchRes.value.data
+          if (Array.isArray(bList) && bList.length > 0) {
+            setBackendBranches(bList)
+            connected = true
+          }
+        }
+
+        if (staffRes.status === 'fulfilled' && staffRes.value?.data) {
+          const stList = staffRes.value.data.staff || staffRes.value.data.data || staffRes.value.data
+          if (Array.isArray(stList) && stList.length > 0) {
+            setBackendStaff(stList)
+            connected = true
+          }
+        }
+
+        setIsBackendConnected(connected)
+        if (connected) {
+          setBackendNotice('Live Backend Connected: Real workspace data and availability loaded from Express API.')
         }
       } catch {
         if (isMounted) {
-          setBackendNotice('Offline mode active: maintaining local reservation state.')
+          setIsBackendConnected(false)
+          setBackendNotice('Local Session Active: Using calibrated category samples with local persistence.')
         }
       } finally {
         if (isMounted) setIsLoadingBackend(false)
@@ -384,15 +913,118 @@ export default function NewAppointmentPage() {
   const filteredServices = useMemo(() => {
     return servicesList.filter((svc) => {
       const matchesCategory =
-        selectedCategory === 'All Services' || svc.category === selectedCategory
+        selectedCategory === 'All Categories' || svc.category === selectedCategory
+
       const matchesSearch =
         searchQuery.trim() === '' ||
         svc.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         svc.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        svc.businessName.toLowerCase().includes(searchQuery.toLowerCase())
-      return matchesCategory && matchesSearch
+        svc.businessName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        svc.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (svc.serviceType && svc.serviceType.toLowerCase().includes(searchQuery.toLowerCase()))
+
+      const matchesLocation =
+        filterLocation === 'All' ||
+        svc.locationMode.toLowerCase().includes(filterLocation.toLowerCase())
+
+      const matchesAvailability =
+        filterAvailability === 'All' || svc.availabilityStatus === filterAvailability
+
+      const matchesRating =
+        filterMinRating === 'All' || svc.rating >= parseFloat(filterMinRating)
+
+      const matchesPrice =
+        filterPriceRange === 'All' ||
+        (filterPriceRange === 'under-50' && svc.priceNumber < 50) ||
+        (filterPriceRange === '50-100' && svc.priceNumber >= 50 && svc.priceNumber <= 100) ||
+        (filterPriceRange === 'above-100' && svc.priceNumber > 100)
+
+      return (
+        matchesCategory &&
+        matchesSearch &&
+        matchesLocation &&
+        matchesAvailability &&
+        matchesRating &&
+        matchesPrice
+      )
     })
-  }, [searchQuery, selectedCategory, servicesList])
+  }, [
+    searchQuery,
+    selectedCategory,
+    servicesList,
+    filterLocation,
+    filterAvailability,
+    filterMinRating,
+    filterPriceRange
+  ])
+
+  const filteredBusinesses = useMemo(() => {
+    return businessesList.filter((b) => {
+      const matchesCategory =
+        selectedCategory === 'All Categories' ||
+        b.category === selectedCategory ||
+        b.name === selectedService?.businessName
+
+      const matchesSearch =
+        searchQuery.trim() === '' ||
+        b.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        b.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        b.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        b.description.toLowerCase().includes(searchQuery.toLowerCase())
+
+      const matchesLocation =
+        filterLocation === 'All' ||
+        b.mode.toLowerCase().includes(filterLocation.toLowerCase())
+
+      const matchesRating =
+        filterMinRating === 'All' || b.rating >= parseFloat(filterMinRating)
+
+      const matchesDistance =
+        filterMaxDistance === 'All' || b.distanceMiles <= parseFloat(filterMaxDistance)
+
+      return matchesCategory && matchesSearch && matchesLocation && matchesRating && matchesDistance
+    })
+  }, [
+    businessesList,
+    selectedCategory,
+    selectedService,
+    searchQuery,
+    filterLocation,
+    filterMinRating,
+    filterMaxDistance
+  ])
+
+  const filteredStaff = useMemo(() => {
+    return staffList.filter((st) => {
+      if (st.isGeneral) return true
+      if (selectedCategory === 'All Categories') return true
+      return st.category === selectedCategory
+    })
+  }, [staffList, selectedCategory])
+
+  const handleCategorySelect = (categoryId) => {
+    setSelectedCategory((prev) => (prev === categoryId ? 'All Categories' : categoryId))
+  }
+
+  const resetAllFilters = () => {
+    setSelectedCategory('All Categories')
+    setSearchQuery('')
+    setFilterLocation('All')
+    setFilterAvailability('All')
+    setFilterMaxDistance('All')
+    setFilterMinRating('All')
+    setFilterPriceRange('All')
+  }
+
+  const activeFiltersCount = [
+    selectedCategory !== 'All Categories',
+    searchQuery.trim() !== '',
+    filterLocation !== 'All',
+    filterAvailability !== 'All',
+    filterMaxDistance !== 'All',
+    filterMinRating !== 'All',
+    filterPriceRange !== 'All'
+  ].filter(Boolean).length
 
   const stepLabels = [
     { number: 1, label: 'Select Service' },
@@ -490,19 +1122,19 @@ export default function NewAppointmentPage() {
   const validateStep = (stepNumber) => {
     if (stepNumber === 1) {
       if (!selectedServiceId || !selectedService) {
-        setValidationError('Please select a healthcare service to continue.')
+        setValidationError('Please select a service or appointment to continue.')
         return false
       }
     }
     if (stepNumber === 2) {
       if (!selectedBusinessId || !selectedBusiness) {
-        setValidationError('Please choose an available clinic or branch location to continue.')
+        setValidationError('Please choose an available provider location or branch to continue.')
         return false
       }
     }
     if (stepNumber === 3) {
       if (!selectedStaffId || !selectedStaff) {
-        setValidationError('Please select a preferred staff member or choose Any Available Specialist.')
+        setValidationError('Please select a preferred specialist, consultant, or staff member.')
         return false
       }
     }
@@ -592,16 +1224,63 @@ export default function NewAppointmentPage() {
     setValidationError(null)
 
     const bookingId = `APT-C${Math.floor(200 + Math.random() * 800)}`
+    const checkAvailabilityConflicts = async (date, time, staffName) => {
+      try {
+        const res = await appointmentService.getAll()
+        const raw = res?.data?.appointments || res?.data?.data || res?.data
+        if (Array.isArray(raw)) {
+          return raw.some(
+            (b) =>
+              (b.date === date || b.startTime?.startsWith(date)) &&
+              (b.time === time || b.startTime?.includes(time)) &&
+              b.status !== 'CANCELLED' &&
+              b.status !== 'Cancelled' &&
+              (b.staffName === staffName || !staffName)
+          )
+        }
+      } catch {
+        return false
+      }
+      return false
+    }
+
+    const hasLiveConflict = await checkAvailabilityConflicts(
+      selectedDate,
+      selectedTimeSlot,
+      selectedStaff?.name
+    )
+    if (hasLiveConflict) {
+      setValidationError('Live Availability Check Failed: This slot was just booked by another client. Please select another slot.')
+      setIsSubmitting(false)
+      return
+    }
+
     const isOnlinePayment = paymentOption === 'online'
 
     const newBookingData = {
       id: bookingId,
-      service: selectedService?.name || 'General Consultation',
+      service: selectedService?.name || 'General Appointment',
       serviceId: selectedService?.id,
+      category: selectedService?.category || selectedCategory || 'Clinics',
+      department: selectedCategory === 'Hospitals' ? hospitalDept : null,
+      treatment: selectedCategory === 'Clinics' ? clinicTreatment : null,
+      issueType: selectedCategory === 'Service Desks' ? serviceDeskIssue : null,
+      pharmacyService: selectedCategory === 'Pharmacies' ? pharmacyType : null,
+      shopSubcategory: selectedCategory === 'Shops' ? shopSubcategory : null,
+      consultationType:
+        selectedCategory === 'Hospitals'
+          ? hospitalPatientType
+          : selectedCategory === 'Clinics'
+          ? clinicConsultType
+          : selectedCategory === 'Pharmacies'
+          ? pharmacyBookingIntent
+          : selectedCategory === 'Service Desks'
+          ? serviceDeskUrgency
+          : shopFittingType,
       businessName: selectedBusiness?.name || 'Apex Health Care',
       businessId: selectedBusiness?.id,
       specialist: selectedStaff?.name || 'Dr. Carol Vance, MD',
-      specialty: selectedStaff?.specialty || 'Primary Care',
+      specialty: selectedStaff?.specialty || 'Consultant Specialist',
       staffId: selectedStaff?.id,
       date: selectedDate,
       dateRaw: selectedDate,
@@ -620,12 +1299,12 @@ export default function NewAppointmentPage() {
       statusClass: isOnlinePayment
         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
         : 'bg-amber-50 text-amber-700 border-amber-200',
-      paymentStatus: isOnlinePayment ? 'Paid Online' : 'Awaiting Payment at Clinic',
-      paymentOption: isOnlinePayment ? 'Prepaid Online (Credit Card)' : 'Pay at Clinic Reception',
+      paymentStatus: isOnlinePayment ? 'Paid Online' : 'Awaiting Payment on Arrival',
+      paymentOption: isOnlinePayment ? 'Prepaid Online (Credit Card)' : 'Pay on Arrival / Counter',
       customerName: customerName.trim(),
       customerEmail: customerEmail.trim(),
       customerPhone: customerPhone.trim(),
-      notes: patientNotes.trim() || 'Scheduled appointment via GlobeSlot Patient Booking Portal.',
+      notes: patientNotes.trim() || `Booked appointment for ${selectedService?.name || 'Service'}.`,
       price: selectedService?.price || '$50',
       createdAt: new Date().toISOString()
     }
@@ -672,7 +1351,7 @@ export default function NewAppointmentPage() {
       }
       const newNotif = {
         id: `notif-${Date.now()}`,
-        title: isOnlinePayment ? 'Appointment Confirmed (Prepaid)' : 'Appointment Reserved (Payment at Clinic)',
+        title: isOnlinePayment ? 'Appointment Confirmed (Prepaid)' : 'Appointment Reserved (Payment on Arrival)',
         message: `Your booking for ${newBookingData.service} with ${newBookingData.specialist} is recorded for ${selectedDate} at ${selectedTimeSlot}.`,
         time: 'Just now',
         type: 'reminder',
@@ -692,6 +1371,7 @@ export default function NewAppointmentPage() {
   const handleResetBooking = () => {
     setConfirmedBooking(null)
     setCurrentStep(1)
+    setSelectedCategory('All Categories')
     setSelectedServiceId('1')
     setSelectedBusinessId('biz-1')
     setSelectedStaffId('staff-1')
@@ -718,15 +1398,19 @@ export default function NewAppointmentPage() {
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
                 {confirmedBooking.paymentStatus}
               </span>
+              {confirmedBooking.category && (
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                  {confirmedBooking.category}
+                </span>
+              )}
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-2">
               Appointment Successfully Scheduled!
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-              Your appointment has been registered with the clinic.
               {confirmedBooking.savedOnBackend
-                ? ' Confirmed and permanently registered on server.'
-                : ' Confirmed and maintained in local session storage.'}
+                ? 'Your appointment has been confirmed and registered in real time on the server database.'
+                : 'Your appointment reservation is confirmed and registered locally in your session storage. Note: Backend persistence requires an active server session; this record is preserved on your device and visible in My Appointments.'}
             </p>
           </div>
 
@@ -734,7 +1418,16 @@ export default function NewAppointmentPage() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-200/60">
               <div>
                 <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Booking Reference</p>
-                <p className="font-mono font-bold text-slate-900 text-base">{confirmedBooking.id}</p>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <p className="font-mono font-bold text-slate-900 text-base">{confirmedBooking.id}</p>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                    confirmedBooking.savedOnBackend
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}>
+                    {confirmedBooking.savedOnBackend ? 'Server Verified' : 'Local Session Record'}
+                  </span>
+                </div>
               </div>
               <div className="text-right">
                 <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Amount</p>
@@ -748,76 +1441,83 @@ export default function NewAppointmentPage() {
                 <p className="font-bold text-slate-900 mt-0.5">{confirmedBooking.service}</p>
                 <p className="text-xs text-slate-500">{confirmedBooking.duration} session</p>
               </div>
+
               <div>
-                <p className="text-[11px] text-slate-400 font-medium">Specialist</p>
+                <p className="text-[11px] text-slate-400 font-medium">Category & Provider</p>
+                <p className="font-bold text-slate-900 mt-0.5">{confirmedBooking.category}</p>
+                <p className="text-xs text-slate-500">{confirmedBooking.businessName}</p>
+              </div>
+
+              {confirmedBooking.consultationType && (
+                <div>
+                  <p className="text-[11px] text-slate-400 font-medium">Consultation / Appointment Type</p>
+                  <p className="font-semibold text-slate-800 mt-0.5">{confirmedBooking.consultationType}</p>
+                </div>
+              )}
+
+              {confirmedBooking.department && (
+                <div>
+                  <p className="text-[11px] text-slate-400 font-medium">Hospital Department</p>
+                  <p className="font-semibold text-slate-800 mt-0.5">{confirmedBooking.department}</p>
+                </div>
+              )}
+
+              {confirmedBooking.treatment && (
+                <div>
+                  <p className="text-[11px] text-slate-400 font-medium">Clinical Treatment</p>
+                  <p className="font-semibold text-slate-800 mt-0.5">{confirmedBooking.treatment}</p>
+                </div>
+              )}
+
+              {confirmedBooking.issueType && (
+                <div>
+                  <p className="text-[11px] text-slate-400 font-medium">Service Desk Issue Type</p>
+                  <p className="font-semibold text-slate-800 mt-0.5">{confirmedBooking.issueType}</p>
+                </div>
+              )}
+
+              {confirmedBooking.pharmacyService && (
+                <div>
+                  <p className="text-[11px] text-slate-400 font-medium">Pharmacy Care Type</p>
+                  <p className="font-semibold text-slate-800 mt-0.5">{confirmedBooking.pharmacyService}</p>
+                </div>
+              )}
+
+              <div>
+                <p className="text-[11px] text-slate-400 font-medium">Specialist / Consultant</p>
                 <p className="font-bold text-slate-900 mt-0.5">{confirmedBooking.specialist}</p>
                 <p className="text-xs text-slate-500">{confirmedBooking.specialty}</p>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-slate-200/60">
               <div>
-                <p className="text-[11px] text-slate-400 font-medium">Scheduled Date & Time</p>
-                <p className="font-semibold text-slate-900 mt-0.5">{confirmedBooking.date}</p>
-                <p className="text-xs text-slate-600">{confirmedBooking.time}</p>
+                <p className="text-[11px] text-slate-400 font-medium">Date & Time</p>
+                <p className="font-bold text-slate-900 mt-0.5">{confirmedBooking.date}</p>
+                <p className="text-xs text-slate-500">{confirmedBooking.time}</p>
               </div>
-              <div>
-                <p className="text-[11px] text-slate-400 font-medium">Location / Mode</p>
-                <p className="font-semibold text-slate-900 mt-0.5">{confirmedBooking.mode}</p>
-                <p className="text-xs text-slate-600 truncate">{confirmedBooking.location}</p>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-slate-200/60">
-              <div>
-                <p className="text-[11px] text-slate-400 font-medium">Patient Contact Details</p>
-                <p className="font-semibold text-slate-900 mt-0.5">{confirmedBooking.customerName}</p>
-                <p className="text-xs text-slate-500">{confirmedBooking.customerEmail} &bull; {confirmedBooking.customerPhone}</p>
-              </div>
-              <div>
-                <p className="text-[11px] text-slate-400 font-medium">Payment Option</p>
-                <p className="font-semibold text-slate-900 mt-0.5">{confirmedBooking.paymentOption}</p>
-                <p className="text-xs text-emerald-600 font-medium">Facility fee waived ($0.00)</p>
+              <div className="sm:col-span-2">
+                <p className="text-[11px] text-slate-400 font-medium">Mode & Location</p>
+                <p className="font-bold text-slate-900 mt-0.5">{confirmedBooking.mode}</p>
+                <p className="text-xs text-slate-500">{confirmedBooking.location}</p>
               </div>
             </div>
-
-            {confirmedBooking.meetingLink && (
-              <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 flex items-center justify-between text-xs text-purple-800">
-                <div className="flex items-center gap-2">
-                  <Video className="w-4 h-4 text-purple-600 shrink-0" />
-                  <span>Virtual Telehealth video link is ready</span>
-                </div>
-                <a
-                  href={confirmedBooking.meetingLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-bold underline text-purple-700 hover:text-purple-900"
-                >
-                  Join Meeting
-                </a>
-              </div>
-            )}
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Link
               to="/customer/bookings"
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs sm:text-sm hover:bg-blue-700 transition-colors shadow-xs cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs sm:text-sm hover:bg-blue-700 transition-colors shadow-xs shadow-blue-600/20"
             >
-              View in My Appointments
+              <Calendar className="w-4 h-4" />
+              <span>View in My Appointments</span>
             </Link>
-            <Link
-              to="/customer"
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs sm:text-sm hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              Return to Dashboard
-            </Link>
+
             <button
               type="button"
               onClick={handleResetBooking}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-transparent text-slate-500 font-medium text-xs sm:text-sm hover:text-slate-800 transition-colors cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs sm:text-sm hover:bg-slate-50 transition-colors cursor-pointer"
             >
-              Book Another Appointment
+              <span>Book Another Appointment</span>
             </button>
           </div>
         </div>
@@ -826,22 +1526,22 @@ export default function NewAppointmentPage() {
   }
 
   return (
-    <div className="space-y-6 sm:space-y-8 max-w-7xl mx-auto">
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-7 shadow-2xs">
+    <div className="space-y-6">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-              <Link to="/customer" className="hover:text-blue-600">Home</Link>
-              <span>/</span>
-              <Link to="/customer" className="hover:text-blue-600">Customer</Link>
-              <span>/</span>
-              <span className="text-slate-700 font-semibold">Book an Appointment</span>
-            </div>
+            <nav className="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
+              <Link to="/customer" className="hover:text-blue-600 transition-colors">
+                Dashboard
+              </Link>
+              <ChevronRight className="w-3.5 h-3.5" />
+              <span className="text-slate-600 font-semibold">Book an Appointment</span>
+            </nav>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight mt-1">
               Book an Appointment
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-              Schedule your clinical consultation or wellness appointment in five easy steps. Explore healthcare services, select your branch and preferred specialist, and choose an available time slot.
+              Schedule your appointment across shops, hospitals, clinics, service desks, and pharmacies in five easy steps. Explore offerings, choose your branch and specialist, and pick an available time slot.
             </p>
           </div>
 
@@ -913,7 +1613,7 @@ export default function NewAppointmentPage() {
           <button
             type="button"
             onClick={() => setBackendNotice(null)}
-            className="text-blue-500 hover:text-blue-800"
+            className="text-blue-500 hover:text-blue-800 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -938,54 +1638,467 @@ export default function NewAppointmentPage() {
 
       {currentStep === 1 && (
         <div className="space-y-6">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                  Choose a Service Category
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Select across Shops, Hospitals, Clinics, Service Desks, and Pharmacies
+                </p>
+              </div>
+              {selectedCategory !== 'All Categories' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory('All Categories')}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Show All Categories</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {serviceCategories.map((cat) => {
+                const IconComponent = cat.icon
+                const isSelected = selectedCategory === cat.id
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => handleCategorySelect(cat.id)}
+                    className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between space-y-3 ${
+                      isSelected
+                        ? cat.activeRing
+                        : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-2xs hover:shadow-xs'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${cat.iconColor}`}>
+                        <IconComponent className="w-5 h-5" />
+                      </div>
+                      {isSelected ? (
+                        <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                          <Check className="w-3 h-3" />
+                        </span>
+                      ) : (
+                        <span className="w-5 h-5 rounded-full border border-slate-200 shrink-0" />
+                      )}
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">{cat.name}</h3>
+                      <p className="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                        {cat.description}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                  1. Select a Care Service
-                </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Browse certified healthcare offerings and choose the appointment type you require
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-bold text-slate-900 tracking-tight">
+                    1. {selectedCategory !== 'All Categories' ? categoryConfig[selectedCategory]?.title : 'Discover & Select Service'}
+                  </h3>
+                  {selectedCategory !== 'All Categories' && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700">
+                      {selectedCategory}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {selectedCategory !== 'All Categories'
+                    ? categoryConfig[selectedCategory]?.subtitle
+                    : `Showing ${filteredServices.length} available services across all categories`}
                 </p>
               </div>
 
-              <div className="w-full md:w-80 relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search service name, branch..."
-                  className="w-full pl-9.5 pr-8 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-slate-50/50"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
+              <div className="flex items-center gap-2">
+                <div className="w-full md:w-72 relative">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={
+                      selectedCategory === 'Shops'
+                        ? 'Search products, fitting counters...'
+                        : selectedCategory === 'Hospitals'
+                        ? 'Search departments, inpatient doctors...'
+                        : selectedCategory === 'Clinics'
+                        ? 'Search treatments, outpatient clinics...'
+                        : selectedCategory === 'Service Desks'
+                        ? 'Search issue types, help desks...'
+                        : selectedCategory === 'Pharmacies'
+                        ? 'Search medications, vaccine slots...'
+                        : 'Search shops, clinics, specialists...'
+                    }
+                    className="w-full pl-9.5 pr-8 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-slate-50/50"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowFiltersPanel((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                    showFiltersPanel || activeFiltersCount > 0
+                      ? 'border-blue-500 bg-blue-50 text-blue-700'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Filters</span>
+                  {activeFiltersCount > 0 && (
+                    <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center font-bold">
+                      {activeFiltersCount}
+                    </span>
+                  )}
+                </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                    selectedCategory === cat
-                      ? 'bg-blue-600 text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
+            {selectedCategory === 'Shops' && (
+              <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <ShoppingBag className="w-4 h-4 text-emerald-600" />
+                    <span className="text-xs font-bold text-emerald-950 uppercase tracking-wider">
+                      Shop & Retail Preferences
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-emerald-700 font-medium">Fitting session & counter setup</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Retail Slot / Product Focus
+                    </label>
+                    <select
+                      value={shopSubcategory}
+                      onChange={(e) => setShopSubcategory(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-lg border border-emerald-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    >
+                      {shopSubcategories.map((sub) => (
+                        <option key={sub} value={sub}>{sub}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Session Style
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {['In-Store VIP Session', 'Express Counter Pickup'].map((mode) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => setShopFittingType(mode)}
+                          className={`py-1.5 px-2 rounded-lg border text-center font-medium transition cursor-pointer text-[11px] ${
+                            shopFittingType === mode
+                              ? 'bg-emerald-600 text-white border-emerald-600 font-bold'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {mode}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {selectedCategory === 'Hospitals' && (
+              <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-blue-600" />
+                    <span className="text-xs font-bold text-blue-950 uppercase tracking-wider">
+                      Hospital Department & Consultation
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-blue-700 font-medium">Physician & surgical queue</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Select Department
+                    </label>
+                    <select
+                      value={hospitalDept}
+                      onChange={(e) => setHospitalDept(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-lg border border-blue-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    >
+                      {hospitalDepartments.map((dept) => (
+                        <option key={dept} value={dept}>{dept}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Consultation Type
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {['Outpatient Consultation', 'Inpatient Specialist Review'].map((ctype) => (
+                        <button
+                          key={ctype}
+                          type="button"
+                          onClick={() => setHospitalPatientType(ctype)}
+                          className={`py-1.5 px-2 rounded-lg border text-center font-medium transition cursor-pointer text-[11px] ${
+                            hospitalPatientType === ctype
+                              ? 'bg-blue-600 text-white border-blue-600 font-bold'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {ctype}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {selectedCategory === 'Clinics' && (
+              <div className="p-4 rounded-xl bg-cyan-50/50 border border-cyan-100 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Stethoscope className="w-4 h-4 text-cyan-600" />
+                    <span className="text-xs font-bold text-cyan-950 uppercase tracking-wider">
+                      Clinical Treatment & Specialist Selection
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-cyan-700 font-medium">Routine & preventive care</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Select Treatment Focus
+                    </label>
+                    <select
+                      value={clinicTreatment}
+                      onChange={(e) => setClinicTreatment(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-lg border border-cyan-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                    >
+                      {clinicTreatments.map((tr) => (
+                        <option key={tr} value={tr}>{tr}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Clinical Consultation Mode
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {['Specialist Consultation', 'Routine Follow-Up'].map((cmode) => (
+                        <button
+                          key={cmode}
+                          type="button"
+                          onClick={() => setClinicConsultType(cmode)}
+                          className={`py-1.5 px-2 rounded-lg border text-center font-medium transition cursor-pointer text-[11px] ${
+                            clinicConsultType === cmode
+                              ? 'bg-cyan-700 text-white border-cyan-700 font-bold'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {cmode}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {selectedCategory === 'Service Desks' && (
+              <div className="p-4 rounded-xl bg-purple-50/50 border border-purple-100 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Headphones className="w-4 h-4 text-purple-600" />
+                    <span className="text-xs font-bold text-purple-950 uppercase tracking-wider">
+                      Service Desk & Issue Category
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-purple-700 font-medium">Express priority clearance</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Issue Type / Request
+                    </label>
+                    <select
+                      value={serviceDeskIssue}
+                      onChange={(e) => setServiceDeskIssue(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-lg border border-purple-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                    >
+                      {serviceDeskIssues.map((iss) => (
+                        <option key={iss} value={iss}>{iss}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Service Queue Tier
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {['Standard Desk Queue', 'Urgent Express Counter'].map((tier) => (
+                        <button
+                          key={tier}
+                          type="button"
+                          onClick={() => setServiceDeskUrgency(tier)}
+                          className={`py-1.5 px-2 rounded-lg border text-center font-medium transition cursor-pointer text-[11px] ${
+                            serviceDeskUrgency === tier
+                              ? 'bg-purple-700 text-white border-purple-700 font-bold'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {tier}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {selectedCategory === 'Pharmacies' && (
+              <div className="p-4 rounded-xl bg-amber-50/50 border border-amber-100 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Pill className="w-4 h-4 text-amber-600" />
+                    <span className="text-xs font-bold text-amber-950 uppercase tracking-wider">
+                      Pharmacy Services & Medicine Collection
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-amber-700 font-medium">Licensed pharmacist review</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Available Pharmacy Care
+                    </label>
+                    <select
+                      value={pharmacyType}
+                      onChange={(e) => setPharmacyType(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-lg border border-amber-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                    >
+                      {pharmacyServiceTypes.map((pt) => (
+                        <option key={pt} value={pt}>{pt}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Appointment Intent
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {['Clinical Consultation', 'Medicine Collection Express'].map((intent) => (
+                        <button
+                          key={intent}
+                          type="button"
+                          onClick={() => setPharmacyBookingIntent(intent)}
+                          className={`py-1.5 px-2 rounded-lg border text-center font-medium transition cursor-pointer text-[11px] ${
+                            pharmacyBookingIntent === intent
+                              ? 'bg-amber-600 text-white border-amber-600 font-bold'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          {intent}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {showFiltersPanel && (
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3 text-xs animate-in fade-in">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
+                  <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+                    Category & Provider Filters
+                  </span>
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="text-blue-600 hover:underline font-semibold cursor-pointer"
+                  >
+                    Reset All Filters
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-slate-600 font-semibold mb-1">Location / Mode</label>
+                    <select
+                      value={filterLocation}
+                      onChange={(e) => setFilterLocation(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    >
+                      <option value="All">All Locations & Modes</option>
+                      <option value="In-Person">In-Person Only</option>
+                      <option value="Telehealth">Telehealth / Video Call</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-600 font-semibold mb-1">Availability</label>
+                    <select
+                      value={filterAvailability}
+                      onChange={(e) => setFilterAvailability(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    >
+                      <option value="All">Any Availability</option>
+                      <option value="Today">Available Today</option>
+                      <option value="This Week">Available This Week</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-600 font-semibold mb-1">Price Range</label>
+                    <select
+                      value={filterPriceRange}
+                      onChange={(e) => setFilterPriceRange(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    >
+                      <option value="All">All Price Tiers</option>
+                      <option value="under-50">Under $50</option>
+                      <option value="50-100">$50 to $100</option>
+                      <option value="above-100">Above $100</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-600 font-semibold mb-1">Minimum Rating</label>
+                    <select
+                      value={filterMinRating}
+                      onChange={(e) => setFilterMinRating(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    >
+                      <option value="All">All Ratings</option>
+                      <option value="4.8">4.8+ Stars</option>
+                      <option value="4.9">4.9+ Stars</option>
+                      <option value="5.0">5.0 Stars only</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {filteredServices.length === 0 ? (
@@ -995,17 +2108,14 @@ export default function NewAppointmentPage() {
               </div>
               <h3 className="text-base font-bold text-slate-800">No Services Found</h3>
               <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                No services matched your query "{searchQuery}". Try searching for another keyword or select All Services.
+                No services matched your query or filters. Try adjusting your search keywords, location filters, or selected category.
               </p>
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery('')
-                  setSelectedCategory('All Services')
-                }}
+                onClick={resetAllFilters}
                 className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors cursor-pointer"
               >
-                Reset Search Filters
+                Reset All Filters
               </button>
             </div>
           ) : (
@@ -1015,6 +2125,19 @@ export default function NewAppointmentPage() {
               onSelect={(id) => {
                 setSelectedServiceId(id)
                 setValidationError(null)
+                const found = servicesList.find((s) => s.id === id)
+                if (found && found.businessId) {
+                  setSelectedBusinessId(found.businessId)
+                }
+              }}
+              onBookNow={(id) => {
+                setSelectedServiceId(id)
+                setValidationError(null)
+                const found = servicesList.find((s) => s.id === id)
+                if (found && found.businessId) {
+                  setSelectedBusinessId(found.businessId)
+                }
+                setCurrentStep(2)
               }}
             />
           )}
@@ -1027,7 +2150,7 @@ export default function NewAppointmentPage() {
               <div>
                 <p className="text-xs text-slate-400 font-medium">Selected Service</p>
                 <p className="text-sm font-bold text-slate-900">
-                  {selectedService ? `${selectedService.name} • ${selectedService.price}` : 'No service selected'}
+                  {selectedService ? `${selectedService.name} • ${selectedService.price} (${selectedService.category})` : 'No service selected'}
                 </p>
               </div>
             </div>
@@ -1038,7 +2161,7 @@ export default function NewAppointmentPage() {
                 onClick={handleContinue}
                 className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs sm:text-sm hover:bg-blue-700 transition-colors shadow-xs shadow-blue-600/20 cursor-pointer"
               >
-                <span>Continue</span>
+                <span>Continue to Step 2</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -1048,88 +2171,136 @@ export default function NewAppointmentPage() {
 
       {currentStep === 2 && (
         <div className="space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-              2. Choose Business or Branch
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Select your preferred clinic location or hospital branch for {selectedService?.name}
-            </p>
-          </div>
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                  2. Choose Business or Branch
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Select your provider across {selectedCategory === 'All Categories' ? 'shops, hospitals, clinics, service desks, & pharmacies' : selectedCategory}
+                </p>
+              </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-            {businessesList.map((branch) => {
-              const isSelected = selectedBusinessId === branch.id
-              return (
-                <div
-                  key={branch.id}
-                  onClick={() => {
-                    setSelectedBusinessId(branch.id)
-                    setValidationError(null)
-                  }}
-                  className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-4 ${
-                    isSelected
-                      ? 'bg-blue-50/40 border-blue-600 ring-2 ring-blue-500/20 shadow-xs'
-                      : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-2xs'
-                  }`}
+              <div className="flex items-center gap-2">
+                <select
+                  value={filterMaxDistance}
+                  onChange={(e) => setFilterMaxDistance(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 focus:outline-none"
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600">
-                          {branch.organization}
-                        </span>
-                        <h3 className="text-base font-bold text-slate-900 mt-1">{branch.name}</h3>
-                      </div>
-                      {isSelected ? (
-                        <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                          <Check className="w-3.5 h-3.5" />
-                        </span>
-                      ) : (
-                        <span className="w-5 h-5 rounded-full border border-slate-300 shrink-0" />
-                      )}
-                    </div>
-
-                    <div className="space-y-1.5 text-xs text-slate-600 pt-1">
-                      <div className="flex items-center gap-2">
-                        <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                        <span>{branch.address}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{branch.hours} &bull; <strong className="text-slate-800">{branch.distance}</strong></span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{branch.phone}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5 pt-2">
-                      {branch.amenities.map((item, idx) => (
-                        <span
-                          key={idx}
-                          className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100/80 text-slate-600 border border-slate-200/60"
-                        >
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      {branch.mode}
-                    </span>
-                    <span className="font-bold text-slate-700 flex items-center gap-1">
-                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                      <span>{branch.rating} Rating</span>
-                    </span>
-                  </div>
-                </div>
-              )
-            })}
+                  <option value="All">All Distances</option>
+                  <option value="2">Within 2 Miles</option>
+                  <option value="3.5">Within 3.5 Miles</option>
+                  <option value="5">Within 5 Miles</option>
+                </select>
+              </div>
+            </div>
           </div>
+
+          {filteredBusinesses.length === 0 ? (
+            <div className="p-12 text-center bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                <Building2 className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-slate-800">No Providers Found</h3>
+              <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                No businesses match your current category and distance filter. Try resetting distance or category.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory('All Categories')
+                  setFilterMaxDistance('All')
+                }}
+                className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors cursor-pointer"
+              >
+                Reset Provider Filters
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              {filteredBusinesses.map((branch) => {
+                const isSelected = selectedBusinessId === branch.id
+                return (
+                  <div
+                    key={branch.id}
+                    onClick={() => {
+                      setSelectedBusinessId(branch.id)
+                      setValidationError(null)
+                    }}
+                    className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-4 ${
+                      isSelected
+                        ? 'bg-blue-50/40 border-blue-600 ring-2 ring-blue-500/20 shadow-xs'
+                        : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-2xs'
+                    }`}
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600">
+                              {branch.organization}
+                            </span>
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
+                              {branch.category}
+                            </span>
+                          </div>
+                          <h3 className="text-base font-bold text-slate-900 mt-1">{branch.name}</h3>
+                        </div>
+                        {isSelected ? (
+                          <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                            <Check className="w-3.5 h-3.5" />
+                          </span>
+                        ) : (
+                          <span className="w-5 h-5 rounded-full border border-slate-300 shrink-0" />
+                        )}
+                      </div>
+
+                      <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                        {branch.description}
+                      </p>
+
+                      <div className="space-y-1.5 text-xs text-slate-600 pt-1">
+                        <div className="flex items-center gap-2">
+                          <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                          <span>{branch.address}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <span>{branch.hours} &bull; <strong className="text-slate-800">{branch.distance}</strong></span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <span>{branch.phone}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5 pt-2">
+                        {branch.amenities.map((item, idx) => (
+                          <span
+                            key={idx}
+                            className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100/80 text-slate-600 border border-slate-200/60"
+                          >
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {branch.mode}
+                      </span>
+                      <span className="font-bold text-slate-700 flex items-center gap-1">
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        <span>{branch.rating} ({branch.reviewsCount} reviews)</span>
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
 
           <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between gap-4">
             <button
@@ -1146,7 +2317,7 @@ export default function NewAppointmentPage() {
               onClick={handleContinue}
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs sm:text-sm hover:bg-blue-700 transition-colors shadow-xs shadow-blue-600/20 cursor-pointer"
             >
-              <span>Continue</span>
+              <span>Continue to Step 3</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1160,12 +2331,12 @@ export default function NewAppointmentPage() {
               3. Select Staff or Specialist
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Choose your consulting practitioner or match with any available provider at {selectedBusiness?.name}
+              Choose your practitioner, pharmacist, consultant, or specialist at {selectedBusiness?.name}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {staffList.map((st) => {
+            {filteredStaff.map((st) => {
               const isSelected = selectedStaffId === st.id
               return (
                 <div
@@ -1224,7 +2395,7 @@ export default function NewAppointmentPage() {
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                     <span className="text-amber-600 font-bold">{st.rating}</span>
                     <span className={`font-semibold ${isSelected ? 'text-blue-600 font-bold' : 'text-slate-500'}`}>
-                      {isSelected ? 'Selected' : 'Select Staff'}
+                      {isSelected ? 'Selected' : 'Select'}
                     </span>
                   </div>
                 </div>
@@ -1247,7 +2418,7 @@ export default function NewAppointmentPage() {
               onClick={handleContinue}
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs sm:text-sm hover:bg-blue-700 transition-colors shadow-xs shadow-blue-600/20 cursor-pointer"
             >
-              <span>Continue</span>
+              <span>Continue to Step 4</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1268,7 +2439,7 @@ export default function NewAppointmentPage() {
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-6">
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Consultation Mode
+                Appointment Mode
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
                 <button
@@ -1282,7 +2453,7 @@ export default function NewAppointmentPage() {
                 >
                   <MapPin className={`w-5 h-5 ${consultationMode === 'In-Person' ? 'text-blue-600' : 'text-slate-400'}`} />
                   <div>
-                    <span className="text-xs font-bold block">In-Person Clinic Visit</span>
+                    <span className="text-xs font-bold block">In-Person Visit</span>
                     <span className="text-[11px] text-slate-500">Attend at {selectedBusiness?.name}</span>
                   </div>
                 </button>
@@ -1298,7 +2469,7 @@ export default function NewAppointmentPage() {
                 >
                   <Video className={`w-5 h-5 ${consultationMode === 'Video Call' ? 'text-purple-600' : 'text-slate-400'}`} />
                   <div>
-                    <span className="text-xs font-bold block">Telehealth Video Call</span>
+                    <span className="text-xs font-bold block">Virtual Video Call</span>
                     <span className="text-[11px] text-slate-500">Secure link via Google Meet</span>
                   </div>
                 </button>
@@ -1535,7 +2706,7 @@ export default function NewAppointmentPage() {
               onClick={handleContinue}
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs sm:text-sm hover:bg-blue-700 transition-colors shadow-xs shadow-blue-600/20 cursor-pointer"
             >
-              <span>Continue</span>
+              <span>Continue to Step 5</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1549,7 +2720,7 @@ export default function NewAppointmentPage() {
               5. Booking Summary & Customer Confirmation
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Review your comprehensive booking summary, customer contact details, and optional health notes
+              Review your comprehensive booking summary, customer contact details, and optional special notes
             </p>
           </div>
 
@@ -1586,7 +2757,17 @@ export default function NewAppointmentPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                   <div className="p-4 rounded-xl border border-slate-200/70 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-slate-400 uppercase">Clinic / Branch</span>
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase">
+                        {selectedCategory === 'Shops'
+                          ? 'Store Branch'
+                          : selectedCategory === 'Hospitals'
+                          ? 'Hospital Wing'
+                          : selectedCategory === 'Service Desks'
+                          ? 'Service Desk'
+                          : selectedCategory === 'Pharmacies'
+                          ? 'Pharmacy Branch'
+                          : 'Clinic Location'}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setCurrentStep(2)}
@@ -1602,7 +2783,17 @@ export default function NewAppointmentPage() {
 
                   <div className="p-4 rounded-xl border border-slate-200/70 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-slate-400 uppercase">Consulting Specialist</span>
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase">
+                        {selectedCategory === 'Shops'
+                          ? 'Personal Stylist / Specialist'
+                          : selectedCategory === 'Hospitals'
+                          ? 'Doctor / Attending Physician'
+                          : selectedCategory === 'Service Desks'
+                          ? 'Support Specialist'
+                          : selectedCategory === 'Pharmacies'
+                          ? 'Consulting Pharmacist'
+                          : 'Specialist / Practitioner'}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setCurrentStep(3)}
@@ -1631,9 +2822,60 @@ export default function NewAppointmentPage() {
                   </div>
                 </div>
 
+                <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/60 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                      Category Customization Specifications
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentStep(1)}
+                      className="text-[11px] text-blue-600 hover:underline font-semibold cursor-pointer"
+                    >
+                      Change Settings
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-700">
+                    <div>
+                      <span className="text-[10px] text-slate-400 uppercase font-semibold block">Primary Category</span>
+                      <span className="font-bold text-slate-900">{selectedCategory}</span>
+                    </div>
+                    {selectedCategory === 'Shops' && (
+                      <div>
+                        <span className="text-[10px] text-slate-400 uppercase font-semibold block">Fitting / Retail Type</span>
+                        <span className="font-bold text-slate-900">{shopFittingType} • {shopSubcategory}</span>
+                      </div>
+                    )}
+                    {selectedCategory === 'Hospitals' && (
+                      <div>
+                        <span className="text-[10px] text-slate-400 uppercase font-semibold block">Department & Patient Type</span>
+                        <span className="font-bold text-slate-900">{hospitalDept} • {hospitalPatientType}</span>
+                      </div>
+                    )}
+                    {selectedCategory === 'Clinics' && (
+                      <div>
+                        <span className="text-[10px] text-slate-400 uppercase font-semibold block">Treatment & Consult Mode</span>
+                        <span className="font-bold text-slate-900">{clinicTreatment} • {clinicConsultType}</span>
+                      </div>
+                    )}
+                    {selectedCategory === 'Service Desks' && (
+                      <div>
+                        <span className="text-[10px] text-slate-400 uppercase font-semibold block">Issue Category & Queue</span>
+                        <span className="font-bold text-slate-900">{serviceDeskIssue} • {serviceDeskUrgency}</span>
+                      </div>
+                    )}
+                    {selectedCategory === 'Pharmacies' && (
+                      <div>
+                        <span className="text-[10px] text-slate-400 uppercase font-semibold block">Pharmacy Care & Intent</span>
+                        <span className="font-bold text-slate-900">{pharmacyType} • {pharmacyBookingIntent}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 <div className="p-4 rounded-xl border border-slate-200/70 space-y-2 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase">Schedule & Consultation Mode</span>
+                    <span className="text-[11px] font-semibold text-slate-400 uppercase">Schedule & Mode</span>
                     <button
                       type="button"
                       onClick={() => setCurrentStep(4)}
@@ -1710,13 +2952,13 @@ export default function NewAppointmentPage() {
 
                 <div className="space-y-2 pt-2 border-t border-slate-100">
                   <label className="block text-xs font-semibold text-slate-700">
-                    Booking Note or Health Context (Optional)
+                    Booking Note or Requirements (Optional)
                   </label>
                   <textarea
                     rows={3}
                     value={patientNotes}
                     onChange={(e) => setPatientNotes(e.target.value)}
-                    placeholder="Enter any medical context, current symptoms, or accommodations required for the doctor..."
+                    placeholder="Enter any specific requirements, current symptoms, or accommodations required..."
                     className="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   />
                 </div>
@@ -1735,11 +2977,11 @@ export default function NewAppointmentPage() {
                     <span className="font-semibold text-slate-900">{selectedService?.price}</span>
                   </div>
                   <div className="flex items-center justify-between text-slate-600">
-                    <span>Booking & Facility Administration</span>
+                    <span>Booking & Service Administration</span>
                     <span className="font-semibold text-emerald-600">Free</span>
                   </div>
                   <div className="flex items-center justify-between text-slate-600">
-                    <span>Applicable Clinic Tax</span>
+                    <span>Applicable Tax</span>
                     <span className="font-semibold text-slate-900">$0.00</span>
                   </div>
                   <div className="pt-2.5 border-t border-slate-200/80 flex items-center justify-between text-sm">
@@ -1769,8 +3011,8 @@ export default function NewAppointmentPage() {
                         className="text-blue-600"
                       />
                       <div>
-                        <span className="font-bold text-slate-900 block">Pay at Clinic Reception</span>
-                        <span className="text-[11px] text-slate-500">Cash, debit/credit, or insurance</span>
+                        <span className="font-bold text-slate-900 block">Pay on Arrival / Counter</span>
+                        <span className="text-[11px] text-slate-500">Cash, debit/credit card, or insurance</span>
                       </div>
                     </label>
 

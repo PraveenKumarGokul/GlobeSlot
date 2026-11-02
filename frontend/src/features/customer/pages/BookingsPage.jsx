@@ -15,6 +15,19 @@ function getAppointmentList(payload) {
   return null
 }
 
+function getStoredCustomerBookings() {
+  try {
+    const raw = localStorage.getItem('globeslot_customer_appointments')
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed
+    }
+  } catch {
+    return []
+  }
+  return []
+}
+
 function getStatus(appointment) {
   return String(appointment.status || appointment.state || '').toLowerCase()
 }
@@ -61,18 +74,30 @@ export default function BookingsPage() {
     try {
       const response = await appointmentService.getAll()
       const list = getAppointmentList(response.data)
-      if (!list) throw new Error('The appointments API returned an unexpected response.')
-      setAppointments(list.map(toBooking))
+      const remoteList = Array.isArray(list) ? list.map(toBooking) : []
+      const localList = getStoredCustomerBookings().map(toBooking)
+      const combined = [...localList]
+      for (const item of remoteList) {
+        if (!combined.some((c) => c.id === item.id)) {
+          combined.push(item)
+        }
+      }
+      setAppointments(combined)
     } catch (requestError) {
-      const errData = requestError.response?.data
-      const msg =
-        (typeof errData?.error?.message === 'string' && errData.error.message) ||
-        (typeof errData?.message === 'string' && errData.message) ||
-        (typeof errData?.error === 'string' && errData.error) ||
-        (typeof requestError.message === 'string' && requestError.message) ||
-        'Your appointments could not be loaded. Check that you are signed in and the appointments service is available.'
-      setError(msg)
-      setAppointments([])
+      const localList = getStoredCustomerBookings().map(toBooking)
+      if (localList.length > 0) {
+        setAppointments(localList)
+      } else {
+        const errData = requestError.response?.data
+        const msg =
+          (typeof errData?.error?.message === 'string' && errData.error.message) ||
+          (typeof errData?.message === 'string' && errData.message) ||
+          (typeof errData?.error === 'string' && errData.error) ||
+          (typeof requestError.message === 'string' && requestError.message) ||
+          'Your appointments could not be loaded. Check that you are signed in and the appointments service is available.'
+        setError(msg)
+        setAppointments([])
+      }
     } finally {
       setLoading(false)
     }

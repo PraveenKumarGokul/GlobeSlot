@@ -1,6 +1,6 @@
-import { Clock, Building2, Star, Check } from 'lucide-react'
+import { Clock, Building2, Star, Check, ArrowRight } from 'lucide-react'
 
-export default function ServicePicker({ services = [], selectedId, onSelect }) {
+export default function ServicePicker({ services = [], selectedId, onSelect, onBookNow }) {
   if (!services.length) {
     return <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">No services are available right now.</div>
   }
@@ -54,16 +54,36 @@ export default function ServicePicker({ services = [], selectedId, onSelect }) {
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-1.5 text-slate-600 font-medium">
-                  <Clock className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{svc.duration}</span>
-                </div>
-                {svc.rating && (
-                  <div className="flex items-center gap-1 text-amber-600 font-bold">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span>{svc.rating}</span>
+              <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1.5 text-slate-600 font-medium">
+                    <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    <span>{svc.duration}</span>
                   </div>
+                  {svc.rating && (
+                    <div className="flex items-center gap-1 text-amber-600 font-bold">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                      <span>{svc.rating}</span>
+                    </div>
+                  )}
+                </div>
+
+                {onBookNow && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onBookNow(svc.id)
+                    }}
+                    className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-blue-600 text-white shadow-xs hover:bg-blue-700'
+                        : 'bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-700'
+                    }`}
+                  >
+                    <span>Book Now</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 )}
               </div>
             </div>
