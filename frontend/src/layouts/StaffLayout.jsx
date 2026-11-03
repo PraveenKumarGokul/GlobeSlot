@@ -8,6 +8,8 @@ export default function StaffLayout({ user, onLogout, items = staffNavigation })
   return (
     <DashboardLayout
       items={items}
+      bottomItems={[]}
+      showLogout={false}
       activePath={location.pathname}
       roleLabel="Staff"
       user={user}

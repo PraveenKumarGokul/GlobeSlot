@@ -1,3 +1,4 @@
+import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
 import { useState, useMemo } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth.js";
@@ -22,7 +23,6 @@ import {
   XCircle,
   Info,
   Eye,
-  ChevronDown,
   Trash2,
   RotateCcw,
 } from "lucide-react";
@@ -958,59 +958,53 @@ export default function StaffDashboardPage() {
               )}
             </div>
 
-            <div className="relative">
-              <select
-                value={leaveStatusFilter}
-                onChange={(e) => {
-                  setLeaveStatusFilter(e.target.value);
-                  setLeavePage(1);
-                }}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer pr-8"
-              >
-                <option value="All Statuses">All Statuses</option>
-                <option value="Pending">Pending</option>
-                <option value="Approved">Approved</option>
-                <option value="Rejected">Rejected</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <ThemedSelect
+              value={leaveStatusFilter}
+              onChange={(val) => {
+                setLeaveStatusFilter(val);
+                setLeavePage(1);
+              }}
+              options={[
+                { value: "All Statuses", label: "All Statuses" },
+                { value: "Pending", label: "Pending" },
+                { value: "Approved", label: "Approved" },
+                { value: "Rejected", label: "Rejected" },
+              ]}
+              buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
+            />
 
-            <div className="relative">
-              <select
-                value={leaveTypeFilter}
-                onChange={(e) => {
-                  setLeaveTypeFilter(e.target.value);
-                  setLeavePage(1);
-                }}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer pr-8"
-              >
-                <option value="All Types">All Leave Types</option>
-                <option value="Annual Leave">Annual Leave</option>
-                <option value="Sick Leave">Sick Leave</option>
-                <option value="Casual Leave">Casual Leave</option>
-                <option value="Emergency Leave">Emergency Leave</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <ThemedSelect
+              value={leaveTypeFilter}
+              onChange={(val) => {
+                setLeaveTypeFilter(val);
+                setLeavePage(1);
+              }}
+              options={[
+                { value: "All Types", label: "All Leave Types" },
+                { value: "Annual Leave", label: "Annual Leave" },
+                { value: "Sick Leave", label: "Sick Leave" },
+                { value: "Casual Leave", label: "Casual Leave" },
+                { value: "Emergency Leave", label: "Emergency Leave" },
+              ]}
+              buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
+            />
 
-            <div className="relative">
-              <select
-                value={leaveDateFilter}
-                onChange={(e) => {
-                  setLeaveDateFilter(e.target.value);
-                  setLeavePage(1);
-                }}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer pr-8"
-              >
-                <option value="All Dates">All Date Periods</option>
-                <option value="Oct 2026">October 2026</option>
-                <option value="Sep 2026">September 2026</option>
-                <option value="Aug 2026">August 2026</option>
-                <option value="Jul 2026">July 2026</option>
-                <option value="Earlier 2026">Earlier in 2026</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <ThemedSelect
+              value={leaveDateFilter}
+              onChange={(val) => {
+                setLeaveDateFilter(val);
+                setLeavePage(1);
+              }}
+              options={[
+                { value: "All Dates", label: "All Date Periods" },
+                { value: "Oct 2026", label: "October 2026" },
+                { value: "Sep 2026", label: "September 2026" },
+                { value: "Aug 2026", label: "August 2026" },
+                { value: "Jul 2026", label: "July 2026" },
+                { value: "Earlier 2026", label: "Earlier in 2026" },
+              ]}
+              buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
+            />
           </div>
 
           <div className="overflow-x-auto">
@@ -1227,24 +1221,19 @@ export default function StaffDashboardPage() {
                   <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
                     Leave Type <span className="text-rose-500">*</span>
                   </label>
-                  <select
+                  <ThemedSelect
                     value={newLeaveForm.type}
-                    onChange={(e) =>
-                      setNewLeaveForm({ ...newLeaveForm, type: e.target.value })
+                    onChange={(val) =>
+                      setNewLeaveForm({ ...newLeaveForm, type: val })
                     }
-                    className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  >
-                    <option value="Annual Leave">
-                      Annual Leave (10 days remaining)
-                    </option>
-                    <option value="Sick Leave">
-                      Sick Leave (4 days remaining)
-                    </option>
-                    <option value="Casual Leave">
-                      Casual Leave (3 days remaining)
-                    </option>
-                    <option value="Emergency Leave">Emergency Leave</option>
-                  </select>
+                    options={[
+                      { value: "Annual Leave", label: "Annual Leave (10 days remaining)" },
+                      { value: "Sick Leave", label: "Sick Leave (4 days remaining)" },
+                      { value: "Casual Leave", label: "Casual Leave (3 days remaining)" },
+                      { value: "Emergency Leave", label: "Emergency Leave" },
+                    ]}
+                    buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

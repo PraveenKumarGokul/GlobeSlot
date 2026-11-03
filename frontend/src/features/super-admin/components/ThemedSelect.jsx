@@ -20,10 +20,10 @@ export default function ThemedSelect({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`h-8.5 px-3 text-xs rounded-xl border bg-white flex items-center justify-between gap-2 text-slate-700 transition-all shadow-2xs cursor-pointer select-none whitespace-nowrap ${
+        className={`h-8.5 px-3 text-xs rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2 text-slate-700 transition-all shadow-2xs cursor-pointer select-none whitespace-nowrap ${
           isOpen
-            ? "border-blue-600 ring-2 ring-blue-600/20 text-slate-900"
-            : "border-slate-200 hover:border-slate-300 hover:bg-slate-50/50"
+            ? "border-blue-500 ring-1 ring-blue-500/25 text-slate-900"
+            : "hover:border-slate-300 hover:bg-slate-50/50"
         } ${buttonClassName}`}
       >
         <span className="flex items-center gap-1.5 truncate">
@@ -44,7 +44,7 @@ export default function ThemedSelect({
             onClick={() => setIsOpen(false)}
           />
           <div
-            className={`absolute z-50 left-0 top-full mt-1.5 min-w-37.5 w-max max-w-xs bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
+            className={`absolute z-50 left-0 top-full mt-1.5 min-w-full w-max max-w-xs bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
           >
             {options.map((option) => {
               const isSelected = String(option.value) === String(value);

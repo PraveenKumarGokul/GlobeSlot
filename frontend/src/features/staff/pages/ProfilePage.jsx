@@ -1,3 +1,4 @@
+import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
 import { useState, useEffect, useRef } from "react";
 import api from "../../../services/api.js";
 import authService from "../../../services/authService.js";
@@ -740,23 +741,22 @@ export default function ProfilePage() {
                 </span>
                 {isEditing ? (
                   <div>
-                    <select
+                    <ThemedSelect
                       value={editFormData.gender}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setEditFormData({
                           ...editFormData,
-                          gender: e.target.value,
+                          gender: val,
                         })
                       }
-                      className="mt-1 w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    >
-                      <option value="Female">Female</option>
-                      <option value="Male">Male</option>
-                      <option value="Non-Binary">Non-Binary</option>
-                      <option value="Prefer not to say">
-                        Prefer not to say
-                      </option>
-                    </select>
+                      options={[
+                        { value: 'Female', label: 'Female' },
+                        { value: 'Male', label: 'Male' },
+                        { value: 'Non-Binary', label: 'Non-Binary' },
+                        { value: 'Prefer not to say', label: 'Prefer not to say' },
+                      ]}
+                      buttonClassName="mt-1 h-9 w-full justify-between text-xs sm:text-sm"
+                    />
                     {errors.gender && (
                       <p className="text-[11px] text-rose-500 font-medium mt-1">
                         {errors.gender}

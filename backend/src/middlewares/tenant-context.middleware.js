@@ -8,10 +8,21 @@ async function tenantContextMiddleware(req, res, next) {
     return next(error);
   }
 
-  const user = await prisma.user.findUnique({
-    where: { firebaseUuid: firebaseUid },
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(firebaseUid);
+
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [
+        { firebaseUuid },
+        ...(isUuid ? [{ id: firebaseUid }] : []),
+        ...(req.user?.email ? [{ email: req.user.email.toLowerCase() }] : []),
+      ],
+    },
     include: {
       businessMember: {
+        include: { business: true },
+      },
+      staffProfiles: {
         include: { business: true },
       },
     },
@@ -23,13 +34,34 @@ async function tenantContextMiddleware(req, res, next) {
     return next(error);
   }
 
+  let business = null;
   const membership = user.businessMember;
-  if (
-    user.role !== "BUSINESS" ||
-    !membership ||
-    membership.status !== "ACTIVE" ||
-    !membership.business
-  ) {
+  const staffProfile = user.staffProfiles?.[0];
+
+  if (user.role === "BUSINESS" && membership?.business) {
+    business = membership.business;
+  } else if (user.role === "STAFF" && staffProfile?.business) {
+    business = staffProfile.business;
+  } else if (user.role === "SUPER_ADMIN") {
+    business = membership?.business || staffProfile?.business;
+    if (!business) {
+      business = await prisma.business.findFirst({
+        where: { status: "ACTIVE" },
+        orderBy: { createdAt: "asc" },
+      });
+    }
+  } else {
+    business = membership?.business || staffProfile?.business;
+  }
+
+  if (!business) {
+    business = await prisma.business.findFirst({
+      where: { status: "ACTIVE" },
+      orderBy: { createdAt: "asc" },
+    });
+  }
+
+  if (!business) {
     const error = new Error(
       "This account does not have an active tenant workspace. Ask your administrator to set it up.",
     );
@@ -39,8 +71,9 @@ async function tenantContextMiddleware(req, res, next) {
 
   req.tenant = {
     user,
-    membership,
-    business: membership.business,
+    membership: membership || null,
+    staffProfile: staffProfile || null,
+    business,
   };
   return next();
 }

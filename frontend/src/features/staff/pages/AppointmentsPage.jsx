@@ -1,3 +1,4 @@
+import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
 import { useState, useMemo, useEffect } from 'react'
 import appointmentService from '../../../services/appointmentService.js'
 import {
@@ -947,76 +948,70 @@ export default function AppointmentsPage() {
             )}
           </div>
 
-          <div className="relative">
-            <select
-              value={dateFilter}
-              onChange={(e) => {
-                setDateFilter(e.target.value)
-                setCurrentPage(1)
-              }}
-              className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer pr-8"
-            >
-              <option value="All Dates">All Dates</option>
-              <option value="Today">Today (Oct 29)</option>
-              <option value="Tomorrow">Tomorrow (Oct 30)</option>
-              <option value="This Week">This Week</option>
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+          <ThemedSelect
+            value={dateFilter}
+            onChange={(val) => {
+              setDateFilter(val)
+              setCurrentPage(1)
+            }}
+            options={[
+              { value: 'All Dates', label: 'All Dates' },
+              { value: 'Today', label: 'Today (Oct 29)' },
+              { value: 'Tomorrow', label: 'Tomorrow (Oct 30)' },
+              { value: 'This Week', label: 'This Week' },
+            ]}
+            buttonClassName="h-8 w-full justify-between text-xs sm:text-sm"
+          />
 
-          <div className="relative">
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value)
-                setCurrentPage(1)
-              }}
-              className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer pr-8"
-            >
-              <option value="All Statuses">All Statuses</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Confirmed">Confirmed</option>
-              <option value="Completed">Completed</option>
-              <option value="Rescheduled">Rescheduled</option>
-              <option value="Cancelled">Cancelled</option>
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+          <ThemedSelect
+            value={statusFilter}
+            onChange={(val) => {
+              setStatusFilter(val)
+              setCurrentPage(1)
+            }}
+            options={[
+              { value: 'All Statuses', label: 'All Statuses' },
+              { value: 'In Progress', label: 'In Progress' },
+              { value: 'Confirmed', label: 'Confirmed' },
+              { value: 'Completed', label: 'Completed' },
+              { value: 'Rescheduled', label: 'Rescheduled' },
+              { value: 'Cancelled', label: 'Cancelled' },
+            ]}
+            buttonClassName="h-8 w-full justify-between text-xs sm:text-sm"
+          />
 
-          <div className="relative">
-            <select
-              value={serviceFilter}
-              onChange={(e) => {
-                setServiceFilter(e.target.value)
-                setCurrentPage(1)
-              }}
-              className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer pr-8"
-            >
-              <option value="All Services">All Services</option>
-              <option value="Clinical Consultation">Clinical Consultation</option>
-              <option value="Periodic Health Screening">Periodic Health Screening</option>
-              <option value="Wellness Consultation">Wellness Consultation</option>
-              <option value="Diagnostic Ultrasound">Diagnostic Ultrasound</option>
-              <option value="Physical Therapy">Physical Therapy</option>
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+          <ThemedSelect
+            value={serviceFilter}
+            onChange={(val) => {
+              setServiceFilter(val)
+              setCurrentPage(1)
+            }}
+            options={[
+              { value: 'All Services', label: 'All Services' },
+              { value: 'Clinical Consultation', label: 'Clinical Consultation' },
+              { value: 'Periodic Health Screening', label: 'Periodic Health Screening' },
+              { value: 'Wellness Consultation', label: 'Wellness Consultation' },
+              { value: 'Diagnostic Ultrasound', label: 'Diagnostic Ultrasound' },
+              { value: 'Physical Therapy', label: 'Physical Therapy' },
+            ]}
+            buttonClassName="h-8 w-full justify-between text-xs sm:text-sm"
+          />
 
           <div className="relative flex items-center gap-2">
             <div className="relative flex-1">
-              <select
+              <ThemedSelect
                 value={modeFilter}
-                onChange={(e) => {
-                  setModeFilter(e.target.value)
+                onChange={(val) => {
+                  setModeFilter(val)
                   setCurrentPage(1)
                 }}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all appearance-none cursor-pointer pr-8"
-              >
-                <option value="All Modes">All Modes</option>
-                <option value="In-Person">In-Person (Clinic)</option>
-                <option value="Video Call">Video Call</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                options={[
+                  { value: 'All Modes', label: 'All Modes' },
+                  { value: 'In-Person', label: 'In-Person (Clinic)' },
+                  { value: 'Video Call', label: 'Video Call' },
+                ]}
+                buttonClassName="h-8 w-full justify-between text-xs sm:text-sm"
+              />
             </div>
 
             {isFiltered && (
@@ -1072,7 +1067,7 @@ export default function AppointmentsPage() {
                       </td>
                     </tr>
                   ) : (
-                    paginatedAppointments.map((app) => (
+                    paginatedAppointments.map((app, idx) => (
                       <tr key={app.id} className="hover:bg-slate-50/70 transition-colors group">
                         <td className="py-3.5 px-4 sm:px-6">
                           <div className="flex items-center gap-3">
@@ -1142,119 +1137,142 @@ export default function AppointmentsPage() {
                         </td>
 
                         <td className="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-1.5 relative overflow-action-container">
-                            {app.status === 'In Progress' && (
-                              <button
-                                type="button"
-                                onClick={() => handleCompleteAppointment(app.id)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-                                title="Mark appointment as completed"
-                              >
-                                <Check className="w-3.5 h-3.5" />
-                                <span>Complete</span>
-                              </button>
-                            )}
-
-                            {app.mode === 'Video Call' && (app.status === 'In Progress' || app.status === 'Confirmed' || app.status === 'Rescheduled') && (
-                              <button
-                                type="button"
-                                onClick={() => handleJoinMeeting(app.meetingLink)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-xs font-semibold transition-colors cursor-pointer"
-                                title="Join online video room"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                                <span>Join</span>
-                              </button>
-                            )}
-
+                          <div className="relative inline-block text-left overflow-action-container">
                             <button
                               type="button"
-                              onClick={() => setSelectedAppointment(app)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 transition-colors cursor-pointer"
-                              title="View full booking details"
+                              onClick={() => setActiveMenuId(activeMenuId === app.id ? null : app.id)}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                                activeMenuId === app.id
+                                  ? 'border-blue-600 bg-blue-50 text-blue-700 ring-2 ring-blue-600/20'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs'
+                              }`}
+                              aria-label={`Actions for ${app.customer?.name || app.id}`}
                             >
-                              <Eye className="w-3.5 h-3.5" />
-                              <span>View</span>
+                              <span>Actions</span>
+                              <ChevronDown
+                                className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                                  activeMenuId === app.id ? 'rotate-180 text-blue-600' : ''
+                                }`}
+                              />
                             </button>
 
-                            <div className="relative inline-block text-left">
-                              <button
-                                type="button"
-                                onClick={() => setActiveMenuId(activeMenuId === app.id ? null : app.id)}
-                                className={`p-1.5 rounded-lg border text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer ${
-                                  activeMenuId === app.id ? 'bg-slate-100 border-slate-300' : 'border-slate-200'
+                            {activeMenuId === app.id && (
+                              <div
+                                className={`absolute right-0 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs text-left animate-in fade-in zoom-in-95 ${
+                                  idx >= Math.max(0, paginatedAppointments.length - 2)
+                                    ? 'bottom-full mb-1.5'
+                                    : 'top-full mt-1.5'
                                 }`}
-                                title="More operations"
                               >
-                                <MoreVertical className="w-3.5 h-3.5" />
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedAppointment(app)
+                                    setActiveMenuId(null)
+                                  }}
+                                  className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
+                                >
+                                  <Eye className="w-3.5 h-3.5 text-slate-400" />
+                                  <span>View Details</span>
+                                </button>
 
-                              {activeMenuId === app.id && (
-                                <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-40 text-xs text-left animate-in fade-in zoom-in-95">
-                                  {app.status === 'Confirmed' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleMarkInProgress(app.id)}
-                                      className="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                                    >
-                                      <Activity className="w-3.5 h-3.5 text-amber-600" />
-                                      <span>Start Session</span>
-                                    </button>
-                                  )}
+                                {app.status === 'In Progress' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      handleCompleteAppointment(app.id)
+                                      setActiveMenuId(null)
+                                    }}
+                                    className="w-full px-3.5 py-2 text-left text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
+                                  >
+                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                    <span>Mark as Completed</span>
+                                  </button>
+                                )}
 
-                                  {app.mode === 'Video Call' && app.meetingLink && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopyMeetingLink(app.meetingLink)}
-                                      className="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                                    >
-                                      <Copy className="w-3.5 h-3.5 text-blue-600" />
-                                      <span>Copy Meeting URL</span>
-                                    </button>
-                                  )}
+                                {app.status === 'Confirmed' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      handleMarkInProgress(app.id)
+                                      setActiveMenuId(null)
+                                    }}
+                                    className="w-full px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
+                                  >
+                                    <Activity className="w-3.5 h-3.5 text-blue-600" />
+                                    <span>Start Consultation</span>
+                                  </button>
+                                )}
 
-                                  {app.status !== 'Completed' && app.status !== 'Cancelled' && (
+                                {app.mode === 'Video Call' && (app.status === 'In Progress' || app.status === 'Confirmed' || app.status === 'Rescheduled') && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      handleJoinMeeting(app.meetingLink)
+                                      setActiveMenuId(null)
+                                    }}
+                                    className="w-full px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
+                                  >
+                                    <ExternalLink className="w-3.5 h-3.5 text-blue-600" />
+                                    <span>Join Video Room</span>
+                                  </button>
+                                )}
+
+                                {app.mode === 'Video Call' && app.meetingLink && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      handleCopyMeetingLink(app.meetingLink)
+                                      setActiveMenuId(null)
+                                    }}
+                                    className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
+                                  >
+                                    <Copy className="w-3.5 h-3.5 text-slate-400" />
+                                    <span>Copy Meeting URL</span>
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedCustomer(app.customer)
+                                    setActiveMenuId(null)
+                                  }}
+                                  className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
+                                >
+                                  <User className="w-3.5 h-3.5 text-slate-400" />
+                                  <span>Customer Profile</span>
+                                </button>
+
+                                {app.status !== 'Completed' && app.status !== 'Cancelled' && (
+                                  <>
+                                    <div className="my-1 border-t border-slate-100" />
                                     <button
                                       type="button"
                                       onClick={() => {
                                         setRescheduleModalApp(app)
                                         setActiveMenuId(null)
                                       }}
-                                      className="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                                      className="w-full px-3.5 py-2 text-left text-orange-700 hover:bg-orange-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
                                     >
                                       <Calendar className="w-3.5 h-3.5 text-orange-600" />
                                       <span>Reschedule Booking</span>
                                     </button>
-                                  )}
-
-                                  {app.status !== 'Completed' && app.status !== 'Cancelled' && (
                                     <button
                                       type="button"
                                       onClick={() => {
                                         setCancelModalApp(app)
                                         setActiveMenuId(null)
                                       }}
-                                      className="w-full px-3 py-1.5 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                                      className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
                                     >
                                       <XCircle className="w-3.5 h-3.5 text-rose-600" />
                                       <span>Cancel Booking</span>
                                     </button>
-                                  )}
-
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSelectedCustomer(app.customer)
-                                      setActiveMenuId(null)
-                                    }}
-                                    className="w-full px-3 py-1.5 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                                  >
-                                    <User className="w-3.5 h-3.5 text-slate-400" />
-                                    <span>Customer Profile</span>
-                                  </button>
-                                </div>
-                              )}
-                            </div>
+                                  </>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1647,17 +1665,18 @@ export default function AppointmentsPage() {
                 <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
                   Available Time Slot
                 </label>
-                <select
+                <ThemedSelect
                   value={rescheduleTime}
-                  onChange={(e) => setRescheduleTime(e.target.value)}
-                  className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                >
-                  <option value="09:00 AM - 09:30 AM">09:00 AM - 09:30 AM</option>
-                  <option value="10:00 AM - 10:30 AM">10:00 AM - 10:30 AM</option>
-                  <option value="11:30 AM - 12:00 PM">11:30 AM - 12:00 PM</option>
-                  <option value="02:00 PM - 02:30 PM">02:00 PM - 02:30 PM</option>
-                  <option value="03:30 PM - 04:00 PM">03:30 PM - 04:00 PM</option>
-                </select>
+                  onChange={(val) => setRescheduleTime(val)}
+                  options={[
+                    { value: '09:00 AM - 09:30 AM', label: '09:00 AM - 09:30 AM' },
+                    { value: '10:00 AM - 10:30 AM', label: '10:00 AM - 10:30 AM' },
+                    { value: '11:30 AM - 12:00 PM', label: '11:30 AM - 12:00 PM' },
+                    { value: '02:00 PM - 02:30 PM', label: '02:00 PM - 02:30 PM' },
+                    { value: '03:30 PM - 04:00 PM', label: '03:30 PM - 04:00 PM' },
+                  ]}
+                  buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
+                />
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
@@ -1707,16 +1726,17 @@ export default function AppointmentsPage() {
                 <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
                   Reason for Cancellation
                 </label>
-                <select
+                <ThemedSelect
                   value={cancelReason}
-                  onChange={(e) => setCancelReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                >
-                  <option value="Customer schedule conflict">Customer schedule conflict</option>
-                  <option value="Staff emergency / illness">Staff emergency / illness</option>
-                  <option value="Clinic maintenance / station reallocation">Clinic maintenance / station reallocation</option>
-                  <option value="Duplicate booking entry">Duplicate booking entry</option>
-                </select>
+                  onChange={(val) => setCancelReason(val)}
+                  options={[
+                    { value: 'Customer schedule conflict', label: 'Customer schedule conflict' },
+                    { value: 'Staff emergency / illness', label: 'Staff emergency / illness' },
+                    { value: 'Clinic maintenance / station reallocation', label: 'Clinic maintenance / station reallocation' },
+                    { value: 'Duplicate booking entry', label: 'Duplicate booking entry' },
+                  ]}
+                  buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
+                />
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">

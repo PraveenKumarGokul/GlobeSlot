@@ -1,3 +1,4 @@
+import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
 import { useState } from 'react'
 import {useNavigate } from 'react-router-dom'
 import {
@@ -1377,46 +1378,49 @@ export default function SchedulePage() {
             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
               <label className="block font-bold text-slate-900">Appointment Duration</label>
               <p className="text-slate-500 text-[11px]">Default consultation block allocated for incoming bookings.</p>
-              <select
+              <ThemedSelect
                 value={slotDuration}
-                onChange={(e) => setSlotDuration(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-600"
-              >
-                <option value="15">15 Minutes</option>
-                <option value="30">30 Minutes (Recommended)</option>
-                <option value="45">45 Minutes (Extended Review)</option>
-                <option value="60">60 Minutes (Full Evaluation)</option>
-              </select>
+                onChange={(val) => setSlotDuration(val)}
+                options={[
+                  { value: '15', label: '15 Minutes' },
+                  { value: '30', label: '30 Minutes (Recommended)' },
+                  { value: '45', label: '45 Minutes (Extended Review)' },
+                  { value: '60', label: '60 Minutes (Full Evaluation)' },
+                ]}
+                buttonClassName="h-10 w-full justify-between text-xs"
+              />
             </div>
 
             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
               <label className="block font-bold text-slate-900">Buffer Time Between Sessions</label>
               <p className="text-slate-500 text-[11px]">Protected rest and room preparation time between customer slots.</p>
-              <select
+              <ThemedSelect
                 value={bufferTime}
-                onChange={(e) => setBufferTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-600"
-              >
-                <option value="5">5 Minutes</option>
-                <option value="10">10 Minutes (Standard)</option>
-                <option value="15">15 Minutes</option>
-                <option value="20">20 Minutes</option>
-              </select>
+                onChange={(val) => setBufferTime(val)}
+                options={[
+                  { value: '5', label: '5 Minutes' },
+                  { value: '10', label: '10 Minutes (Standard)' },
+                  { value: '15', label: '15 Minutes' },
+                  { value: '20', label: '20 Minutes' },
+                ]}
+                buttonClassName="h-10 w-full justify-between text-xs"
+              />
             </div>
 
             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
               <label className="block font-bold text-slate-900">Advance Booking Window</label>
               <p className="text-slate-500 text-[11px]">How far in advance customers can book appointments with you.</p>
-              <select
+              <ThemedSelect
                 value={advanceWindow}
-                onChange={(e) => setAdvanceWindow(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-600"
-              >
-                <option value="7">7 Days Ahead</option>
-                <option value="14">14 Days Ahead (Recommended)</option>
-                <option value="30">30 Days Ahead</option>
-                <option value="60">60 Days Ahead</option>
-              </select>
+                onChange={(val) => setAdvanceWindow(val)}
+                options={[
+                  { value: '7', label: '7 Days Ahead' },
+                  { value: '14', label: '14 Days Ahead (Recommended)' },
+                  { value: '30', label: '30 Days Ahead' },
+                  { value: '60', label: '60 Days Ahead' },
+                ]}
+                buttonClassName="h-10 w-full justify-between text-xs"
+              />
             </div>
 
             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2 flex flex-col justify-between">
@@ -1519,16 +1523,17 @@ export default function SchedulePage() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Reason for Blocking</label>
-                <select
+                <ThemedSelect
                   value={blockReason}
-                  onChange={(e) => setBlockReason(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
-                >
-                  <option value="Staff Meeting / Case Review">Staff Meeting / Case Review</option>
-                  <option value="Equipment Sterilization & Maintenance">Equipment Sterilization & Maintenance</option>
-                  <option value="Personal Break / Doctor Visit">Personal Break / Doctor Visit</option>
-                  <option value="Administrative Documentation Time">Administrative Documentation Time</option>
-                </select>
+                  onChange={(val) => setBlockReason(val)}
+                  options={[
+                    { value: 'Staff Meeting / Case Review', label: 'Staff Meeting / Case Review' },
+                    { value: 'Equipment Sterilization & Maintenance', label: 'Equipment Sterilization & Maintenance' },
+                    { value: 'Personal Break / Doctor Visit', label: 'Personal Break / Doctor Visit' },
+                    { value: 'Administrative Documentation Time', label: 'Administrative Documentation Time' },
+                  ]}
+                  buttonClassName="h-10 w-full justify-between text-xs"
+                />
               </div>
             </div>
 
