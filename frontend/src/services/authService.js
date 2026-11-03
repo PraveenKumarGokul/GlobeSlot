@@ -8,4 +8,27 @@ export const authService = {
   getConfig: () => api.get('/auth/config')
 }
 
+export const addressService = {
+  getAddresses: () => api.get('/customer/addresses'),
+  addAddress: (data) => api.post('/customer/addresses', data),
+  updateAddress: (id, data) => api.put(`/customer/addresses/${id}`, data),
+  setDefaultAddress: (id) => api.patch(`/customer/addresses/${id}/default`),
+  deleteAddress: (id) => api.delete(`/customer/addresses/${id}`)
+}
+
+export const settingsService = {
+  getSettings: () => api.get('/customer/settings'),
+  updateSettings: (data) => api.put('/customer/settings', data),
+  changePassword: (data) => api.post('/customer/change-password', data),
+  deactivateAccount: (data) => api.post('/customer/deactivate', data),
+  deleteAccount: (data) => api.post('/customer/delete-account', data)
+}
+
+export const ticketService = {
+  getTickets: () => api.get('/customer/tickets'),
+  getTicketById: (ticketId) => api.get(`/customer/tickets/${ticketId}`),
+  createTicket: (data) => api.post('/customer/tickets', data),
+  replyTicket: (ticketId, data) => api.post(`/customer/tickets/${ticketId}/reply`, data)
+}
+
 export default authService
