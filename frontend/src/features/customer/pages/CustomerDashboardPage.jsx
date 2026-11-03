@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -18,17 +18,8 @@ import AppointmentCalendar from '../components/AppointmentCalendar.jsx'
 import DashboardNotifications from '../components/DashboardNotifications.jsx'
 import SavedServicesWidget from '../components/SavedServicesWidget.jsx'
 import appointmentService from '../../../services/appointmentService.js'
-import paymentService from '../../../services/paymentService.js'
 import { useAuth } from '../../../hooks/useAuth.js'
 
-function savedUserName() {
-  try {
-    const user = JSON.parse(localStorage.getItem('globeslot_user') || 'null')
-    return user?.name || user?.fullName || user?.displayName || ''
-  } catch {
-    return ''
-  }
-}
 
 function getAppointmentList(payload) {
   if (Array.isArray(payload)) return payload
@@ -91,11 +82,11 @@ function toBooking(appointment) {
 function MetricCard({ label, value, detail, icon: Icon }) {
   return (
     <article className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-900/5 sm:p-6">
-      <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-blue-500 to-blue-200 opacity-0 transition-opacity group-hover:opacity-100" />
+      <div className="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-blue-500 to-blue-200 opacity-0 transition-opacity group-hover:opacity-100" />
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-medium text-slate-500">{label}</span>
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-100 transition-colors group-hover:bg-blue-600 group-hover:text-white">
-          <Icon className="h-[18px] w-[18px]" />
+          <Icon className="h-4.5 w-4.5" />
         </span>
       </div>
       <p className="mt-5 text-3xl font-bold tracking-tight text-slate-900">{value}</p>
@@ -106,12 +97,11 @@ function MetricCard({ label, value, detail, icon: Icon }) {
 
 export default function CustomerDashboardPage() {
   const [appointments, setAppointments] = useState([])
-  const [payments, setPayments] = useState([])
+  const [payments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const { user } = useAuth()
-  const fallbackName = useMemo(savedUserName, [])
-  const userName = user?.name || user?.fullName || fallbackName
+  const userName = user?.name || user?.fullName
 
   const loadAppointments = useCallback(async () => {
     setLoading(true)
@@ -148,32 +138,7 @@ export default function CustomerDashboardPage() {
     }
   }, [])
 
-  const loadPayments = useCallback(async () => {
-    try {
-      const response = await paymentService.getPaymentHistory()
-      const payload = response.data
-      const list = Array.isArray(payload) ? payload : payload?.payments || payload?.transactions || payload?.data || []
-      setPayments(Array.isArray(list) ? list : [])
-    } catch {
-      setPayments([])
-    }
-  }, [])
 
-  useEffect(() => {
-    loadAppointments()
-    loadPayments()
-
-    const handleSync = () => {
-      loadAppointments()
-    }
-    window.addEventListener('storage', handleSync)
-    window.addEventListener('globeslot:appointments_updated', handleSync)
-
-    return () => {
-      window.removeEventListener('storage', handleSync)
-      window.removeEventListener('globeslot:appointments_updated', handleSync)
-    }
-  }, [loadAppointments, loadPayments])
 
   const upcoming = useMemo(() => appointments
     .filter((appointment) => {
@@ -265,7 +230,6 @@ export default function CustomerDashboardPage() {
       </section>
 
       {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"><p className="font-semibold">Appointment data is unavailable</p><p className="mt-1">{error}</p></div>}
-
       <section aria-label="Account overview" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => <MetricCard key={stat.label} {...stat} value={loading || error ? '—' : stat.value} />)}
       </section>

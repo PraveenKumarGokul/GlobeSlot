@@ -87,7 +87,6 @@ router.use("/auth", authRoutes);
 router.get("/user/me", firebaseAuthMiddleware, authController.me);
 router.get("/users/me", firebaseAuthMiddleware, authController.me);
 router.get("/profile", firebaseAuthMiddleware, authController.me);
-<<<<<<< HEAD
 router.get("/users", firebaseAuthMiddleware, authController.getAdmins);
 router.get("/admin/users", firebaseAuthMiddleware, authController.getAdmins);
 router.post("/admin/users", firebaseAuthMiddleware, authController.createAdmin);
@@ -745,7 +744,7 @@ router.post("/tenant-requests/:id/reject", firebaseAuthMiddleware, async (req, r
   } catch (err) {
     next(err);
   }
-=======
+});
 
 router.get("/customer/payment-methods", firebaseAuthMiddleware, async (req, res) => {
   const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
@@ -1445,7 +1444,6 @@ router.post("/customer/tickets/:ticketId/reply", firebaseAuthMiddleware, async (
   customerTicketVault.set(customerId, list);
 
   res.json({ success: true, ticket, message: "Reply sent successfully." });
->>>>>>> 16e0916dcf1aed789eff35056ff752f87c1151a6
 });
 
 router.use(tenantRoutes);

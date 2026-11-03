@@ -39,6 +39,7 @@ import {
   Loader2
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
+import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import paymentService from '../../../services/paymentService.js'
 import { useAuth } from '../../../hooks/useAuth.js'
 
@@ -1007,11 +1008,6 @@ export default function HistoryPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-12">
       <div className="space-y-1">
-        <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
-          <Link to="/customer" className="hover:text-blue-600 transition-colors">Customer Dashboard</Link>
-          <span>/</span>
-          <span className="text-slate-800 font-semibold">{isSavedPaymentsMode ? "Saved Payment Methods" : "Payment History"}</span>
-        </nav>
         <PageHeader
           title={isSavedPaymentsMode ? "Saved Payment Methods" : "Payment History"}
           description={
@@ -1405,16 +1401,17 @@ export default function HistoryPage() {
                   </div>
                   <div className="md:col-span-6">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Card Network</label>
-                    <select
+                    <ThemedSelect
                       value={cardNetwork}
-                      onChange={(e) => setCardNetwork(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white font-medium text-slate-700 cursor-pointer"
-                    >
-                      <option value="Visa">Visa</option>
-                      <option value="Mastercard">Mastercard</option>
-                      <option value="RuPay">RuPay</option>
-                      <option value="American Express">American Express</option>
-                    </select>
+                      onChange={(val) => setCardNetwork(val)}
+                      buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                      options={[
+                        { value: 'Visa', label: 'Visa' },
+                        { value: 'Mastercard', label: 'Mastercard' },
+                        { value: 'RuPay', label: 'RuPay' },
+                        { value: 'American Express', label: 'American Express' },
+                      ]}
+                    />
                   </div>
                   <div className="md:col-span-6">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Card Number (Masked)</label>
@@ -1430,27 +1427,21 @@ export default function HistoryPage() {
                   </div>
                   <div className="md:col-span-2">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Exp Month</label>
-                    <select
+                    <ThemedSelect
                       value={expMonth}
-                      onChange={(e) => setExpMonth(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white cursor-pointer"
-                    >
-                      {['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) => (
-                        <option key={m} value={m}>{m}</option>
-                      ))}
-                    </select>
+                      onChange={(val) => setExpMonth(val)}
+                      buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                      options={['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) => ({ value: m, label: m }))}
+                    />
                   </div>
                   <div className="md:col-span-2">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Exp Year</label>
-                    <select
+                    <ThemedSelect
                       value={expYear}
-                      onChange={(e) => setExpYear(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white cursor-pointer"
-                    >
-                      {['2025', '2026', '2027', '2028', '2029', '2030', '2031'].map((y) => (
-                        <option key={y} value={y}>{y}</option>
-                      ))}
-                    </select>
+                      onChange={(val) => setExpYear(val)}
+                      buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                      options={['2025', '2026', '2027', '2028', '2029', '2030', '2031'].map((y) => ({ value: y, label: y }))}
+                    />
                   </div>
                   <div className="md:col-span-2">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">CVV (Masked)</label>
@@ -1469,17 +1460,18 @@ export default function HistoryPage() {
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
                   <div className="md:col-span-6">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">UPI App Provider</label>
-                    <select
+                    <ThemedSelect
                       value={upiBrand}
-                      onChange={(e) => setUpiBrand(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white cursor-pointer"
-                    >
-                      <option value="Google Pay">Google Pay</option>
-                      <option value="PhonePe">PhonePe</option>
-                      <option value="Paytm">Paytm</option>
-                      <option value="BHIM UPI">BHIM UPI</option>
-                      <option value="Amazon Pay">Amazon Pay</option>
-                    </select>
+                      onChange={(val) => setUpiBrand(val)}
+                      buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                      options={[
+                        { value: 'Google Pay', label: 'Google Pay' },
+                        { value: 'PhonePe', label: 'PhonePe' },
+                        { value: 'Paytm', label: 'Paytm' },
+                        { value: 'BHIM UPI', label: 'BHIM UPI' },
+                        { value: 'Amazon Pay', label: 'Amazon Pay' },
+                      ]}
+                    />
                   </div>
                   <div className="md:col-span-6">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">UPI VPA Handle</label>
@@ -1497,17 +1489,18 @@ export default function HistoryPage() {
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
                   <div className="md:col-span-6">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Select Bank</label>
-                    <select
+                    <ThemedSelect
                       value={bankName}
-                      onChange={(e) => setBankName(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white cursor-pointer"
-                    >
-                      <option value="HDFC Bank">HDFC Bank</option>
-                      <option value="ICICI Bank">ICICI Bank</option>
-                      <option value="State Bank of India">State Bank of India (SBI)</option>
-                      <option value="Axis Bank">Axis Bank</option>
-                      <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
-                    </select>
+                      onChange={(val) => setBankName(val)}
+                      buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                      options={[
+                        { value: 'HDFC Bank', label: 'HDFC Bank' },
+                        { value: 'ICICI Bank', label: 'ICICI Bank' },
+                        { value: 'State Bank of India', label: 'State Bank of India (SBI)' },
+                        { value: 'Axis Bank', label: 'Axis Bank' },
+                        { value: 'Kotak Mahindra Bank', label: 'Kotak Mahindra Bank' },
+                      ]}
+                    />
                   </div>
                   <div className="md:col-span-6">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Account Holder Name</label>
@@ -1647,17 +1640,18 @@ export default function HistoryPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                <select
+                <ThemedSelect
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 outline-none focus:border-blue-500 cursor-pointer"
-                >
-                  <option value="date-desc">Newest First</option>
-                  <option value="date-asc">Oldest First</option>
-                  <option value="amount-desc">Amount: High to Low</option>
-                  <option value="amount-asc">Amount: Low to High</option>
-                  <option value="business">Business Name (A-Z)</option>
-                </select>
+                  onChange={(val) => setSortBy(val)}
+                  buttonClassName="h-8 px-3 text-xs rounded-xl"
+                  options={[
+                    { value: 'date-desc', label: 'Newest First' },
+                    { value: 'date-asc', label: 'Oldest First' },
+                    { value: 'amount-desc', label: 'Amount: High to Low' },
+                    { value: 'amount-asc', label: 'Amount: Low to High' },
+                    { value: 'business', label: 'Business Name (A-Z)' },
+                  ]}
+                />
               </div>
             </div>
 
@@ -1674,27 +1668,21 @@ export default function HistoryPage() {
               </div>
 
               <div className="md:col-span-2">
-                <select
+                <ThemedSelect
                   value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white font-medium text-slate-700 cursor-pointer"
-                >
-                  {CATEGORY_OPTIONS.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
+                  onChange={(val) => setCategoryFilter(val)}
+                  buttonClassName="w-full h-[34px] px-3 text-xs rounded-xl"
+                  options={CATEGORY_OPTIONS.map((c) => ({ value: c, label: c }))}
+                />
               </div>
 
               <div className="md:col-span-2">
-                <select
+                <ThemedSelect
                   value={paymentMethodFilter}
-                  onChange={(e) => setPaymentMethodFilter(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white font-medium text-slate-700 cursor-pointer"
-                >
-                  {PAYMENT_METHOD_OPTIONS.map((m) => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
+                  onChange={(val) => setPaymentMethodFilter(val)}
+                  buttonClassName="w-full h-[34px] px-3 text-xs rounded-xl"
+                  options={PAYMENT_METHOD_OPTIONS.map((m) => ({ value: m, label: m }))}
+                />
               </div>
 
               <div className="md:col-span-2">
@@ -1873,15 +1861,12 @@ export default function HistoryPage() {
                 </span>
                 <div className="flex items-center gap-1.5">
                   <span className="text-slate-400">Rows:</span>
-                  <select
+                  <ThemedSelect
                     value={pageSize}
-                    onChange={(e) => setPageSize(Number(e.target.value))}
-                    className="px-2 py-1 rounded-lg border border-slate-200 bg-white font-medium text-slate-700 cursor-pointer"
-                  >
-                    {PAGE_SIZE_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setPageSize(Number(val))}
+                    buttonClassName="h-7 px-2 text-xs rounded-lg"
+                    options={PAGE_SIZE_OPTIONS.map((opt) => ({ value: opt, label: String(opt) }))}
+                  />
                 </div>
               </div>
 
@@ -2099,27 +2084,21 @@ export default function HistoryPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Expiry Month</label>
-                      <select
+                      <ThemedSelect
                         value={editingMethod.expMonth || '12'}
-                        onChange={(e) => setEditingMethod({ ...editingMethod, expMonth: e.target.value })}
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white cursor-pointer"
-                      >
-                        {['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) => (
-                          <option key={m} value={m}>{m}</option>
-                        ))}
-                      </select>
+                        onChange={(val) => setEditingMethod({ ...editingMethod, expMonth: val })}
+                        buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                        options={['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) => ({ value: m, label: m }))}
+                      />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Expiry Year</label>
-                      <select
+                      <ThemedSelect
                         value={editingMethod.expYear || '2028'}
-                        onChange={(e) => setEditingMethod({ ...editingMethod, expYear: e.target.value })}
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white cursor-pointer"
-                      >
-                        {['2025', '2026', '2027', '2028', '2029', '2030', '2031'].map((y) => (
-                          <option key={y} value={y}>{y}</option>
-                        ))}
-                      </select>
+                        onChange={(val) => setEditingMethod({ ...editingMethod, expYear: val })}
+                        buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                        options={['2025', '2026', '2027', '2028', '2029', '2030', '2031'].map((y) => ({ value: y, label: y }))}
+                      />
                     </div>
                   </div>
                 </>
@@ -2231,16 +2210,17 @@ export default function HistoryPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">Select Payment Method</label>
-                <select
+                <ThemedSelect
                   value={retryMethod}
-                  onChange={(e) => setRetryMethod(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-medium text-slate-700 outline-none focus:border-blue-500 cursor-pointer"
-                >
-                  <option value="Credit Card (Visa •••• 4242)">Visa Card ending in 4242</option>
-                  <option value="Debit Card (Mastercard •••• 8812)">Mastercard ending in 8812</option>
-                  <option value="UPI (alexmorgan@okhdfcbank)">UPI / Google Pay (alexmorgan@okhdfcbank)</option>
-                  <option value="Net Banking (HDFC Bank)">Net Banking (HDFC Bank)</option>
-                </select>
+                  onChange={(val) => setRetryMethod(val)}
+                  buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                  options={[
+                    { value: 'Credit Card (Visa •••• 4242)', label: 'Visa Card ending in 4242' },
+                    { value: 'Debit Card (Mastercard •••• 8812)', label: 'Mastercard ending in 8812' },
+                    { value: 'UPI (alexmorgan@okhdfcbank)', label: 'UPI / Google Pay (alexmorgan@okhdfcbank)' },
+                    { value: 'Net Banking (HDFC Bank)', label: 'Net Banking (HDFC Bank)' },
+                  ]}
+                />
               </div>
 
               <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] text-slate-500">
@@ -2349,27 +2329,21 @@ export default function HistoryPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Exp Month</label>
-                      <select
+                      <ThemedSelect
                         value={expMonth}
-                        onChange={(e) => setExpMonth(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white cursor-pointer"
-                      >
-                        {['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) => (
-                          <option key={m} value={m}>{m}</option>
-                        ))}
-                      </select>
+                        onChange={(val) => setExpMonth(val)}
+                        buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                        options={['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) => ({ value: m, label: m }))}
+                      />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Exp Year</label>
-                      <select
+                      <ThemedSelect
                         value={expYear}
-                        onChange={(e) => setExpYear(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white cursor-pointer"
-                      >
-                        {['2025', '2026', '2027', '2028', '2029', '2030', '2031'].map((y) => (
-                          <option key={y} value={y}>{y}</option>
-                        ))}
-                      </select>
+                        onChange={(val) => setExpYear(val)}
+                        buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                        options={['2025', '2026', '2027', '2028', '2029', '2030', '2031'].map((y) => ({ value: y, label: y }))}
+                      />
                     </div>
                   </div>
                   <div>
@@ -2389,17 +2363,18 @@ export default function HistoryPage() {
                 <>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">UPI Provider</label>
-                    <select
+                    <ThemedSelect
                       value={upiBrand}
-                      onChange={(e) => setUpiBrand(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white cursor-pointer"
-                    >
-                      <option value="Google Pay">Google Pay</option>
-                      <option value="PhonePe">PhonePe</option>
-                      <option value="Paytm">Paytm</option>
-                      <option value="BHIM UPI">BHIM UPI</option>
-                      <option value="Amazon Pay">Amazon Pay</option>
-                    </select>
+                      onChange={(val) => setUpiBrand(val)}
+                      buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                      options={[
+                        { value: 'Google Pay', label: 'Google Pay' },
+                        { value: 'PhonePe', label: 'PhonePe' },
+                        { value: 'Paytm', label: 'Paytm' },
+                        { value: 'BHIM UPI', label: 'BHIM UPI' },
+                        { value: 'Amazon Pay', label: 'Amazon Pay' },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">UPI VPA Handle</label>
@@ -2417,16 +2392,17 @@ export default function HistoryPage() {
                 <>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Bank Name</label>
-                    <select
+                    <ThemedSelect
                       value={bankName}
-                      onChange={(e) => setBankName(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white cursor-pointer"
-                    >
-                      <option value="HDFC Bank">HDFC Bank</option>
-                      <option value="ICICI Bank">ICICI Bank</option>
-                      <option value="State Bank of India">State Bank of India</option>
-                      <option value="Axis Bank">Axis Bank</option>
-                    </select>
+                      onChange={(val) => setBankName(val)}
+                      buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                      options={[
+                        { value: 'HDFC Bank', label: 'HDFC Bank' },
+                        { value: 'ICICI Bank', label: 'ICICI Bank' },
+                        { value: 'State Bank of India', label: 'State Bank of India' },
+                        { value: 'Axis Bank', label: 'Axis Bank' },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Account Holder Name</label>

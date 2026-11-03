@@ -33,6 +33,7 @@ import {
   AlertCircle
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
+import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import serviceService from '../../../services/serviceService.js'
 import branchService from '../../../services/branchService.js'
 
@@ -442,11 +443,6 @@ export default function ServicesPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-12">
       <div className="space-y-1">
-        <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
-          <Link to="/customer" className="hover:text-blue-600 transition-colors">Customer Dashboard</Link>
-          <span>/</span>
-          <span className="text-slate-800 font-semibold">{isSavedProvidersMode ? "Saved Providers" : "Browse Services"}</span>
-        </nav>
         <PageHeader
           title={isSavedProvidersMode ? "Saved Providers" : "Browse Services & Providers"}
           description={
@@ -543,86 +539,88 @@ export default function ServicesPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2 border-t border-slate-100 text-xs">
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Category</label>
-            <select
+            <ThemedSelect
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-700 outline-none focus:border-blue-500 cursor-pointer"
-            >
-              <option value="All">All Categories</option>
-              <option value="Hospitals">Hospitals</option>
-              <option value="Clinics">Clinics</option>
-              <option value="Shops">Shops</option>
-              <option value="Service Desks">Service Desks</option>
-              <option value="Pharmacies">Pharmacies</option>
-            </select>
+              onChange={(val) => setCategoryFilter(val)}
+              buttonClassName="w-full h-8 px-2.5 text-xs rounded-xl"
+              options={[
+                { value: 'All', label: 'All Categories' },
+                { value: 'Hospitals', label: 'Hospitals' },
+                { value: 'Clinics', label: 'Clinics' },
+                { value: 'Shops', label: 'Shops' },
+                { value: 'Service Desks', label: 'Service Desks' },
+                { value: 'Pharmacies', label: 'Pharmacies' },
+              ]}
+            />
           </div>
 
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Location / City</label>
-            <select
+            <ThemedSelect
               value={locationFilter}
-              onChange={(e) => setLocationFilter(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-700 outline-none focus:border-blue-500 cursor-pointer"
-            >
-              {citiesList.map((c) => (
-                <option key={c} value={c}>{c === 'All' ? 'All Locations' : c}</option>
-              ))}
-            </select>
+              onChange={(val) => setLocationFilter(val)}
+              buttonClassName="w-full h-8 px-2.5 text-xs rounded-xl"
+              options={citiesList.map((c) => ({ value: c, label: c === 'All' ? 'All Locations' : c }))}
+            />
           </div>
 
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Availability</label>
-            <select
+            <ThemedSelect
               value={availabilityFilter}
-              onChange={(e) => setAvailabilityFilter(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-700 outline-none focus:border-blue-500 cursor-pointer"
-            >
-              <option value="All">Any Availability</option>
-              <option value="Open Now">Open Now</option>
-              <option value="Open Today">Open Today</option>
-            </select>
+              onChange={(val) => setAvailabilityFilter(val)}
+              buttonClassName="w-full h-8 px-2.5 text-xs rounded-xl"
+              options={[
+                { value: 'All', label: 'Any Availability' },
+                { value: 'Open Now', label: 'Open Now' },
+                { value: 'Open Today', label: 'Open Today' },
+              ]}
+            />
           </div>
 
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Minimum Rating</label>
-            <select
+            <ThemedSelect
               value={minRatingFilter}
-              onChange={(e) => setMinRatingFilter(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-700 outline-none focus:border-blue-500 cursor-pointer"
-            >
-              <option value="All">All Ratings</option>
-              <option value="4.8">4.8+ Stars</option>
-              <option value="4.7">4.7+ Stars</option>
-              <option value="4.5">4.5+ Stars</option>
-            </select>
+              onChange={(val) => setMinRatingFilter(val)}
+              buttonClassName="w-full h-8 px-2.5 text-xs rounded-xl"
+              options={[
+                { value: 'All', label: 'All Ratings' },
+                { value: '4.8', label: '4.8+ Stars' },
+                { value: '4.7', label: '4.7+ Stars' },
+                { value: '4.5', label: '4.5+ Stars' },
+              ]}
+            />
           </div>
 
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Price Range</label>
-            <select
+            <ThemedSelect
               value={priceFilter}
-              onChange={(e) => setPriceFilter(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-700 outline-none focus:border-blue-500 cursor-pointer"
-            >
-              <option value="All">All Price Ranges</option>
-              <option value="₹">₹ (Affordable / Free)</option>
-              <option value="₹₹">₹₹ (Moderate)</option>
-              <option value="₹₹₹">₹₹₹ (Premium / Tertiary)</option>
-            </select>
+              onChange={(val) => setPriceFilter(val)}
+              buttonClassName="w-full h-8 px-2.5 text-xs rounded-xl"
+              options={[
+                { value: 'All', label: 'All Price Ranges' },
+                { value: '₹', label: '₹ (Affordable / Free)' },
+                { value: '₹₹', label: '₹₹ (Moderate)' },
+                { value: '₹₹₹', label: '₹₹₹ (Premium / Tertiary)' },
+              ]}
+            />
           </div>
 
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Sort By</label>
-            <select
+            <ThemedSelect
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-700 outline-none focus:border-blue-500 cursor-pointer"
-            >
-              <option value="relevance">Relevance</option>
-              <option value="rating">Highest Rated</option>
-              <option value="nearest">Nearest Location</option>
-              <option value="name">Provider Name (A-Z)</option>
-            </select>
+              onChange={(val) => setSortBy(val)}
+              buttonClassName="w-full h-8 px-2.5 text-xs rounded-xl"
+              options={[
+                { value: 'relevance', label: 'Relevance' },
+                { value: 'rating', label: 'Highest Rated' },
+                { value: 'nearest', label: 'Nearest Location' },
+                { value: 'name', label: 'Provider Name (A-Z)' },
+              ]}
+            />
           </div>
         </div>
 
@@ -825,15 +823,12 @@ export default function ServicesPage() {
                 </span>
                 <div className="flex items-center gap-1.5">
                   <span className="text-slate-400">Cards:</span>
-                  <select
+                  <ThemedSelect
                     value={pageSize}
-                    onChange={(e) => setPageSize(Number(e.target.value))}
-                    className="px-2 py-1 rounded-lg border border-slate-200 bg-white font-medium text-slate-700 cursor-pointer"
-                  >
-                    {PAGE_SIZE_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setPageSize(Number(val))}
+                    buttonClassName="h-7 px-2 text-xs rounded-lg"
+                    options={PAGE_SIZE_OPTIONS.map((opt) => ({ value: opt, label: String(opt) }))}
+                  />
                 </div>
               </div>
 

@@ -41,6 +41,7 @@ import {
   FileCheck
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
+import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import appointmentService from '../../../services/appointmentService.js'
 import { useAuth } from '../../../hooks/useAuth.js'
 
@@ -684,11 +685,6 @@ export default function BookingsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-12">
       <div className="space-y-1">
-        <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
-          <Link to="/customer" className="hover:text-blue-600 transition-colors">Customer Dashboard</Link>
-          <span>/</span>
-          <span className="text-slate-800 font-semibold">{isReviewsMode ? "My Reviews & Ratings" : "My Appointments"}</span>
-        </nav>
         <PageHeader
           title={isReviewsMode ? "My Reviews & Ratings" : "My Appointments"}
           description={
@@ -923,15 +919,12 @@ export default function BookingsPage() {
               </div>
 
               <div className="md:col-span-3">
-                <select
+                <ThemedSelect
                   value={activeCategoryFilter}
-                  onChange={(e) => setActiveCategoryFilter(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white font-medium text-slate-700 cursor-pointer"
-                >
-                  {CATEGORY_FILTERS.map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
+                  onChange={(val) => setActiveCategoryFilter(val)}
+                  buttonClassName="w-full h-[34px] px-3 text-xs rounded-xl"
+                  options={CATEGORY_FILTERS.map((cat) => ({ value: cat, label: cat }))}
+                />
               </div>
 
               <div className="md:col-span-2">
@@ -944,15 +937,16 @@ export default function BookingsPage() {
               </div>
 
               <div className="md:col-span-2">
-                <select
+                <ThemedSelect
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white font-medium text-slate-700 cursor-pointer"
-                >
-                  <option value="date-desc">Newest First</option>
-                  <option value="date-asc">Oldest First</option>
-                  <option value="name">Service Name</option>
-                </select>
+                  onChange={(val) => setSortBy(val)}
+                  buttonClassName="w-full h-[34px] px-3 text-xs rounded-xl"
+                  options={[
+                    { value: 'date-desc', label: 'Newest First' },
+                    { value: 'date-asc', label: 'Oldest First' },
+                    { value: 'name', label: 'Service Name' },
+                  ]}
+                />
               </div>
             </div>
 
@@ -1305,15 +1299,12 @@ export default function BookingsPage() {
                 </span>
                 <div className="flex items-center gap-1.5">
                   <span className="text-slate-400">Rows:</span>
-                  <select
+                  <ThemedSelect
                     value={pageSize}
-                    onChange={(e) => setPageSize(Number(e.target.value))}
-                    className="px-2 py-1 rounded-lg border border-slate-200 bg-white font-medium text-slate-700 cursor-pointer"
-                  >
-                    {PAGE_SIZE_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setPageSize(Number(val))}
+                    buttonClassName="h-7 px-2 text-xs rounded-lg"
+                    options={PAGE_SIZE_OPTIONS.map((opt) => ({ value: opt, label: String(opt) }))}
+                  />
                 </div>
               </div>
 
@@ -1501,21 +1492,22 @@ export default function BookingsPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Select Available Time Slot</label>
-                <select
+                <ThemedSelect
                   value={rescheduleTime}
-                  onChange={(e) => {
-                    setRescheduleTime(e.target.value)
-                    handleCheckAvailability(rescheduleDate, e.target.value)
+                  onChange={(val) => {
+                    setRescheduleTime(val)
+                    handleCheckAvailability(rescheduleDate, val)
                   }}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 bg-white cursor-pointer"
-                >
-                  <option value="09:00 AM - 09:30 AM">09:00 AM - 09:30 AM</option>
-                  <option value="10:00 AM - 10:45 AM">10:00 AM - 10:45 AM</option>
-                  <option value="11:30 AM - 12:15 PM">11:30 AM - 12:15 PM</option>
-                  <option value="02:00 PM - 02:45 PM">02:00 PM - 02:45 PM</option>
-                  <option value="03:30 PM - 04:15 PM">03:30 PM - 04:15 PM</option>
-                  <option value="05:00 PM - 05:30 PM">05:00 PM - 05:30 PM</option>
-                </select>
+                  buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                  options={[
+                    { value: '09:00 AM - 09:30 AM', label: '09:00 AM - 09:30 AM' },
+                    { value: '10:00 AM - 10:45 AM', label: '10:00 AM - 10:45 AM' },
+                    { value: '11:30 AM - 12:15 PM', label: '11:30 AM - 12:15 PM' },
+                    { value: '02:00 PM - 02:45 PM', label: '02:00 PM - 02:45 PM' },
+                    { value: '03:30 PM - 04:15 PM', label: '03:30 PM - 04:15 PM' },
+                    { value: '05:00 PM - 05:30 PM', label: '05:00 PM - 05:30 PM' },
+                  ]}
+                />
               </div>
 
               {isCheckingAvailability ? (
@@ -1584,17 +1576,18 @@ export default function BookingsPage() {
             </p>
             <div className="mt-4">
               <label className="block text-xs font-semibold text-slate-700 mb-1">Reason for cancellation</label>
-              <select
+              <ThemedSelect
                 value={cancelReason}
-                onChange={(e) => setCancelReason(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-rose-500 bg-white cursor-pointer"
-              >
-                <option value="Schedule conflict">Schedule conflict</option>
-                <option value="Health emergency">Health emergency</option>
-                <option value="Booked by mistake">Booked by mistake</option>
-                <option value="Found alternative provider">Found alternative provider</option>
-                <option value="Other reason">Other reason</option>
-              </select>
+                onChange={(val) => setCancelReason(val)}
+                buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                options={[
+                  { value: 'Schedule conflict', label: 'Schedule conflict' },
+                  { value: 'Health emergency', label: 'Health emergency' },
+                  { value: 'Booked by mistake', label: 'Booked by mistake' },
+                  { value: 'Found alternative provider', label: 'Found alternative provider' },
+                  { value: 'Other reason', label: 'Other reason' },
+                ]}
+              />
             </div>
             <div className="mt-6 flex justify-end gap-2.5">
               <button

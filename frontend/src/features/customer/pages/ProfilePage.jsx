@@ -42,9 +42,11 @@ import {
   Paperclip,
   Clock,
   Headphones,
-  MessageSquare
+  MessageSquare,
+  FileText
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
+import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import authService, { addressService, settingsService, ticketService } from '../../../services/authService.js'
 import {
   updatePassword,
@@ -1154,13 +1156,6 @@ export default function ProfilePage() {
   return (
     <div className={`mx-auto ${isAddressesMode || isSettingsMode || isSupportMode ? 'max-w-7xl' : 'max-w-5xl'} space-y-6 pb-12`}>
       <div className="space-y-1">
-        <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
-          <Link to="/customer" className="hover:text-blue-600 transition-colors">Customer Dashboard</Link>
-          <span>/</span>
-          <span className="text-slate-800 font-semibold">
-            {isAddressesMode ? "Saved Addresses" : isSettingsMode ? "Account Settings" : isSupportMode ? "Help & Support" : "My Profile"}
-          </span>
-        </nav>
         <PageHeader
           title={
             isAddressesMode ? "Saved Addresses" :
@@ -1911,31 +1906,33 @@ export default function ProfilePage() {
               <div className="pt-4 border-t border-slate-100 grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">Notification Language</label>
-                  <select
+                  <ThemedSelect
                     value={settings.preferredLanguage}
-                    onChange={(e) => handleUpdateSettingValue('preferredLanguage', e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white outline-none focus:border-blue-500 font-medium text-slate-800"
-                  >
-                    <option value="English">English (United States / India)</option>
-                    <option value="Hindi">हिंदी (Hindi)</option>
-                    <option value="Kannada">ಕನ್ನಡ (Kannada)</option>
-                    <option value="Tamil">தமிழ் (Tamil)</option>
-                    <option value="Telugu">తెలుగు (Telugu)</option>
-                  </select>
+                    onChange={(val) => handleUpdateSettingValue('preferredLanguage', val)}
+                    buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                    options={[
+                      { value: 'English', label: 'English (United States / India)' },
+                      { value: 'Hindi', label: 'हिंदी (Hindi)' },
+                      { value: 'Kannada', label: 'ಕನ್ನಡ (Kannada)' },
+                      { value: 'Tamil', label: 'தமிழ் (Tamil)' },
+                      { value: 'Telugu', label: 'తెలుగు (Telugu)' },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">Preferred Notification Hours</label>
-                  <select
+                  <ThemedSelect
                     value={settings.notificationWindow}
-                    onChange={(e) => handleUpdateSettingValue('notificationWindow', e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white outline-none focus:border-blue-500 font-medium text-slate-800"
-                  >
-                    <option value="Anytime">Anytime (Immediate dispatch)</option>
-                    <option value="Morning">Morning (8:00 AM – 12:00 PM)</option>
-                    <option value="Afternoon">Afternoon (12:00 PM – 5:00 PM)</option>
-                    <option value="Evening">Evening (5:00 PM – 9:00 PM)</option>
-                  </select>
+                    onChange={(val) => handleUpdateSettingValue('notificationWindow', val)}
+                    buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                    options={[
+                      { value: 'Anytime', label: 'Anytime (Immediate dispatch)' },
+                      { value: 'Morning', label: 'Morning (8:00 AM – 12:00 PM)' },
+                      { value: 'Afternoon', label: 'Afternoon (12:00 PM – 5:00 PM)' },
+                      { value: 'Evening', label: 'Evening (5:00 PM – 9:00 PM)' },
+                    ]}
+                  />
                 </div>
               </div>
             </div>
@@ -3003,31 +3000,33 @@ export default function ProfilePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Issue Category *</label>
-                  <select
+                  <ThemedSelect
                     value={ticketCategory}
-                    onChange={(e) => setTicketCategory(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white"
-                  >
-                    <option value="Appointments">Appointments</option>
-                    <option value="Payments & Refunds">Payments & Refunds</option>
-                    <option value="Account Management">Account Management</option>
-                    <option value="Service Providers">Service Providers</option>
-                    <option value="Booking Issues">Booking Issues</option>
-                  </select>
+                    onChange={(val) => setTicketCategory(val)}
+                    buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                    options={[
+                      { value: 'Appointments', label: 'Appointments' },
+                      { value: 'Payments & Refunds', label: 'Payments & Refunds' },
+                      { value: 'Account Management', label: 'Account Management' },
+                      { value: 'Service Providers', label: 'Service Providers' },
+                      { value: 'Booking Issues', label: 'Booking Issues' },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Priority Level *</label>
-                  <select
+                  <ThemedSelect
                     value={ticketPriority}
-                    onChange={(e) => setTicketPriority(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-white"
-                  >
-                    <option value="Normal">Normal (Standard inquiry)</option>
-                    <option value="High">High (Impending appointment)</option>
-                    <option value="Urgent">Urgent (Immediate payment or slot issue)</option>
-                    <option value="Low">Low (General suggestion)</option>
-                  </select>
+                    onChange={(val) => setTicketPriority(val)}
+                    buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                    options={[
+                      { value: 'Normal', label: 'Normal (Standard inquiry)' },
+                      { value: 'High', label: 'High (Impending appointment)' },
+                      { value: 'Urgent', label: 'Urgent (Immediate payment or slot issue)' },
+                      { value: 'Low', label: 'Low (General suggestion)' },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -3301,17 +3300,18 @@ export default function ProfilePage() {
               </p>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Reason for deactivating (Optional)</label>
-                <select
+                <ThemedSelect
                   value={deactivateReason}
-                  onChange={(e) => setDeactivateReason(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white outline-none focus:border-blue-500 font-medium text-slate-800"
-                >
-                  <option value="Taking a break from bookings">Taking a break from bookings</option>
-                  <option value="Switching to another platform">Switching to another platform</option>
-                  <option value="Too many notifications">Too many notifications</option>
-                  <option value="Privacy preference">Privacy preference</option>
-                  <option value="Other">Other</option>
-                </select>
+                  onChange={(val) => setDeactivateReason(val)}
+                  buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                  options={[
+                    { value: 'Taking a break from bookings', label: 'Taking a break from bookings' },
+                    { value: 'Switching to another platform', label: 'Switching to another platform' },
+                    { value: 'Too many notifications', label: 'Too many notifications' },
+                    { value: 'Privacy preference', label: 'Privacy preference' },
+                    { value: 'Other', label: 'Other' },
+                  ]}
+                />
               </div>
             </div>
             <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
