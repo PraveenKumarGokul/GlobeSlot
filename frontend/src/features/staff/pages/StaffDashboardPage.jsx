@@ -121,7 +121,7 @@ export default function StaffDashboardPage() {
         name: "David Wilson",
         email: "david.wilson@apex.co",
         initials: "DW",
-        color: "bg-teal-100 text-teal-700",
+        color: "bg-brand-100 text-brand-700",
       },
       service: "Post-Op Recovery Follow-up",
       location: "Station B-12 &bull; In-Person",

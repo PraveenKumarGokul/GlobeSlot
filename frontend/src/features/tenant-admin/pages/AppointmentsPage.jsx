@@ -197,7 +197,7 @@ export default function AppointmentsPage() {
         <button
           onClick={load}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-60 cursor-pointer"
         >
           <RotateCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           {loading ? "Refreshing…" : "Refresh schedule"}
@@ -221,20 +221,20 @@ export default function AppointmentsPage() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <button
+              <button className="cursor-pointer"
                 onClick={() => shift(-1)}
                 aria-label="Previous week"
                 className="flex h-9 w-9 items-center justify-center rounded-xl border hover:bg-slate-50"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <button
+              <button className="cursor-pointer"
                 onClick={() => setSelected(new Date())}
                 className="rounded-xl border px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
               >
                 Today
               </button>
-              <button
+              <button className="cursor-pointer"
                 onClick={() => shift(1)}
                 aria-label="Next week"
                 className="flex h-9 w-9 items-center justify-center rounded-xl border hover:bg-slate-50"
@@ -249,7 +249,7 @@ export default function AppointmentsPage() {
               const chosen = sameDay(d, selected);
               const today = sameDay(d, new Date());
               return (
-                <button
+                <button className="cursor-pointer"
                   key={d.toISOString()}
                   onClick={() => setSelected(d)}
                   aria-pressed={chosen}
@@ -353,7 +353,7 @@ export default function AppointmentsPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {filters.map((f) => (
-              <button
+              <button className="cursor-pointer"
                 key={f}
                 onClick={() => setFilter(f)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${filter === f ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
@@ -419,7 +419,7 @@ export default function AppointmentsPage() {
                   {!showingExampleData && a.id && (
                     <label className="grid gap-1 text-[11px] font-medium text-slate-500">
                       Booking status
-                      <select
+                      <select className="cursor-pointer"
                         value={["pending", "confirmed", "completed", "cancelled"].includes(statusOf(a)) ? statusOf(a) : "pending"}
                         onChange={(event) => changeAppointmentStatus(a, event.target.value.toUpperCase())}
                         disabled={updatingAppointmentId === a.id}

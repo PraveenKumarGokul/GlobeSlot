@@ -346,7 +346,7 @@ export default function BillingPage() {
           type="button"
           onClick={loadBilling}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-60 cursor-pointer"
         >
           <RotateCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           {loading ? "Refreshing…" : "Refresh billing"}
@@ -527,7 +527,7 @@ export default function BillingPage() {
                     ))}
                   </ul>
 
-                  <button
+                  <button className="cursor-pointer"
                     type="button"
                     onClick={() => startCheckout(availablePlan)}
                     disabled={!checkoutReady || Boolean(checkoutPlanId)}
@@ -601,7 +601,7 @@ export default function BillingPage() {
             <label className="sr-only" htmlFor="invoice-filter">
               Filter invoices by payment status
             </label>
-            <select
+            <select className="cursor-pointer"
               id="invoice-filter"
               value={invoiceFilter}
               onChange={(event) => setInvoiceFilter(event.target.value)}
@@ -673,7 +673,7 @@ export default function BillingPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <button
+                      <button className="cursor-pointer"
                         type="button"
                         onClick={() => downloadInvoice(invoice)}
                         className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"

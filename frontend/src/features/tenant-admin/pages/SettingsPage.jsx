@@ -66,7 +66,7 @@ function ToggleSetting({ title, description, checked, onChange }) {
         <p className="text-sm font-medium text-slate-800">{title}</p>
         <p className="mt-0.5 text-xs leading-5 text-slate-500">{description}</p>
       </div>
-      <button
+      <button className="cursor-pointer"
         type="button"
         role="switch"
         aria-checked={checked}
@@ -124,7 +124,7 @@ export default function SettingsPage() {
         <button
           type="button"
           onClick={resetSettings}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Reset
@@ -132,7 +132,7 @@ export default function SettingsPage() {
         <button
           type="submit"
           form="organization-settings"
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 cursor-pointer"
         >
           <Save className="h-4 w-4" aria-hidden="true" />
           Save changes
@@ -175,7 +175,7 @@ export default function SettingsPage() {
             </SettingField>
             <SettingField label="Business time zone">
               <select
-                className={inputClassName}
+                className={`${inputClassName} cursor-pointer`}
                 value={settings.timeZone}
                 onChange={(event) => updateSetting("timeZone", event.target.value)}
               >
@@ -199,7 +199,7 @@ export default function SettingsPage() {
           <div className="mt-5 grid gap-5 md:grid-cols-2">
             <SettingField label="Default appointment length">
               <select
-                className={inputClassName}
+                className={`${inputClassName} cursor-pointer`}
                 value={settings.appointmentLength}
                 onChange={(event) => updateSetting("appointmentLength", event.target.value)}
               >
@@ -211,7 +211,7 @@ export default function SettingsPage() {
             </SettingField>
             <SettingField label="Cancellation notice">
               <select
-                className={inputClassName}
+                className={`${inputClassName} cursor-pointer`}
                 value={settings.cancellationNotice}
                 onChange={(event) => updateSetting("cancellationNotice", event.target.value)}
               >
@@ -271,7 +271,7 @@ export default function SettingsPage() {
           </p>
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 cursor-pointer"
           >
             <Save className="h-4 w-4" aria-hidden="true" />
             Save changes

@@ -272,7 +272,7 @@ export default function SuperAdminDashboardPage() {
       change: "Optimal",
       description: "30-day SLA",
       icon: Activity,
-      iconBg: "bg-teal-50 text-teal-600",
+      iconBg: "bg-brand-50 text-brand-600",
     },
   ];
 

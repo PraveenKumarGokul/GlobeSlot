@@ -368,7 +368,7 @@ export default function TenantAdminDashboardPage() {
               type="button"
               onClick={loadAppointments}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-60 cursor-pointer"
             >
               <RotateCw
                 className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
@@ -435,7 +435,7 @@ export default function TenantAdminDashboardPage() {
                   ["week", "This week"],
                   ["month", "This month"],
                 ].map(([value, label]) => (
-                  <button
+                  <button className="cursor-pointer"
                     key={value}
                     type="button"
                     onClick={() => setPeriod(value)}

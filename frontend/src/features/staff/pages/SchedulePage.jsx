@@ -107,7 +107,7 @@ const initialCalendarWeek = [
       { id: 'ev-1', type: 'blocked', title: 'Clinical Staff Briefing', time: '09:00 - 09:30', start: '09:00', end: '09:30', duration: '30m', details: 'Weekly team briefing and clinic operational review' },
       { id: 'ev-2', type: 'appointment', customer: 'James Peterson', email: 'james.peterson@nexus.com', phone: '+1 (555) 890-1234', initials: 'JP', color: 'bg-violet-100 text-violet-700', service: 'Diagnostic Review', time: '10:00 - 10:45', start: '10:00', end: '10:45', duration: '45m', mode: 'In-Person', status: 'Completed', location: 'Station B-12', notes: 'Cardiology imaging review completed and notes archived.' },
       { id: 'ev-3', type: 'break', title: 'Lunch Break', time: '12:00 - 13:00', start: '12:00', end: '13:00', duration: '60m', details: 'Protected daily staff lunch break' },
-      { id: 'ev-4', type: 'appointment', customer: 'Brian Miller', email: 'brian.miller@horizon.net', phone: '+1 (555) 567-8901', initials: 'BM', color: 'bg-orange-100 text-orange-700', service: 'Post-Op Recovery', time: '13:30 - 14:00', start: '13:30', end: '14:00', duration: '30m', mode: 'In-Person', status: 'Completed', location: 'Station B-12', notes: 'Follow-up mobility review. Recovery milestones achieved.' },
+      { id: 'ev-4', type: 'appointment', customer: 'Brian Miller', email: 'brian.miller@horizon.net', phone: '+1 (555) 567-8901', initials: 'BM', color: 'bg-accent-500/20 text-accent-600', service: 'Post-Op Recovery', time: '13:30 - 14:00', start: '13:30', end: '14:00', duration: '30m', mode: 'In-Person', status: 'Completed', location: 'Station B-12', notes: 'Follow-up mobility review. Recovery milestones achieved.' },
       { id: 'ev-5', type: 'available', title: 'Open Slot', time: '14:30 - 15:15', start: '14:30', end: '15:15', duration: '45m', details: 'Bookable online consultation slot' }
     ]
   },
@@ -153,7 +153,7 @@ const initialCalendarWeek = [
     hours: '09:00 - 17:00',
     events: [
       { id: 'ev-16', type: 'appointment', customer: 'Priya Sharma', email: 'priya.sharma@novaglobal.in', phone: '+1 (555) 321-9876', initials: 'PS', color: 'bg-rose-100 text-rose-700', service: 'Health Screening', time: '09:00 - 09:45', start: '09:00', end: '09:45', duration: '45m', mode: 'In-Person', status: 'Completed', location: 'Station B-12', notes: 'Executive health panel completed.' },
-      { id: 'ev-17', type: 'appointment', customer: 'Noah García', email: 'noah.garcia@soluciones.mx', phone: '+1 (555) 654-3210', initials: 'NG', color: 'bg-teal-100 text-teal-700', service: 'Post-Op Recovery', time: '10:00 - 10:30', start: '10:00', end: '10:30', duration: '30m', mode: 'In-Person', status: 'Completed', location: 'Station A-04', notes: 'Wound healing check successful.' },
+      { id: 'ev-17', type: 'appointment', customer: 'Noah García', email: 'noah.garcia@soluciones.mx', phone: '+1 (555) 654-3210', initials: 'NG', color: 'bg-brand-100 text-brand-700', service: 'Post-Op Recovery', time: '10:00 - 10:30', start: '10:00', end: '10:30', duration: '30m', mode: 'In-Person', status: 'Completed', location: 'Station A-04', notes: 'Wound healing check successful.' },
       { id: 'ev-18', type: 'appointment', customer: 'Olivia Martin', email: 'olivia.martin@globeslot.com', phone: '+1 (555) 234-8901', initials: 'OM', color: 'bg-blue-100 text-blue-700', service: 'Clinical Consultation', time: '11:00 - 11:30', start: '11:00', end: '11:30', duration: '30m', mode: 'Video Call', status: 'In Progress', location: 'Virtual Room 2', notes: 'Medication dosage review in progress.' },
       { id: 'ev-19', type: 'break', title: 'Lunch Break', time: '12:00 - 13:00', start: '12:00', end: '13:00', duration: '60m', details: 'Protected daily staff lunch break' },
       { id: 'ev-20', type: 'appointment', customer: 'James Wilson', email: 'james.wilson@apexsystems.io', phone: '+1 (555) 876-5432', initials: 'JW', color: 'bg-purple-100 text-purple-700', service: 'Physical Therapy', time: '13:15 - 14:00', start: '13:15', end: '14:00', duration: '45m', mode: 'In-Person', status: 'Confirmed', location: 'Station B-12', notes: 'Shoulder rehabilitation session.' },
@@ -512,7 +512,7 @@ export default function SchedulePage() {
     if (ev.type === 'available') return 'bg-emerald-50 text-emerald-800 border-emerald-200'
     if (ev.status === 'Completed') return 'bg-emerald-50 text-emerald-700 border-emerald-200'
     if (ev.status === 'In Progress') return 'bg-blue-50 text-blue-700 border-blue-200'
-    if (ev.status === 'Rescheduled') return 'bg-orange-50 text-orange-700 border-orange-200'
+    if (ev.status === 'Rescheduled') return 'bg-accent-500/10 text-accent-600 border-accent-500/30'
     if (ev.status === 'Cancelled') return 'bg-rose-50 text-rose-700 border-rose-200'
     return 'bg-indigo-50 text-indigo-700 border-indigo-200'
   }
