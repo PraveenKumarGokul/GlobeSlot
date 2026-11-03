@@ -14,7 +14,7 @@ export default function CustomerLayout({
     <DashboardLayout
       items={items}
       bottomItems={bottomItems}
-      showLogout={true}
+      showLogout={false}
       activePath={location.pathname}
       breadcrumb={null}
       roleLabel="Customer Account"
