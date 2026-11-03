@@ -1,18 +1,34 @@
-export default function FeatureCard({ badge, title, description, children }) {
+import {
+  Building2,
+  Stethoscope,
+  Store,
+  Layers,
+  Pill,
+} from 'lucide-react'
+
+const iconMap = {
+  Building2,
+  Stethoscope,
+  Store,
+  Layers,
+  Pill,
+}
+
+export default function FeatureCard({ icon, title, desc }) {
+  const Icon = typeof icon === 'string' ? iconMap[icon] || Building2 : icon
+
   return (
-    <article className="flex flex-col">
-      <div className="bg-[#e8f2fe] rounded-2xl sm:rounded-3xl p-5 sm:p-6 aspect-4/3 flex items-center justify-center relative overflow-hidden shadow-inner border border-blue-200/60">
-        {children}
+    <div className="group relative bg-[#F8FAFC] hover:bg-white rounded-2xl p-6 border border-slate-200/80 hover:border-blue-500/40 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col items-center text-center">
+      <div className="w-12 h-12 rounded-xl bg-blue-50 group-hover:bg-blue-600 text-blue-600 group-hover:text-white flex items-center justify-center transition-colors mb-4 shadow-2xs">
+        <Icon className="w-6 h-6 stroke-[1.8]" />
       </div>
-      <span className="text-xs font-bold tracking-wider text-blue-500 uppercase mt-5 sm:mt-6">
-        {badge}
-      </span>
-      <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mt-2 leading-snug">
+      <h3 className="text-base font-bold text-slate-900 mb-2 group-hover:text-blue-600 transition-colors">
         {title}
       </h3>
-      <p className="text-sm sm:text-base text-slate-600 mt-2.5 leading-relaxed">
-        {description}
+      <p className="text-xs text-slate-500 leading-relaxed">
+        {desc}
       </p>
-    </article>
+    </div>
   )
 }
+

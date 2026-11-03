@@ -1,20 +1,28 @@
-export const features = [
+export const appointmentCategories = [
   {
-    id: 'tickets-anywhere',
-    badge: 'BOOK TICKETS ANYWHERE',
-    title: 'Tickets available 24/7. Across every location.',
-    description: 'Patients, shoppers, and visitors can book tickets, choose locations, and see availability in their local time.',
+    icon: 'Building2',
+    title: 'Hospitals',
+    desc: 'Specialist consultations, priority queues & emergency visits',
   },
   {
-    id: 'fewer-missed',
-    badge: 'FEWER MISSED TICKETS',
-    title: 'Clear confirmations. Fewer missed tickets.',
-    description: 'UTC ticket times, local-time equivalents, and arrival clarity keep attendees and staff on schedule without confusion.',
+    icon: 'Stethoscope',
+    title: 'Clinics',
+    desc: 'General medicine, pediatric, dental & therapy sessions',
   },
   {
-    id: 'manage-capacity',
-    badge: 'MANAGE TICKET CAPACITY',
-    title: 'Manage ticket capacity and confirmations.',
-    description: 'Set ticket limits, handle waitlists, and enforce consistent UTC schedules alongside local-time confirmations across all locations.',
+    icon: 'Store',
+    title: 'Shops & Salons',
+    desc: 'Personal shopping, salon styling, spa & fitting slots',
+  },
+  {
+    icon: 'Layers',
+    title: 'Service Desks',
+    desc: 'Support desks, customer relations, banking & legal counters',
+  },
+  {
+    icon: 'Pill',
+    title: 'Pharmacies & Labs',
+    desc: 'Diagnostic scans, blood collection & prescription pickup',
   },
 ]
+
