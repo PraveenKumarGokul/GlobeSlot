@@ -25,4 +25,34 @@ function getConfig(req, res) {
   res.json(firebaseClientConfig);
 }
 
-module.exports = { register, login, syncUser, me, getConfig };
+async function getAdmins(req, res) {
+  const result = await authService.getAdmins(req.user);
+  res.json({ users: result, data: result });
+}
+
+async function createAdmin(req, res) {
+  const result = await authService.createAdmin(req.user, req.body);
+  res.status(201).json({ user: result, ...result });
+}
+
+async function updateAdminStatus(req, res) {
+  const result = await authService.updateAdminStatus(req.user, req.params.id, req.body);
+  res.json({ user: result, ...result });
+}
+
+async function deleteAdmin(req, res) {
+  const result = await authService.deleteAdmin(req.user, req.params.id);
+  res.json(result);
+}
+
+module.exports = {
+  register,
+  login,
+  syncUser,
+  me,
+  getConfig,
+  getAdmins,
+  createAdmin,
+  updateAdminStatus,
+  deleteAdmin,
+};

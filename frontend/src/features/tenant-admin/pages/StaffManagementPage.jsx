@@ -30,7 +30,7 @@ export default function StaffManagementPage() {
   const [selected, setSelected] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [showingExampleData, setShowingExampleData] = useState(false)
+  const [setShowingExampleData] = useState(false)
 
   const loadStaff = useCallback(async () => {
     setLoading(true)
@@ -54,7 +54,7 @@ export default function StaffManagementPage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [setShowingExampleData])
   useEffect(() => { loadStaff() }, [loadStaff])
 
   const roles = useMemo(() => [...new Set(staff.map(roleOf).filter((item) => item !== 'Role not listed'))].sort(), [staff])
@@ -103,7 +103,7 @@ export default function StaffManagementPage() {
         </div>
       </PageHeader>
 
-      <section className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] items-center gap-8 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 p-6 sm:p-8 md:p-10 text-white shadow-xl shadow-blue-600/10">
+      <section className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] items-center gap-8 overflow-hidden rounded-2xl bg-linear-to-r from-blue-600 to-blue-500 p-6 sm:p-8 md:p-10 text-white shadow-xl shadow-blue-600/10">
         <div className="max-w-xl">
           <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-100">
             <Users className="h-4 w-4" />
@@ -117,17 +117,17 @@ export default function StaffManagementPage() {
           </p>
         </div>
         <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-          <div className="grid justify-items-start gap-1 min-w-0 sm:min-w-[100px] rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
+          <div className="grid justify-items-start gap-1 min-w-0 sm:min-w-25 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
             <Users className="h-4 w-4 text-blue-100" />
             <strong className="mt-1 text-xl sm:text-2xl font-bold text-white">{loading || error ? '—' : staff.length}</strong>
             <span className="text-[11px] text-blue-100 font-medium">Total team</span>
           </div>
-          <div className="grid justify-items-start gap-1 min-w-0 sm:min-w-[100px] rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
+          <div className="grid justify-items-start gap-1 min-w-0 sm:min-w-25 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
             <UserCheck className="h-4 w-4 text-blue-100" />
             <strong className="mt-1 text-xl sm:text-2xl font-bold text-white">{loading || error ? '—' : activeCount}</strong>
             <span className="text-[11px] text-blue-100 font-medium">Active</span>
           </div>
-          <div className="grid justify-items-start gap-1 min-w-0 sm:min-w-[100px] rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
+          <div className="grid justify-items-start gap-1 min-w-0 sm:min-w-25 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
             <UserX className="h-4 w-4 text-blue-100" />
             <strong className="mt-1 text-xl sm:text-2xl font-bold text-white">{loading || error ? '—' : staff.length - activeCount}</strong>
             <span className="text-[11px] text-blue-100 font-medium">Inactive</span>

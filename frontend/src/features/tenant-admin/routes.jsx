@@ -10,6 +10,7 @@ function TenantAdminGuard() {
   if (!['BUSINESS', 'TENANT_ADMIN'].includes(role)) {
     const destinations = {
       SUPER_ADMIN: '/super-admin',
+      ADMIN: '/admin',
       STAFF: '/staff',
       CUSTOMER: '/customer'
     }

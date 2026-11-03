@@ -19,6 +19,7 @@ async function tenantContextMiddleware(req, res, next) {
       ],
     },
     include: {
+      adminProfile: true,
       businessMember: {
         include: { business: true },
       },
@@ -34,6 +35,18 @@ async function tenantContextMiddleware(req, res, next) {
     return next(error);
   }
 
+  if (user.role === "ADMIN") {
+    const permissions = Array.isArray(user.adminProfile?.permissions)
+      ? user.adminProfile.permissions
+      : [];
+    const hasTenantPerm = permissions.some((p) => p.toLowerCase().includes("tenant"));
+    if (!hasTenantPerm) {
+      const error = new Error("Access forbidden. You do not have permission to access tenant workspaces.");
+      error.statusCode = 403;
+      return next(error);
+    }
+  }
+
   let business = null;
   const membership = user.businessMember;
   const staffProfile = user.staffProfiles?.[0];
@@ -42,7 +55,7 @@ async function tenantContextMiddleware(req, res, next) {
     business = membership.business;
   } else if (user.role === "STAFF" && staffProfile?.business) {
     business = staffProfile.business;
-  } else if (user.role === "SUPER_ADMIN") {
+  } else if (user.role === "SUPER_ADMIN" || user.role === "ADMIN") {
     business = membership?.business || staffProfile?.business;
     if (!business) {
       business = await prisma.business.findFirst({

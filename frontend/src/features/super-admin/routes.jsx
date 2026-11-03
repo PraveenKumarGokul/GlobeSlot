@@ -9,6 +9,7 @@ function SuperAdminGuard() {
   const role = (user?.role || user?.user?.role || '').toUpperCase()
   if (role !== 'SUPER_ADMIN') {
     const destinations = {
+      ADMIN: '/admin',
       BUSINESS: '/tenant-admin',
       TENANT_ADMIN: '/tenant-admin',
       STAFF: '/staff',
@@ -18,6 +19,7 @@ function SuperAdminGuard() {
   }
   return <Outlet />
 }
+
 import SuperAdminDashboardPage from './pages/SuperAdminDashboardPage.jsx'
 import TenantsPage from './pages/TenantsPage.jsx'
 import PlatformUsersPage from './pages/PlatformUsersPage.jsx'
@@ -33,18 +35,18 @@ import ProfilePage from './pages/ProfilePage.jsx'
 export const superAdminRoutes = (
   <Route path="/super-admin" element={<SuperAdminGuard />}>
     <Route element={<SuperAdminLayout />}>
-    <Route index element={<SuperAdminDashboardPage />} />
-    <Route path="dashboard" element={<SuperAdminDashboardPage />} />
-    <Route path="tenants" element={<TenantsPage />} />
-    <Route path="users" element={<PlatformUsersPage />} />
-    <Route path="subscriptions" element={<SubscriptionsPage />} />
-    <Route path="billing" element={<BillingInvoicesPage />} />
-    <Route path="analytics" element={<ReportsPage />} />
-    <Route path="monitoring" element={<SystemMonitoringPage />} />
-    <Route path="audit-logs" element={<AuditLogsPage />} />
-    <Route path="settings" element={<SettingsPage />} />
-    <Route path="support" element={<HelpSupportPage />} />
-    <Route path="profile" element={<ProfilePage />} />
+      <Route index element={<SuperAdminDashboardPage />} />
+      <Route path="dashboard" element={<SuperAdminDashboardPage />} />
+      <Route path="tenants" element={<TenantsPage />} />
+      <Route path="users" element={<PlatformUsersPage />} />
+      <Route path="subscriptions" element={<SubscriptionsPage />} />
+      <Route path="billing" element={<BillingInvoicesPage />} />
+      <Route path="analytics" element={<ReportsPage />} />
+      <Route path="monitoring" element={<SystemMonitoringPage />} />
+      <Route path="audit-logs" element={<AuditLogsPage />} />
+      <Route path="settings" element={<SettingsPage />} />
+      <Route path="support" element={<HelpSupportPage />} />
+      <Route path="profile" element={<ProfilePage />} />
     </Route>
   </Route>
 )

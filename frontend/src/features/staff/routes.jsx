@@ -10,6 +10,7 @@ function StaffGuard() {
   if (role !== 'STAFF') {
     const destinations = {
       SUPER_ADMIN: '/super-admin',
+      ADMIN: '/admin',
       BUSINESS: '/tenant-admin',
       TENANT_ADMIN: '/tenant-admin',
       CUSTOMER: '/customer'

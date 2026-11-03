@@ -12,6 +12,7 @@ import FAQSection from "../components/faq/FAQSection.jsx";
 
 import { authRoutes } from "../features/auth/routes.jsx";
 import { superAdminRoutes } from "../features/super-admin/routes.jsx";
+import { adminRoutes } from "../features/admin/routes.jsx";
 import { tenantAdminRoutes } from "../features/tenant-admin/routes.jsx";
 import { staffRoutes } from "../features/staff/routes.jsx";
 import { customerRoutes } from "../features/customer/routes.jsx";
@@ -76,6 +77,7 @@ function RoleDashboardRedirect() {
 
   const destinations = {
     SUPER_ADMIN: "/super-admin",
+    ADMIN: "/admin",
     BUSINESS: "/tenant-admin",
     TENANT_ADMIN: "/tenant-admin",
     STAFF: "/staff",
@@ -96,6 +98,7 @@ export function AppRouter() {
 
       {authRoutes}
       {superAdminRoutes}
+      {adminRoutes}
       {tenantAdminRoutes}
       {staffRoutes}
       {customerRoutes}
@@ -104,6 +107,10 @@ export function AppRouter() {
       <Route
         path="/dashboard/super-admin"
         element={<Navigate to="/super-admin" replace />}
+      />
+      <Route
+        path="/dashboard/admin"
+        element={<Navigate to="/admin" replace />}
       />
       <Route
         path="/dashboard/tenant"

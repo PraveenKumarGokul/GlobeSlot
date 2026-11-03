@@ -43,7 +43,10 @@ api.interceptors.response.use(
       url.includes('/auth/login') ||
       url.includes('/auth/register') ||
       url.includes('/auth/sync')
-    if (error?.response && error.response.status === 401 && !isAuthRoute) {
+    const status = error?.response?.status
+    const errMsg = String(error?.response?.data?.message || '').toLowerCase()
+    const isInactive = status === 403 && (errMsg.includes('inactive') || errMsg.includes('suspended') || errMsg.includes('deactivated'))
+    if (error?.response && (status === 401 || isInactive) && !isAuthRoute) {
       try {
         localStorage.removeItem('globeslot_token')
         localStorage.removeItem('globeslot_user')

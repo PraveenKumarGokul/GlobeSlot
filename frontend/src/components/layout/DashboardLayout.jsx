@@ -42,6 +42,8 @@ export default function DashboardLayout({
     'Tenant Admin': '/tenant-admin/profile',
     Staff: '/staff/profile',
     'Super Admin': '/super-admin/profile',
+    Admin: '/admin/profile',
+    ADMIN: '/admin/profile',
   }
   const profilePath = profilePathByRole[roleLabel] || '/customer/profile'
 
@@ -83,6 +85,7 @@ export default function DashboardLayout({
               bottomItems={bottomItems}
               showLogout={showLogout}
               activePath={activePath}
+              onItemClick={() => setIsMobileOpen(false)}
               onLogout={() => {
                 setIsMobileOpen(false)
                 handleLogout()

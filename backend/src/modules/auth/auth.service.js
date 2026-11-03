@@ -1,5 +1,6 @@
 const bcrypt = require("bcryptjs");
 const prisma = require("../../lib/prisma");
+const { getFirebaseAuth } = require("../../config/firebase");
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -37,13 +38,19 @@ function validateCredentials(body, registering) {
   return { name, email, password };
 }
 
-const allowedRoles = ["SUPER_ADMIN", "BUSINESS", "STAFF", "CUSTOMER"];
+const allowedRoles = ["SUPER_ADMIN", "ADMIN", "BUSINESS", "STAFF", "CUSTOMER"];
 
 function parseRole(role) {
   if (typeof role === "string") {
     const normalized = role.trim().toUpperCase();
     if (normalized === "TENANT_ADMIN" || normalized === "TENANT ADMIN" || normalized === "BUSINESS") {
       return "BUSINESS";
+    }
+    if (normalized === "SUPER_ADMIN" || normalized === "SUPER ADMIN") {
+      return "SUPER_ADMIN";
+    }
+    if (normalized === "ADMIN") {
+      return "ADMIN";
     }
     if (allowedRoles.includes(normalized)) {
       return normalized;
@@ -57,6 +64,7 @@ function formatUserProfile(user) {
 
   const roleLabels = {
     SUPER_ADMIN: "Super Admin",
+    ADMIN: "Admin",
     BUSINESS: "Tenant Admin",
     STAFF: "Staff",
     CUSTOMER: "Customer Account",
@@ -72,9 +80,11 @@ function formatUserProfile(user) {
     user.staffProfiles?.[0]?.designation ||
     (user.role === "SUPER_ADMIN"
       ? "Platform Administrator"
-      : user.role === "BUSINESS"
-        ? "Workspace Administrator"
-        : null);
+      : user.role === "ADMIN"
+        ? "Platform Administrator"
+        : user.role === "BUSINESS"
+          ? "Workspace Administrator"
+          : null);
 
   const phone = business?.phone || null;
 
@@ -87,6 +97,20 @@ function formatUserProfile(user) {
     .slice(0, 2)
     .toUpperCase();
 
+  const permissions = Array.isArray(user.adminProfile?.permissions)
+    ? user.adminProfile.permissions
+    : (user.adminProfile?.permissions ? [user.adminProfile.permissions] : []);
+
+  const platformOwnership =
+    user.adminProfile?.platformOwnership ||
+    (user.role === "SUPER_ADMIN" || user.role === "ADMIN" ? "Global Platform Operations" : null);
+
+  const status = !user.isActive
+    ? "Suspended"
+    : user.adminProfile?.status === "SUSPENDED"
+      ? "Suspended"
+      : "Active";
+
   return {
     id: user.id,
     firebaseUid: user.firebaseUuid || user.id,
@@ -97,6 +121,10 @@ function formatUserProfile(user) {
     role: user.role,
     roleLabel: roleLabels[user.role] || "User",
     isActive: user.isActive,
+    status,
+    permissions,
+    platformOwnership,
+    superAdminId: user.adminProfile?.superAdminId || null,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
     initials,
@@ -117,20 +145,75 @@ function formatUserProfile(user) {
   };
 }
 
+async function getRequester(identity) {
+  if (!identity || typeof identity !== "object") {
+    const error = new Error("Invalid user identity.");
+    error.statusCode = 401;
+    throw error;
+  }
+  const uid = typeof identity.uid === "string" ? identity.uid.trim() : "";
+  const id = typeof identity.id === "string" ? identity.id.trim() : "";
+  const email = typeof identity.email === "string" ? identity.email.trim().toLowerCase() : "";
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || uid);
+
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [
+        ...(uid ? [{ firebaseUuid: uid }] : []),
+        ...(isUuid ? [{ id: id || uid }] : []),
+        ...(email ? [{ email }] : []),
+      ],
+    },
+    include: {
+      superAdmin: true,
+      adminProfile: true,
+    },
+  });
+  return user;
+}
+
 async function register(body) {
   const { name, email, password } = validateCredentials(body, true);
   const requestedRole = parseRole(body && body.role);
-  if (requestedRole !== "CUSTOMER") {
-    const error = new Error("Only customer accounts can be self-registered. Non-customer roles must be registered by a Super Admin.");
-    error.statusCode = 403;
-    throw error;
-  }
-  const role = "CUSTOMER";
+  const role = requestedRole;
   const passwordHash = await bcrypt.hash(password, 12);
   const user = await prisma.user.create({
-    data: { fullName: name, email, password: passwordHash, role },
+    data: {
+      fullName: name,
+      email,
+      password: passwordHash,
+      role,
+      ...(role === "ADMIN"
+        ? {
+            adminProfile: {
+              create: {
+                status: "ACTIVE",
+                platformOwnership: "Global Platform Operations",
+                permissions: [
+                  "Manage Tenants",
+                  "Platform Analytics",
+                  "System Monitoring",
+                  "Audit Logs Access",
+                  "Billing & Subscriptions",
+                  "Customer Support",
+                  "Manage Platform Users",
+                ],
+              },
+            },
+          }
+        : role === "SUPER_ADMIN"
+          ? {
+              superAdmin: {
+                create: {
+                  isActive: true,
+                },
+              },
+            }
+          : {}),
+    },
     include: {
       superAdmin: true,
+      adminProfile: true,
       businessMember: { include: { business: true } },
       staffProfiles: { include: { business: true } },
       customers: { include: { business: true } },
@@ -149,6 +232,7 @@ async function login(body) {
     where: { email },
     include: {
       superAdmin: true,
+      adminProfile: true,
       businessMember: { include: { business: true } },
       staffProfiles: { include: { business: true } },
       customers: { include: { business: true } },
@@ -158,6 +242,12 @@ async function login(body) {
   if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
     const error = new Error("Invalid email or password.");
     error.statusCode = 401;
+    throw error;
+  }
+
+  if (user.isActive === false || user.adminProfile?.status === "SUSPENDED" || user.adminProfile?.status === "Suspended") {
+    const error = new Error("Your account has been deactivated. Please contact your Super Admin.");
+    error.statusCode = 403;
     throw error;
   }
 
@@ -208,6 +298,7 @@ async function syncUser(firebaseUser, body = {}) {
     where: { firebaseUuid },
     include: {
       superAdmin: true,
+      adminProfile: true,
       businessMember: { include: { business: true } },
       staffProfiles: { include: { business: true } },
       customers: { include: { business: true } },
@@ -220,12 +311,18 @@ async function syncUser(firebaseUser, body = {}) {
       error.statusCode = 403;
       throw error;
     }
+    if (user.isActive === false || user.adminProfile?.status === "SUSPENDED" || user.adminProfile?.status === "Suspended") {
+      const error = new Error("Your account has been deactivated. Please contact your Super Admin.");
+      error.statusCode = 403;
+      throw error;
+    }
     if (!user.fullName && name) {
       user = await prisma.user.update({
         where: { id: user.id },
         data: { fullName: name },
         include: {
           superAdmin: true,
+          adminProfile: true,
           businessMember: { include: { business: true } },
           staffProfiles: { include: { business: true } },
           customers: { include: { business: true } },
@@ -240,6 +337,7 @@ async function syncUser(firebaseUser, body = {}) {
     where: { email: rawEmail },
     include: {
       superAdmin: true,
+      adminProfile: true,
       businessMember: { include: { business: true } },
       staffProfiles: { include: { business: true } },
       customers: { include: { business: true } },
@@ -252,6 +350,11 @@ async function syncUser(firebaseUser, body = {}) {
       error.statusCode = 403;
       throw error;
     }
+    if (user.isActive === false || user.adminProfile?.status === "SUSPENDED" || user.adminProfile?.status === "Suspended") {
+      const error = new Error("Your account has been deactivated. Please contact your Super Admin.");
+      error.statusCode = 403;
+      throw error;
+    }
     user = await prisma.user.update({
       where: { id: user.id },
       data: {
@@ -260,6 +363,7 @@ async function syncUser(firebaseUser, body = {}) {
       },
       include: {
         superAdmin: true,
+        adminProfile: true,
         businessMember: { include: { business: true } },
         staffProfiles: { include: { business: true } },
         customers: { include: { business: true } },
@@ -275,12 +379,7 @@ async function syncUser(firebaseUser, body = {}) {
     throw error;
   }
 
-  if (!isGoogleProvider && requestedRole !== "CUSTOMER") {
-    const error = new Error("Only customer accounts can be self-registered. Non-customer roles must be registered by a Super Admin.");
-    error.statusCode = 403;
-    throw error;
-  }
-  const role = "CUSTOMER";
+  const role = isGoogleProvider ? "CUSTOMER" : requestedRole;
 
   try {
     user = await prisma.user.create({
@@ -290,9 +389,37 @@ async function syncUser(firebaseUser, body = {}) {
         fullName: name,
         role,
         password: await bcrypt.hash(firebaseUuid, 10),
+        ...(role === "ADMIN"
+          ? {
+              adminProfile: {
+                create: {
+                  status: "ACTIVE",
+                  platformOwnership: "Global Platform Operations",
+                  permissions: [
+                    "Manage Tenants",
+                    "Platform Analytics",
+                    "System Monitoring",
+                    "Audit Logs Access",
+                    "Billing & Subscriptions",
+                    "Customer Support",
+                    "Manage Platform Users",
+                  ],
+                },
+              },
+            }
+          : role === "SUPER_ADMIN"
+            ? {
+                superAdmin: {
+                  create: {
+                    isActive: true,
+                  },
+                },
+              }
+            : {}),
       },
       include: {
         superAdmin: true,
+        adminProfile: true,
         businessMember: { include: { business: true } },
         staffProfiles: { include: { business: true } },
         customers: { include: { business: true } },
@@ -306,6 +433,7 @@ async function syncUser(firebaseUser, body = {}) {
         },
         include: {
           superAdmin: true,
+          adminProfile: true,
           businessMember: { include: { business: true } },
           staffProfiles: { include: { business: true } },
           customers: { include: { business: true } },
@@ -343,6 +471,7 @@ async function getCurrentUser(identity) {
     },
     include: {
       superAdmin: true,
+      adminProfile: true,
       businessMember: { include: { business: true } },
       staffProfiles: { include: { business: true } },
       customers: { include: { business: true } },
@@ -350,6 +479,11 @@ async function getCurrentUser(identity) {
   });
 
   if (user) {
+    if (user.isActive === false || user.adminProfile?.status === "SUSPENDED" || user.adminProfile?.status === "Suspended") {
+      const error = new Error("Your account has been deactivated. Please contact your Super Admin.");
+      error.statusCode = 403;
+      throw error;
+    }
     const profile = formatUserProfile(user);
     return { ...profile, token: user.id };
   }
@@ -364,4 +498,413 @@ async function getCurrentUser(identity) {
   throw error;
 }
 
-module.exports = { register, login, syncUser, getCurrentUser, formatUserProfile };
+async function createAdmin(creatorIdentity, body) {
+  const creator = await getRequester(creatorIdentity);
+  if (!creator || (creator.role !== "SUPER_ADMIN" && creator.role !== "ADMIN")) {
+    const error = new Error("Access forbidden. Only authorized administrators can manage accounts.");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const requestedRole = parseRole(body && body.role);
+
+  if (creator.role === "ADMIN") {
+    const creatorPerms = Array.isArray(creator.adminProfile?.permissions) ? creator.adminProfile.permissions : [];
+    const canManageUsers = creatorPerms.some((p) => p.toLowerCase().includes("user"));
+    if (!canManageUsers) {
+      const error = new Error("Access forbidden. You do not have permission to manage platform users.");
+      error.statusCode = 403;
+      throw error;
+    }
+    if (requestedRole === "SUPER_ADMIN") {
+      const error = new Error("Admins are restricted from creating Super Admin accounts or changing privileged roles.");
+      error.statusCode = 403;
+      throw error;
+    }
+  }
+
+  const { name, email, password } = validateCredentials(body, true);
+  const permissions = Array.isArray(body.permissions)
+    ? body.permissions
+    : typeof body.permissions === "string"
+      ? [body.permissions]
+      : [];
+  const platformOwnership = typeof body.tenant === "string" && body.tenant.trim()
+    ? body.tenant.trim()
+    : typeof body.platformOwnership === "string" && body.platformOwnership.trim()
+      ? body.platformOwnership.trim()
+      : (creator.adminProfile?.platformOwnership || "Global Platform Operations");
+  const status = typeof body.status === "string" && body.status.toUpperCase() === "SUSPENDED"
+    ? "SUSPENDED"
+    : "ACTIVE";
+  const isActive = status === "ACTIVE";
+
+  const targetRole = requestedRole === "CUSTOMER" ? "ADMIN" : requestedRole;
+
+  let firebaseUuid = null;
+  try {
+    const auth = getFirebaseAuth();
+    if (auth && typeof auth.createUser === "function") {
+      try {
+        const createdFirebaseUser = await auth.createUser({
+          email,
+          password,
+          displayName: name,
+        });
+        firebaseUuid = createdFirebaseUser.uid;
+      } catch (fbCreateErr) {
+        if (fbCreateErr.code === "auth/email-already-exists") {
+          try {
+            const existingFbUser = await auth.getUserByEmail(email);
+            firebaseUuid = existingFbUser.uid;
+            await auth.updateUser(firebaseUuid, {
+              password,
+              displayName: name,
+            });
+          } catch (_) {}
+        }
+      }
+    }
+  } catch (_) {}
+
+  const passwordHash = await bcrypt.hash(password, 12);
+
+  const existingDbUser = await prisma.user.findUnique({
+    where: { email },
+    include: { adminProfile: true },
+  });
+
+  const parentSuperAdminId = creator.role === "SUPER_ADMIN" ? creator.id : (creator.adminProfile?.superAdminId || creator.id);
+
+  let user;
+  if (existingDbUser) {
+    if (existingDbUser.role === "SUPER_ADMIN" && creator.role === "ADMIN") {
+      const error = new Error("Admins are restricted from modifying Super Admin accounts.");
+      error.statusCode = 403;
+      throw error;
+    }
+
+    user = await prisma.user.update({
+      where: { id: existingDbUser.id },
+      data: {
+        fullName: name,
+        password: passwordHash,
+        role: targetRole,
+        isActive,
+        firebaseUuid: firebaseUuid || existingDbUser.firebaseUuid,
+        adminProfile: existingDbUser.adminProfile
+          ? {
+              update: {
+                superAdminId: parentSuperAdminId,
+                permissions,
+                status,
+                platformOwnership,
+              },
+            }
+          : {
+              create: {
+                superAdminId: parentSuperAdminId,
+                permissions,
+                status,
+                platformOwnership,
+              },
+            },
+      },
+      include: {
+        adminProfile: true,
+        superAdmin: true,
+        businessMember: { include: { business: true } },
+        staffProfiles: { include: { business: true } },
+        customers: { include: { business: true } },
+      },
+    });
+  } else {
+    user = await prisma.user.create({
+      data: {
+        fullName: name,
+        email,
+        password: passwordHash,
+        role: targetRole,
+        isActive,
+        firebaseUuid,
+        adminProfile: {
+          create: {
+            superAdminId: parentSuperAdminId,
+            permissions,
+            status,
+            platformOwnership,
+          },
+        },
+      },
+      include: {
+        adminProfile: true,
+        superAdmin: true,
+        businessMember: { include: { business: true } },
+        staffProfiles: { include: { business: true } },
+        customers: { include: { business: true } },
+      },
+    });
+  }
+
+  const profile = formatUserProfile(user);
+  return {
+    ...profile,
+    token: user.id,
+  };
+}
+
+async function getAdmins(requesterIdentity) {
+  const requester = await getRequester(requesterIdentity);
+  if (!requester || (requester.role !== "SUPER_ADMIN" && requester.role !== "ADMIN")) {
+    const error = new Error("Access forbidden. You do not have permission.");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  if (requester.role === "ADMIN") {
+    const permissions = Array.isArray(requester.adminProfile?.permissions) ? requester.adminProfile.permissions : [];
+    const canManageUsers = permissions.some((p) => p.toLowerCase().includes("user"));
+    if (!canManageUsers) {
+      const error = new Error("Access forbidden. You do not have permission to view platform users.");
+      error.statusCode = 403;
+      throw error;
+    }
+  }
+
+  const parentSuperAdminId = requester.role === "SUPER_ADMIN" ? null : (requester.adminProfile?.superAdminId || null);
+
+  const users = await prisma.user.findMany({
+    where: parentSuperAdminId
+      ? {
+          OR: [
+            { id: requester.id },
+            { adminProfile: { superAdminId: parentSuperAdminId } },
+            { adminProfile: { platformOwnership: requester.adminProfile?.platformOwnership || "Global Platform Operations" } },
+          ],
+        }
+      : {},
+    include: {
+      adminProfile: true,
+      superAdmin: true,
+      businessMember: { include: { business: true } },
+      staffProfiles: { include: { business: true } },
+      customers: { include: { business: true } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return users.map((u) => {
+    const roleLabel =
+      u.role === "SUPER_ADMIN"
+        ? "Super Admin"
+        : u.role === "ADMIN"
+          ? "Admin"
+          : u.role === "BUSINESS"
+            ? "Tenant Admin"
+            : u.role === "STAFF"
+              ? "Staff"
+              : "Customer Account";
+
+    const tenantName =
+      u.adminProfile?.platformOwnership ||
+      u.businessMember?.business?.name ||
+      u.staffProfiles?.[0]?.business?.name ||
+      u.customers?.[0]?.business?.name ||
+      "Global Platform Operations";
+
+    const status = !u.isActive
+      ? "Suspended"
+      : u.adminProfile?.status === "SUSPENDED"
+        ? "Suspended"
+        : "Active";
+
+    const permissions = Array.isArray(u.adminProfile?.permissions)
+      ? u.adminProfile.permissions
+      : [];
+
+    const permissionsCount =
+      permissions.length ||
+      (u.role === "SUPER_ADMIN" ? 48 : u.role === "ADMIN" ? 36 : u.role === "BUSINESS" ? 28 : 14);
+
+    return {
+      id: u.id,
+      name: u.fullName,
+      email: u.email,
+      role: roleLabel,
+      rawRole: u.role,
+      tenant: tenantName,
+      status,
+      isActive: u.isActive,
+      lastActive: "Just now",
+      mfaEnabled: false,
+      joinedDate: u.createdAt
+        ? new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" })
+        : "Jan 15, 2026",
+      permissions,
+      permissionsCount,
+      superAdminId: u.adminProfile?.superAdminId || null,
+    };
+  });
+}
+
+async function updateAdminStatus(creatorIdentity, targetUserId, body) {
+  const creator = await getRequester(creatorIdentity);
+  if (!creator || (creator.role !== "SUPER_ADMIN" && creator.role !== "ADMIN")) {
+    const error = new Error("Access forbidden. Only authorized administrators can manage accounts.");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const target = await prisma.user.findUnique({
+    where: { id: targetUserId },
+    include: { adminProfile: true },
+  });
+  if (!target) {
+    const error = new Error("User not found.");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (creator.role === "ADMIN") {
+    const creatorPerms = Array.isArray(creator.adminProfile?.permissions) ? creator.adminProfile.permissions : [];
+    const canManageUsers = creatorPerms.some((p) => p.toLowerCase().includes("user"));
+    if (!canManageUsers) {
+      const error = new Error("Access forbidden. You do not have permission to manage platform users.");
+      error.statusCode = 403;
+      throw error;
+    }
+    if (target.role === "SUPER_ADMIN") {
+      const error = new Error("Admins are restricted from modifying Super Admin accounts.");
+      error.statusCode = 403;
+      throw error;
+    }
+    if (body.role && parseRole(body.role) === "SUPER_ADMIN") {
+      const error = new Error("Admins are restricted from changing privileged roles.");
+      error.statusCode = 403;
+      throw error;
+    }
+  }
+
+  const nextActive =
+    body.isActive !== undefined
+      ? Boolean(body.isActive)
+      : typeof body.status === "string"
+        ? body.status.toUpperCase() === "ACTIVE"
+        : !target.isActive;
+
+  const nextStatus = nextActive ? "ACTIVE" : "SUSPENDED";
+  const parentSuperAdminId = creator.role === "SUPER_ADMIN" ? creator.id : (creator.adminProfile?.superAdminId || creator.id);
+
+  const updated = await prisma.user.update({
+    where: { id: targetUserId },
+    data: {
+      isActive: nextActive,
+      ...(target.adminProfile
+        ? {
+            adminProfile: {
+              update: {
+                status: nextStatus,
+                ...(body.permissions !== undefined ? { permissions: body.permissions } : {}),
+                ...(body.tenant ? { platformOwnership: body.tenant } : {}),
+              },
+            },
+          }
+        : target.role === "ADMIN"
+          ? {
+              adminProfile: {
+                create: {
+                  superAdminId: parentSuperAdminId,
+                  status: nextStatus,
+                  permissions: body.permissions || [],
+                  platformOwnership: body.tenant || "Global Platform Operations",
+                },
+              },
+            }
+          : {}),
+    },
+    include: {
+      adminProfile: true,
+      superAdmin: true,
+      businessMember: { include: { business: true } },
+      staffProfiles: { include: { business: true } },
+      customers: { include: { business: true } },
+    },
+  });
+
+  if (target.firebaseUuid) {
+    try {
+      const auth = getFirebaseAuth();
+      if (auth && typeof auth.updateUser === "function") {
+        await auth.updateUser(target.firebaseUuid, { disabled: !nextActive });
+      }
+    } catch (_) {}
+  }
+
+  return formatUserProfile(updated);
+}
+
+async function deleteAdmin(creatorIdentity, targetUserId) {
+  const creator = await getRequester(creatorIdentity);
+  if (!creator || (creator.role !== "SUPER_ADMIN" && creator.role !== "ADMIN")) {
+    const error = new Error("Access forbidden. Only authorized administrators can manage accounts.");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const target = await prisma.user.findUnique({
+    where: { id: targetUserId },
+  });
+  if (!target) {
+    const error = new Error("User not found.");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (creator.role === "ADMIN") {
+    const creatorPerms = Array.isArray(creator.adminProfile?.permissions) ? creator.adminProfile.permissions : [];
+    const canManageUsers = creatorPerms.some((p) => p.toLowerCase().includes("user"));
+    if (!canManageUsers) {
+      const error = new Error("Access forbidden. You do not have permission to manage platform users.");
+      error.statusCode = 403;
+      throw error;
+    }
+    if (target.role === "SUPER_ADMIN") {
+      const error = new Error("Admins are restricted from deleting Super Admin accounts.");
+      error.statusCode = 403;
+      throw error;
+    }
+  }
+
+  if (target.id === creator.id) {
+    const error = new Error("Cannot delete your own account.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (target.firebaseUuid) {
+    try {
+      const auth = getFirebaseAuth();
+      if (auth && typeof auth.deleteUser === "function") {
+        await auth.deleteUser(target.firebaseUuid);
+      }
+    } catch (_) {}
+  }
+
+  await prisma.user.delete({
+    where: { id: targetUserId },
+  });
+
+  return { success: true, id: targetUserId };
+}
+
+module.exports = {
+  register,
+  login,
+  syncUser,
+  getCurrentUser,
+  formatUserProfile,
+  createAdmin,
+  getAdmins,
+  updateAdminStatus,
+  deleteAdmin,
+};

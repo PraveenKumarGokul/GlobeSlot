@@ -5,6 +5,7 @@ import { signupWithEmailPassword, signupWithGoogle, getErrorMessage } from '../.
 
 const ROLES = [
   { value: 'SUPER_ADMIN', label: 'Super Admin' },
+  { value: 'ADMIN', label: 'Admin' },
   { value: 'TENANT_ADMIN', label: 'Tenant Admin' },
   { value: 'STAFF', label: 'Staff' },
   { value: 'CUSTOMER', label: 'Customer' },
@@ -174,6 +175,7 @@ export default function SignupForm() {
               aria-hidden="true"
             >
               <option value="SUPER_ADMIN">Super Admin</option>
+              <option value="ADMIN">Admin</option>
               <option value="TENANT_ADMIN">Tenant Admin</option>
               <option value="STAFF">Staff</option>
               <option value="CUSTOMER">Customer</option>

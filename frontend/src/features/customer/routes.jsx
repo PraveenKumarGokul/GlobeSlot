@@ -10,6 +10,7 @@ function CustomerGuard() {
   if (role !== 'CUSTOMER') {
     const destinations = {
       SUPER_ADMIN: '/super-admin',
+      ADMIN: '/admin',
       BUSINESS: '/tenant-admin',
       TENANT_ADMIN: '/tenant-admin',
       STAFF: '/staff'

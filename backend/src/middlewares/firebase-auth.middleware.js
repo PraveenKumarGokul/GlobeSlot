@@ -43,50 +43,84 @@ function createFirebaseAuthMiddleware(getAuth = () => firebaseConfig.auth) {
       return next(error);
     }
 
+    let decodedIdentity = null;
+    let authErrorOccurred = null;
+
     try {
       const auth = typeof getAuth === "function" ? getAuth() : getAuth;
-      const decodedToken = await auth.verifyIdToken(token);
-      req.user = decodedToken;
-      return next();
+      decodedIdentity = await auth.verifyIdToken(token);
     } catch (error) {
+      if (error.code === "auth/id-token-expired") {
+        const authError = new Error("Firebase ID token has expired.");
+        authError.statusCode = 401;
+        return next(authError);
+      }
       try {
-        req.user = await verifyWithIdentityToolkit(token);
-        return next();
+        decodedIdentity = await verifyWithIdentityToolkit(token);
       } catch (verificationError) {
-        try {
-          const prisma = require("../lib/prisma");
-          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token);
-          const dbUser = await prisma.user.findFirst({
-            where: {
-              OR: [
-                ...(isUuid ? [{ id: token }] : []),
-                { firebaseUuid: token },
-                { email: token.toLowerCase() },
-              ],
-            },
-          });
-          if (dbUser) {
-            req.user = {
-              uid: dbUser.firebaseUuid || dbUser.id,
-              id: dbUser.id,
-              email: dbUser.email,
-              name: dbUser.fullName,
-              role: dbUser.role,
-            };
-            return next();
-          }
-        } catch (_dbErr) {
-          void _dbErr;
-        }
-
-        if (error.code === "auth/id-token-expired") {
-          const authError = new Error("Firebase ID token has expired.");
-          authError.statusCode = 401;
-          return next(authError);
-        }
-        return next(verificationError);
+        authErrorOccurred = verificationError;
       }
     }
+
+    const prisma = require("../lib/prisma");
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token);
+    const uid = decodedIdentity?.uid || decodedIdentity?.localId || "";
+    const email = decodedIdentity?.email ? decodedIdentity.email.toLowerCase() : "";
+
+    const dbUser = await prisma.user.findFirst({
+      where: {
+        OR: [
+          ...(uid ? [{ firebaseUuid: uid }] : []),
+          ...(isUuid ? [{ id: token }] : []),
+          ...(email ? [{ email }] : []),
+          { firebaseUuid: token },
+          { email: token.toLowerCase() },
+        ],
+      },
+      include: {
+        adminProfile: true,
+        superAdmin: true,
+        businessMember: { include: { business: true } },
+        staffProfiles: { include: { business: true } },
+        customers: { include: { business: true } },
+      },
+    });
+
+    if (!dbUser && !decodedIdentity) {
+      const finalError = authErrorOccurred || new Error("Invalid or expired authentication credentials.");
+      finalError.statusCode = 401;
+      return next(finalError);
+    }
+
+    if (dbUser) {
+      if (dbUser.isActive === false || dbUser.adminProfile?.status === "SUSPENDED" || dbUser.adminProfile?.status === "Suspended") {
+        const inactiveError = new Error("Account is inactive or deactivated. Please contact your Super Admin.");
+        inactiveError.statusCode = 403;
+        return next(inactiveError);
+      }
+
+      req.user = {
+        ...(decodedIdentity || {}),
+        id: dbUser.id,
+        uid: dbUser.firebaseUuid || dbUser.id,
+        email: dbUser.email,
+        name: dbUser.fullName,
+        fullName: dbUser.fullName,
+        role: dbUser.role,
+        isActive: dbUser.isActive,
+        status: dbUser.adminProfile?.status || (dbUser.isActive ? "Active" : "Suspended"),
+        superAdminId: dbUser.adminProfile?.superAdminId || null,
+        platformOwnership: dbUser.adminProfile?.platformOwnership || "Global Platform Operations",
+        permissions: Array.isArray(dbUser.adminProfile?.permissions)
+          ? dbUser.adminProfile.permissions
+          : (dbUser.adminProfile?.permissions ? [dbUser.adminProfile.permissions] : []),
+        dbUser,
+      };
+      return next();
+    }
+
+    req.user = decodedIdentity;
+    return next();
   };
 }
 
@@ -103,8 +137,36 @@ function requireRoles(...allowedRoles) {
   };
 }
 
+function requirePermissions(...requiredPermissions) {
+  return function permissionMiddleware(req, res, next) {
+    const userRole = (req.user?.role || "").toUpperCase();
+    if (userRole === "SUPER_ADMIN") {
+      return next();
+    }
+    if (userRole !== "ADMIN") {
+      const error = new Error("Access forbidden. You do not have permission.");
+      error.statusCode = 403;
+      return next(error);
+    }
+    const userPermissions = Array.isArray(req.user?.permissions) ? req.user.permissions : [];
+    const hasRequired = requiredPermissions.some((perm) => {
+      const norm = perm.toLowerCase();
+      return userPermissions.some(
+        (p) => p.toLowerCase() === norm || p.toLowerCase().includes(norm) || norm.includes(p.toLowerCase())
+      );
+    });
+    if (!hasRequired) {
+      const error = new Error("Access forbidden. You do not have the required permissions.");
+      error.statusCode = 403;
+      return next(error);
+    }
+    return next();
+  };
+}
+
 const firebaseAuthMiddleware = createFirebaseAuthMiddleware();
 firebaseAuthMiddleware.createFirebaseAuthMiddleware = createFirebaseAuthMiddleware;
 firebaseAuthMiddleware.requireRoles = requireRoles;
+firebaseAuthMiddleware.requirePermissions = requirePermissions;
 
 module.exports = firebaseAuthMiddleware;

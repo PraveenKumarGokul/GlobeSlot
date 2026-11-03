@@ -137,6 +137,22 @@ export const api = {
       apiClient.get('/auth/me', {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       }),
+    getAdmins: (token) =>
+      apiClient.get('/auth/admins', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }),
+    createAdmin: (payload, token) =>
+      apiClient.post('/auth/admin', payload, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }),
+    updateAdminStatus: (id, payload, token) =>
+      apiClient.patch(`/auth/admin/${id}/status`, payload, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }),
+    deleteAdmin: (id, token) =>
+      apiClient.delete(`/auth/admin/${id}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }),
   },
 }
 

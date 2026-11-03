@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import {
   Building2,
@@ -23,6 +24,10 @@ import {
   AlertTriangle,
   Loader2,
   Check,
+  Layers,
+  UserCheck,
+  Sparkles,
+  Filter,
 } from "lucide-react";
 import { tenantService } from "../../../services/tenantService.js";
 
@@ -216,6 +221,77 @@ const MODAL_STATUS_OPTIONS = [
   { value: "Pending", label: "Pending Review" },
 ];
 
+
+const initialTenantRequests = [
+  {
+    id: "REQ-301",
+    businessName: "Horizon Dental Specialists",
+    category: "Dental Specialists",
+    contactName: "Dr. Clara Thorne",
+    email: "clara@horizondental.org",
+    phone: "+1 (555) 234-8902",
+    plan: "Pro Plan ($149/mo)",
+    status: "Pending Review",
+    submittedAt: "18 mins ago",
+    domain: "horizondental.globeslot.io",
+    locationsCount: 2,
+    description: "Multi-chair outpatient clinical practice with digital appointment scheduling requirement."
+  },
+  {
+    id: "REQ-302",
+    businessName: "Nova Dental Specialists",
+    category: "Dental Specialists",
+    contactName: "Dr. Kevin Zhao",
+    email: "kevin@novadental.com",
+    phone: "+1 (555) 777-4001",
+    plan: "Pro Plan ($149/mo)",
+    status: "Pending Review",
+    submittedAt: "2 hours ago",
+    domain: "novadental.globeslot.io",
+    locationsCount: 1,
+    description: "Pediatric and cosmetic dentistry group looking to migrate calendar systems."
+  },
+  {
+    id: "REQ-303",
+    businessName: "Summit Physical Therapy",
+    category: "Physical Therapy",
+    contactName: "David Miller",
+    email: "david@summitpt.org",
+    phone: "+1 (555) 888-1290",
+    plan: "Enterprise ($499/mo)",
+    status: "Pending Review",
+    submittedAt: "5 hours ago",
+    domain: "summitpt.globeslot.io",
+    locationsCount: 4,
+    description: "Sports injury and post-op rehab pavilion requiring multi-practitioner assignment."
+  },
+  {
+    id: "REQ-304",
+    businessName: "Vanguard Dynamics",
+    category: "Technology & Software",
+    contactName: "Alicia Zhang",
+    email: "alicia@vanguarddynamics.com",
+    phone: "+1 (555) 444-2200",
+    plan: "Enterprise ($499/mo)",
+    status: "Approved",
+    submittedAt: "1 day ago",
+    domain: "vanguarddynamics.globeslot.io",
+    locationsCount: 3,
+    description: "Enterprise IT support desks and internal onboarding workstation queues."
+  }
+];
+
+const initialAuthorizedServices = [
+  { id: "SVC-101", name: "Comprehensive Specialty Exam", category: "Hospitals", tenant: "St. Jude Memorial Hospital", duration: "60 mins", price: "$120", status: "Active" },
+  { id: "SVC-102", name: "Diagnostic Ultrasound & Radiology", category: "Hospitals", tenant: "Metro Imaging Hospital", duration: "45 mins", price: "$95", status: "Active" },
+  { id: "SVC-103", name: "General Clinical Consultation", category: "Clinics", tenant: "Wellness Health", duration: "30 mins", price: "$50", status: "Active" },
+  { id: "SVC-104", name: "Post-Op Physical Therapy Session", category: "Clinics", tenant: "Summit Physical Therapy", duration: "45 mins", price: "$85", status: "Active" },
+  { id: "SVC-105", name: "Personal Stylist & Fitting Slot", category: "Shops & Salons", tenant: "Studio North", duration: "45 mins", price: "$40", status: "Active" },
+  { id: "SVC-106", name: "IT Helpdesk & Device Onboarding", category: "Service Desks", tenant: "Atlas Consulting", duration: "30 mins", price: "$30", status: "Active" },
+  { id: "SVC-107", name: "Prescription Medication Therapy Review", category: "Pharmacies & Labs", tenant: "Bloom Wellness", duration: "30 mins", price: "$20", status: "Active" },
+  { id: "SVC-108", name: "Diagnostic Blood Panel & Lab Slot", category: "Pharmacies & Labs", tenant: "Bloom Wellness", duration: "30 mins", price: "$65", status: "Active" }
+];
+
 export default function TenantsPage() {
   const [tenants, setTenants] = useState(initialTenants);
   const [searchQuery, setSearchQuery] = useState("");
@@ -251,6 +327,22 @@ export default function TenantsPage() {
   });
 
   const [selectedNewPlan, setSelectedNewPlan] = useState("Pro");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isSubAdmin = location.pathname.startsWith("/admin");
+  const activeTab = location.pathname.includes("/tenant-requests")
+    ? "requests"
+    : location.pathname.includes("/services")
+    ? "services"
+    : "tenants";
+
+  const [requests, setRequests] = useState(initialTenantRequests);
+  const [services, setServices] = useState(initialAuthorizedServices);
+  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [requestFilter, setRequestFilter] = useState("ALL");
+  const [requestSearch, setRequestSearch] = useState("");
+  const [serviceSearch, setServiceSearch] = useState("");
+  const [serviceCategoryFilter, setServiceCategoryFilter] = useState("ALL");
 
   const showToast = (message, type = "success") => {
     setToast({ message, type });
@@ -439,6 +531,38 @@ export default function TenantsPage() {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
     showToast("Exported tenants directory as CSV", "info");
+  };
+
+
+  const handleApproveRequest = (reqId) => {
+    setRequests((prev) =>
+      prev.map((r) => (r.id === reqId ? { ...r, status: "Approved" } : r))
+    );
+    if (selectedRequest?.id === reqId) {
+      setSelectedRequest((prev) => (prev ? { ...prev, status: "Approved" } : null));
+    }
+    showToast("Tenant request approved and workspace environment provisioned.", "success");
+  };
+
+  const handleDeclineRequest = (reqId) => {
+    setRequests((prev) =>
+      prev.map((r) => (r.id === reqId ? { ...r, status: "Declined" } : r))
+    );
+    if (selectedRequest?.id === reqId) {
+      setSelectedRequest((prev) => (prev ? { ...prev, status: "Declined" } : null));
+    }
+    showToast("Tenant registration request declined.", "info");
+  };
+
+  const handleToggleServiceStatus = (svcId) => {
+    setServices((prev) =>
+      prev.map((s) => {
+        if (s.id !== svcId) return s;
+        const next = s.status === "Active" ? "Paused" : "Active";
+        return { ...s, status: next };
+      })
+    );
+    showToast("Service availability status updated.", "success");
   };
 
   const handleResetFilters = () => {
@@ -1173,6 +1297,401 @@ export default function TenantsPage() {
         </div>
       )}
 
+      {isSubAdmin && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+          <button
+            type="button"
+            onClick={() => navigate("/admin/tenants")}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              activeTab === "tenants"
+                ? "bg-brand-700 text-white shadow-xs"
+                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            Assigned Tenants ({tenants.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/admin/tenant-requests")}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+              activeTab === "requests"
+                ? "bg-brand-700 text-white shadow-xs"
+                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <span>Tenant Requests</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+              activeTab === "requests" ? "bg-white/20 text-white" : "bg-amber-100 text-amber-800"
+            }`}>
+              {requests.filter((r) => r.status === "Pending Review").length}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/admin/services")}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              activeTab === "services"
+                ? "bg-brand-700 text-white shadow-xs"
+                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            Authorized Services ({services.length})
+          </button>
+        </div>
+      )}
+
+
+      {activeTab === "requests" && (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                Tenant Requests & Approvals
+              </h2>
+              <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+                Review incoming business tenant onboarding requests, verify applicant credentials, and provision authorized workspaces.
+              </p>
+            </div>
+          </div>
+
+          {selectedRequest && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
+                <div className="flex items-start justify-between pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 font-bold flex items-center justify-center text-sm">
+                      {selectedRequest.businessName.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-base">{selectedRequest.businessName}</h3>
+                      <p className="text-xs text-slate-400 font-mono">{selectedRequest.id} &bull; {selectedRequest.submittedAt}</p>
+                    </div>
+                  </div>
+                  <button onClick={() => setSelectedRequest(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                    <span className="text-slate-400">Applicant Contact</span>
+                    <p className="font-semibold text-slate-800">{selectedRequest.contactName}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                    <span className="text-slate-400">Email Address</span>
+                    <p className="font-semibold text-slate-800">{selectedRequest.email}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                    <span className="text-slate-400">Phone Contact</span>
+                    <p className="font-semibold text-slate-800">{selectedRequest.phone}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                    <span className="text-slate-400">Requested Plan</span>
+                    <p className="font-semibold text-blue-600">{selectedRequest.plan}</p>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1">
+                  <span className="text-slate-400">Business Scope & Notes</span>
+                  <p className="text-slate-700 leading-relaxed">{selectedRequest.description}</p>
+                </div>
+
+                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRequest(null)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer"
+                  >
+                    Close
+                  </button>
+                  {selectedRequest.status === "Pending Review" && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleDeclineRequest(selectedRequest.id)}
+                        className="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-semibold cursor-pointer"
+                      >
+                        Decline
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleApproveRequest(selectedRequest.id)}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 font-semibold shadow-xs cursor-pointer"
+                      >
+                        Approve & Provision
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pending Review</span>
+              <div className="text-2xl font-bold text-amber-600 mt-2">
+                {requests.filter((r) => r.status === "Pending Review").length}
+              </div>
+              <span className="text-xs text-slate-400 mt-1 inline-block">Requires administrative check</span>
+            </div>
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Approved Requests</span>
+              <div className="text-2xl font-bold text-emerald-600 mt-2">
+                {requests.filter((r) => r.status === "Approved").length}
+              </div>
+              <span className="text-xs text-slate-400 mt-1 inline-block">Workspaces provisioned</span>
+            </div>
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Inquiries</span>
+              <div className="text-2xl font-bold text-slate-900 mt-2">{requests.length}</div>
+              <span className="text-xs text-slate-400 mt-1 inline-block">All time applicant pipeline</span>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative w-full sm:w-72">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search request or applicant..."
+                  value={requestSearch}
+                  onChange={(e) => setRequestSearch(e.target.value)}
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                />
+              </div>
+
+              <ThemedSelect
+                value={requestFilter}
+                onChange={(val) => setRequestFilter(val)}
+                options={[
+                  { value: "ALL", label: "All Statuses" },
+                  { value: "Pending Review", label: "Pending Review" },
+                  { value: "Approved", label: "Approved" },
+                  { value: "Declined", label: "Declined" },
+                ]}
+              />
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-600">
+                <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
+                  <tr>
+                    <th className="px-4 py-3">Business Organization</th>
+                    <th className="px-4 py-3">Applicant Contact</th>
+                    <th className="px-4 py-3">Requested Plan</th>
+                    <th className="px-4 py-3">Submitted</th>
+                    <th className="px-4 py-3 text-center">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {requests
+                    .filter((r) => {
+                      if (requestFilter !== "ALL" && r.status !== requestFilter) return false;
+                      if (requestSearch.trim()) {
+                        const q = requestSearch.toLowerCase();
+                        return (
+                          r.businessName.toLowerCase().includes(q) ||
+                          r.contactName.toLowerCase().includes(q) ||
+                          r.email.toLowerCase().includes(q)
+                        );
+                      }
+                      return true;
+                    })
+                    .map((req) => (
+                      <tr key={req.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="px-4 py-3 font-semibold text-slate-900">
+                          <div>{req.businessName}</div>
+                          <div className="text-[11px] text-slate-400 font-normal">{req.category} &bull; {req.domain}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="text-slate-800 font-medium">{req.contactName}</div>
+                          <div className="text-[11px] text-slate-400">{req.email}</div>
+                        </td>
+                        <td className="px-4 py-3 font-medium text-slate-800">{req.plan}</td>
+                        <td className="px-4 py-3 text-slate-500">{req.submittedAt}</td>
+                        <td className="px-4 py-3 text-center">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            req.status === "Approved"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
+                              : req.status === "Declined"
+                              ? "bg-rose-50 text-rose-700 border border-rose-200/50"
+                              : "bg-amber-50 text-amber-700 border border-amber-200/50"
+                          }`}>
+                            {req.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-1.5 justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedRequest(req)}
+                              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs cursor-pointer"
+                            >
+                              Review
+                            </button>
+                            {req.status === "Pending Review" && (
+                              <button
+                                type="button"
+                                onClick={() => handleApproveRequest(req.id)}
+                                className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 font-semibold text-xs shadow-2xs cursor-pointer"
+                              >
+                                Approve
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "services" && (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                Authorized Service Management
+              </h2>
+              <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+                Monitor catalog offerings, session pricing, and scheduling availability for assigned organizations.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Services</span>
+              <div className="text-2xl font-bold text-slate-900 mt-2">{services.length}</div>
+              <span className="text-xs text-slate-400 mt-1 inline-block">Active catalog entries</span>
+            </div>
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Services</span>
+              <div className="text-2xl font-bold text-emerald-600 mt-2">
+                {services.filter((s) => s.status === "Active").length}
+              </div>
+              <span className="text-xs text-slate-400 mt-1 inline-block">Available for booking</span>
+            </div>
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Average Price</span>
+              <div className="text-2xl font-bold text-blue-600 mt-2">$64.00</div>
+              <span className="text-xs text-slate-400 mt-1 inline-block">Across all categories</span>
+            </div>
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Categories Covered</span>
+              <div className="text-2xl font-bold text-purple-600 mt-2">5 Sectors</div>
+              <span className="text-xs text-slate-400 mt-1 inline-block">Hospitals, Clinics, Desks & more</span>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative w-full sm:w-72">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search service name or tenant..."
+                  value={serviceSearch}
+                  onChange={(e) => setServiceSearch(e.target.value)}
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                />
+              </div>
+
+              <ThemedSelect
+                value={serviceCategoryFilter}
+                onChange={(val) => setServiceCategoryFilter(val)}
+                options={[
+                  { value: "ALL", label: "All Categories" },
+                  { value: "Hospitals", label: "Hospitals" },
+                  { value: "Clinics", label: "Clinics" },
+                  { value: "Shops & Salons", label: "Shops & Salons" },
+                  { value: "Service Desks", label: "Service Desks" },
+                  { value: "Pharmacies & Labs", label: "Pharmacies & Labs" },
+                ]}
+              />
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-600">
+                <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
+                  <tr>
+                    <th className="px-4 py-3">Service Name</th>
+                    <th className="px-4 py-3">Category</th>
+                    <th className="px-4 py-3">Assigned Tenant / Facility</th>
+                    <th className="px-4 py-3">Duration</th>
+                    <th className="px-4 py-3">Pricing</th>
+                    <th className="px-4 py-3 text-center">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {services
+                    .filter((s) => {
+                      if (serviceCategoryFilter !== "ALL" && s.category !== serviceCategoryFilter) return false;
+                      if (serviceSearch.trim()) {
+                        const q = serviceSearch.toLowerCase();
+                        return (
+                          s.name.toLowerCase().includes(q) ||
+                          s.tenant.toLowerCase().includes(q) ||
+                          s.category.toLowerCase().includes(q)
+                        );
+                      }
+                      return true;
+                    })
+                    .map((svc) => (
+                      <tr key={svc.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="px-4 py-3 font-semibold text-slate-900">
+                          <div>{svc.name}</div>
+                          <div className="text-[11px] text-slate-400 font-mono font-normal">{svc.id}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold text-[10px]">
+                            {svc.category}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-slate-800 font-medium">{svc.tenant}</td>
+                        <td className="px-4 py-3 text-slate-500">{svc.duration}</td>
+                        <td className="px-4 py-3 font-bold text-slate-900">{svc.price}</td>
+                        <td className="px-4 py-3 text-center">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            svc.status === "Active"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-slate-100 text-slate-600"
+                          }`}>
+                            {svc.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleServiceStatus(svc.id)}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                              svc.status === "Active"
+                                ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                                : "bg-emerald-600 text-white hover:bg-emerald-700"
+                            }`}
+                          >
+                            {svc.status === "Active" ? "Pause Service" : "Activate"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+
+      {activeTab === "tenants" && (
+      <>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
@@ -1629,6 +2148,8 @@ export default function TenantsPage() {
           </div>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }
