@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import serviceService from "../../../services/serviceService.js";
-import "../tenant-admin-pages.css";
 
 function getServices(payload) {
   if (Array.isArray(payload)) return payload;
@@ -141,7 +140,7 @@ export default function ServicesPage() {
   );
 
   return (
-    <main className="tenant-page space-y-6">
+    <main className="grid gap-6 pb-8 text-slate-900 space-y-6">
       <PageHeader
         title="Services"
         description="Shape a clear, consistent service menu for your workspace."
@@ -150,7 +149,7 @@ export default function ServicesPage() {
           type="button"
           onClick={loadServices}
           disabled={loading}
-          className="tenant-action"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-blue-200 hover:bg-blue-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4"
         >
           <RotateCw className={loading ? "animate-spin" : ""} />
           {loading ? "Refreshing..." : "Refresh"}
@@ -158,7 +157,7 @@ export default function ServicesPage() {
       </PageHeader>
 
       {loadError && (
-        <p role="alert" className="tenant-alert">
+        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
           <strong>Services could not be loaded.</strong> {loadError}
         </p>
       )}
@@ -241,7 +240,7 @@ export default function ServicesPage() {
                 ["Active", activeCount],
                 ["Inactive", inactiveCount],
               ].map(([item, count]) => (
-                <button
+                <button className="cursor-pointer"
                   key={item}
                   type="button"
                   aria-pressed={status === item}
@@ -370,7 +369,7 @@ export default function ServicesPage() {
                       </p>
                     </div>
                   </div>
-                  <button
+                  <button className="cursor-pointer"
                     type="button"
                     onClick={() => toggleServiceStatus(service)}
                     disabled={updatingServiceId === service.id}

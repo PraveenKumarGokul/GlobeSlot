@@ -167,12 +167,12 @@ export default function ReportsPage() {
   const maxCount = Math.max(1, ...report.buckets.map((bucket) => bucket.total));
 
   return (
-    <main className="tenant-page space-y-6">
+    <main className="grid gap-6 pb-8 text-slate-900 space-y-6">
       <PageHeader title="Reports & analytics" description="See booking trends and team activity from your workspace." >
-        <button type="button" onClick={exportReport} disabled={loading || Boolean(error) || !report.records.length} className="tenant-action">
+        <button type="button" onClick={exportReport} disabled={loading || Boolean(error) || !report.records.length} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-blue-200 hover:bg-blue-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4">
           <Download className="h-4 w-4" aria-hidden="true" /> Export CSV
         </button>
-        <button type="button" onClick={loadAppointments} disabled={loading} className="tenant-action">
+        <button type="button" onClick={loadAppointments} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-blue-200 hover:bg-blue-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4">
           <RotateCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" /> Refresh
         </button>
       </PageHeader>
@@ -181,7 +181,7 @@ export default function ReportsPage() {
         <div><h2 className="font-semibold text-slate-900">Appointment report</h2><p className="mt-1 text-sm text-slate-500">Calculated from live workspace bookings.</p></div>
         <label className="flex items-center gap-2 text-sm font-medium text-slate-600">
           Period
-          <select value={period} onChange={(event) => setPeriod(Number(event.target.value))} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-800">
+          <select className="cursor-pointer" value={period} onChange={(event) => setPeriod(Number(event.target.value))} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-800">
             {PERIODS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
         </label>

@@ -1743,7 +1743,7 @@ export default function SettingsPage() {
                     id: "maintenance",
                     label: "Scheduled Maintenance",
                     desc: "Admin access only; public downtime announcement banner",
-                    badgeBg: "bg-orange-50 text-orange-700 border-orange-200",
+                    badgeBg: "bg-accent-500/10 text-accent-600 border-accent-500/30",
                   },
                   {
                     id: "lockdown",

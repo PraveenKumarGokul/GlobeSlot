@@ -53,7 +53,7 @@ function displayRole(user) {
 
 function ProfileDetail({ icon: Icon, label, value }) {
   return (
-    <div className="flex items-start gap-3 py-4">
+    <div className="flex items-start gap-3 py-4 cursor-pointer">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
@@ -253,7 +253,7 @@ export default function TenantAdminProfilePage() {
             <p className="text-xs text-slate-400">Phone and job title are saved on this browser only.</p>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 cursor-pointer"
             >
               <Check className="h-4 w-4" aria-hidden="true" />
               Save details
@@ -314,7 +314,7 @@ export default function TenantAdminProfilePage() {
                 <button
                   type="button"
                   onClick={copyAccountId}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 cursor-pointer"
                 >
                   <Clipboard className="h-3.5 w-3.5" aria-hidden="true" />
                   {copied ? "Copied ID" : "Copy account ID"}

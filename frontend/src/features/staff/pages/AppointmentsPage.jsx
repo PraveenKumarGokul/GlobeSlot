@@ -171,7 +171,7 @@ const initialAppointments = [
       email: 'noah.garcia@gmail.com',
       phone: '+1 (555) 765-4321',
       initials: 'NG',
-      color: 'bg-teal-100 text-teal-700',
+      color: 'bg-brand-100 text-brand-700',
       registeredSince: 'February 2024',
       totalVisits: 4,
       preferredMode: 'In-Person (Clinic)',
@@ -279,7 +279,7 @@ const initialAppointments = [
       email: 'david.wilson@apex.co',
       phone: '+1 (555) 678-9012',
       initials: 'DW',
-      color: 'bg-teal-100 text-teal-700',
+      color: 'bg-brand-100 text-brand-700',
       registeredSince: 'October 2023',
       totalVisits: 9,
       preferredMode: 'Video Call (Telehealth)',
@@ -736,7 +736,7 @@ export default function AppointmentsPage() {
       case 'Cancelled':
         return 'bg-rose-50 text-rose-700 border-rose-200'
       case 'Rescheduled':
-        return 'bg-orange-50 text-orange-700 border-orange-200'
+        return 'bg-accent-500/10 text-accent-600 border-accent-500/30'
       default:
         return 'bg-slate-100 text-slate-700 border-slate-200'
     }
@@ -1131,7 +1131,7 @@ export default function AppointmentsPage() {
                             {app.status === 'In Progress' && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />}
                             {app.status === 'Confirmed' && <Clock className="w-3 h-3 text-blue-600" />}
                             {app.status === 'Cancelled' && <XCircle className="w-3 h-3 text-rose-600" />}
-                            {app.status === 'Rescheduled' && <Clock className="w-3 h-3 text-orange-600" />}
+                            {app.status === 'Rescheduled' && <Clock className="w-3 h-3 text-accent-600" />}
                             <span>{app.status}</span>
                           </span>
                         </td>
@@ -1253,9 +1253,9 @@ export default function AppointmentsPage() {
                                         setRescheduleModalApp(app)
                                         setActiveMenuId(null)
                                       }}
-                                      className="w-full px-3.5 py-2 text-left text-orange-700 hover:bg-orange-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
+                                      className="w-full px-3.5 py-2 text-left text-accent-600 hover:bg-accent-500/10 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
                                     >
-                                      <Calendar className="w-3.5 h-3.5 text-orange-600" />
+                                      <Calendar className="w-3.5 h-3.5 text-accent-600" />
                                       <span>Reschedule Booking</span>
                                     </button>
                                     <button
@@ -1545,7 +1545,7 @@ export default function AppointmentsPage() {
                       }}
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
                     >
-                      <Calendar className="w-3.5 h-3.5 text-orange-600" />
+                      <Calendar className="w-3.5 h-3.5 text-accent-600" />
                       <span>Reschedule</span>
                     </button>
                   )}

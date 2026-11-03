@@ -12,7 +12,6 @@ import {
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import activityService from '../../../services/activityService.js'
-import '../tenant-admin-pages.css'
 
 const CATEGORIES = [
   { id: 'ALL', label: 'All activity', icon: Activity },
@@ -157,15 +156,15 @@ export default function ActivityHistoryPage() {
   const visibleItems = filteredItems.slice(0, visibleCount)
 
   return (
-    <main className="tenant-page space-y-6">
+    <main className="grid gap-6 pb-8 text-slate-900 space-y-6">
       <PageHeader title="Activity history" description="See who changed bookings, staff schedules, services, and branch settings." >
-        <button type="button" onClick={loadActivity} disabled={loading} className="tenant-action">
+        <button type="button" onClick={loadActivity} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-blue-200 hover:bg-blue-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4">
           <RotateCw className={loading ? 'animate-spin' : ''} />
           {loading ? 'Refreshing...' : 'Refresh'}
         </button>
       </PageHeader>
 
-      {loadError && <p role="alert" className="tenant-alert">{loadError}</p>}
+      {loadError && <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">{loadError}</p>}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Activity summary">
         {CATEGORIES.slice(1).map(({ id, label, icon: Icon }) => (
@@ -198,7 +197,7 @@ export default function ActivityHistoryPage() {
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex flex-wrap gap-2" aria-label="Filter activity category">
               {CATEGORIES.map(({ id, label }) => (
-                <button key={id} type="button" onClick={() => setFilter(id)} aria-pressed={filter === id}
+                <button className="cursor-pointer" key={id} type="button" onClick={() => setFilter(id)} aria-pressed={filter === id}
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${filter === id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
                   {label} <span className={filter === id ? 'ml-1 text-blue-100' : 'ml-1 text-slate-400'}>{counts[id]}</span>
                 </button>
@@ -207,7 +206,7 @@ export default function ActivityHistoryPage() {
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <Clock3 className="h-4 w-4" aria-hidden="true" />
               <span>Time period</span>
-              <select value={period} onChange={(event) => setPeriod(event.target.value)} aria-label="Filter activity by time period" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100">
+              <select className="cursor-pointer" value={period} onChange={(event) => setPeriod(event.target.value)} aria-label="Filter activity by time period" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100">
                 {PERIODS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
               </select>
             </div>
@@ -229,7 +228,7 @@ export default function ActivityHistoryPage() {
             </ol>
             {visibleCount < filteredItems.length && (
               <div className="border-t border-slate-100 p-4 text-center">
-                <button type="button" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                <button className="cursor-pointer" type="button" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                   Show more activity
                 </button>
               </div>
