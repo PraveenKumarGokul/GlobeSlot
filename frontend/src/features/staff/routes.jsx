@@ -26,10 +26,17 @@ import ProfilePage from './pages/ProfilePage.jsx'
 export const staffRoutes = (
   <Route path="/staff" element={<StaffGuard />}>
     <Route element={<StaffLayout />}>
-    <Route index element={<StaffDashboardPage />} />
-    <Route path="schedule" element={<SchedulePage />} />
-    <Route path="appointments" element={<AppointmentsPage />} />
-    <Route path="profile" element={<ProfilePage />} />
+      <Route index element={<StaffDashboardPage />} />
+      <Route path="schedule" element={<SchedulePage />} />
+      <Route path="appointments" element={<AppointmentsPage />} />
+      <Route path="customers" element={<AppointmentsPage />} />
+      <Route path="availability" element={<SchedulePage />} />
+      <Route path="leave-requests" element={<StaffDashboardPage />} />
+      <Route path="notifications" element={<StaffDashboardPage />} />
+      <Route path="services" element={<AppointmentsPage />} />
+      <Route path="performance" element={<StaffDashboardPage />} />
+      <Route path="profile" element={<ProfilePage />} />
+      <Route path="settings" element={<ProfilePage />} />
     </Route>
   </Route>
 )
