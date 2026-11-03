@@ -4,9 +4,7 @@ import {
   Calendar,
   Grid,
   CreditCard,
-  Bell,
-  User,
-  Settings
+  Bell
 } from 'lucide-react'
 
 export const customerNavigation = [
@@ -15,13 +13,9 @@ export const customerNavigation = [
   { label: 'My Appointments', path: '/customer/bookings', icon: Calendar },
   { label: 'Browse Services', path: '/customer/services', icon: Grid },
   { label: 'Payment History', path: '/customer/history', icon: CreditCard },
-  { label: 'Notifications', path: '/customer/notifications', icon: Bell },
-  { label: 'My Profile', path: '/customer/profile', icon: User }
+  { label: 'Notifications', path: '/customer/notifications', icon: Bell }
 ]
 
-export const customerBottomNavigation = [
-  { label: 'Settings', path: '/customer/settings', icon: Settings }
-]
+export const customerBottomNavigation = []
 
 export default customerNavigation
-

@@ -7,6 +7,7 @@ import serviceService from '../../../services/serviceService.js'
 import branchService from '../../../services/branchService.js'
 import staffService from '../../../services/staffService.js'
 import ServicePicker from '../components/ServicePicker.jsx'
+import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import {
   Calendar,
   Clock,
@@ -27,6 +28,7 @@ import {
   Loader2,
   Info,
   Store,
+  Layers,
   Building2,
   Stethoscope,
   Headphones,
@@ -45,22 +47,13 @@ import {
 
 const serviceCategories = [
   {
-    id: 'Shops',
-    name: 'Shops',
-    icon: Store,
-    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    iconColor: 'text-emerald-600 bg-emerald-50',
-    activeRing: 'border-emerald-600 ring-2 ring-emerald-500/20 bg-emerald-50/30',
-    description: 'Retail consultations, custom fittings, product setups, & specialist shopping counters.'
-  },
-  {
     id: 'Hospitals',
     name: 'Hospitals',
     icon: Building2,
     badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
     iconColor: 'text-blue-600 bg-blue-50',
     activeRing: 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/30',
-    description: 'Specialist hospital departments, inpatient surgical consults, triage, & diagnostics.'
+    description: 'Specialist consultations, priority queues & emergency visits'
   },
   {
     id: 'Clinics',
@@ -69,37 +62,38 @@ const serviceCategories = [
     badgeColor: 'bg-cyan-50 text-cyan-700 border-cyan-200',
     iconColor: 'text-cyan-600 bg-cyan-50',
     activeRing: 'border-cyan-600 ring-2 ring-cyan-500/20 bg-cyan-50/30',
-    description: 'Family primary medicine, outpatient care, treatments, and dental hygiene visits.'
+    description: 'General medicine, pediatric, dental & therapy sessions'
+  },
+  {
+    id: 'Shops & Salons',
+    name: 'Shops & Salons',
+    icon: Store,
+    badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    iconColor: 'text-emerald-600 bg-emerald-50',
+    activeRing: 'border-emerald-600 ring-2 ring-emerald-500/20 bg-emerald-50/30',
+    description: 'Personal shopping, salon styling, spa & fitting slots'
   },
   {
     id: 'Service Desks',
     name: 'Service Desks',
-    icon: Headphones,
+    icon: Layers,
     badgeColor: 'bg-purple-50 text-purple-700 border-purple-200',
     iconColor: 'text-purple-600 bg-purple-50',
     activeRing: 'border-purple-600 ring-2 ring-purple-500/20 bg-purple-50/30',
-    description: 'IT technical helpdesks, municipal certification desks, and client intake counters.'
+    description: 'Support desks, customer relations, banking & legal counters'
   },
   {
-    id: 'Pharmacies',
-    name: 'Pharmacies',
+    id: 'Pharmacies & Labs',
+    name: 'Pharmacies & Labs',
     icon: Pill,
     badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
     iconColor: 'text-amber-600 bg-amber-50',
     activeRing: 'border-amber-600 ring-2 ring-amber-500/20 bg-amber-50/30',
-    description: 'Clinical medication reviews, immunizations, and prescription collection slots.'
+    description: 'Diagnostic scans, blood collection & prescription pickup'
   }
 ]
 
 const categoryConfig = {
-  Shops: {
-    title: 'Select Shop Services or Products',
-    subtitle: 'Browse retail counters, bespoke wardrobe styling, and device diagnostics',
-    serviceLabel: 'Service / Product Slot',
-    businessLabel: 'Store or Showroom Branch',
-    staffLabel: 'Personal Stylist or Counter Specialist',
-    workflowNote: 'Includes fitting room reservation or dedicated setup technician counter.'
-  },
   Hospitals: {
     title: 'Select Hospital Department & Specialization',
     subtitle: 'Choose clinical department, attending medical officer, and inpatient/ambulatory care',
@@ -116,6 +110,22 @@ const categoryConfig = {
     staffLabel: 'Doctor or Clinical Specialist',
     workflowNote: 'Standard clinical consultation policy applies with routine vital checkups.'
   },
+  'Shops & Salons': {
+    title: 'Select Shop Services or Styling Salon',
+    subtitle: 'Browse retail counters, bespoke wardrobe styling, spa therapy, and device diagnostics',
+    serviceLabel: 'Service / Product Slot',
+    businessLabel: 'Store or Showroom Branch',
+    staffLabel: 'Personal Stylist or Specialist',
+    workflowNote: 'Includes fitting room reservation or dedicated setup technician counter.'
+  },
+  Shops: {
+    title: 'Select Shop Services or Styling Salon',
+    subtitle: 'Browse retail counters, bespoke wardrobe styling, spa therapy, and device diagnostics',
+    serviceLabel: 'Service / Product Slot',
+    businessLabel: 'Store or Showroom Branch',
+    staffLabel: 'Personal Stylist or Specialist',
+    workflowNote: 'Includes fitting room reservation or dedicated setup technician counter.'
+  },
   'Service Desks': {
     title: 'Select Service Desk & Issue Type',
     subtitle: 'Reserve technical support counters, citizen document notarization, and account desks',
@@ -124,13 +134,21 @@ const categoryConfig = {
     staffLabel: 'Assigned Desk Officer / Specialist',
     workflowNote: 'Please have relevant verification credentials or device details ready.'
   },
+  'Pharmacies & Labs': {
+    title: 'Select Pharmacy Care or Lab Diagnostics',
+    subtitle: 'Book pharmacist therapy consults, blood tests, vaccinations, and priority pickup',
+    serviceLabel: 'Pharmacy Service / Lab Slot',
+    businessLabel: 'Pharmacy or Lab Branch',
+    staffLabel: 'Licensed Clinical Pharmacist / Lab Specialist',
+    workflowNote: 'Includes review of contraindications, test preparation, and dosage verification.'
+  },
   Pharmacies: {
-    title: 'Select Pharmacy Care or Collection',
-    subtitle: 'Book pharmacist therapy consults, flu shots, and priority prescription pickup',
-    serviceLabel: 'Pharmacy Service / Pickup Slot',
-    businessLabel: 'Pharmacy Branch Dispensary',
-    staffLabel: 'Licensed Clinical Pharmacist',
-    workflowNote: 'Refill consultation includes review of contraindications and dosage verification.'
+    title: 'Select Pharmacy Care or Lab Diagnostics',
+    subtitle: 'Book pharmacist therapy consults, blood tests, vaccinations, and priority pickup',
+    serviceLabel: 'Pharmacy Service / Lab Slot',
+    businessLabel: 'Pharmacy or Lab Branch',
+    staffLabel: 'Licensed Clinical Pharmacist / Lab Specialist',
+    workflowNote: 'Includes review of contraindications, test preparation, and dosage verification.'
   }
 }
 
@@ -141,26 +159,9 @@ const serviceDeskIssues = ['All Issues', 'Hardware & VPN Setup', 'Document Certi
 const pharmacyServiceTypes = ['All Services', 'Prescription Medication Review', 'Seasonal Flu / COVID Vaccine', 'Medicine Collection Express', 'Chronic Condition Counseling']
 
 const defaultServicesData = [
+  // 6 Services for Hospitals
   {
-    id: '1',
-    name: 'General Clinical Consultation',
-    category: 'Clinics',
-    serviceType: 'Primary Care',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$50',
-    priceNumber: 50,
-    businessName: 'Apex Health Care - Downtown Main Clinic',
-    businessId: 'biz-1',
-    rating: 4.9,
-    reviewsCount: 142,
-    locationMode: 'In-Person & Telehealth',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80',
-    description: 'Comprehensive physical health examination, vital biometric evaluation, symptom review, and ongoing prescription management.'
-  },
-  {
-    id: '2',
+    id: 'hosp-1',
     name: 'Comprehensive Hospital Specialty Exam',
     category: 'Hospitals',
     serviceType: 'Diagnostics',
@@ -178,7 +179,7 @@ const defaultServicesData = [
     description: 'Full multi-specialty clinical workup with emergency triage readiness, lab diagnostics, and inpatient specialist review.'
   },
   {
-    id: '3',
+    id: 'hosp-2',
     name: 'Diagnostic Ultrasound & Radiology',
     category: 'Hospitals',
     serviceType: 'Diagnostics',
@@ -193,46 +194,10 @@ const defaultServicesData = [
     locationMode: 'In-Person & Telehealth',
     availabilityStatus: 'Today',
     image: 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=600&q=80',
-    description: 'Non-invasive acoustic imaging evaluation for abdominal, vascular, or musculoskeletal diagnostic assessment with specialist review.'
+    description: 'Non-invasive acoustic imaging evaluation for abdominal, vascular, or musculoskeletal diagnostic assessment.'
   },
   {
-    id: '4',
-    name: 'Post-Op Physical Therapy & Rehab',
-    category: 'Clinics',
-    serviceType: 'Therapy & Rehab',
-    duration: '45 mins',
-    durationMinutes: 45,
-    price: '$85',
-    priceNumber: 85,
-    businessName: 'NovaCare Sports & Orthopedic Pavilion',
-    businessId: 'biz-3',
-    rating: 4.9,
-    reviewsCount: 116,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=600&q=80',
-    description: 'Personalized physical recovery session targeting joint mobility, muscle rebuilding, guided resistance, and posture correction.'
-  },
-  {
-    id: '5',
-    name: 'Telehealth Clinical Specialist Consultation',
-    category: 'Clinics',
-    serviceType: 'Telehealth',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$65',
-    priceNumber: 65,
-    businessName: 'Apex Health Care - Downtown Main Clinic',
-    businessId: 'biz-1',
-    rating: 4.9,
-    reviewsCount: 210,
-    locationMode: 'Video Call',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=600&q=80',
-    description: 'Convenient high-definition video consultation with accredited clinical specialists for follow-ups, advice, and e-prescriptions.'
-  },
-  {
-    id: '6',
+    id: 'hosp-3',
     name: 'Cardiovascular Hospital Screening',
     category: 'Hospitals',
     serviceType: 'Cardiology',
@@ -247,118 +212,120 @@ const defaultServicesData = [
     locationMode: 'In-Person Only',
     availabilityStatus: 'This Week',
     image: 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=600&q=80',
-    description: 'Targeted cardiac assessment including resting ECG analysis, arterial rhythm tracking, cholesterol risk profiling, and blood pressure review.'
+    description: 'Targeted cardiac assessment including resting ECG analysis, arterial rhythm tracking, and lipid profiling.'
   },
   {
-    id: '7',
-    name: 'Personal Stylist & Wardrobe Fitting',
-    category: 'Shops',
-    serviceType: 'Retail & Styling',
-    duration: '45 mins',
-    durationMinutes: 45,
-    price: '$40',
-    priceNumber: 40,
-    businessName: 'GlobeSlot Metro Flagship Store & Retail Suite',
-    businessId: 'biz-shop-1',
-    rating: 4.9,
-    reviewsCount: 156,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=600&q=80',
-    description: 'One-on-one session with personal fashion specialists for apparel customization, size measurement, and seasonal wardrobe curation.'
-  },
-  {
-    id: '8',
-    name: 'Tech Gadget Diagnostics & Setup Counter',
-    category: 'Shops',
-    serviceType: 'Tech Services',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$35',
-    priceNumber: 35,
-    businessName: 'Apex Electronics & Smart Store',
-    businessId: 'biz-shop-2',
-    rating: 4.8,
-    reviewsCount: 92,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=600&q=80',
-    description: 'Hardware inspection, firmware configuration, gadget data migration, and expert device setup with accredited technicians.'
-  },
-  {
-    id: '9',
-    name: 'IT Technical Helpdesk & Device Onboarding',
-    category: 'Service Desks',
-    serviceType: 'Technical Support',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$30',
-    priceNumber: 30,
-    businessName: 'Central Municipal & IT Service Desk',
-    businessId: 'biz-desk-1',
-    rating: 4.9,
-    reviewsCount: 178,
-    locationMode: 'In-Person & Telehealth',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=600&q=80',
-    description: 'Dedicated one-on-one technology assistance, VPN configuration, workstation troubleshooting, and credential verification.'
-  },
-  {
-    id: '10',
-    name: 'Citizen Concierge & Document Certification',
-    category: 'Service Desks',
-    serviceType: 'Public Services',
-    duration: '45 mins',
-    durationMinutes: 45,
-    price: '$25',
-    priceNumber: 25,
-    businessName: 'Civic Center Public Service Desk',
-    businessId: 'biz-desk-2',
-    rating: 4.7,
-    reviewsCount: 88,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=600&q=80',
-    description: 'In-person assistance with notarization, official permit applications, government paperwork review, and queue express clearance.'
-  },
-  {
-    id: '11',
-    name: 'Prescription Medication Therapy Review',
-    category: 'Pharmacies',
-    serviceType: 'Clinical Pharmacy',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$20',
-    priceNumber: 20,
-    businessName: 'CarePlus Wellness & Compounding Pharmacy',
-    businessId: 'biz-pharm-1',
-    rating: 4.9,
-    reviewsCount: 164,
-    locationMode: 'In-Person & Telehealth',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=600&q=80',
-    description: 'Comprehensive medication evaluation with a licensed clinical pharmacist to assess drug interactions, side effects, and refill plans.'
-  },
-  {
-    id: '12',
-    name: 'Seasonal Immunization & Flu Vaccination',
-    category: 'Pharmacies',
-    serviceType: 'Immunizations',
-    duration: '15 mins',
-    durationMinutes: 15,
-    price: '$25',
-    priceNumber: 25,
-    businessName: 'HealthWay Express Pharmacy & Clinic',
-    businessId: 'biz-pharm-2',
-    rating: 4.8,
+    id: 'hosp-4',
+    name: 'Inpatient Surgical Pre-Assessment',
+    category: 'Hospitals',
+    serviceType: 'Surgery Prep',
+    duration: '60 mins',
+    durationMinutes: 60,
+    price: '$150',
+    priceNumber: 150,
+    businessName: 'St. Jude Memorial Hospital & Medical Center',
+    businessId: 'biz-hosp-1',
+    rating: 5.0,
     reviewsCount: 112,
     locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80',
-    description: 'Rapid vaccine administration, health screening, digital immunisation record update, and preventive seasonal health advice.'
+    availabilityStatus: 'This Week',
+    image: 'https://images.unsplash.com/photo-1551076805-e1869033e561?auto=format&fit=crop&w=600&q=80',
+    description: 'Pre-operative vital testing, anesthesia consultation, and surgical pathway verification.'
   },
   {
-    id: '13',
+    id: 'hosp-5',
+    name: 'Emergency Triage & Priority Care Consultation',
+    category: 'Hospitals',
+    serviceType: 'Urgent Care',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$85',
+    priceNumber: 85,
+    businessName: 'Metro Imaging & Diagnostics Hospital',
+    businessId: 'biz-2',
+    rating: 4.9,
+    reviewsCount: 145,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1538108149393-fbbd81895907?auto=format&fit=crop&w=600&q=80',
+    description: 'Rapid acute symptom triage with expedited registration and direct attending physician review.'
+  },
+  {
+    id: 'hosp-6',
+    name: 'Neurology & Specialized Brain Health Review',
+    category: 'Hospitals',
+    serviceType: 'Neurology',
+    duration: '50 mins',
+    durationMinutes: 50,
+    price: '$160',
+    priceNumber: 160,
+    businessName: 'St. Jude Memorial Hospital & Medical Center',
+    businessId: 'biz-hosp-1',
+    rating: 4.9,
+    reviewsCount: 88,
+    locationMode: 'In-Person & Telehealth',
+    availabilityStatus: 'This Week',
+    image: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=600&q=80',
+    description: 'Clinical cognitive and neurological evaluation including cranial nerve and reflex pathway screening.'
+  },
+
+  // 6 Services for Clinics
+  {
+    id: 'clinic-1',
+    name: 'General Clinical Consultation',
+    category: 'Clinics',
+    serviceType: 'Primary Care',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$50',
+    priceNumber: 50,
+    businessName: 'Apex Health Care - Downtown Main Clinic',
+    businessId: 'biz-1',
+    rating: 4.9,
+    reviewsCount: 142,
+    locationMode: 'In-Person & Telehealth',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80',
+    description: 'Comprehensive physical health examination, vital biometric evaluation, and symptom review.'
+  },
+  {
+    id: 'clinic-2',
+    name: 'Post-Op Physical Therapy & Rehab',
+    category: 'Clinics',
+    serviceType: 'Therapy & Rehab',
+    duration: '45 mins',
+    durationMinutes: 45,
+    price: '$85',
+    priceNumber: 85,
+    businessName: 'NovaCare Sports & Orthopedic Pavilion',
+    businessId: 'biz-3',
+    rating: 4.9,
+    reviewsCount: 116,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'This Week',
+    image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=600&q=80',
+    description: 'Personalized physical recovery session targeting joint mobility, muscle rebuilding, and posture correction.'
+  },
+  {
+    id: 'clinic-3',
+    name: 'Telehealth Clinical Specialist Consultation',
+    category: 'Clinics',
+    serviceType: 'Telehealth',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$65',
+    priceNumber: 65,
+    businessName: 'Apex Health Care - Downtown Main Clinic',
+    businessId: 'biz-1',
+    rating: 4.9,
+    reviewsCount: 210,
+    locationMode: 'Video Call',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=600&q=80',
+    description: 'Convenient high-definition video consultation with accredited clinical specialists.'
+  },
+  {
+    id: 'clinic-4',
     name: 'Dental Hygiene & Preventative Oral Care',
     category: 'Clinics',
     serviceType: 'Primary Care',
@@ -373,7 +340,373 @@ const defaultServicesData = [
     locationMode: 'In-Person Only',
     availabilityStatus: 'This Week',
     image: 'https://images.unsplash.com/photo-1606811841689-23dfddce3e95?auto=format&fit=crop&w=600&q=80',
-    description: 'Thorough oral dental examination, ultrasonic tartar scaling, plaque removal, and preventative enamel fluoridation treatment.'
+    description: 'Thorough oral dental examination, ultrasonic tartar scaling, and preventative fluoridation.'
+  },
+  {
+    id: 'clinic-5',
+    name: 'Pediatric Wellness & Growth Examination',
+    category: 'Clinics',
+    serviceType: 'Pediatrics',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$60',
+    priceNumber: 60,
+    businessName: 'Apex Health Care - Downtown Main Clinic',
+    businessId: 'biz-1',
+    rating: 4.8,
+    reviewsCount: 104,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?auto=format&fit=crop&w=600&q=80',
+    description: 'Child developmental milestones review, physical pediatric checkup, and parent health guidance.'
+  },
+  {
+    id: 'clinic-6',
+    name: 'Dermatology & Skin Allergy Screening',
+    category: 'Clinics',
+    serviceType: 'Dermatology',
+    duration: '40 mins',
+    durationMinutes: 40,
+    price: '$90',
+    priceNumber: 90,
+    businessName: 'Apex Health Care - Westside Plaza Clinic',
+    businessId: 'biz-4',
+    rating: 4.9,
+    reviewsCount: 130,
+    locationMode: 'In-Person & Telehealth',
+    availabilityStatus: 'This Week',
+    image: 'https://images.unsplash.com/photo-1505944270255-72b8c68c6a70?auto=format&fit=crop&w=600&q=80',
+    description: 'Dermatological inspection for skin lesions, eczema, allergic reactions, and topical therapies.'
+  },
+
+  // 6 Services for Shops & Salons
+  {
+    id: 'shop-1',
+    name: 'Personal Stylist & Wardrobe Fitting',
+    category: 'Shops & Salons',
+    serviceType: 'Retail & Styling',
+    duration: '45 mins',
+    durationMinutes: 45,
+    price: '$40',
+    priceNumber: 40,
+    businessName: 'GlobeSlot Metro Flagship Store & Retail Suite',
+    businessId: 'biz-shop-1',
+    rating: 4.9,
+    reviewsCount: 156,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=600&q=80',
+    description: 'One-on-one session with personal fashion specialists for apparel customization and wardrobe curation.'
+  },
+  {
+    id: 'shop-2',
+    name: 'Tech Gadget Diagnostics & Setup Counter',
+    category: 'Shops & Salons',
+    serviceType: 'Tech Services',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$35',
+    priceNumber: 35,
+    businessName: 'Apex Electronics & Smart Store',
+    businessId: 'biz-shop-2',
+    rating: 4.8,
+    reviewsCount: 92,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=600&q=80',
+    description: 'Hardware inspection, firmware configuration, gadget data migration, and expert device setup.'
+  },
+  {
+    id: 'shop-3',
+    name: 'Signature Haircut & Salon Treatment',
+    category: 'Shops & Salons',
+    serviceType: 'Salon & Beauty',
+    duration: '60 mins',
+    durationMinutes: 60,
+    price: '$55',
+    priceNumber: 55,
+    businessName: 'GlobeSlot Metro Flagship Store & Retail Suite',
+    businessId: 'biz-shop-1',
+    rating: 4.9,
+    reviewsCount: 120,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=80',
+    description: 'Bespoke precision hair styling, deep scalp conditioning, and luxury salon blow-dry.'
+  },
+  {
+    id: 'shop-4',
+    name: 'Therapeutic Spa Massage & Aromatherapy',
+    category: 'Shops & Salons',
+    serviceType: 'Spa & Wellness',
+    duration: '60 mins',
+    durationMinutes: 60,
+    price: '$70',
+    priceNumber: 70,
+    businessName: 'GlobeSlot Metro Flagship Store & Retail Suite',
+    businessId: 'biz-shop-1',
+    rating: 5.0,
+    reviewsCount: 88,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'This Week',
+    image: 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&w=600&q=80',
+    description: 'Rejuvenating full-body essential oil massage targeting muscular tension and stress relief.'
+  },
+  {
+    id: 'shop-5',
+    name: 'Bespoke Suit & Dress Alteration Fitting',
+    category: 'Shops & Salons',
+    serviceType: 'Tailoring',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$30',
+    priceNumber: 30,
+    businessName: 'GlobeSlot Metro Flagship Store & Retail Suite',
+    businessId: 'biz-shop-1',
+    rating: 4.8,
+    reviewsCount: 64,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=600&q=80',
+    description: 'Master tailor measuring session for custom garments, hem adjustments, and contour fittings.'
+  },
+  {
+    id: 'shop-6',
+    name: 'Luxury Eyewear Custom Fitting & Lens Check',
+    category: 'Shops & Salons',
+    serviceType: 'Optical & Accessories',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$45',
+    priceNumber: 45,
+    businessName: 'Apex Electronics & Smart Store',
+    businessId: 'biz-shop-2',
+    rating: 4.9,
+    reviewsCount: 79,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'This Week',
+    image: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=600&q=80',
+    description: 'Designer frame styling, optical pupillary distance measurement, and anti-glare lens review.'
+  },
+
+  // 6 Services for Service Desks
+  {
+    id: 'desk-1',
+    name: 'IT Technical Helpdesk & Device Onboarding',
+    category: 'Service Desks',
+    serviceType: 'Technical Support',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$30',
+    priceNumber: 30,
+    businessName: 'Central Municipal & IT Service Desk',
+    businessId: 'biz-desk-1',
+    rating: 4.9,
+    reviewsCount: 178,
+    locationMode: 'In-Person & Telehealth',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=600&q=80',
+    description: 'Dedicated one-on-one technology assistance, VPN configuration, and workstation troubleshooting.'
+  },
+  {
+    id: 'desk-2',
+    name: 'Citizen Concierge & Document Certification',
+    category: 'Service Desks',
+    serviceType: 'Public Services',
+    duration: '45 mins',
+    durationMinutes: 45,
+    price: '$25',
+    priceNumber: 25,
+    businessName: 'Civic Center Public Service Desk',
+    businessId: 'biz-desk-2',
+    rating: 4.7,
+    reviewsCount: 88,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'This Week',
+    image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=600&q=80',
+    description: 'In-person assistance with notarization, official permit applications, and paperwork review.'
+  },
+  {
+    id: 'desk-3',
+    name: 'Banking Concierge & Financial Account Advisory',
+    category: 'Service Desks',
+    serviceType: 'Financial Desk',
+    duration: '45 mins',
+    durationMinutes: 45,
+    price: '$40',
+    priceNumber: 40,
+    businessName: 'Central Municipal & IT Service Desk',
+    businessId: 'biz-desk-1',
+    rating: 4.8,
+    reviewsCount: 115,
+    locationMode: 'In-Person & Telehealth',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=600&q=80',
+    description: 'Account security verification, mortgage inquiry consultation, and digital banking support.'
+  },
+  {
+    id: 'desk-4',
+    name: 'Municipal Building Permit & License Registration',
+    category: 'Service Desks',
+    serviceType: 'Public Services',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$35',
+    priceNumber: 35,
+    businessName: 'Civic Center Public Service Desk',
+    businessId: 'biz-desk-2',
+    rating: 4.7,
+    reviewsCount: 62,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'This Week',
+    image: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80',
+    description: 'Zoning documentation consultation, commercial trade license approvals, and permit submissions.'
+  },
+  {
+    id: 'desk-5',
+    name: 'Identity Card & Passport Document Verification',
+    category: 'Service Desks',
+    serviceType: 'Identity Desk',
+    duration: '20 mins',
+    durationMinutes: 20,
+    price: '$20',
+    priceNumber: 20,
+    businessName: 'Civic Center Public Service Desk',
+    businessId: 'biz-desk-2',
+    rating: 4.9,
+    reviewsCount: 140,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=600&q=80',
+    description: 'Biometric capture, identity validation, citizenship certificate filing, and passport fast-track.'
+  },
+  {
+    id: 'desk-6',
+    name: 'Legal Notary Public & Affidavit Attestation',
+    category: 'Service Desks',
+    serviceType: 'Legal Services',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$50',
+    priceNumber: 50,
+    businessName: 'Central Municipal & IT Service Desk',
+    businessId: 'biz-desk-1',
+    rating: 4.9,
+    reviewsCount: 94,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'This Week',
+    image: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80',
+    description: 'Official seal authentication, power of attorney notarization, and legal sworn declaration review.'
+  },
+
+  // 6 Services for Pharmacies & Labs
+  {
+    id: 'pharm-1',
+    name: 'Prescription Medication Therapy Review',
+    category: 'Pharmacies & Labs',
+    serviceType: 'Clinical Pharmacy',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$20',
+    priceNumber: 20,
+    businessName: 'CarePlus Wellness & Compounding Pharmacy',
+    businessId: 'biz-pharm-1',
+    rating: 4.9,
+    reviewsCount: 164,
+    locationMode: 'In-Person & Telehealth',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=600&q=80',
+    description: 'Comprehensive medication evaluation with a licensed clinical pharmacist to assess drug interactions.'
+  },
+  {
+    id: 'pharm-2',
+    name: 'Seasonal Immunization & Flu Vaccination',
+    category: 'Pharmacies & Labs',
+    serviceType: 'Immunizations',
+    duration: '15 mins',
+    durationMinutes: 15,
+    price: '$25',
+    priceNumber: 25,
+    businessName: 'HealthWay Express Pharmacy & Clinic',
+    businessId: 'biz-pharm-2',
+    rating: 4.8,
+    reviewsCount: 112,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80',
+    description: 'Rapid vaccine administration, health screening, and digital immunization record update.'
+  },
+  {
+    id: 'pharm-3',
+    name: 'Comprehensive Blood Panel & Diagnostic Lab',
+    category: 'Pharmacies & Labs',
+    serviceType: 'Diagnostic Lab',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$65',
+    priceNumber: 65,
+    businessName: 'CarePlus Wellness & Compounding Pharmacy',
+    businessId: 'biz-pharm-1',
+    rating: 5.0,
+    reviewsCount: 145,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=600&q=80',
+    description: 'Certified phlebotomy blood draw including complete metabolic panel, lipid profile, and CBC.'
+  },
+  {
+    id: 'pharm-4',
+    name: 'Rapid Allergy & Food Intolerance Testing',
+    category: 'Pharmacies & Labs',
+    serviceType: 'Laboratory Test',
+    duration: '30 mins',
+    durationMinutes: 30,
+    price: '$45',
+    priceNumber: 45,
+    businessName: 'HealthWay Express Pharmacy & Clinic',
+    businessId: 'biz-pharm-2',
+    rating: 4.8,
+    reviewsCount: 88,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1581595220892-b0739db3ba8c?auto=format&fit=crop&w=600&q=80',
+    description: 'Fast laboratory allergen assay identifying common airborne, contact, and dietary sensitivities.'
+  },
+  {
+    id: 'pharm-5',
+    name: 'Diabetes Care & HbA1c Rapid Monitoring',
+    category: 'Pharmacies & Labs',
+    serviceType: 'Chronic Care',
+    duration: '25 mins',
+    durationMinutes: 25,
+    price: '$30',
+    priceNumber: 30,
+    businessName: 'CarePlus Wellness & Compounding Pharmacy',
+    businessId: 'biz-pharm-1',
+    rating: 4.9,
+    reviewsCount: 97,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'This Week',
+    image: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=600&q=80',
+    description: 'Fingerstick point-of-care HbA1c testing, continuous glucose monitor setup, and nutritional guidance.'
+  },
+  {
+    id: 'pharm-6',
+    name: 'Prescription Refill & Custom Compounding',
+    category: 'Pharmacies & Labs',
+    serviceType: 'Compounding',
+    duration: '20 mins',
+    durationMinutes: 20,
+    price: '$20',
+    priceNumber: 20,
+    businessName: 'HealthWay Express Pharmacy & Clinic',
+    businessId: 'biz-pharm-2',
+    rating: 4.9,
+    reviewsCount: 76,
+    locationMode: 'In-Person Only',
+    availabilityStatus: 'Today',
+    image: 'https://images.unsplash.com/photo-1586015555751-63c2999e288e?auto=format&fit=crop&w=600&q=80',
+    description: 'Custom dosage compounding, pediatric flavoring, allergen-free formulation, and priority pickup.'
   }
 ]
 
@@ -690,7 +1023,7 @@ const monthNames = [
 
 export default function NewAppointmentPage() {
   const [searchParams] = useSearchParams()
-  const preselectedServiceId = searchParams.get('service') || '1'
+  const preselectedServiceId = searchParams.get('service') || null
 
   const [currentStep, setCurrentStep] = useState(1)
   const [backendServices, setBackendServices] = useState([])
@@ -879,9 +1212,7 @@ export default function NewAppointmentPage() {
         }
 
         setIsBackendConnected(connected)
-        if (connected) {
-          setBackendNotice('Live Backend Connected: Real workspace data and availability loaded from Express API.')
-        }
+
       } catch {
         if (isMounted) {
           setIsBackendConnected(false)
@@ -899,7 +1230,7 @@ export default function NewAppointmentPage() {
   }, [])
 
   const selectedService = useMemo(() => {
-    return servicesList.find((s) => s.id === selectedServiceId) || servicesList[0]
+    return servicesList.find((s) => s.id === selectedServiceId) || null
   }, [selectedServiceId, servicesList])
 
   const selectedBusiness = useMemo(() => {
@@ -913,7 +1244,10 @@ export default function NewAppointmentPage() {
   const filteredServices = useMemo(() => {
     return servicesList.filter((svc) => {
       const matchesCategory =
-        selectedCategory === 'All Categories' || svc.category === selectedCategory
+        selectedCategory === 'All Categories' ||
+        svc.category === selectedCategory ||
+        ((selectedCategory === 'Shops' || selectedCategory === 'Shops & Salons') && (svc.category === 'Shops' || svc.category === 'Shops & Salons')) ||
+        ((selectedCategory === 'Pharmacies' || selectedCategory === 'Pharmacies & Labs') && (svc.category === 'Pharmacies' || svc.category === 'Pharmacies & Labs'))
 
       const matchesSearch =
         searchQuery.trim() === '' ||
@@ -963,6 +1297,8 @@ export default function NewAppointmentPage() {
       const matchesCategory =
         selectedCategory === 'All Categories' ||
         b.category === selectedCategory ||
+        ((selectedCategory === 'Shops' || selectedCategory === 'Shops & Salons') && (b.category === 'Shops' || b.category === 'Shops & Salons')) ||
+        ((selectedCategory === 'Pharmacies' || selectedCategory === 'Pharmacies & Labs') && (b.category === 'Pharmacies' || b.category === 'Pharmacies & Labs')) ||
         b.name === selectedService?.businessName
 
       const matchesSearch =
@@ -998,7 +1334,11 @@ export default function NewAppointmentPage() {
     return staffList.filter((st) => {
       if (st.isGeneral) return true
       if (selectedCategory === 'All Categories') return true
-      return st.category === selectedCategory
+      return (
+        st.category === selectedCategory ||
+        ((selectedCategory === 'Shops' || selectedCategory === 'Shops & Salons') && (st.category === 'Shops' || st.category === 'Shops & Salons')) ||
+        ((selectedCategory === 'Pharmacies' || selectedCategory === 'Pharmacies & Labs') && (st.category === 'Pharmacies' || st.category === 'Pharmacies & Labs'))
+      )
     })
   }, [staffList, selectedCategory])
 
@@ -1372,9 +1712,9 @@ export default function NewAppointmentPage() {
     setConfirmedBooking(null)
     setCurrentStep(1)
     setSelectedCategory('All Categories')
-    setSelectedServiceId('1')
-    setSelectedBusinessId('biz-1')
-    setSelectedStaffId('staff-1')
+    setSelectedServiceId(null)
+    setSelectedBusinessId(null)
+    setSelectedStaffId(null)
     setSelectedDate('2026-11-04')
     setSelectedTimeSlot('10:00 AM - 10:30 AM')
     setConsultationMode('In-Person')
@@ -1530,13 +1870,6 @@ export default function NewAppointmentPage() {
       <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <nav className="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
-              <Link to="/customer" className="hover:text-blue-600 transition-colors">
-                Dashboard
-              </Link>
-              <ChevronRight className="w-3.5 h-3.5" />
-              <span className="text-slate-600 font-semibold">Book an Appointment</span>
-            </nav>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight mt-1">
               Book an Appointment
             </h1>
@@ -1568,16 +1901,14 @@ export default function NewAppointmentPage() {
               const isCurrent = currentStep === step.number
               const isCompleted = currentStep > step.number
               return (
-                <button
+                <div
                   key={step.number}
-                  type="button"
-                  onClick={() => handleStepClick(step.number)}
-                  className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                  className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 select-none ${
                     isCurrent
                       ? 'bg-blue-50/70 border-blue-600 text-blue-700 shadow-2xs font-semibold'
                       : isCompleted
-                      ? 'bg-slate-50/60 border-slate-200/80 text-slate-700 hover:bg-slate-100/60 cursor-pointer'
-                      : 'bg-white border-slate-100 text-slate-400 cursor-pointer hover:border-slate-200'
+                      ? 'bg-slate-50/60 border-slate-200/80 text-slate-700'
+                      : 'bg-white border-slate-100 text-slate-400'
                   }`}
                 >
                   <span
@@ -1597,7 +1928,7 @@ export default function NewAppointmentPage() {
                     </span>
                     <span className="text-xs font-bold truncate block">{step.label}</span>
                   </div>
-                </button>
+                </div>
               )
             })}
           </div>
@@ -1772,7 +2103,7 @@ export default function NewAppointmentPage() {
               </div>
             </div>
 
-            {selectedCategory === 'Shops' && (
+            {(selectedCategory === 'Shops' || selectedCategory === 'Shops & Salons') && (
               <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -1788,15 +2119,12 @@ export default function NewAppointmentPage() {
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       Retail Slot / Product Focus
                     </label>
-                    <select
+                    <ThemedSelect
                       value={shopSubcategory}
-                      onChange={(e) => setShopSubcategory(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg border border-emerald-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    >
-                      {shopSubcategories.map((sub) => (
-                        <option key={sub} value={sub}>{sub}</option>
-                      ))}
-                    </select>
+                      onChange={(val) => setShopSubcategory(val)}
+                      options={shopSubcategories.map((sub) => ({ value: sub, label: sub }))}
+                      buttonClassName="h-8.5 w-full justify-between text-xs border-emerald-200"
+                    />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
@@ -1839,15 +2167,12 @@ export default function NewAppointmentPage() {
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       Select Department
                     </label>
-                    <select
+                    <ThemedSelect
                       value={hospitalDept}
-                      onChange={(e) => setHospitalDept(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg border border-blue-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    >
-                      {hospitalDepartments.map((dept) => (
-                        <option key={dept} value={dept}>{dept}</option>
-                      ))}
-                    </select>
+                      onChange={(val) => setHospitalDept(val)}
+                      options={hospitalDepartments.map((dept) => ({ value: dept, label: dept }))}
+                      buttonClassName="h-8.5 w-full justify-between text-xs border-blue-200"
+                    />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
@@ -1890,15 +2215,12 @@ export default function NewAppointmentPage() {
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       Select Treatment Focus
                     </label>
-                    <select
+                    <ThemedSelect
                       value={clinicTreatment}
-                      onChange={(e) => setClinicTreatment(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg border border-cyan-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-cyan-500"
-                    >
-                      {clinicTreatments.map((tr) => (
-                        <option key={tr} value={tr}>{tr}</option>
-                      ))}
-                    </select>
+                      onChange={(val) => setClinicTreatment(val)}
+                      options={clinicTreatments.map((tr) => ({ value: tr, label: tr }))}
+                      buttonClassName="h-8.5 w-full justify-between text-xs border-cyan-200"
+                    />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
@@ -1941,15 +2263,12 @@ export default function NewAppointmentPage() {
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       Issue Type / Request
                     </label>
-                    <select
+                    <ThemedSelect
                       value={serviceDeskIssue}
-                      onChange={(e) => setServiceDeskIssue(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg border border-purple-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-purple-500"
-                    >
-                      {serviceDeskIssues.map((iss) => (
-                        <option key={iss} value={iss}>{iss}</option>
-                      ))}
-                    </select>
+                      onChange={(val) => setServiceDeskIssue(val)}
+                      options={serviceDeskIssues.map((iss) => ({ value: iss, label: iss }))}
+                      buttonClassName="h-8.5 w-full justify-between text-xs border-purple-200"
+                    />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
@@ -1976,7 +2295,7 @@ export default function NewAppointmentPage() {
               </div>
             )}
 
-            {selectedCategory === 'Pharmacies' && (
+            {(selectedCategory === 'Pharmacies' || selectedCategory === 'Pharmacies & Labs') && (
               <div className="p-4 rounded-xl bg-amber-50/50 border border-amber-100 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -1992,15 +2311,12 @@ export default function NewAppointmentPage() {
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       Available Pharmacy Care
                     </label>
-                    <select
+                    <ThemedSelect
                       value={pharmacyType}
-                      onChange={(e) => setPharmacyType(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg border border-amber-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                    >
-                      {pharmacyServiceTypes.map((pt) => (
-                        <option key={pt} value={pt}>{pt}</option>
-                      ))}
-                    </select>
+                      onChange={(val) => setPharmacyType(val)}
+                      options={pharmacyServiceTypes.map((pt) => ({ value: pt, label: pt }))}
+                      buttonClassName="h-8.5 w-full justify-between text-xs border-amber-200"
+                    />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
@@ -2045,56 +2361,60 @@ export default function NewAppointmentPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-slate-600 font-semibold mb-1">Location / Mode</label>
-                    <select
+                    <ThemedSelect
                       value={filterLocation}
-                      onChange={(e) => setFilterLocation(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    >
-                      <option value="All">All Locations & Modes</option>
-                      <option value="In-Person">In-Person Only</option>
-                      <option value="Telehealth">Telehealth / Video Call</option>
-                    </select>
+                      onChange={(val) => setFilterLocation(val)}
+                      options={[
+                        { value: 'All', label: 'All Locations & Modes' },
+                        { value: 'In-Person', label: 'In-Person Only' },
+                        { value: 'Telehealth', label: 'Telehealth / Video Call' }
+                      ]}
+                      buttonClassName="h-8.5 w-full justify-between text-xs"
+                    />
                   </div>
 
                   <div>
                     <label className="block text-slate-600 font-semibold mb-1">Availability</label>
-                    <select
+                    <ThemedSelect
                       value={filterAvailability}
-                      onChange={(e) => setFilterAvailability(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    >
-                      <option value="All">Any Availability</option>
-                      <option value="Today">Available Today</option>
-                      <option value="This Week">Available This Week</option>
-                    </select>
+                      onChange={(val) => setFilterAvailability(val)}
+                      options={[
+                        { value: 'All', label: 'Any Availability' },
+                        { value: 'Today', label: 'Available Today' },
+                        { value: 'This Week', label: 'Available This Week' }
+                      ]}
+                      buttonClassName="h-8.5 w-full justify-between text-xs"
+                    />
                   </div>
 
                   <div>
                     <label className="block text-slate-600 font-semibold mb-1">Price Range</label>
-                    <select
+                    <ThemedSelect
                       value={filterPriceRange}
-                      onChange={(e) => setFilterPriceRange(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    >
-                      <option value="All">All Price Tiers</option>
-                      <option value="under-50">Under $50</option>
-                      <option value="50-100">$50 to $100</option>
-                      <option value="above-100">Above $100</option>
-                    </select>
+                      onChange={(val) => setFilterPriceRange(val)}
+                      options={[
+                        { value: 'All', label: 'All Price Tiers' },
+                        { value: 'under-50', label: 'Under $50' },
+                        { value: '50-100', label: '$50 to $100' },
+                        { value: 'above-100', label: 'Above $100' }
+                      ]}
+                      buttonClassName="h-8.5 w-full justify-between text-xs"
+                    />
                   </div>
 
                   <div>
                     <label className="block text-slate-600 font-semibold mb-1">Minimum Rating</label>
-                    <select
+                    <ThemedSelect
                       value={filterMinRating}
-                      onChange={(e) => setFilterMinRating(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    >
-                      <option value="All">All Ratings</option>
-                      <option value="4.8">4.8+ Stars</option>
-                      <option value="4.9">4.9+ Stars</option>
-                      <option value="5.0">5.0 Stars only</option>
-                    </select>
+                      onChange={(val) => setFilterMinRating(val)}
+                      options={[
+                        { value: 'All', label: 'All Ratings' },
+                        { value: '4.8', label: '4.8+ Stars' },
+                        { value: '4.9', label: '4.9+ Stars' },
+                        { value: '5.0', label: '5.0 Stars only' }
+                      ]}
+                      buttonClassName="h-8.5 w-full justify-between text-xs"
+                    />
                   </div>
                 </div>
               </div>
@@ -2183,16 +2503,17 @@ export default function NewAppointmentPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                <select
+                <ThemedSelect
                   value={filterMaxDistance}
-                  onChange={(e) => setFilterMaxDistance(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 focus:outline-none"
-                >
-                  <option value="All">All Distances</option>
-                  <option value="2">Within 2 Miles</option>
-                  <option value="3.5">Within 3.5 Miles</option>
-                  <option value="5">Within 5 Miles</option>
-                </select>
+                  onChange={(val) => setFilterMaxDistance(val)}
+                  options={[
+                    { value: 'All', label: 'All Distances' },
+                    { value: '2', label: 'Within 2 Miles' },
+                    { value: '3.5', label: 'Within 3.5 Miles' },
+                    { value: '5', label: 'Within 5 Miles' }
+                  ]}
+                  buttonClassName="h-8 px-3 rounded-xl border-slate-200 bg-slate-50 text-xs text-slate-700"
+                />
               </div>
             </div>
           </div>

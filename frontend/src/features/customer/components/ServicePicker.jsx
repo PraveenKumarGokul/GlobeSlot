@@ -49,9 +49,7 @@ export default function ServicePicker({ services = [], selectedId, onSelect, onB
                   <Building2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                   <span className="truncate">{svc.businessName || svc.business}</span>
                 </div>
-                <p className="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">
-                  {svc.description}
-                </p>
+
               </div>
 
               <div className="pt-3 border-t border-slate-100 space-y-2.5">

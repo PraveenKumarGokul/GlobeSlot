@@ -6,8 +6,7 @@ import {
   FileText,
   Bell,
   Briefcase,
-  TrendingUp,
-  User
+  TrendingUp
 } from 'lucide-react'
 
 export const staffNavigation = [
@@ -18,8 +17,7 @@ export const staffNavigation = [
   { label: 'Leave Requests', path: '/staff/leave-requests', icon: FileText, badge: '2' },
   { label: 'Notifications', path: '/staff/notifications', icon: Bell, badge: '4' },
   { label: 'Assigned Services', path: '/staff/services', icon: Briefcase },
-  { label: 'My Performance', path: '/staff/performance', icon: TrendingUp },
-  { label: 'My Profile', path: '/staff/profile', icon: User }
+  { label: 'My Performance', path: '/staff/performance', icon: TrendingUp }
 ]
 
 export default staffNavigation
