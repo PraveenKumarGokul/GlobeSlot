@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import appointmentService from '../../../services/appointmentService.js'
 import paymentService from '../../../services/paymentService.js'
-import authService from '../../../services/authService.js'
+import authService, { addressService } from '../../../services/authService.js'
 import serviceService from '../../../services/serviceService.js'
 import branchService from '../../../services/branchService.js'
 import staffService from '../../../services/staffService.js'
@@ -159,8 +159,7 @@ const serviceDeskIssues = ['All Issues', 'Hardware & VPN Setup', 'Document Certi
 const pharmacyServiceTypes = ['All Services', 'Prescription Medication Review', 'Seasonal Flu / COVID Vaccine', 'Medicine Collection Express', 'Chronic Condition Counseling']
 
 const defaultServicesData = [
-  // 6 Services for Hospitals
-  {
+    {
     id: 'hosp-1',
     name: 'Comprehensive Hospital Specialty Exam',
     category: 'Hospitals',
@@ -269,8 +268,7 @@ const defaultServicesData = [
     description: 'Clinical cognitive and neurological evaluation including cranial nerve and reflex pathway screening.'
   },
 
-  // 6 Services for Clinics
-  {
+    {
     id: 'clinic-1',
     name: 'General Clinical Consultation',
     category: 'Clinics',
@@ -379,8 +377,7 @@ const defaultServicesData = [
     description: 'Dermatological inspection for skin lesions, eczema, allergic reactions, and topical therapies.'
   },
 
-  // 6 Services for Shops & Salons
-  {
+    {
     id: 'shop-1',
     name: 'Personal Stylist & Wardrobe Fitting',
     category: 'Shops & Salons',
@@ -489,8 +486,7 @@ const defaultServicesData = [
     description: 'Designer frame styling, optical pupillary distance measurement, and anti-glare lens review.'
   },
 
-  // 6 Services for Service Desks
-  {
+    {
     id: 'desk-1',
     name: 'IT Technical Helpdesk & Device Onboarding',
     category: 'Service Desks',
@@ -599,8 +595,7 @@ const defaultServicesData = [
     description: 'Official seal authentication, power of attorney notarization, and legal sworn declaration review.'
   },
 
-  // 6 Services for Pharmacies & Labs
-  {
+    {
     id: 'pharm-1',
     name: 'Prescription Medication Therapy Review',
     category: 'Pharmacies & Labs',
@@ -1024,6 +1019,8 @@ const monthNames = [
 export default function NewAppointmentPage() {
   const [searchParams] = useSearchParams()
   const preselectedServiceId = searchParams.get('service') || null
+  const preselectedCategory = searchParams.get('category') || null
+  const preselectedBusiness = searchParams.get('business') || null
 
   const [currentStep, setCurrentStep] = useState(1)
   const [backendServices, setBackendServices] = useState([])
@@ -1101,7 +1098,7 @@ export default function NewAppointmentPage() {
     return defaultStaffData
   }, [backendStaff])
 
-  const [selectedCategory, setSelectedCategory] = useState('All Categories')
+  const [selectedCategory, setSelectedCategory] = useState(preselectedCategory || 'All Categories')
   const [selectedServiceId, setSelectedServiceId] = useState(preselectedServiceId)
   const [selectedBusinessId, setSelectedBusinessId] = useState('biz-1')
   const [selectedStaffId, setSelectedStaffId] = useState('staff-1')
@@ -1113,6 +1110,14 @@ export default function NewAppointmentPage() {
   const [customerPhone, setCustomerPhone] = useState('+1 (555) 234-8901')
   const [patientNotes, setPatientNotes] = useState('')
   const [paymentOption, setPaymentOption] = useState('clinic')
+  const [defaultSavedMethod, setDefaultSavedMethod] = useState(() => {
+    try {
+      const raw = localStorage.getItem('globeslot_default_payment_method')
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })
   const [searchQuery, setSearchQuery] = useState('')
 
   const [shopSubcategory, setShopSubcategory] = useState('All Items')
@@ -1152,6 +1157,38 @@ export default function NewAppointmentPage() {
       void e
     }
     return []
+  })
+
+  const [customerAddresses, setCustomerAddresses] = useState(() => {
+    try {
+      const raw = localStorage.getItem('globeslot_customer_addresses')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed
+      }
+    } catch {
+      void 0
+    }
+    return []
+  })
+
+  const [selectedAddressId, setSelectedAddressId] = useState(() => {
+    try {
+      const def = localStorage.getItem('globeslot_default_address')
+      if (def) {
+        const parsed = JSON.parse(def)
+        if (parsed?.id) return parsed.id
+      }
+      const raw = localStorage.getItem('globeslot_customer_addresses')
+      if (raw) {
+        const list = JSON.parse(raw)
+        const defAddr = list.find((a) => a.isDefault) || list[0]
+        if (defAddr?.id) return defAddr.id
+      }
+    } catch {
+      void 0
+    }
+    return ''
   })
 
   useEffect(() => {
@@ -1211,6 +1248,19 @@ export default function NewAppointmentPage() {
           }
         }
 
+        try {
+          const addrRes = await addressService.getAddresses()
+          const aList = addrRes.data?.addresses
+          if (Array.isArray(aList) && aList.length > 0) {
+            setCustomerAddresses(aList)
+            const defItem = aList.find((a) => a.isDefault) || aList[0]
+            if (defItem?.id && !selectedAddressId) setSelectedAddressId(defItem.id)
+            connected = true
+          }
+        } catch {
+          void 0
+        }
+
         setIsBackendConnected(connected)
 
       } catch {
@@ -1228,6 +1278,45 @@ export default function NewAppointmentPage() {
       isMounted = false
     }
   }, [])
+
+  useEffect(() => {
+    const handleDefaultChange = () => {
+      try {
+        const raw = localStorage.getItem('globeslot_default_payment_method')
+        setDefaultSavedMethod(raw ? JSON.parse(raw) : null)
+      } catch {
+        setDefaultSavedMethod(null)
+      }
+    }
+    window.addEventListener('globeslot:default_payment_method_changed', handleDefaultChange)
+    return () => {
+      window.removeEventListener('globeslot:default_payment_method_changed', handleDefaultChange)
+    }
+  }, [])
+
+  useEffect(() => {
+    const handleAddressUpdate = () => {
+      try {
+        const raw = localStorage.getItem('globeslot_customer_addresses')
+        if (raw) {
+          const list = JSON.parse(raw)
+          if (Array.isArray(list)) {
+            setCustomerAddresses(list)
+            const def = list.find((a) => a.isDefault) || list[0]
+            if (def?.id && !selectedAddressId) setSelectedAddressId(def.id)
+          }
+        }
+      } catch {
+        void 0
+      }
+    }
+    window.addEventListener('globeslot:addresses_updated', handleAddressUpdate)
+    window.addEventListener('globeslot:default_address_changed', handleAddressUpdate)
+    return () => {
+      window.removeEventListener('globeslot:addresses_updated', handleAddressUpdate)
+      window.removeEventListener('globeslot:default_address_changed', handleAddressUpdate)
+    }
+  }, [selectedAddressId])
 
   const selectedService = useMemo(() => {
     return servicesList.find((s) => s.id === selectedServiceId) || null
@@ -1596,6 +1685,7 @@ export default function NewAppointmentPage() {
     }
 
     const isOnlinePayment = paymentOption === 'online'
+    const chosenAddress = customerAddresses.find((a) => a.id === selectedAddressId) || null
 
     const newBookingData = {
       id: bookingId,
@@ -1630,7 +1720,11 @@ export default function NewAppointmentPage() {
       location:
         consultationMode === 'Video Call'
           ? 'Virtual Telehealth Suite • Google Meet #GS-982'
-          : selectedBusiness?.address || '742 Evergreen Terrace, Suite 100',
+          : (chosenAddress ? `${chosenAddress.addressLine || chosenAddress.street}, ${chosenAddress.city} - ${chosenAddress.postalCode}` : (selectedBusiness?.address || '742 Evergreen Terrace, Suite 100')),
+      customerAddress: chosenAddress
+        ? `${chosenAddress.addressLine || chosenAddress.street}, ${chosenAddress.city} - ${chosenAddress.postalCode}`
+        : null,
+      selectedAddressId: chosenAddress ? chosenAddress.id : null,
       meetingLink:
         consultationMode === 'Video Call'
           ? 'https://meet.google.com/gs-982-call'
@@ -1640,7 +1734,7 @@ export default function NewAppointmentPage() {
         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
         : 'bg-amber-50 text-amber-700 border-amber-200',
       paymentStatus: isOnlinePayment ? 'Paid Online' : 'Awaiting Payment on Arrival',
-      paymentOption: isOnlinePayment ? 'Prepaid Online (Credit Card)' : 'Pay on Arrival / Counter',
+      paymentOption: isOnlinePayment ? (defaultSavedMethod ? `Prepaid Online (${defaultSavedMethod.brand || defaultSavedMethod.type} •••• ${defaultSavedMethod.last4 || defaultSavedMethod.upiId})` : 'Prepaid Online (Credit Card)') : 'Pay on Arrival / Counter',
       customerName: customerName.trim(),
       customerEmail: customerEmail.trim(),
       customerPhone: customerPhone.trim(),
@@ -1840,6 +1934,13 @@ export default function NewAppointmentPage() {
                 <p className="font-bold text-slate-900 mt-0.5">{confirmedBooking.mode}</p>
                 <p className="text-xs text-slate-500">{confirmedBooking.location}</p>
               </div>
+
+              {confirmedBooking.customerAddress && (
+                <div className="sm:col-span-2 pt-2 border-t border-slate-100">
+                  <p className="text-[11px] text-slate-400 font-medium">Service / Delivery Address</p>
+                  <p className="text-xs font-semibold text-slate-800 mt-0.5">{confirmedBooking.customerAddress}</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -3271,6 +3372,74 @@ export default function NewAppointmentPage() {
                   </div>
                 </div>
 
+                <div className="space-y-3 pt-3 border-t border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                        Delivery & Service Location
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        Select a saved address for sample collection, doorstep visits, or appointment communication.
+                      </p>
+                    </div>
+                    <Link
+                      to="/customer/addresses"
+                      className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline"
+                    >
+                      Manage Addresses
+                    </Link>
+                  </div>
+
+                  {customerAddresses.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {customerAddresses.map((addr) => {
+                        const isSelected = selectedAddressId === addr.id
+                        return (
+                          <div
+                            key={addr.id}
+                            onClick={() => setSelectedAddressId(addr.id)}
+                            className={`p-3 rounded-xl border cursor-pointer transition text-xs flex flex-col justify-between ${
+                              isSelected
+                                ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-500/20'
+                                : 'border-slate-200 hover:border-slate-300 bg-white'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-1.5 mb-1">
+                              <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                                <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 uppercase">
+                                  {addr.addressType || addr.label || 'Home'}
+                                </span>
+                                {addr.recipientName}
+                              </span>
+                              {addr.isDefault && (
+                                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                                  Default
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-slate-600 text-[11px] leading-tight">
+                              {addr.addressLine || addr.street}
+                            </p>
+                            <p className="text-slate-500 text-[11px] mt-0.5">
+                              {addr.city}, {addr.state} - {addr.postalCode}
+                            </p>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <div className="p-3.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 flex items-center justify-between text-xs">
+                      <span className="text-slate-600">No saved addresses found.</span>
+                      <Link
+                        to="/customer/addresses"
+                        className="text-xs font-semibold text-blue-600 hover:underline"
+                      >
+                        + Add New Address
+                      </Link>
+                    </div>
+                  )}
+                </div>
+
                 <div className="space-y-2 pt-2 border-t border-slate-100">
                   <label className="block text-xs font-semibold text-slate-700">
                     Booking Note or Requirements (Optional)
@@ -3354,7 +3523,11 @@ export default function NewAppointmentPage() {
                       />
                       <div>
                         <span className="font-bold text-slate-900 block">Credit / Debit Card Online</span>
-                        <span className="text-[11px] text-slate-500">Instant reservation confirmation</span>
+                        <span className="text-[11px] text-slate-500">
+                          {defaultSavedMethod
+                            ? `Default: ${defaultSavedMethod.brand || defaultSavedMethod.type} •••• ${defaultSavedMethod.last4 || defaultSavedMethod.upiId}`
+                            : 'Instant reservation confirmation'}
+                        </span>
                       </div>
                     </label>
                   </div>

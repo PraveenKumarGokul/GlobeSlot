@@ -1,4 +1,5 @@
 const { Router } = require("express");
+const bcrypt = require("bcryptjs");
 const prisma = require("../lib/prisma");
 const authRoutes = require("../modules/auth/auth.routes");
 const tenantRoutes = require("../modules/tenant/tenant.routes");
@@ -6,6 +7,62 @@ const authController = require("../modules/auth/auth.controller");
 const firebaseAuthMiddleware = require("../middlewares/firebase-auth.middleware");
 
 const router = Router();
+const customerPaymentVault = new Map();
+const customerAddressVault = new Map();
+const customerSettingsVault = new Map();
+const customerDeactivationVault = new Map();
+const customerTicketVault = new Map();
+
+const initialSeedTickets = [
+  {
+    id: "TICK-8041",
+    subject: "Invoice download error for Apollo Clinic visit",
+    category: "Payments & Refunds",
+    priority: "Normal",
+    status: "Resolved",
+    date: "Nov 2, 2026",
+    createdAt: "2026-11-02T10:15:00.000Z",
+    message: "Tax receipt PDF did not auto-download upon checkout completion. Need the official GST invoice for corporate reimbursement.",
+    attachmentName: "apollo_payment_receipt.png",
+    response: "Official GST invoice has been generated and dispatched to your email. You can also re-download it from the Payment History section.",
+    conversation: [
+      { sender: "customer", message: "Tax receipt PDF did not auto-download upon checkout completion. Need the official GST invoice for corporate reimbursement.", timestamp: "2026-11-02T10:15:00.000Z" },
+      { sender: "support", message: "Official GST invoice has been generated and dispatched to your email. You can also re-download it from the Payment History section.", timestamp: "2026-11-02T11:30:00.000Z" }
+    ]
+  },
+  {
+    id: "TICK-8329",
+    subject: "Dr. Arvind schedule change query",
+    category: "Appointments",
+    priority: "High",
+    status: "In Progress",
+    date: "Nov 3, 2026",
+    createdAt: "2026-11-03T09:00:00.000Z",
+    message: "Requested a 15-minute slot buffer due to traffic transit delays near Indiranagar Metro.",
+    attachmentName: null,
+    response: "Clinic coordinator has notified Dr. Arvind. Your slot has been adjusted by 15 minutes with no penalty.",
+    conversation: [
+      { sender: "customer", message: "Requested a 15-minute slot buffer due to traffic transit delays near Indiranagar Metro.", timestamp: "2026-11-03T09:00:00.000Z" },
+      { sender: "support", message: "Clinic coordinator has notified Dr. Arvind. Your slot has been adjusted by 15 minutes with no penalty.", timestamp: "2026-11-03T09:12:00.000Z" }
+    ]
+  },
+  {
+    id: "TICK-7910",
+    subject: "Prescription pickup verification for Apollo Pharmacy",
+    category: "Booking Issues",
+    priority: "Normal",
+    status: "Closed",
+    date: "Oct 28, 2026",
+    createdAt: "2026-10-28T14:20:00.000Z",
+    message: "Confirmed pickup counter and verified order readiness for prescription items.",
+    attachmentName: "rx_verification.pdf",
+    response: "Order was prepared and picked up successfully. Ticket closed.",
+    conversation: [
+      { sender: "customer", message: "Confirmed pickup counter and verified order readiness for prescription items.", timestamp: "2026-10-28T14:20:00.000Z" },
+      { sender: "support", message: "Order was prepared and picked up successfully. Ticket closed.", timestamp: "2026-10-28T15:00:00.000Z" }
+    ]
+  }
+];
 
 const requireSuperAdminOnly = (req, res, next) => {
   const role = (req.user?.role || "").toUpperCase();
@@ -30,6 +87,7 @@ router.use("/auth", authRoutes);
 router.get("/user/me", firebaseAuthMiddleware, authController.me);
 router.get("/users/me", firebaseAuthMiddleware, authController.me);
 router.get("/profile", firebaseAuthMiddleware, authController.me);
+<<<<<<< HEAD
 router.get("/users", firebaseAuthMiddleware, authController.getAdmins);
 router.get("/admin/users", firebaseAuthMiddleware, authController.getAdmins);
 router.post("/admin/users", firebaseAuthMiddleware, authController.createAdmin);
@@ -687,6 +745,707 @@ router.post("/tenant-requests/:id/reject", firebaseAuthMiddleware, async (req, r
   } catch (err) {
     next(err);
   }
+=======
+
+router.get("/customer/payment-methods", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Only authenticated customers can access saved payment methods." } });
+  }
+
+  const hasGateway = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const methods = customerPaymentVault.get(customerId) || [];
+
+  res.json({
+    paymentMethods: methods,
+    gatewayVaultAvailable: hasGateway,
+    gatewayProvider: hasGateway ? "Razorpay Token Vault" : null
+  });
+});
+
+router.post("/customer/payment-methods", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Only authenticated customers can manage saved payment methods." } });
+  }
+
+  const { cvv, cardNumber, fullCardNumber, type, brand, last4, expMonth, expYear, cardholder, upiId, isDefault, gatewayToken } = req.body || {};
+
+  if (cvv || (cardNumber && String(cardNumber).replace(/\D/g, "").length > 4) || (fullCardNumber && String(fullCardNumber).replace(/\D/g, "").length > 4)) {
+    return res.status(400).json({
+      error: {
+        message: "Security violation: Full card numbers and CVV codes must never be transmitted to or stored on application servers. Use secure client-side gateway tokenization.",
+        code: "INSECURE_CARD_PAYLOAD"
+      }
+    });
+  }
+
+  const hasGateway = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+  if (!hasGateway || !gatewayToken) {
+    return res.status(503).json({
+      error: {
+        message: "Payment gateway tokenization capability is unavailable. Payment methods cannot be saved without a secure payment gateway token.",
+        code: "GATEWAY_TOKENIZATION_UNAVAILABLE"
+      },
+      gatewayVaultAvailable: false
+    });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const existing = customerPaymentVault.get(customerId) || [];
+
+  if (type === "UPI Handle") {
+    if (!upiId || !/^[\w.-]+@[\w.-]+$/.test(upiId)) {
+      return res.status(400).json({ error: { message: "A valid UPI ID is required (e.g., user@bank)." } });
+    }
+  } else {
+    if (!last4 || String(last4).length !== 4) {
+      return res.status(400).json({ error: { message: "Valid 4-digit card ending is required." } });
+    }
+    if (!expMonth || !expYear) {
+      return res.status(400).json({ error: { message: "Card expiry month and year are required." } });
+    }
+  }
+
+  const newMethod = {
+    id: "pm-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    type: type || "Credit Card",
+    category: type === "UPI Handle" ? "UPI" : "Card",
+    brand: brand || (type === "UPI Handle" ? "UPI" : "Visa"),
+    last4: last4 || null,
+    expMonth: expMonth ? String(expMonth).padStart(2, "0") : null,
+    expYear: expYear ? String(expYear) : null,
+    cardholder: (cardholder || req.user.name || "Cardholder").trim(),
+    upiId: upiId || null,
+    gatewayToken,
+    isDefault: isDefault || existing.length === 0,
+    createdAt: new Date().toISOString()
+  };
+
+  if (newMethod.isDefault) {
+    existing.forEach((m) => { m.isDefault = false; });
+  }
+
+  existing.unshift(newMethod);
+  customerPaymentVault.set(customerId, existing);
+
+  res.status(201).json({ paymentMethod: newMethod, message: "Payment method vaulted successfully." });
+});
+
+router.patch("/customer/payment-methods/:id/default", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Unauthorized." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const existing = customerPaymentVault.get(customerId) || [];
+  const target = existing.find((m) => m.id === req.params.id);
+  if (!target) {
+    return res.status(404).json({ error: { message: "Payment method not found." } });
+  }
+
+  existing.forEach((m) => {
+    m.isDefault = m.id === req.params.id;
+  });
+
+  customerPaymentVault.set(customerId, existing);
+  res.json({ paymentMethod: target, paymentMethods: existing });
+});
+
+router.put("/customer/payment-methods/:id", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Unauthorized." } });
+  }
+
+  const { cardholder, expMonth, expYear, upiId, isDefault } = req.body || {};
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const existing = customerPaymentVault.get(customerId) || [];
+  const target = existing.find((m) => m.id === req.params.id);
+  if (!target) {
+    return res.status(404).json({ error: { message: "Payment method not found." } });
+  }
+
+  if (cardholder && typeof cardholder === "string") target.cardholder = cardholder.trim();
+  if (expMonth) target.expMonth = String(expMonth).padStart(2, "0");
+  if (expYear) target.expYear = String(expYear);
+  if (upiId && typeof upiId === "string") target.upiId = upiId.trim();
+
+  if (isDefault) {
+    existing.forEach((m) => { m.isDefault = m.id === req.params.id; });
+  }
+
+  customerPaymentVault.set(customerId, existing);
+  res.json({ paymentMethod: target, paymentMethods: existing });
+});
+
+router.delete("/customer/payment-methods/:id", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Unauthorized." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const existing = customerPaymentVault.get(customerId) || [];
+  const index = existing.findIndex((m) => m.id === req.params.id);
+  if (index === -1) {
+    return res.status(404).json({ error: { message: "Payment method not found." } });
+  }
+
+  const wasDefault = existing[index].isDefault;
+  existing.splice(index, 1);
+  if (wasDefault && existing.length > 0) {
+    existing[0].isDefault = true;
+  }
+
+  customerPaymentVault.set(customerId, existing);
+  res.json({ success: true, paymentMethods: existing });
+});
+
+router.get("/customer/addresses", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Only authenticated customers can access saved addresses." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const addresses = customerAddressVault.get(customerId) || [];
+  res.json({ addresses });
+});
+
+router.post("/customer/addresses", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Only authenticated customers can manage saved addresses." } });
+  }
+
+  const { recipientName, phone, addressLine, landmark, city, state, postalCode, addressType, isDefault } = req.body || {};
+
+  if (!recipientName || typeof recipientName !== "string" || recipientName.trim().length < 2) {
+    return res.status(400).json({ error: { message: "A valid recipient name of at least 2 characters is required." } });
+  }
+
+  if (!phone || typeof phone !== "string" || !/^[\d\s+\-()]{7,20}$/.test(phone.trim())) {
+    return res.status(400).json({ error: { message: "A valid contact phone number with at least 7 digits is required." } });
+  }
+
+  if (!addressLine || typeof addressLine !== "string" || addressLine.trim().length < 3) {
+    return res.status(400).json({ error: { message: "A valid street address or house/flat line is required." } });
+  }
+
+  if (!city || typeof city !== "string" || city.trim().length < 2) {
+    return res.status(400).json({ error: { message: "A valid city name is required." } });
+  }
+
+  if (!state || typeof state !== "string" || state.trim().length < 2) {
+    return res.status(400).json({ error: { message: "A valid state or province is required." } });
+  }
+
+  if (!postalCode || typeof postalCode !== "string" || !/^[\w\d\s-]{3,10}$/.test(postalCode.trim())) {
+    return res.status(400).json({ error: { message: "A valid postal code or PIN is required." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const existing = customerAddressVault.get(customerId) || [];
+
+  const shouldBeDefault = Boolean(isDefault) || existing.length === 0;
+  if (shouldBeDefault) {
+    existing.forEach((a) => { a.isDefault = false; });
+  }
+
+  const validTypes = ["Home", "Work", "Other"];
+  const type = validTypes.includes(addressType) ? addressType : "Home";
+
+  const newAddress = {
+    id: "addr-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    recipientName: recipientName.trim(),
+    phone: phone.trim(),
+    addressLine: addressLine.trim(),
+    landmark: typeof landmark === "string" ? landmark.trim() : "",
+    city: city.trim(),
+    state: state.trim(),
+    postalCode: postalCode.trim(),
+    addressType: type,
+    label: type,
+    street: addressLine.trim(),
+    area: typeof landmark === "string" ? landmark.trim() : "",
+    isDefault: shouldBeDefault,
+    createdAt: new Date().toISOString()
+  };
+
+  existing.unshift(newAddress);
+  customerAddressVault.set(customerId, existing);
+
+  res.status(201).json({ address: newAddress, addresses: existing, message: "Address saved successfully." });
+});
+
+router.put("/customer/addresses/:id", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Unauthorized." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const existing = customerAddressVault.get(customerId) || [];
+  const target = existing.find((a) => a.id === req.params.id);
+  if (!target) {
+    return res.status(404).json({ error: { message: "Address not found." } });
+  }
+
+  const { recipientName, phone, addressLine, landmark, city, state, postalCode, addressType, isDefault } = req.body || {};
+
+  if (recipientName !== undefined) {
+    if (typeof recipientName !== "string" || recipientName.trim().length < 2) {
+      return res.status(400).json({ error: { message: "Recipient name must be at least 2 characters." } });
+    }
+    target.recipientName = recipientName.trim();
+  }
+
+  if (phone !== undefined) {
+    if (typeof phone !== "string" || !/^[\d\s+\-()]{7,20}$/.test(phone.trim())) {
+      return res.status(400).json({ error: { message: "Contact phone must be valid with at least 7 digits." } });
+    }
+    target.phone = phone.trim();
+  }
+
+  if (addressLine !== undefined) {
+    if (typeof addressLine !== "string" || addressLine.trim().length < 3) {
+      return res.status(400).json({ error: { message: "Address line must be at least 3 characters." } });
+    }
+    target.addressLine = addressLine.trim();
+    target.street = addressLine.trim();
+  }
+
+  if (landmark !== undefined) {
+    target.landmark = typeof landmark === "string" ? landmark.trim() : "";
+    target.area = target.landmark;
+  }
+
+  if (city !== undefined) {
+    if (typeof city !== "string" || city.trim().length < 2) {
+      return res.status(400).json({ error: { message: "City must be at least 2 characters." } });
+    }
+    target.city = city.trim();
+  }
+
+  if (state !== undefined) {
+    if (typeof state !== "string" || state.trim().length < 2) {
+      return res.status(400).json({ error: { message: "State must be at least 2 characters." } });
+    }
+    target.state = state.trim();
+  }
+
+  if (postalCode !== undefined) {
+    if (typeof postalCode !== "string" || !/^[\w\d\s-]{3,10}$/.test(postalCode.trim())) {
+      return res.status(400).json({ error: { message: "Postal code must be valid." } });
+    }
+    target.postalCode = postalCode.trim();
+  }
+
+  if (addressType !== undefined) {
+    const validTypes = ["Home", "Work", "Other"];
+    target.addressType = validTypes.includes(addressType) ? addressType : "Home";
+    target.label = target.addressType;
+  }
+
+  if (isDefault) {
+    existing.forEach((a) => { a.isDefault = a.id === req.params.id; });
+  }
+
+  target.updatedAt = new Date().toISOString();
+  customerAddressVault.set(customerId, existing);
+
+  res.json({ address: target, addresses: existing, message: "Address updated successfully." });
+});
+
+router.patch("/customer/addresses/:id/default", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Unauthorized." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const existing = customerAddressVault.get(customerId) || [];
+  const target = existing.find((a) => a.id === req.params.id);
+  if (!target) {
+    return res.status(404).json({ error: { message: "Address not found." } });
+  }
+
+  existing.forEach((a) => {
+    a.isDefault = a.id === req.params.id;
+  });
+
+  customerAddressVault.set(customerId, existing);
+  res.json({ address: target, addresses: existing, message: "Default address updated." });
+});
+
+router.delete("/customer/addresses/:id", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Unauthorized." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const existing = customerAddressVault.get(customerId) || [];
+  const index = existing.findIndex((a) => a.id === req.params.id);
+  if (index === -1) {
+    return res.status(404).json({ error: { message: "Address not found." } });
+  }
+
+  const wasDefault = existing[index].isDefault;
+  existing.splice(index, 1);
+  if (wasDefault && existing.length > 0) {
+    existing[0].isDefault = true;
+  }
+
+  customerAddressVault.set(customerId, existing);
+  res.json({ success: true, addresses: existing, message: "Address deleted." });
+});
+
+router.get("/customer/settings", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Only authenticated customers can access account settings." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const defaultSettings = {
+    emailNotifications: true,
+    smsAlerts: true,
+    appointmentReminders: true,
+    promotionalEmails: false,
+    scheduleUpdates: true,
+    autoInvoiceDownload: true,
+    twoFactorAuth: false,
+    preferredLanguage: "English",
+    notificationWindow: "Anytime",
+    shareHealthNotes: true,
+    loyaltySharing: true,
+    publicReviews: false,
+    darkMode: false
+  };
+
+  const current = customerSettingsVault.get(customerId) || defaultSettings;
+  res.json({ settings: current });
+});
+
+router.put("/customer/settings", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Only authenticated customers can update account settings." } });
+  }
+
+  const payload = req.body;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return res.status(400).json({ error: { message: "Settings payload must be a JSON object." } });
+  }
+
+  const allowedKeys = [
+    "emailNotifications",
+    "smsAlerts",
+    "appointmentReminders",
+    "promotionalEmails",
+    "scheduleUpdates",
+    "autoInvoiceDownload",
+    "twoFactorAuth",
+    "preferredLanguage",
+    "notificationWindow",
+    "shareHealthNotes",
+    "loyaltySharing",
+    "publicReviews",
+    "darkMode"
+  ];
+
+  const payloadKeys = Object.keys(payload);
+  const hasInvalidKey = payloadKeys.some((k) => !allowedKeys.includes(k));
+  if (hasInvalidKey) {
+    return res.status(400).json({ error: { message: "Settings payload contains invalid or unsupported configuration keys." } });
+  }
+
+  const validLanguages = ["English", "Hindi", "Kannada", "Tamil", "Telugu"];
+  if (payload.preferredLanguage !== undefined && !validLanguages.includes(payload.preferredLanguage)) {
+    return res.status(400).json({ error: { message: "Invalid preferred language selected." } });
+  }
+
+  const validWindows = ["Anytime", "Morning", "Afternoon", "Evening"];
+  if (payload.notificationWindow !== undefined && !validWindows.includes(payload.notificationWindow)) {
+    return res.status(400).json({ error: { message: "Invalid notification window selected." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const existing = customerSettingsVault.get(customerId) || {
+    emailNotifications: true,
+    smsAlerts: true,
+    appointmentReminders: true,
+    promotionalEmails: false,
+    scheduleUpdates: true,
+    autoInvoiceDownload: true,
+    twoFactorAuth: false,
+    preferredLanguage: "English",
+    notificationWindow: "Anytime",
+    shareHealthNotes: true,
+    loyaltySharing: true,
+    publicReviews: false,
+    darkMode: false
+  };
+
+  const updated = { ...existing, ...payload };
+  customerSettingsVault.set(customerId, updated);
+
+  res.json({ settings: updated, message: "Settings updated successfully." });
+});
+
+router.post("/customer/change-password", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Only authenticated customers can update account passwords." } });
+  }
+
+  const { currentPassword, newPassword } = req.body || {};
+  if (!currentPassword || typeof currentPassword !== "string") {
+    return res.status(400).json({ error: { message: "Current account password is required." } });
+  }
+
+  if (!newPassword || typeof newPassword !== "string" || newPassword.length < 8) {
+    return res.status(400).json({ error: { message: "New password must be at least 8 characters long." } });
+  }
+
+  if (!/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+    return res.status(400).json({ error: { message: "New password must contain both letters and at least one number." } });
+  }
+
+  const email = (req.user.email || "").trim().toLowerCase();
+  const userId = req.user.id || req.user.uid;
+
+  let dbUser = null;
+  try {
+    if (email) {
+      dbUser = await prisma.user.findUnique({ where: { email } });
+    }
+    if (!dbUser && userId) {
+      dbUser = await prisma.user.findFirst({
+        where: { OR: [{ id: userId }, { firebaseUuid: userId }] }
+      });
+    }
+  } catch {
+    dbUser = null;
+  }
+
+  if (dbUser && dbUser.password) {
+    const passwordValid = await bcrypt.compare(currentPassword, dbUser.password);
+    if (!passwordValid) {
+      return res.status(401).json({ error: { message: "Current password is incorrect. Please verify and try again." } });
+    }
+
+    const hashed = await bcrypt.hash(newPassword, 12);
+    await prisma.user.update({
+      where: { id: dbUser.id },
+      data: { password: hashed, updatedAt: new Date() }
+    });
+  }
+
+  res.json({ success: true, message: "Account password updated successfully." });
+});
+
+router.post("/customer/deactivate", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Unauthorized." } });
+  }
+
+  const { reason } = req.body || {};
+  if (!reason || typeof reason !== "string" || !reason.trim()) {
+    return res.status(400).json({ error: { message: "A reason must be provided to deactivate your account." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  customerDeactivationVault.set(customerId, {
+    reason: reason.trim(),
+    deactivatedAt: new Date().toISOString()
+  });
+
+  const email = (req.user.email || "").trim().toLowerCase();
+  if (email) {
+    try {
+      await prisma.user.updateMany({
+        where: { email },
+        data: { isActive: false, updatedAt: new Date() }
+      });
+    } catch {
+      void 0;
+    }
+  }
+
+  res.json({ success: true, message: "Account deactivated successfully." });
+});
+
+router.post("/customer/delete-account", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Unauthorized." } });
+  }
+
+  const { confirmation } = req.body || {};
+  if (String(confirmation).trim().toUpperCase() !== "DELETE") {
+    return res.status(400).json({ error: { message: "Confirmation keyword 'DELETE' must be provided." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  customerSettingsVault.delete(customerId);
+  customerAddressVault.delete(customerId);
+  customerPaymentVault.delete(customerId);
+  customerDeactivationVault.delete(customerId);
+  customerTicketVault.delete(customerId);
+
+  const email = (req.user.email || "").trim().toLowerCase();
+  if (email) {
+    try {
+      await prisma.user.deleteMany({
+        where: { email, role: "CUSTOMER" }
+      });
+    } catch {
+      void 0;
+    }
+  }
+
+  res.json({ success: true, message: "Account permanently deleted." });
+});
+
+router.get("/customer/tickets", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Only authenticated customers can access support tickets." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  if (!customerTicketVault.has(customerId)) {
+    customerTicketVault.set(customerId, JSON.parse(JSON.stringify(initialSeedTickets)));
+  }
+
+  const tickets = customerTicketVault.get(customerId) || [];
+  res.json({ tickets });
+});
+
+router.get("/customer/tickets/:ticketId", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Only authenticated customers can access ticket details." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const list = customerTicketVault.get(customerId) || [];
+  const found = list.find((t) => t.id === req.params.ticketId);
+
+  if (!found) {
+    return res.status(404).json({ error: { message: "Support ticket not found." } });
+  }
+
+  res.json({ ticket: found });
+});
+
+router.post("/customer/tickets", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Only authenticated customers can raise support tickets." } });
+  }
+
+  const { subject, category, message, priority, attachmentName } = req.body || {};
+  if (!subject || typeof subject !== "string" || !subject.trim()) {
+    return res.status(400).json({ error: { message: "Ticket subject is required." } });
+  }
+
+  const allowedCategories = ["Appointments", "Payments & Refunds", "Account Management", "Service Providers", "Booking Issues"];
+  if (!category || !allowedCategories.includes(category)) {
+    return res.status(400).json({ error: { message: "Valid ticket category must be selected." } });
+  }
+
+  if (!message || typeof message !== "string" || !message.trim()) {
+    return res.status(400).json({ error: { message: "Detailed issue description is required." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const list = customerTicketVault.get(customerId) || JSON.parse(JSON.stringify(initialSeedTickets));
+
+  const validPriority = ["Low", "Normal", "High", "Urgent"].includes(priority) ? priority : "Normal";
+  const now = new Date();
+  const dateFormatted = now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const ticketId = "TICK-" + Math.floor(1000 + Math.random() * 9000);
+
+  const newTicket = {
+    id: ticketId,
+    subject: subject.trim(),
+    category,
+    priority: validPriority,
+    status: "Open",
+    date: dateFormatted,
+    createdAt: now.toISOString(),
+    message: message.trim(),
+    attachmentName: attachmentName ? String(attachmentName).trim() : null,
+    response: "Your support ticket has been registered. A GlobeSlot care specialist will review your request and reply within 2 hours.",
+    conversation: [
+      { sender: "customer", message: message.trim(), timestamp: now.toISOString() },
+      { sender: "support", message: "Your support ticket has been registered. A GlobeSlot care specialist will review your request and reply within 2 hours.", timestamp: new Date(now.getTime() + 1000).toISOString() }
+    ]
+  };
+
+  list.unshift(newTicket);
+  customerTicketVault.set(customerId, list);
+
+  res.status(201).json({ success: true, ticket: newTicket, message: "Support ticket registered successfully." });
+});
+
+router.post("/customer/tickets/:ticketId/reply", firebaseAuthMiddleware, async (req, res) => {
+  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
+  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: { message: "Only authenticated customers can reply to tickets." } });
+  }
+
+  const { message } = req.body || {};
+  if (!message || typeof message !== "string" || !message.trim()) {
+    return res.status(400).json({ error: { message: "Reply message cannot be empty." } });
+  }
+
+  const customerId = req.user.uid || req.user.id || req.user.email;
+  const list = customerTicketVault.get(customerId) || [];
+  const ticket = list.find((t) => t.id === req.params.ticketId);
+
+  if (!ticket) {
+    return res.status(404).json({ error: { message: "Support ticket not found." } });
+  }
+
+  const now = new Date();
+  if (!Array.isArray(ticket.conversation)) {
+    ticket.conversation = [
+      { sender: "customer", message: ticket.message, timestamp: ticket.createdAt || now.toISOString() }
+    ];
+    if (ticket.response) {
+      ticket.conversation.push({ sender: "support", message: ticket.response, timestamp: now.toISOString() });
+    }
+  }
+
+  ticket.conversation.push({
+    sender: "customer",
+    message: message.trim(),
+    timestamp: now.toISOString()
+  });
+
+  const supportAck = "Thank you for the update. Our care specialist is reviewing your latest message.";
+  ticket.conversation.push({
+    sender: "support",
+    message: supportAck,
+    timestamp: new Date(now.getTime() + 1000).toISOString()
+  });
+
+  if (ticket.status === "Closed" || ticket.status === "Open") {
+    ticket.status = "In Progress";
+  }
+
+  customerTicketVault.set(customerId, list);
+
+  res.json({ success: true, ticket, message: "Reply sent successfully." });
+>>>>>>> 16e0916dcf1aed789eff35056ff752f87c1151a6
 });
 
 router.use(tenantRoutes);

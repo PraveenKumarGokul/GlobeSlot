@@ -162,6 +162,17 @@ export default function CustomerDashboardPage() {
   useEffect(() => {
     loadAppointments()
     loadPayments()
+
+    const handleSync = () => {
+      loadAppointments()
+    }
+    window.addEventListener('storage', handleSync)
+    window.addEventListener('globeslot:appointments_updated', handleSync)
+
+    return () => {
+      window.removeEventListener('storage', handleSync)
+      window.removeEventListener('globeslot:appointments_updated', handleSync)
+    }
   }, [loadAppointments, loadPayments])
 
   const upcoming = useMemo(() => appointments
