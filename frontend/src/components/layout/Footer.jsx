@@ -1,49 +1,10 @@
 import { Globe } from 'lucide-react'
 
-function InstagramIcon(props) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-    </svg>
-  )
-}
-
-function LinkedinIcon(props) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-      <rect width="4" height="12" x="2" y="9" />
-      <circle cx="4" cy="4" r="2" />
-    </svg>
-  )
-}
 
 const productLinks = [
-  { label: 'Appointment tickets', href: '#features' },
-  { label: 'UTC scheduling', href: '#features' },
-  { label: 'Payments', href: '#features' },
+  { label: 'Appointment tickets', href: '#solutions' },
+  { label: 'UTC scheduling', href: '#solutions' },
+  { label: 'Payments', href: '#solutions' },
   { label: 'Locations', href: '#how-it-works' },
   { label: 'Pricing', href: '#pricing' },
 ]
@@ -58,7 +19,7 @@ const audienceLinks = [
 const supportLinks = [
   { label: 'Help center', href: '#faq' },
   { label: 'Guides & stories', href: '#faq' },
-  { label: 'About Globeslot', href: '#features' },
+  { label: 'About Globeslot', href: '#solutions' },
   { label: 'Contact us', href: '#contact' },
 ]
 
@@ -88,26 +49,6 @@ export default function Footer() {
               Global appointment ticketing. <span className="whitespace-nowrap">UTC-based.</span> Locally understood.
             </p>
 
-            <div className="flex items-center gap-3 mt-6">
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              >
-                <InstagramIcon className="w-4 h-4" />
-              </a>
-              <a
-                href="https://linkedin.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-                className="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              >
-                <LinkedinIcon className="w-4 h-4" />
-              </a>
-            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 sm:gap-12 lg:gap-16 xl:gap-20">

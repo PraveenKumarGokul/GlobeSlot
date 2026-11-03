@@ -1,21 +1,20 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Globe, Menu, X, User, LogOut } from 'lucide-react'
 import { Button } from '../ui/button.jsx'
 import { logoutUser } from '../../lib/utils.js'
 
 const navLinks = [
-  { href: '#features', label: 'Features', id: 'features' },
-  { href: '#how-it-works', label: 'How it works', id: 'how-it-works' },
-  { href: '#solutions', label: 'Solutions', id: 'solutions' },
-  { href: '#integrations', label: 'Integrations', id: 'integrations' },
-  { href: '#pricing', label: 'Pricing', id: 'pricing' },
-  { href: '#faq', label: 'FAQ', id: 'faq' },
+  { path: '/how-it-works', label: 'How it works', id: 'how-it-works' },
+  { path: '/solutions', label: 'Solutions', id: 'solutions' },
+  { path: '/pricing', label: 'Pricing', id: 'pricing' },
+  { path: '/faq', label: 'FAQ', id: 'faq' },
 ]
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [activeSection, setActiveSection] = useState('')
+  const location = useLocation()
+  const navigate = useNavigate()
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = localStorage.getItem('globeslot_user')
@@ -56,43 +55,43 @@ export default function Navbar() {
   }, [])
 
   useEffect(() => {
-    const sectionIds = ['features', 'how-it-works', 'solutions', 'integrations', 'pricing', 'faq']
-
-    const handleScroll = () => {
-      if (window.scrollY < 200) {
-        setActiveSection('')
-        return
-      }
-
-      const scrollPosition = window.scrollY + 140
-      for (let i = sectionIds.length - 1; i >= 0; i--) {
-        const el = document.getElementById(sectionIds[i])
-        if (el && el.offsetTop <= scrollPosition) {
-          setActiveSection(sectionIds[i])
-          return
-        }
-      }
+    const pathToId = {
+      '/features': 'features',
+      '/how-it-works': 'how-it-works',
+      '/solutions': 'solutions',
+      '/pricing': 'pricing',
+      '/faq': 'faq',
     }
 
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    handleScroll()
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+    const currentId = pathToId[location.pathname]
+    if (currentId) {
+      const el = document.getElementById(currentId)
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' })
+      }
+    }
+  }, [location.pathname])
 
-  const scrollTo = (e, targetId) => {
+  const handleNavClick = (e, path, id) => {
     e.preventDefault()
     setMobileMenuOpen(false)
 
-    if (targetId === 'hero') {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-      history.pushState(null, '', ' ')
+    if (path === '/') {
+      if (location.pathname === '/') {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      } else {
+        navigate('/')
+      }
       return
     }
 
-    const el = document.getElementById(targetId)
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' })
-      history.pushState(null, '', `#${targetId}`)
+    if (location.pathname === path) {
+      const el = document.getElementById(id)
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' })
+      }
+    } else {
+      navigate(path)
     }
   }
 
@@ -110,9 +109,9 @@ export default function Navbar() {
       <nav className="w-full bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50">
         <div className="w-full px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 sm:h-20">
-            <a
-              href="#hero"
-              onClick={(e) => scrollTo(e, 'hero')}
+            <Link
+              to="/"
+              onClick={(e) => handleNavClick(e, '/', 'hero')}
               className="flex items-center space-x-3 cursor-pointer group"
             >
               <div className="w-9 h-9 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20 group-hover:scale-105 transition-transform">
@@ -121,16 +120,16 @@ export default function Navbar() {
               <span className="text-xl font-bold tracking-tight text-slate-900 leading-none">
                 Globeslot
               </span>
-            </a>
+            </Link>
 
             <div className="hidden lg:flex items-center space-x-6 xl:space-x-8">
               {navLinks.map((link) => {
-                const isActive = activeSection === link.id
+                const isActive = location.pathname === link.path
                 return (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    onClick={(e) => scrollTo(e, link.id)}
+                  <Link
+                    key={link.path}
+                    to={link.path}
+                    onClick={(e) => handleNavClick(e, link.path, link.id)}
                     className={`text-sm transition-colors relative py-1 cursor-pointer ${
                       isActive
                         ? 'font-semibold text-blue-600'
@@ -141,7 +140,7 @@ export default function Navbar() {
                     {isActive && (
                       <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
                     )}
-                  </a>
+                  </Link>
                 )
               })}
             </div>
@@ -208,12 +207,12 @@ export default function Navbar() {
         {mobileMenuOpen && (
           <div className="lg:hidden border-b border-slate-200 bg-white/95 px-4 pt-2 pb-6 space-y-1.5">
             {navLinks.map((link) => {
-              const isActive = activeSection === link.id
+              const isActive = location.pathname === link.path
               return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={(e) => scrollTo(e, link.id)}
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  onClick={(e) => handleNavClick(e, link.path, link.id)}
                   className={`block py-2.5 px-3 rounded-lg text-base transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-blue-50 text-blue-600 font-semibold'
@@ -221,7 +220,7 @@ export default function Navbar() {
                   }`}
                 >
                   {link.label}
-                </a>
+                </Link>
               )
             })}
             <div className="pt-3 border-t border-slate-200 flex flex-col space-y-2">
@@ -252,7 +251,7 @@ export default function Navbar() {
                   <Link
                     to="/signup"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="text-center py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm cursor-pointer"
+                    className="text-center py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm shadow-blue-600/20 cursor-pointer"
                   >
                     Get Started
                   </Link>
@@ -265,4 +264,3 @@ export default function Navbar() {
     </>
   )
 }
-
