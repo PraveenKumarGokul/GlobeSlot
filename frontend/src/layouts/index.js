@@ -1,3 +1,4 @@
+export { default as AdminLayout } from './AdminLayout.jsx'
 export { default as SuperAdminLayout } from './SuperAdminLayout.jsx'
 export { default as TenantAdminLayout } from './TenantAdminLayout.jsx'
 export { default as StaffLayout } from './StaffLayout.jsx'

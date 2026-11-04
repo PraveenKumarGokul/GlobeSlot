@@ -1,3 +1,5 @@
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable react-hooks/set-state-in-effect */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -5,10 +7,8 @@ import {
   ArrowRight,
   CalendarDays,
   CheckCircle2,
-  Clock3,
   RotateCw,
   Users,
-  XCircle,
 } from "lucide-react";
 import appointmentService from "../../../services/appointmentService.js";
 import { EXAMPLE_APPOINTMENTS } from "../data/exampleData.js";
@@ -196,7 +196,8 @@ export default function TenantAdminDashboardPage() {
   const [appointments, setAppointments] = useState([]);
   const { user } = useAuth();
   const adminName = user?.name || user?.fullName || "Administrator";
-  const workspaceTitle = user?.tenantName || user?.tenant?.name || "Tenant Admin Workspace";
+  const workspaceTitle =
+    user?.tenantName || user?.tenant?.name || "Tenant Admin Workspace";
   const adminEmail = user?.email || "";
   const roleLabel = user?.roleLabel || "Tenant Admin";
   const [loading, setLoading] = useState(true);
@@ -238,7 +239,7 @@ export default function TenantAdminDashboardPage() {
           return date && sameDay(date, now);
         })
         .sort((a, b) => getAppointmentDate(a) - getAppointmentDate(b)),
-    [appointments],
+    [appointments, now],
   );
 
   const upcomingAppointments = useMemo(
@@ -335,7 +336,7 @@ export default function TenantAdminDashboardPage() {
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-6 pb-8">
-      <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-blue-700 p-6 text-white shadow-lg shadow-blue-900/10 sm:p-8">
+      <section className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-blue-600 to-blue-700 p-6 text-white shadow-lg shadow-blue-900/10 sm:p-8">
         <div
           aria-hidden="true"
           className="absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-white/10 blur-2xl"
@@ -356,7 +357,7 @@ export default function TenantAdminDashboardPage() {
                 </span>
               )}
             </div>
-            <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
+            <h1 className="mt-4 text-2xl font-bold text-white tracking-tight sm:text-3xl">
               Welcome back, {adminName}
             </h1>
             <p className="mt-1 text-sm text-blue-100">
@@ -435,11 +436,11 @@ export default function TenantAdminDashboardPage() {
                   ["week", "This week"],
                   ["month", "This month"],
                 ].map(([value, label]) => (
-                  <button className="cursor-pointer"
+                  <button
                     key={value}
                     type="button"
                     onClick={() => setPeriod(value)}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${period === value ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
+                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${period === value ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-800"} cursor-pointer`}
                   >
                     {label}
                   </button>

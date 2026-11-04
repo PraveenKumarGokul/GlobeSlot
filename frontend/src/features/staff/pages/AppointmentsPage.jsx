@@ -22,7 +22,6 @@ import {
   Check,
   Info,
   Eye,
-  MoreVertical,
   Copy,
   AlertTriangle,
 } from 'lucide-react'
@@ -313,7 +312,6 @@ export default function AppointmentsPage() {
     return initialAppointments
   })
 
-  const [activeTab, setActiveTab] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
   const [dateFilter, setDateFilter] = useState('All Dates')
   const [statusFilter, setStatusFilter] = useState('All Statuses')
@@ -604,7 +602,6 @@ export default function AppointmentsPage() {
   }
 
   const handleResetFilters = () => {
-    setActiveTab('All')
     setSearchQuery('')
     setDateFilter('All Dates')
     setStatusFilter('All Statuses')
@@ -614,7 +611,6 @@ export default function AppointmentsPage() {
   }
 
   const isFiltered =
-    activeTab !== 'All' ||
     searchQuery.trim() !== '' ||
     dateFilter !== 'All Dates' ||
     statusFilter !== 'All Statuses' ||
@@ -625,7 +621,6 @@ export default function AppointmentsPage() {
   const upcomingCount = appointments.filter((a) => a.status === 'Confirmed' || a.status === 'Rescheduled').length
   const inProgressCount = appointments.filter((a) => a.status === 'In Progress').length
   const completedCount = appointments.filter((a) => a.status === 'Completed').length
-  const cancelledCount = appointments.filter((a) => a.status === 'Cancelled').length
 
   const summaryCards = [
     {
@@ -671,28 +666,9 @@ export default function AppointmentsPage() {
     }
   ]
 
-  const appointmentTabs = [
-    { label: 'All', count: totalCount },
-    { label: 'Upcoming', count: upcomingCount },
-    { label: 'In Progress', count: inProgressCount },
-    { label: 'Completed', count: completedCount },
-    { label: 'Cancelled', count: cancelledCount }
-  ]
 
   const filteredAppointments = useMemo(() => {
     return appointments.filter((app) => {
-      if (activeTab === 'Upcoming' && app.status !== 'Confirmed' && app.status !== 'Rescheduled') {
-        return false
-      }
-      if (activeTab === 'In Progress' && app.status !== 'In Progress') {
-        return false
-      }
-      if (activeTab === 'Completed' && app.status !== 'Completed') {
-        return false
-      }
-      if (activeTab === 'Cancelled' && app.status !== 'Cancelled') {
-        return false
-      }
       if (statusFilter !== 'All Statuses' && app.status !== statusFilter) {
         return false
       }
@@ -717,7 +693,7 @@ export default function AppointmentsPage() {
       }
       return true
     })
-  }, [appointments, activeTab, searchQuery, dateFilter, statusFilter, serviceFilter, modeFilter])
+  }, [appointments, searchQuery, dateFilter, statusFilter, serviceFilter, modeFilter])
 
   const totalPages = Math.max(1, Math.ceil(filteredAppointments.length / pageSize))
   const paginatedAppointments = useMemo(() => {
@@ -891,34 +867,6 @@ export default function AppointmentsPage() {
         })}
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-200/80">
-        {appointmentTabs.map((tab) => (
-          <button
-            key={tab.label}
-            type="button"
-            onClick={() => {
-              setActiveTab(tab.label)
-              setCurrentPage(1)
-            }}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-              activeTab === tab.label
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200/80 hover:bg-slate-50'
-            }`}
-          >
-            <span>{tab.label}</span>
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                activeTab === tab.label
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 text-slate-600'
-              }`}
-            >
-              {tab.count}
-            </span>
-          </button>
-        ))}
-      </div>
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div className="p-4 sm:p-5 bg-slate-50/50 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">

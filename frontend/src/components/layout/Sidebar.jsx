@@ -5,8 +5,6 @@ export default function Sidebar({
   items = [],
   activePath,
   bottomItems = [{ label: 'Settings', path: '/customer/settings', icon: Settings }],
-  showLogout = false,
-  onLogout,
   onItemClick
 }) {
   const flatItems = items
@@ -83,7 +81,7 @@ export default function Sidebar({
         </Link>
       </div>
 
-      <div className="p-3.5 flex-1 overflow-y-auto space-y-1 scroll-smooth [scrollbar-width:thin] [scrollbar-color:#CBD5E1_transparent]">
+      <div className="p-3.5 flex-1 overflow-y-auto space-y-1 scroll-smooth scrollbar-none">
         <nav className="space-y-1">
           {flatItems.map(renderItem)}
         </nav>
