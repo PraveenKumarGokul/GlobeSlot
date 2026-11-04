@@ -3,10 +3,10 @@ import { Globe, Check } from 'lucide-react'
 
 export default function SignupBanner() {
   return (
-    <div className="relative hidden lg:flex lg:w-1/2 bg-[#1A56DB] p-8 sm:p-10 xl:p-14 flex-col justify-between overflow-hidden text-white select-none h-full">
+    <div className="relative hidden lg:flex lg:w-1/2 bg-[#6D28D9] p-8 sm:p-10 xl:p-14 flex-col justify-between overflow-hidden text-white select-none h-full">
       <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/10 blur-xl pointer-events-none" />
       <div className="absolute top-1/4 -right-20 w-105 h-105 rounded-full border border-white/15 bg-white/5 pointer-events-none" />
-      <div className="absolute -bottom-20 -left-20 w-80 h-80 rounded-full bg-blue-500/30 blur-2xl pointer-events-none" />
+      <div className="absolute -bottom-20 -left-20 w-80 h-80 rounded-full bg-[#7C3AED]/40 blur-2xl pointer-events-none" />
 
       <div className="relative z-10">
         <Link to="/" className="inline-flex items-center gap-2.5">
@@ -21,9 +21,9 @@ export default function SignupBanner() {
         <h1 className="text-4xl xl:text-5xl font-bold tracking-tight text-white leading-[1.15]">
           One platform.
           <br />
-          <span className="text-blue-200">Every appointment.</span>
+          <span className="text-[#C4B5FD]">Every appointment.</span>
         </h1>
-        <p className="mt-5 text-base text-blue-100/90 leading-relaxed font-normal">
+        <p className="mt-5 text-base text-[#EDE9FE]/90 leading-relaxed font-normal">
           Run hospitals, shops, and service desks with one system. Globeslot keeps tickets, times, and locations in sync across every location worldwide.
         </p>
       </div>

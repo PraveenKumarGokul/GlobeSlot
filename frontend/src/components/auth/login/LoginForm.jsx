@@ -47,10 +47,10 @@ export default function LoginForm() {
   }
 
   return (
-    <div className="relative flex-1 bg-[#F0F4FD] flex flex-col items-center justify-center p-4 sm:p-8 lg:p-12 min-h-screen">
+    <div className="relative flex-1 bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-8 lg:p-12 min-h-screen">
       <div className="lg:hidden w-full max-w-md mb-4 flex items-center justify-between">
         <Link to="/" className="inline-flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-linear-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white">
+          <div className="w-7 h-7 rounded-lg bg-[#6D28D9] flex items-center justify-center text-white">
             <Globe className="w-4 h-4" />
           </div>
           <span className="text-base font-bold text-slate-900">Globeslot</span>
@@ -59,7 +59,7 @@ export default function LoginForm() {
 
       <div className="w-full max-w-107.5 bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-100 p-7 sm:p-9 relative z-10">
         <div className="flex flex-col items-center mb-6">
-          <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center mb-3 text-blue-600 shadow-2xs">
+          <div className="w-11 h-11 rounded-xl bg-[#EDE9FE] border border-[#DDD6FE] flex items-center justify-center mb-3 text-[#6D28D9] shadow-2xs">
             <Globe className="w-5 h-5" />
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">Globeslot</h2>
@@ -84,7 +84,7 @@ export default function LoginForm() {
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               placeholder="name@company.com"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-white transition-all shadow-2xs"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6D28D9] focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-white transition-all shadow-2xs"
             />
             <p className="text-[11px] text-slate-400 mt-1.5">Use your enterprise or corporate email</p>
           </div>
@@ -100,7 +100,7 @@ export default function LoginForm() {
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 placeholder="Enter your password"
-                className="w-full px-3.5 py-2.5 pr-14 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-white transition-all shadow-2xs"
+                className="w-full px-3.5 py-2.5 pr-14 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6D28D9] focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-white transition-all shadow-2xs"
               />
               <button
                 type="button"
@@ -115,7 +115,7 @@ export default function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-5 py-2.5 px-4 rounded-xl font-medium text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all text-sm shadow-sm shadow-blue-600/30 flex items-center justify-center gap-1.5 disabled:opacity-70 cursor-pointer"
+            className="w-full mt-5 py-2.5 px-4 rounded-xl font-medium text-white bg-[#6D28D9] hover:bg-[#5B21B6] active:bg-[#4C1D95] transition-all text-sm shadow-sm shadow-[#6D28D9]/30 flex items-center justify-center gap-1.5 disabled:opacity-70 cursor-pointer"
           >
             {loading ? (
               <>
@@ -159,14 +159,14 @@ export default function LoginForm() {
             <div className="flex items-center justify-center gap-1.5 mt-1 text-xs">
               <a
                 href="/#contact"
-                className="text-blue-600 hover:text-blue-700 font-medium cursor-pointer"
+                className="text-[#6D28D9] hover:text-[#5B21B6] font-medium cursor-pointer"
               >
                 Contact administrator
               </a>
               <span className="text-slate-300">&middot;</span>
               <Link
                 to="/signup"
-                className="text-blue-600 hover:text-blue-700 font-medium cursor-pointer"
+                className="text-[#6D28D9] hover:text-[#5B21B6] font-medium cursor-pointer"
               >
                 Create account
               </Link>

@@ -82,10 +82,10 @@ export default function SignupForm() {
   }
 
   return (
-    <div className="relative flex-1 bg-[#F0F4FD] flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 h-full overflow-hidden">
+    <div className="relative flex-1 bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 h-full overflow-hidden">
       <div className="lg:hidden w-full max-w-105 mb-2.5 flex items-center justify-between">
         <Link to="/" className="inline-flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-linear-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white">
+          <div className="w-7 h-7 rounded-lg bg-[#6D28D9] flex items-center justify-center text-white">
             <Globe className="w-4 h-4" />
           </div>
           <span className="text-base font-bold text-slate-900">Globeslot</span>
@@ -94,7 +94,7 @@ export default function SignupForm() {
 
       <div className="w-full max-w-105 bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-100 p-6 sm:p-7 relative z-10">
         <div className="flex flex-col items-center mb-4">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center mb-2 text-blue-600 shadow-2xs">
+          <div className="w-9 h-9 rounded-xl bg-[#EDE9FE] border border-[#DDD6FE] flex items-center justify-center mb-2 text-[#6D28D9] shadow-2xs">
             <Globe className="w-4.5 h-4.5" />
           </div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Globeslot</h2>
@@ -119,7 +119,7 @@ export default function SignupForm() {
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="Your name"
-              className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-white transition-all shadow-2xs"
+              className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6D28D9] focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-white transition-all shadow-2xs"
             />
           </div>
 
@@ -133,7 +133,7 @@ export default function SignupForm() {
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               placeholder="name@company.com"
-              className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-white transition-all shadow-2xs"
+              className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6D28D9] focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-white transition-all shadow-2xs"
             />
             <p className="text-[10px] text-slate-400 mt-1">Use your enterprise or corporate email</p>
           </div>
@@ -149,7 +149,7 @@ export default function SignupForm() {
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 placeholder="Create a password (8+ characters)"
-                className="w-full px-3.5 py-2 pr-14 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-white transition-all shadow-2xs"
+                className="w-full px-3.5 py-2 pr-14 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6D28D9] focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-white transition-all shadow-2xs"
               />
               <button
                 type="button"
@@ -189,7 +189,7 @@ export default function SignupForm() {
               onClick={() => setRoleOpen(!roleOpen)}
               className={`w-full px-3.5 py-2 text-sm rounded-xl border bg-white flex items-center justify-between text-slate-900 transition-all shadow-2xs cursor-pointer ${
                 roleOpen
-                  ? 'border-blue-600 ring-2 ring-blue-600/20'
+                  ? 'border-[#6D28D9] ring-2 ring-[#6D28D9]/20'
                   : 'border-slate-200 hover:border-slate-300'
               }`}
             >
@@ -198,7 +198,7 @@ export default function SignupForm() {
               </span>
               <ChevronDown
                 className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                  roleOpen ? 'rotate-180 text-blue-600' : ''
+                  roleOpen ? 'rotate-180 text-[#6D28D9]' : ''
                 }`}
               />
             </button>
@@ -223,12 +223,12 @@ export default function SignupForm() {
                       }}
                       className={`w-full flex items-center justify-between px-3 py-2 text-xs sm:text-sm rounded-xl transition-all cursor-pointer text-left ${
                         isSelected
-                          ? 'bg-blue-50 text-blue-700 font-semibold'
+                          ? 'bg-[#EDE9FE] text-[#6D28D9] font-semibold'
                           : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                       }`}
                     >
                       <span>{item.label}</span>
-                      {isSelected && <Check className="w-4 h-4 text-blue-600 shrink-0" />}
+                      {isSelected && <Check className="w-4 h-4 text-[#6D28D9] shrink-0" />}
                     </button>
                   )
                 })}
@@ -239,7 +239,7 @@ export default function SignupForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-3.5 py-2.5 px-4 rounded-xl font-medium text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all text-sm shadow-sm shadow-blue-600/30 flex items-center justify-center gap-1.5 disabled:opacity-70 cursor-pointer"
+            className="w-full mt-3.5 py-2.5 px-4 rounded-xl font-medium text-white bg-[#6D28D9] hover:bg-[#5B21B6] active:bg-[#4C1D95] transition-all text-sm shadow-sm shadow-[#6D28D9]/30 flex items-center justify-center gap-1.5 disabled:opacity-70 cursor-pointer"
           >
             {loading ? (
               <>
@@ -286,14 +286,14 @@ export default function SignupForm() {
             <div className="flex items-center justify-center gap-1.5 mt-1 text-xs">
               <Link
                 to="/login"
-                className="text-blue-600 hover:text-blue-700 font-medium cursor-pointer"
+                className="text-[#6D28D9] hover:text-[#5B21B6] font-medium cursor-pointer"
               >
                 Sign In
               </Link>
               <span className="text-slate-300">&middot;</span>
               <a
                 href="/#contact"
-                className="text-blue-600 hover:text-blue-700 font-medium cursor-pointer"
+                className="text-[#6D28D9] hover:text-[#5B21B6] font-medium cursor-pointer"
               >
                 Contact administrator
               </a>

@@ -4,7 +4,7 @@ export default function HeroContent() {
 
       <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-950 leading-[1.08] sm:leading-[1.12]">
         Sell tickets and book slots{' '}
-        <span className="text-transparent bg-clip-text bg-linear-to-r from-blue-600 via-sky-500 to-indigo-600">
+        <span className="text-[#6D28D9]">
           across every timezone.
         </span>
       </h1>

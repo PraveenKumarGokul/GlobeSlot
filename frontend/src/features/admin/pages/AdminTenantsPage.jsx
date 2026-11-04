@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import {
   Building2,
@@ -27,7 +27,6 @@ import {
   Check,
   XCircle,
   FileText,
-  FileCheck,
   ShieldCheck,
   Mail,
   Phone,
@@ -548,7 +547,6 @@ const initialTenantRequests = [
 export default function AdminTenantsPage() {
   const { user } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
 
   const isRequestsRoute = location.pathname.includes("/tenant-requests");
   const activeTab = isRequestsRoute ? "requests" : "tenants";
@@ -1767,13 +1765,6 @@ export default function AdminTenantsPage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
-            <Link to="/admin" className="hover:text-brand-700 font-medium">Admin</Link>
-            <span>/</span>
-            <span className="text-slate-800 font-semibold">
-              {activeTab === "requests" ? "Tenant Requests" : "Tenant Management"}
-            </span>
-          </div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             {activeTab === "requests" ? "Tenant Requests" : "Tenant Management"}
           </h2>
@@ -1809,29 +1800,6 @@ export default function AdminTenantsPage() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-slate-200/80 pb-2">
-        <button
-          type="button"
-          onClick={() => navigate("/admin/tenants")}
-          className={"px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 " + (activeTab === "tenants" ? "bg-brand-700 text-white shadow-2xs" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50")}
-        >
-          <Building2 className="w-3.5 h-3.5" />
-          <span>Assigned Tenants ({tenants.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => navigate("/admin/tenant-requests")}
-          className={"px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 " + (activeTab === "requests" ? "bg-brand-700 text-white shadow-2xs" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50")}
-        >
-          <FileCheck className="w-3.5 h-3.5" />
-          <span>Tenant Requests</span>
-          <span className={"inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold " + (activeTab === "requests" ? "bg-white/20 text-white" : "bg-amber-100 text-amber-800")}>
-            {requestSummary.pending}
-          </span>
-        </button>
-      </div>
-
       {activeTab === "requests" ? (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
@@ -1862,9 +1830,6 @@ export default function AdminTenantsPage() {
                         {card.trendType === "positive" && <TrendingUp className="w-3 h-3" />}
                         {card.trend}
                       </span>
-                      <span className="text-[11px] text-slate-400 font-medium truncate">
-                        {card.description}
-                      </span>
                     </div>
                   </div>
                 </div>
@@ -1874,28 +1839,19 @@ export default function AdminTenantsPage() {
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
             <div>
-              <div className="p-5 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-4 relative z-20">
-                <div className="min-w-0">
-                  <h3 className="font-bold text-slate-900 text-base">
-                    Tenant Requests & Verification Directory
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Filter by category, status, and submission date, or search organization records
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <div className="relative shrink-0">
+              <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
+                <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+                  <div className="relative flex-1 min-w-[220px] max-w-xs">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
-                      placeholder="Search ID, business, owner, email..."
+                      placeholder="Search business, owner, email..."
                       value={requestSearch}
                       onChange={(e) => {
                         setRequestSearch(e.target.value);
                         setRequestPage(1);
                       }}
-                      className="h-[34px] pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900 placeholder:text-slate-400 w-48 sm:w-56"
+                      className="h-[34px] w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900 placeholder:text-slate-400"
                     />
                   </div>
 
@@ -1942,62 +1898,13 @@ export default function AdminTenantsPage() {
                 <table className="w-full text-left text-xs text-slate-600">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                     <tr>
-                      <th
-                        onClick={() => handleRequestSort("id")}
-                        className="px-4 py-3.5 text-center whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1">
-                          <span>Request ID</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
-                      <th
-                        onClick={() => handleRequestSort("businessName")}
-                        className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1">
-                          <span>Business Name</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
-                      <th
-                        onClick={() => handleRequestSort("ownerName")}
-                        className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1">
-                          <span>Owner Name</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
-                      <th
-                        onClick={() => handleRequestSort("category")}
-                        className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1">
-                          <span>Business Category</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Business Name</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Owner Name</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Business Category</th>
                       <th className="px-4 py-3.5 whitespace-nowrap">Email Address</th>
                       <th className="px-4 py-3.5 whitespace-nowrap">Contact Number</th>
-                      <th
-                        onClick={() => handleRequestSort("submissionDate")}
-                        className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1">
-                          <span>Submission Date</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
-                      <th
-                        onClick={() => handleRequestSort("status")}
-                        className="px-4 py-3.5 text-center whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1 justify-center">
-                          <span>Request Status</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Submission Date</th>
+                      <th className="px-4 py-3.5 text-center whitespace-nowrap">Request Status</th>
                       <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
@@ -2005,16 +1912,13 @@ export default function AdminTenantsPage() {
                   <tbody className="divide-y divide-slate-100">
                     {paginatedRequests.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="py-12 text-center text-slate-400 text-xs">
+                        <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
                           No tenant requests match the specified criteria.
                         </td>
                       </tr>
                     ) : (
                       paginatedRequests.map((req) => (
                         <tr key={req.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="px-4 py-3.5 text-center font-mono font-semibold text-brand-700 whitespace-nowrap">
-                            {req.id}
-                          </td>
                           <td className="px-4 py-3.5 font-semibold text-slate-900 whitespace-nowrap">
                             <div>{req.businessName}</div>
                             <div className="text-[11px] text-slate-400 font-normal truncate max-w-[180px]">
@@ -2044,45 +1948,31 @@ export default function AdminTenantsPage() {
                             </span>
                           </td>
                           <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5 justify-end">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedRequestDetails(req)}
-                                className="px-2 py-1 rounded-lg text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors font-semibold text-xs inline-flex items-center gap-1 cursor-pointer"
-                                title="View Detailed Request"
-                              >
-                                <Eye className="w-3.5 h-3.5 text-slate-500" />
-                                <span>View</span>
-                              </button>
-
-                              {req.status === "Pending Review" && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => setRequestConfirmAction({ type: "APPROVE", request: req })}
-                                    className="px-2 py-1 rounded-lg text-emerald-700 hover:bg-emerald-50 transition-colors font-semibold text-xs inline-flex items-center gap-1 cursor-pointer"
-                                    title="Approve Request"
-                                  >
-                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                    <span>Approve</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setRequestConfirmAction({ type: "REJECT", request: req })}
-                                    className="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors font-semibold text-xs inline-flex items-center gap-1 cursor-pointer"
-                                    title="Reject Request"
-                                  >
-                                    <X className="w-3.5 h-3.5 text-rose-600" />
-                                    <span>Reject</span>
-                                  </button>
-                                </>
-                              )}
-
-                              {req.status !== "Pending Review" && (
-                                <span className="text-[11px] text-slate-400 font-medium px-2 py-0.5">
-                                  Decided
-                                </span>
-                              )}
+                            <div className="inline-flex justify-end">
+                              <ThemedSelect
+                                value=""
+                                placeholder="Actions"
+                                buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-brand-500 hover:text-brand-700"
+                                menuClassName="right-0 left-auto"
+                                onChange={(val) => {
+                                  if (val === "view") {
+                                    setSelectedRequestDetails(req);
+                                  } else if (val === "approve") {
+                                    setRequestConfirmAction({ type: "APPROVE", request: req });
+                                  } else if (val === "reject") {
+                                    setRequestConfirmAction({ type: "REJECT", request: req });
+                                  }
+                                }}
+                                options={[
+                                  { value: "view", label: "View Details" },
+                                  ...(req.status === "Pending Review"
+                                    ? [
+                                        { value: "approve", label: "Approve Request" },
+                                        { value: "reject", label: "Reject Request" },
+                                      ]
+                                    : []),
+                                ]}
+                              />
                             </div>
                           </td>
                         </tr>
@@ -2162,9 +2052,6 @@ export default function AdminTenantsPage() {
                         {card.trendType === "positive" && <TrendingUp className="w-3 h-3" />}
                         {card.trend}
                       </span>
-                      <span className="text-[11px] text-slate-400 font-medium truncate">
-                        {card.description}
-                      </span>
                     </div>
                   </div>
                 </div>
@@ -2174,28 +2061,19 @@ export default function AdminTenantsPage() {
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
             <div>
-              <div className="p-5 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-4 relative z-20">
-                <div className="min-w-0">
-                  <h3 className="font-bold text-slate-900 text-base">
-                    Assigned Business Tenants Directory
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Organizations, contact leads, categories, and account lifecycle controls
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <div className="relative shrink-0">
+              <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
+                <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+                  <div className="relative flex-1 min-w-[220px] max-w-xs">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
-                      placeholder="Search name, ID, category, owner..."
+                      placeholder="Search name, category, owner..."
                       value={searchQuery}
                       onChange={(e) => {
                         setSearchQuery(e.target.value);
                         setCurrentPage(1);
                       }}
-                      className="h-[34px] pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900 placeholder:text-slate-400 w-48 sm:w-56"
+                      className="h-[34px] w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900 placeholder:text-slate-400"
                     />
                   </div>
 
@@ -2251,71 +2129,13 @@ export default function AdminTenantsPage() {
                 <table className="w-full text-left text-xs text-slate-600">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                     <tr>
-                      <th
-                        onClick={() => handleSort("id")}
-                        className="px-4 py-3.5 text-center whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1">
-                          <span>Tenant ID</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
-                      <th
-                        onClick={() => handleSort("name")}
-                        className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1">
-                          <span>Business Name</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
-                      <th
-                        onClick={() => handleSort("ownerName")}
-                        className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1">
-                          <span>Owner Name</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
-                      <th
-                        onClick={() => handleSort("category")}
-                        className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1">
-                          <span>Business Category</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Business Name</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Owner Name</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Business Category</th>
                       <th className="px-4 py-3.5 whitespace-nowrap">Email Address</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Contact Number</th>
-                      <th
-                        onClick={() => handleSort("registrationDate")}
-                        className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1">
-                          <span>Registration Date</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
-                      <th
-                        onClick={() => handleSort("plan")}
-                        className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1">
-                          <span>Subscription Plan</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
-                      <th
-                        onClick={() => handleSort("status")}
-                        className="px-4 py-3.5 text-center whitespace-nowrap cursor-pointer hover:text-slate-800"
-                      >
-                        <div className="inline-flex items-center gap-1 justify-center">
-                          <span>Account Status</span>
-                          <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                        </div>
-                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Registration Date</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">Subscription Plan</th>
+                      <th className="px-4 py-3.5 text-center whitespace-nowrap">Account Status</th>
                       <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
@@ -2323,16 +2143,13 @@ export default function AdminTenantsPage() {
                   <tbody className="divide-y divide-slate-100">
                     {paginatedTenants.length === 0 ? (
                       <tr>
-                        <td colSpan={10} className="py-12 text-center text-slate-400 text-xs">
+                        <td colSpan={9} className="py-12 text-center text-slate-400 text-xs">
                           No tenant organizations found matching the filter criteria.
                         </td>
                       </tr>
                     ) : (
                       paginatedTenants.map((tenant) => (
                         <tr key={tenant.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="px-4 py-3.5 text-center font-mono font-semibold text-brand-700 whitespace-nowrap">
-                            {tenant.id}
-                          </td>
                           <td className="px-4 py-3.5 font-semibold text-slate-900 whitespace-nowrap">
                             <div>{tenant.name}</div>
                             <div className="text-[11px] text-slate-400 font-normal truncate max-w-[180px]">
@@ -2350,9 +2167,6 @@ export default function AdminTenantsPage() {
                           <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap font-mono text-[11px]">
                             {tenant.email}
                           </td>
-                          <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
-                            {tenant.phone || "Not specified"}
-                          </td>
                           <td className="px-4 py-3.5 text-slate-500 whitespace-nowrap">
                             {tenant.registrationDate}
                           </td>
@@ -2367,46 +2181,31 @@ export default function AdminTenantsPage() {
                             </span>
                           </td>
                           <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5 justify-end">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedTenant(tenant)}
-                                className="px-2 py-1 rounded-lg text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors font-semibold text-xs inline-flex items-center gap-1 cursor-pointer"
-                                title="View Tenant Details"
-                              >
-                                <Eye className="w-3.5 h-3.5 text-slate-500" />
-                                <span>View</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEdit(tenant)}
-                                className="px-2 py-1 rounded-lg text-brand-700 hover:bg-brand-50 transition-colors font-semibold text-xs inline-flex items-center gap-1 cursor-pointer"
-                                title="Edit Tenant"
-                              >
-                                <Pencil className="w-3.5 h-3.5 text-brand-700" />
-                                <span>Edit</span>
-                              </button>
-
-                              {tenant.status === "Active" ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmationAction({ type: "SUSPEND", tenant })}
-                                  className="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors font-medium text-xs cursor-pointer"
-                                  title="Suspend Workspace"
-                                >
-                                  Suspend
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmationAction({ type: "ACTIVATE", tenant })}
-                                  className="px-2 py-1 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors font-medium text-xs cursor-pointer"
-                                  title="Activate Workspace"
-                                >
-                                  Activate
-                                </button>
-                              )}
+                            <div className="inline-flex justify-end">
+                              <ThemedSelect
+                                value=""
+                                placeholder="Actions"
+                                buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-brand-500 hover:text-brand-700"
+                                menuClassName="right-0 left-auto"
+                                onChange={(val) => {
+                                  if (val === "view") {
+                                    setSelectedTenant(tenant);
+                                  } else if (val === "edit") {
+                                    handleOpenEdit(tenant);
+                                  } else if (val === "suspend") {
+                                    setConfirmationAction({ type: "SUSPEND", tenant });
+                                  } else if (val === "activate") {
+                                    setConfirmationAction({ type: "ACTIVATE", tenant });
+                                  }
+                                }}
+                                options={[
+                                  { value: "view", label: "View Details" },
+                                  { value: "edit", label: "Edit Tenant" },
+                                  tenant.status === "Active"
+                                    ? { value: "suspend", label: "Suspend Workspace" }
+                                    : { value: "activate", label: "Activate Workspace" },
+                                ]}
+                              />
                             </div>
                           </td>
                         </tr>

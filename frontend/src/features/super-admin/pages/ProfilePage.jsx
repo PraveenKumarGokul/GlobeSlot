@@ -15,6 +15,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sliders,
+  Smartphone,
   UserCheck,
   UserRound,
 } from "lucide-react";

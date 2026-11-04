@@ -539,7 +539,7 @@ export default function PlatformUsersPage() {
                     {newUserForm.permissions.length} selected
                   </span>
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-100 max-h-40 overflow-y-auto">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-100 max-h-40 overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                   {AVAILABLE_PERMISSIONS.map((perm) => {
                     const checked = newUserForm.permissions.includes(perm);
                     return (
@@ -674,7 +674,7 @@ export default function PlatformUsersPage() {
                     <Shield className="w-3.5 h-3.5 text-blue-600" />
                     <span>Assigned Permissions</span>
                   </span>
-                  <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 rounded-xl bg-slate-50 border border-slate-100">
+                  <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden p-2 rounded-xl bg-slate-50 border border-slate-100">
                     {selectedUser.permissions.map((p) => (
                       <span
                         key={p}

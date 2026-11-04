@@ -5,10 +5,10 @@ export default function HeroActions() {
     <div className="mt-8 sm:mt-10 flex flex-col items-start w-full gap-5">
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-auto">
         <a
-          href="#signup"
+          href="/signup"
           className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20 active:scale-[0.98] text-center text-sm sm:text-base group"
         >
-          <span>Create your ticket page</span>
+          <span>Create your tickets</span>
           <ArrowRight className="ml-2 w-4 h-4 transition-transform group-hover:translate-x-0.5" />
         </a>
 
