@@ -179,7 +179,7 @@ export default function TenantAdminProfilePage() {
         </div>
       )}
 
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 to-indigo-700 p-6 text-white shadow-lg sm:p-8">
+      <section className="tenant-admin-hero relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 to-indigo-700 p-6 text-white shadow-lg sm:p-8">
         <div
           aria-hidden="true"
           className="absolute -right-12 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl"

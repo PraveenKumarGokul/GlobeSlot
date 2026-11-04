@@ -97,20 +97,21 @@ function statusLabel(status) {
   return normalized.charAt(0).toUpperCase() + normalized.slice(1).replaceAll("_", " ");
 }
 
-function downloadInvoice(invoice) {
-  const content = [
-    "Invoice,Date,Amount,Currency,Status",
-    `${invoice.id},${invoice.date},${invoice.amount},${invoice.currency},${invoice.status}`,
-  ].join("\n");
-  const file = new Blob([content], { type: "text/csv" });
+function downloadPaymentRecord(payment) {
+  const rows = [
+    ["Payment reference", "Date", "Amount", "Currency", "Status"],
+    [payment.id, payment.date, payment.amount, payment.currency, payment.status],
+  ];
+  const csvCell = (value) => '"' + String(value ?? "").replaceAll('"', '""') + '"';
+  const content = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+  const file = new Blob([content], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${invoice.id}.csv`;
+  link.download = "payment-" + payment.id + ".csv";
   link.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
-
 function UsageMeter({ label, current, limit, icon: Icon }) {
   const percentage = limit ? Math.min((current / limit) * 100, 100) : 0;
 
@@ -154,8 +155,8 @@ function UsageMeter({ label, current, limit, icon: Icon }) {
 
 export default function BillingPage() {
   const navigate = useNavigate();
-  const [invoiceSearch, setInvoiceSearch] = useState("");
-  const [invoiceFilter, setInvoiceFilter] = useState("All invoices");
+  const [paymentSearch, setPaymentSearch] = useState("");
+  const [paymentFilter, setPaymentFilter] = useState("All payments");
   const [billing, setBilling] = useState(null);
   const [plans, setPlans] = useState([]);
   const [checkoutReady, setCheckoutReady] = useState(false);
@@ -266,8 +267,6 @@ export default function BillingPage() {
           "Could not start checkout.",
       );
       setCheckoutPlanId("");
-    } finally {
-      setCheckoutPlanId("");
     }
   };
 
@@ -291,7 +290,7 @@ export default function BillingPage() {
   const latestPaidPayment = (subscription?.payments || []).find(
     (payment) => String(payment.status).toUpperCase() === "PAID",
   );
-  const invoiceRecords = useMemo(() => {
+  const paymentRecords = useMemo(() => {
     return (subscription?.payments || []).map((payment) => ({
       id: payment.providerPaymentId || payment.id,
       date: payment.paidAt,
@@ -324,23 +323,23 @@ export default function BillingPage() {
     ];
   }, [billing]);
 
-  const visibleInvoices = useMemo(() => {
-    const query = invoiceSearch.trim().toLowerCase();
+  const visiblePayments = useMemo(() => {
+    const query = paymentSearch.trim().toLowerCase();
 
-    return invoiceRecords.filter((invoice) => {
-      const matchesSearch = invoice.id.toLowerCase().includes(query);
+    return paymentRecords.filter((payment) => {
+      const matchesSearch = payment.id.toLowerCase().includes(query);
       const matchesStatus =
-        invoiceFilter === "All invoices" ||
-        statusLabel(invoice.status) === invoiceFilter;
+        paymentFilter === "All payments" ||
+        statusLabel(payment.status) === paymentFilter;
       return matchesSearch && matchesStatus;
     });
-  }, [invoiceRecords, invoiceSearch, invoiceFilter]);
+  }, [paymentRecords, paymentSearch, paymentFilter]);
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-6 pb-8">
       <PageHeader
         title="Subscription & Billing"
-        description="Review your plan, usage, payment method, and past invoices."
+        description="Review your plan, usage, payment method, and payment history."
       >
         <button
           type="button"
@@ -376,82 +375,52 @@ export default function BillingPage() {
         </div>
       )}
 
-      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(300px,.8fr)]">
-        <article className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 to-indigo-700 p-6 text-white shadow-lg sm:p-8">
-          <div
-            aria-hidden="true"
-            className="absolute -right-12 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl"
-          />
-          <div className="relative flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-200">
-                Current plan
-              </p>
-              <h2 className="mt-2 text-2xl font-bold">{planName}</h2>
-              <p className="mt-2 max-w-lg text-sm leading-6 text-blue-100">
-                Tools for managing your team, locations, and appointment schedule.
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold">
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              {statusLabel(subscription?.status || "NOT_SUBSCRIBED")}
-            </span>
-          </div>
-
-          <div className="relative mt-8 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-5">
-            <div>
-              <p className="text-3xl font-bold">
-                {subscription
-                  ? formatMoney(planPrice, planCurrency)
-                  : "—"}
-                {subscription && (
-                  <span className="ml-1 text-sm font-medium text-blue-100">
-                    / {String(billingInterval).toLowerCase()}
-                  </span>
-                )}
-              </p>
-              <p className="mt-1 text-xs text-blue-100">
-                {subscription
-                  ? `Billed ${String(billingInterval).toLowerCase()}`
-                  : "No subscription is linked to this workspace."}
-              </p>
-            </div>
-            {nextPaymentDate && (
-              <p className="text-sm text-blue-100">
-                Next payment{" "}
-                <span className="font-semibold text-white">
-                  {formatDate(nextPaymentDate)}
-                </span>
-              </p>
-            )}
-          </div>
-        </article>
-
-        <article className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div>
-            <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                <CreditCard className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-xs font-medium text-slate-500">Last payment method</p>
-                <h2 className="mt-0.5 font-semibold text-slate-900">
-                  {describePaymentMethod(latestPaidPayment)}
-                </h2>
-              </div>
-            </div>
-            <p className="mt-5 text-sm text-slate-500">
-              Complete payment in the secure checkout window.
-            </p>
-          </div>
-          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500">
-            <span>Payment provider</span>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700">
-              {latestPaidPayment ? "Razorpay" : checkoutReady ? "Ready" : "Not configured"}
-            </span>
-          </div>
-        </article>
+      <section aria-label="Billing overview" className="tenant-admin-hero grid items-center gap-7 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 p-6 text-white shadow-xl shadow-blue-600/10 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-wider text-blue-100">Current plan</p>
+          <h2 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">{planName}</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-blue-50 sm:text-base">Tools for managing your team, locations, and appointment schedule.</p>
+          <p className="mt-5 text-3xl font-bold text-white">
+            {subscription ? formatMoney(planPrice, planCurrency) : "—"}
+            {subscription && <span className="ml-1 text-sm font-medium text-blue-100">/ {String(billingInterval).toLowerCase()}</span>}
+          </p>
+          <p className="mt-1 text-xs text-blue-100">{subscription ? "Billed " + String(billingInterval).toLowerCase() : "No subscription is linked to this workspace."}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-2 xl:grid-cols-3" aria-label="Billing summary">
+          <article className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
+            <Check className="h-4 w-4 text-blue-100" aria-hidden="true" />
+            <strong className="mt-1 text-lg font-bold text-white sm:text-xl">{loading ? "—" : statusLabel(subscription?.status || "NOT_SUBSCRIBED")}</strong>
+            <span className="text-[11px] font-medium text-blue-100">Plan status</span>
+          </article>
+          <article className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
+            <CalendarDays className="h-4 w-4 text-blue-100" aria-hidden="true" />
+            <strong className="mt-1 text-lg font-bold text-white sm:text-xl">{subscription ? statusLabel(billingInterval) : "—"}</strong>
+            <span className="text-[11px] font-medium text-blue-100">Billing period</span>
+          </article>
+          <article className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
+            <ArrowUpRight className="h-4 w-4 text-blue-100" aria-hidden="true" />
+            <strong className="mt-1 text-base font-bold text-white sm:text-lg">{subscription && nextPaymentDate ? formatDate(nextPaymentDate) : "—"}</strong>
+            <span className="text-[11px] font-medium text-blue-100">Next payment</span>
+          </article>
+        </div>
       </section>
+
+      <article className="flex flex-col justify-between gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+            <CreditCard className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-xs font-medium text-slate-500">Last payment method</p>
+            <h2 className="mt-0.5 font-semibold text-slate-900">{describePaymentMethod(latestPaidPayment)}</h2>
+            <p className="mt-1 text-sm text-slate-500">{checkoutReady ? "Use an available plan below to open secure checkout." : "Checkout is not configured for this workspace."}</p>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500 sm:min-w-48 sm:justify-end sm:border-0 sm:pt-0">
+          <span>Payment provider</span>
+          <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700">{latestPaidPayment ? "Razorpay" : checkoutReady ? "Ready" : "Not configured"}</span>
+        </div>
+      </article>
 
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -527,7 +496,7 @@ export default function BillingPage() {
                     ))}
                   </ul>
 
-                  <button className="cursor-pointer"
+                  <button
                     type="button"
                     onClick={() => startCheckout(availablePlan)}
                     disabled={!checkoutReady || Boolean(checkoutPlanId)}
@@ -560,7 +529,7 @@ export default function BillingPage() {
           </div>
           <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
             <HardDrive className="h-3.5 w-3.5" aria-hidden="true" />
-            "Usage from this workspace"
+            Usage from this workspace
           </span>
         </div>
         {loadError ? (
@@ -582,33 +551,33 @@ export default function BillingPage() {
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-600">
               Billing history
             </p>
-            <h2 className="mt-1 text-xl font-bold text-slate-900">Invoices</h2>
+            <h2 className="mt-1 text-xl font-bold text-slate-900">Payment history</h2>
             <p className="mt-1 text-sm text-slate-500">
-              View or download a copy of a past invoice.
+              Review captured subscription payments and export their details.
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <label className="sr-only" htmlFor="invoice-search">
-              Search invoices
+            <label className="sr-only" htmlFor="payment-search">
+              Search payments
             </label>
             <input
-              id="invoice-search"
-              value={invoiceSearch}
-              onChange={(event) => setInvoiceSearch(event.target.value)}
-              placeholder="Search invoice ID"
+              id="payment-search"
+              value={paymentSearch}
+              onChange={(event) => setPaymentSearch(event.target.value)}
+              placeholder="Search payment reference"
               className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
             />
-            <label className="sr-only" htmlFor="invoice-filter">
-              Filter invoices by payment status
+            <label className="sr-only" htmlFor="payment-filter">
+              Filter payment records by status
             </label>
-            <select className="cursor-pointer"
-              id="invoice-filter"
-              value={invoiceFilter}
-              onChange={(event) => setInvoiceFilter(event.target.value)}
+            <select
+              id="payment-filter"
+              value={paymentFilter}
+              onChange={(event) => setPaymentFilter(event.target.value)}
               className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-600 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
             >
-              <option>All invoices</option>
-              {[...new Set(invoiceRecords.map((invoice) => statusLabel(invoice.status)))].map(
+              <option>All payments</option>
+              {[...new Set(paymentRecords.map((payment) => statusLabel(payment.status)))].map(
                 (status) => (
                   <option key={status}>{status}</option>
                 ),
@@ -620,21 +589,21 @@ export default function BillingPage() {
         {loadError ? (
           <div className="px-6 py-14 text-center">
             <FileText className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
-            <h3 className="mt-3 font-semibold text-slate-800">Invoices unavailable</h3>
+            <h3 className="mt-3 font-semibold text-slate-800">Payment history unavailable</h3>
             <p className="mt-1 text-sm text-slate-500">
-              Refresh billing after the billing service is available.
+              Refresh billing to reload payment history.
             </p>
           </div>
-        ) : visibleInvoices.length === 0 ? (
+        ) : visiblePayments.length === 0 ? (
           <div className="px-6 py-14 text-center">
             <FileText className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
             <h3 className="mt-3 font-semibold text-slate-800">
-              {invoiceRecords.length ? "No invoices found" : "No invoices yet"}
+              {paymentRecords.length ? "No payments found" : "No payments recorded yet"}
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              {invoiceRecords.length
-                ? "Try another invoice number or payment status."
-                : "Invoices will appear here after a subscription payment is recorded."}
+              {paymentRecords.length
+                ? "Try another payment reference or status."
+                : "Payment history will appear here after a subscription payment is recorded."}
             </p>
           </div>
         ) : (
@@ -642,42 +611,42 @@ export default function BillingPage() {
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-6 py-3 font-semibold">Invoice</th>
+                  <th className="px-6 py-3 font-semibold">Payment reference</th>
                   <th className="px-6 py-3 font-semibold">Date</th>
                   <th className="px-6 py-3 font-semibold">Amount</th>
                   <th className="px-6 py-3 font-semibold">Status</th>
-                  <th className="px-6 py-3 text-right font-semibold">Receipt</th>
+                  <th className="px-6 py-3 text-right font-semibold">Export</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {visibleInvoices.map((invoice) => (
-                  <tr key={invoice.id} className="hover:bg-slate-50/70">
+                {visiblePayments.map((payment) => (
+                  <tr key={payment.id} className="hover:bg-slate-50/70">
                     <td className="px-6 py-4 font-semibold text-slate-800">
                       <span className="inline-flex items-center gap-2">
                         <FileText className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                        {invoice.id}
+                        {payment.id}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-slate-500">{formatDate(invoice.date)}</td>
+                    <td className="px-6 py-4 text-slate-500">{formatDate(payment.date)}</td>
                     <td className="px-6 py-4 font-medium text-slate-700">
-                      {formatMoney(invoice.amount, invoice.currency)}
+                      {formatMoney(payment.amount, payment.currency)}
                     </td>
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${String(invoice.status).toUpperCase() === "PAID" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${String(payment.status).toUpperCase() === "PAID" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}
                       >
                         <span
-                          className={`h-1.5 w-1.5 rounded-full ${String(invoice.status).toUpperCase() === "PAID" ? "bg-emerald-500" : "bg-amber-500"}`}
+                          className={`h-1.5 w-1.5 rounded-full ${String(payment.status).toUpperCase() === "PAID" ? "bg-emerald-500" : "bg-amber-500"}`}
                         />
-                        {statusLabel(invoice.status)}
+                        {statusLabel(payment.status)}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <button className="cursor-pointer"
+                      <button
                         type="button"
-                        onClick={() => downloadInvoice(invoice)}
+                        onClick={() => downloadPaymentRecord(payment)}
                         className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
-                        aria-label={`Download ${invoice.id} receipt`}
+                        aria-label={`Export payment record ${payment.id}`}
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         Download

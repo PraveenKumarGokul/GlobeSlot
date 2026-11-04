@@ -83,10 +83,33 @@ async function updateAppointmentStatus(req, res) {
 }
 
 async function getServices(req, res) {
-  const services = await prisma.service.findMany({
+  const records = await prisma.service.findMany({
     where: { businessId: req.tenant.business.id },
+    include: {
+      staffServices: {
+        include: {
+          staffProfile: {
+            select: {
+              id: true,
+              displayName: true,
+              isActive: true,
+              user: { select: { fullName: true, isActive: true } },
+            },
+          },
+        },
+      },
+    },
     orderBy: { name: "asc" },
   });
+  const services = records.map(({ staffServices, ...service }) => ({
+    ...service,
+    assignedStaff: staffServices
+      .filter(({ staffProfile }) => staffProfile.isActive && staffProfile.user?.isActive !== false)
+      .map(({ staffProfile }) => ({
+        id: staffProfile.id,
+        name: staffProfile.displayName || staffProfile.user?.fullName || "Staff member",
+      })),
+  }));
   res.json({ services });
 }
 

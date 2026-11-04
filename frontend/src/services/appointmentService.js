@@ -6,6 +6,7 @@ export const appointmentService = {
   create: (data) => api.post('/appointments', data),
   update: (id, data) => api.put(`/appointments/${id}`, data),
   updateStatus: (id, status) => api.patch(`/appointments/${id}/status`, { status }),
+  assignStaff: (id, staffProfileId) => api.patch(`/appointments/${id}/staff`, { staffProfileId }),
   cancel: (id) => api.delete(`/appointments/${id}`)
 }
 

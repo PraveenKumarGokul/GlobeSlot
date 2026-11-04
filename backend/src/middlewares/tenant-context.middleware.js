@@ -13,7 +13,7 @@ async function tenantContextMiddleware(req, res, next) {
   const user = await prisma.user.findFirst({
     where: {
       OR: [
-        { firebaseUuid },
+        { firebaseUuid: firebaseUid },
         ...(isUuid ? [{ id: firebaseUid }] : []),
         ...(req.user?.email ? [{ email: req.user.email.toLowerCase() }] : []),
       ],

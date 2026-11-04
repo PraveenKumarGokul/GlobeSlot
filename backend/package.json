@@ -7,7 +7,9 @@
     "start": "node src/server.js",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
-    "tenant:setup": "node src/scripts/setup-tenant-admin.js"
+    "tenant:setup": "node src/scripts/setup-tenant-admin.js",
+    "postinstall": "prisma generate",
+    "predev": "npm run prisma:generate"
   },
   "keywords": [],
   "author": "",

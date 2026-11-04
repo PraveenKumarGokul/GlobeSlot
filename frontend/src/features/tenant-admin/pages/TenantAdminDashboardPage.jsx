@@ -106,24 +106,6 @@ function formatTime(appointment) {
     : appointment.time || "Time unavailable";
 }
 
-function MetricCard({ title, value, note, icon: Icon, accent }) {
-  return (
-    <article className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-900/5">
-      <div className={`absolute inset-x-0 top-0 h-1 ${accent}`} />
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-slate-500">{title}</p>
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-          <Icon className="h-5 w-5" />
-        </span>
-      </div>
-      <p className="mt-4 text-3xl font-bold tracking-tight text-slate-900">
-        {value}
-      </p>
-      <p className="mt-1 text-xs text-slate-500">{note}</p>
-    </article>
-  );
-}
-
 function PanelHeading({ eyebrow, title, detail, action }) {
   return (
     <div className="flex items-start justify-between gap-3">
@@ -336,92 +318,44 @@ export default function TenantAdminDashboardPage() {
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-6 pb-8">
-      <section className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-blue-600 to-blue-700 p-6 text-white shadow-lg shadow-blue-900/10 sm:p-8">
-        <div
-          aria-hidden="true"
-          className="absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-white/10 blur-2xl"
-        />
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
-                <span className="h-1.5 w-1.5 rounded-full bg-blue-100" />
-                {workspaceTitle}
-              </span>
-              <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-medium text-blue-100">
-                {roleLabel}
-              </span>
-              {adminEmail && (
-                <span className="text-xs text-blue-100/90 font-mono">
-                  {adminEmail}
-                </span>
-              )}
-            </div>
-            <h1 className="mt-4 text-2xl font-bold text-white tracking-tight sm:text-3xl">
-              Welcome back, {adminName}
-            </h1>
-            <p className="mt-1 text-sm text-blue-100">
-              Your appointment and operations overview for {monthLabel}.
-            </p>
-          </div>
+      <section aria-label="Tenant dashboard overview" className="tenant-admin-hero grid items-center gap-7 overflow-hidden rounded-2xl bg-linear-to-r from-blue-600 to-blue-500 p-6 text-white shadow-xl shadow-blue-600/10 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={loadAppointments}
-              disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-60 cursor-pointer"
-            >
-              <RotateCw
-                className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
-              />
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-100">
+              <Activity className="h-4 w-4" aria-hidden="true" />
+              Workspace overview
+            </span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-medium text-white">{workspaceTitle}</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-medium text-blue-100">{roleLabel}</span>
+          </div>
+          <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">Welcome back, {adminName}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-blue-50 sm:text-base">Your appointment and operations overview for {monthLabel}.</p>
+          {adminEmail && <p className="mt-2 break-all text-xs text-blue-100/90">{adminEmail}</p>}
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <button type="button" onClick={loadAppointments} disabled={loading} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-white/20 disabled:cursor-wait disabled:opacity-55">
+              <RotateCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden="true" />
               {loading ? "Refreshing…" : "Refresh"}
             </button>
-            <Link
-              to="/tenant-admin/appointments"
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50"
-            >
-              Manage appointments <ArrowRight className="h-4 w-4" />
+            <Link to="/tenant-admin/appointments" className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50">
+              Manage appointments <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
-      </section>
 
-      <section
-        aria-label="Appointment summary"
-        className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4"
-      >
-        <MetricCard
-          title="Appointments today"
-          value={loading || error ? "—" : todayLabel}
-          note="Scheduled for today"
-          icon={CalendarDays}
-          accent="bg-blue-500"
-        />
-        <MetricCard
-          title="Completed visits"
-          value={loading || error ? "—" : completedLabel}
-          note="From appointment records"
-          icon={CheckCircle2}
-          accent="bg-emerald-500"
-        />
-        <MetricCard
-          title="Active appointments"
-          value={loading || error ? "—" : activeLabel}
-          note={
-            loading || error
-              ? "Awaiting live data"
-              : `${cancelledCount} cancelled or no-show`
-          }
-          icon={Activity}
-          accent="bg-indigo-500"
-        />
-        <MetricCard
-          title="Staff scheduled today"
-          value={loading || error ? "—" : staffToday.length}
-          note="Staff assigned to today’s appointments"
-          icon={Users}
-          accent="bg-violet-500"
-        />
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Appointment summary">
+          {[
+            { title: "Today", value: todayLabel, icon: CalendarDays },
+            { title: "Completed", value: completedLabel, icon: CheckCircle2 },
+            { title: "Active", value: activeLabel, icon: Activity },
+            { title: "Staff today", value: loading || error ? "—" : staffToday.length, icon: Users },
+          ].map(({ title, value, icon: Icon }) => (
+            <article key={title} className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
+              <Icon className="h-4 w-4 text-blue-100" aria-hidden="true" />
+              <strong className="mt-1 text-xl font-bold text-white sm:text-2xl">{loading || error ? "—" : value}</strong>
+              <span className="text-[11px] font-medium text-blue-100">{title}</span>
+            </article>
+          ))}
+        </div>
       </section>
 
       <div className="grid gap-5 2xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,.8fr)]">

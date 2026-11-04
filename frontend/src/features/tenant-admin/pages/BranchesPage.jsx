@@ -138,15 +138,11 @@ function StatusBadge({ status }) {
 
 function StatCard({ icon: Icon, label, value, note }) {
   return (
-    <article className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-medium text-blue-100">{label}</p>
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white">
-          <Icon className="h-4 w-4" aria-hidden="true" />
-        </span>
-      </div>
-      <p className="mt-3 text-2xl font-bold text-white">{value}</p>
-      <p className="mt-1 text-[11px] text-blue-100">{note}</p>
+    <article className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
+      <Icon className="h-4 w-4 text-blue-100" aria-hidden="true" />
+      <strong className="mt-1 text-xl font-bold text-white sm:text-2xl">{value}</strong>
+      <span className="text-[11px] font-medium text-blue-100">{label}</span>
+      <span className="text-[10px] text-blue-100/80">{note}</span>
     </article>
   );
 }
@@ -327,55 +323,20 @@ export default function BranchesPage() {
         </p>
       )}
 
-      <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-800 p-5 text-white shadow-lg shadow-blue-950/10 sm:p-7">
-        <div
-          aria-hidden="true"
-          className="absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-blue-400/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-32 left-1/3 -z-10 h-64 w-64 rounded-full bg-indigo-400/15 blur-3xl"
-        />
-        <div className="relative">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-200">
+      <section aria-label="Branch overview" className="tenant-admin-hero grid items-center gap-7 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 p-6 text-white shadow-xl shadow-blue-600/10 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-100">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             Location overview
           </div>
-          <div className="mt-3 max-w-2xl">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Every location, organized.
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-blue-100">
-              Keep branch addresses and operating status easy to find as your
-              workspace grows.
-            </p>
-          </div>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              icon={Building2}
-              label="Total branches"
-              value={loading || loadError ? "-" : branches.length}
-              note="In this workspace"
-            />
-            <StatCard
-              icon={CheckCircle2}
-              label="Active locations"
-              value={loading || loadError ? "-" : activeCount}
-              note="Currently operating"
-            />
-            <StatCard
-              icon={Clock3}
-              label="Onboarding"
-              value={loading || loadError ? "-" : onboardingCount}
-              note="Preparing to open"
-            />
-            <StatCard
-              icon={Globe2}
-              label="Cities covered"
-              value={loading || loadError ? "-" : cityCount}
-              note="Across your locations"
-            />
-          </div>
+          <h2 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">Every location, organized.</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-blue-50 sm:text-base">Keep branch addresses and operating status easy to find as your workspace grows.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Branch summary">
+          <StatCard icon={Building2} label="Total branches" value={loading || loadError ? "—" : branches.length} note="In this workspace" />
+          <StatCard icon={CheckCircle2} label="Active locations" value={loading || loadError ? "—" : activeCount} note="Currently operating" />
+          <StatCard icon={Clock3} label="Onboarding" value={loading || loadError ? "—" : onboardingCount} note="Preparing to open" />
+          <StatCard icon={Globe2} label="Cities covered" value={loading || loadError ? "—" : cityCount} note="Across your locations" />
         </div>
       </section>
 
@@ -437,14 +398,18 @@ export default function BranchesPage() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
+          <div className={editingBranchId
+            ? "grid gap-4 p-4 sm:p-5"
+            : "grid gap-4 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3"}>
             {filtered.map((branch, index) => {
               const isHoursSaved = Array.isArray(branch.operatingHours) && branch.operatingHours.length === 7;
               const hoursHaveChanged = !isHoursSaved || JSON.stringify(Object.values(hoursDraft)) !== JSON.stringify(Object.values(readHours(branch.operatingHours)));
               return (
               <article
                 key={branch.id || index}
-                className="group flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-950/5"
+                className={`group flex min-w-0 flex-col rounded-2xl border bg-white p-5 transition duration-200 ${editingBranchId === branch.id
+                  ? "border-violet-200 shadow-md ring-1 ring-violet-100"
+                  : "border-slate-200 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-lg hover:shadow-slate-950/5"}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 text-blue-700 ring-1 ring-inset ring-blue-100 transition group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:text-white">
@@ -501,18 +466,18 @@ export default function BranchesPage() {
                   </div>
                 </div>
                 {branch.id && (
-                  <button className="cursor-pointer"
+                  <button
                     type="button"
                     onClick={() => openBranchHours(branch)}
                     aria-expanded={editingBranchId === branch.id}
-                    className="mt-5 inline-flex items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+                    className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-700 transition hover:border-violet-300 hover:bg-violet-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-100"
                   >
                     {editingBranchId === branch.id ? "Close schedule editor" : "Manage hours & holidays"}
                   </button>
                 )}
 
                 {editingBranchId === branch.id && (
-                  <div className="mt-4 space-y-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="mt-4 min-w-0 space-y-6 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
                     <section aria-label={`${branch.name} opening hours`}>
                       <div className="flex items-center justify-between gap-2">
                         <div>
@@ -521,7 +486,7 @@ export default function BranchesPage() {
                         </div>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${hoursHaveChanged ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>
                           {hoursHaveChanged ? "Unsaved changes" : "Saved"}
                         </span>
@@ -529,20 +494,20 @@ export default function BranchesPage() {
                           <button type="button" onClick={copyMondayToWeekdays} disabled={savingHours} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 cursor-pointer">
                             <Copy className="h-3.5 w-3.5" aria-hidden="true" />Copy Monday to weekdays
                           </button>
-                          <button className="cursor-pointer" type="button" onClick={() => setHoursDraft(readHours(branch.operatingHours))} disabled={!hoursHaveChanged || savingHours} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">
+                          <button type="button" onClick={() => setHoursDraft(readHours(branch.operatingHours))} disabled={!hoursHaveChanged || savingHours} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50">
                             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />Reset
                           </button>
-                          <button className="cursor-pointer" type="button" onClick={() => saveBranchHours(branch)} disabled={!hoursHaveChanged || savingHours} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                          <button type="button" onClick={() => saveBranchHours(branch)} disabled={!hoursHaveChanged || savingHours} className="min-h-9 rounded-lg bg-violet-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50">
                             {savingHours ? "Saving…" : "Save hours"}
                           </button>
                         </div>
                       </div>
 
-                      <div className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white px-3">
+                      <div className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm sm:px-4">
                         {WEEKDAYS.map(({ value, label }) => {
                           const day = hoursDraft[value];
                           return (
-                            <div key={value} className="grid gap-2 py-3 sm:grid-cols-[1fr_auto_auto] sm:items-center">
+                            <div key={value} className="grid min-w-0 gap-2.5 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center lg:grid-cols-[minmax(7rem,1fr)_auto_minmax(13rem,auto)]">
                               <span className="text-sm font-medium text-slate-700">{label}</span>
                               <label className="flex items-center gap-2 text-xs text-slate-600">
                                 <input
@@ -553,14 +518,14 @@ export default function BranchesPage() {
                                 />
                                 Open
                               </label>
-                              <div className="flex gap-1.5">
+                              <div className="grid min-w-0 grid-cols-2 gap-2 sm:col-span-2 lg:col-span-1">
                                 <input
                                   type="time"
                                   aria-label={`${label} opening time`}
                                   value={day.opensAt}
                                   disabled={!day.isOpen}
                                   onChange={(event) => setHoursDraft((current) => ({ ...current, [value]: { ...current[value], opensAt: event.target.value } }))}
-                                  className="w-24 rounded-lg border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-100"
+                                  className="min-h-10 min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:bg-slate-100 disabled:text-slate-400"
                                 />
                                 <input
                                   type="time"
@@ -568,7 +533,7 @@ export default function BranchesPage() {
                                   value={day.closesAt}
                                   disabled={!day.isOpen}
                                   onChange={(event) => setHoursDraft((current) => ({ ...current, [value]: { ...current[value], closesAt: event.target.value } }))}
-                                  className="w-24 rounded-lg border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-100"
+                                  className="min-h-10 min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:bg-slate-100 disabled:text-slate-400"
                                 />
                               </div>
                             </div>
@@ -580,18 +545,18 @@ export default function BranchesPage() {
                     <section aria-label={`${branch.name} closure dates`} className="border-t border-slate-200 pt-4">
                       <h4 className="font-semibold text-slate-900">Holidays & closure dates</h4>
                       <p className="mt-1 text-xs text-slate-500">Keep public holidays and planned closures visible for your team.</p>
-                      <form onSubmit={(event) => addBranchClosure(event, branch)} className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+                      <form onSubmit={(event) => addBranchClosure(event, branch)} className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <label className="grid gap-1 text-xs font-medium text-slate-600">
                           Date
-                          <input type="date" required min={localDateValue()} value={closureDraft.closureDate} onChange={(event) => setClosureDraft((current) => ({ ...current, closureDate: event.target.value }))} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                          <input type="date" required min={localDateValue()} value={closureDraft.closureDate} onChange={(event) => setClosureDraft((current) => ({ ...current, closureDate: event.target.value }))} className="min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
                         </label>
                         <label className="grid gap-1 text-xs font-medium text-slate-600">
                           Holiday or closure name
-                          <input required maxLength={100} value={closureDraft.title} onChange={(event) => setClosureDraft((current) => ({ ...current, title: event.target.value }))} placeholder="e.g. Public holiday" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                          <input required maxLength={100} value={closureDraft.title} onChange={(event) => setClosureDraft((current) => ({ ...current, title: event.target.value }))} placeholder="e.g. Public holiday" className="min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
                         </label>
                         <label className="grid gap-1 text-xs font-medium text-slate-600">
                           Note <span className="font-normal text-slate-400">(optional)</span>
-                          <input maxLength={240} value={closureDraft.note} onChange={(event) => setClosureDraft((current) => ({ ...current, note: event.target.value }))} placeholder="Short note for your team" className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm" />
+                          <input maxLength={240} value={closureDraft.note} onChange={(event) => setClosureDraft((current) => ({ ...current, note: event.target.value }))} placeholder="Short note for your team" className="min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
                         </label>
                         <button type="submit" disabled={savingClosure || !closureDraft.closureDate || !closureDraft.title.trim()} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 cursor-pointer">
                           {savingClosure ? "Adding…" : "Add closure date"}
@@ -608,7 +573,7 @@ export default function BranchesPage() {
                               </div>
                               <p className="mt-0.5 text-xs text-slate-500">{closureDateLabel(closure.closureDate)}{closure.note ? ` · ${closure.note}` : ""}</p>
                             </div>
-                            <button className="cursor-pointer" type="button" onClick={() => removeBranchClosure(branch, closure)} disabled={removingClosureId === closure.id} aria-label={`Remove ${closure.title} closure`} className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-50">
+                            <button type="button" onClick={() => removeBranchClosure(branch, closure)} disabled={removingClosureId === closure.id} aria-label={`Remove ${closure.title} closure`} className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:cursor-wait disabled:opacity-50">
                               {removingClosureId === closure.id ? "Removing…" : "Remove"}
                             </button>
                           </div>

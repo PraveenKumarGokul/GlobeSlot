@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search, RotateCw, Download, Users, UserCheck, UserX, Mail, BriefcaseBusiness, X, SlidersHorizontal, ArrowDownUp, Eye } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import staffService from '../../../services/staffService.js'
-import { EXAMPLE_STAFF } from '../data/exampleData.js'
+import serviceService from '../../../services/serviceService.js'
+import { EXAMPLE_SERVICES, EXAMPLE_STAFF } from '../data/exampleData.js'
+import { getDemoStaffAssignments, saveDemoStaffAssignments } from '../data/demoAssignments.js'
 
 function getStaff(payload) {
   if (Array.isArray(payload)) return payload
@@ -13,6 +15,14 @@ function getStaff(payload) {
   if (Array.isArray(payload?.data?.members)) return payload.data.members
   return null
 }
+function getServices(payload) {
+  if (Array.isArray(payload)) return payload
+  if (Array.isArray(payload?.services)) return payload.services
+  if (Array.isArray(payload?.data?.services)) return payload.data.services
+  return null
+}
+function serviceIsActive(service) { return service.isActive ?? service.active ?? String(service.status || '').toLowerCase() === 'active' }
+function serviceIdsFor(member) { return (member?.services || []).map((service) => service.id).filter(Boolean) }
 function nameOf(member) { return member.displayName || member.name || member.fullName || member.user?.name || member.user?.fullName || 'Name unavailable' }
 function emailOf(member) { return member.email || member.user?.email || '' }
 function roleOf(member) { return member.designation || member.role || member.user?.role || 'Role not listed' }
@@ -23,6 +33,10 @@ function csvValue(value) { return `"${String(value ?? '').replaceAll('"', '""')}
 
 export default function StaffManagementPage() {
   const [staff, setStaff] = useState([])
+  const [services, setServices] = useState([])
+  const [serviceDraft, setServiceDraft] = useState([])
+  const [savingAssignments, setSavingAssignments] = useState(false)
+  const [assignmentMessage, setAssignmentMessage] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('All')
   const [role, setRole] = useState('All roles')
@@ -30,32 +44,86 @@ export default function StaffManagementPage() {
   const [selected, setSelected] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [setShowingExampleData] = useState(false)
+  const [showingExampleData, setShowingExampleData] = useState(false)
 
   const loadStaff = useCallback(async () => {
     setLoading(true)
     setError('')
     setShowingExampleData(false)
     try {
-      const response = await staffService.getAll()
-      const list = getStaff(response.data)
-      if (!list) throw new Error('The staff service returned an unexpected response.')
-      if (list.length === 0) {
-        setStaff(EXAMPLE_STAFF)
-        setShowingExampleData(true)
-      } else {
-        setStaff(list)
-      }
-      setSelected((current) => list.find((member) => member.id === current?.id) || null)
-    } catch {
-      setStaff(EXAMPLE_STAFF)
+      const [staffResponse, serviceResponse] = await Promise.all([
+        staffService.getAll(),
+        serviceService.getAll(),
+      ])
+      const staffList = getStaff(staffResponse.data)
+      const serviceList = getServices(serviceResponse.data)
+      if (!staffList || !serviceList) throw new Error('The workspace returned an unexpected staff or services response.')
+
+      const useExamples = staffList.length === 0 || serviceList.length === 0
+      const nextServices = useExamples ? EXAMPLE_SERVICES : serviceList
+      const nextStaff = useExamples ? EXAMPLE_STAFF : staffList
+      const savedAssignments = getDemoStaffAssignments()
+      const displayStaff = useExamples ? nextStaff.map((member) => ({ ...member, services: (savedAssignments[member.id] || []).map((id) => nextServices.find((service) => service.id === id)).filter(Boolean) })) : nextStaff
+      setStaff(displayStaff)
+      setServices(nextServices)
+      setShowingExampleData(useExamples)
+      setSelected((current) => staffList.find((member) => member.id === current?.id) || null)
+      setServiceDraft([])
+    } catch (loadError) {
+      setError(loadError.response?.data?.error?.message || loadError.message || 'Could not load live staff and services.')
+      const savedAssignments = getDemoStaffAssignments()
+      setStaff(EXAMPLE_STAFF.map((member) => ({ ...member, services: (savedAssignments[member.id] || []).map((id) => EXAMPLE_SERVICES.find((service) => service.id === id)).filter(Boolean) })))
+      setServices(EXAMPLE_SERVICES)
       setSelected(null)
+      setServiceDraft([])
       setShowingExampleData(true)
     } finally {
       setLoading(false)
     }
-  }, [setShowingExampleData])
+  }, [])
   useEffect(() => { loadStaff() }, [loadStaff])
+
+  function toggleStaffDetails(member) {
+    const closing = selected?.id === member.id
+    setSelected(closing ? null : member)
+    setServiceDraft(closing ? [] : serviceIdsFor(member))
+    setAssignmentMessage('')
+  }
+
+  function toggleService(serviceId) {
+    setServiceDraft((current) => current.includes(serviceId)
+      ? current.filter((id) => id !== serviceId)
+      : [...current, serviceId])
+    setAssignmentMessage('')
+  }
+
+  async function saveServiceAssignments() {
+    if (!selected?.id) return
+    setSavingAssignments(true)
+    setAssignmentMessage('')
+    try {
+      if (showingExampleData) {
+        saveDemoStaffAssignments(selected.id, serviceDraft)
+        const savedServices = services.filter((service) => serviceDraft.includes(service.id))
+        const updatedStaff = { ...selected, services: savedServices }
+        setStaff((current) => current.map((member) => member.id === selected.id ? updatedStaff : member))
+        setSelected(updatedStaff)
+        setAssignmentMessage('Demo assignments saved in this browser.')
+        return
+      }
+      const response = await staffService.updateServices(selected.id, serviceDraft)
+      const savedServices = response.data?.services || services.filter((service) => serviceDraft.includes(service.id))
+      const updatedStaff = { ...selected, services: savedServices }
+      setStaff((current) => current.map((member) => member.id === selected.id ? updatedStaff : member))
+      setSelected(updatedStaff)
+      setServiceDraft(savedServices.map((service) => service.id))
+      setAssignmentMessage('Service assignments saved.')
+    } catch (saveError) {
+      setAssignmentMessage(saveError.response?.data?.error?.message || 'Assignments could not be saved. Please try again.')
+    } finally {
+      setSavingAssignments(false)
+    }
+  }
 
   const roles = useMemo(() => [...new Set(staff.map(roleOf).filter((item) => item !== 'Role not listed'))].sort(), [staff])
   const activeCount = staff.filter(active).length
@@ -103,7 +171,7 @@ export default function StaffManagementPage() {
         </div>
       </PageHeader>
 
-      <section className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] items-center gap-8 overflow-hidden rounded-2xl bg-linear-to-r from-blue-600 to-blue-500 p-6 sm:p-8 md:p-10 text-white shadow-xl shadow-blue-600/10">
+      <section className="tenant-admin-hero grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] items-center gap-8 overflow-hidden rounded-2xl bg-linear-to-r from-blue-600 to-blue-500 p-6 sm:p-8 md:p-10 text-white shadow-xl shadow-blue-600/10">
         <div className="max-w-xl">
           <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-100">
             <Users className="h-4 w-4" />
@@ -279,12 +347,12 @@ export default function StaffManagementPage() {
 
                   <button className="cursor-pointer"
                     type="button"
-                    onClick={() => setSelected(selectedMember ? null : member)}
+                    onClick={() => toggleStaffDetails(member)}
                     aria-expanded={selectedMember}
                     className="mt-2 inline-flex items-center gap-1.5 py-1 text-xs font-bold text-blue-600 hover:text-blue-800 cursor-pointer transition"
                   >
                     <Eye className="h-3.5 w-3.5" />
-                    {selectedMember ? 'Hide details' : 'View details'}
+                    {selectedMember ? 'Hide details' : 'Manage services'}
                   </button>
                 </article>
               )
@@ -327,6 +395,33 @@ export default function StaffManagementPage() {
               <span className="block text-[11px] font-medium text-slate-500">Services</span>
               <strong className="mt-1 block text-sm font-semibold text-slate-900 break-words">{listOfServices(selected).join(', ') || 'No assignments listed'}</strong>
             </div>
+          </div>
+          <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="font-semibold text-slate-900">Services this person can provide</h3>
+                <p className="mt-1 text-sm text-slate-500">Choose the services that should be available when assigning bookings.</p>
+              </div>
+              <button type="button" onClick={saveServiceAssignments} disabled={savingAssignments || JSON.stringify([...serviceDraft].sort()) === JSON.stringify([...serviceIdsFor(selected)].sort())} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />
+                {savingAssignments ? 'Saving assignments…' : 'Save assignments'}
+              </button>
+            </div>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {services.filter((service) => serviceIsActive(service) || serviceDraft.includes(service.id)).map((service) => {
+                const checked = serviceDraft.includes(service.id)
+                return (
+                  <label key={service.id} className={`flex min-w-0 items-start gap-3 rounded-xl border p-3 transition ${checked ? 'border-blue-200 bg-blue-50/60' : 'border-slate-200 bg-white hover:border-slate-300'} ${showingExampleData ? 'cursor-pointer' : 'cursor-pointer'}`}>
+                    <input type="checkbox" checked={checked} disabled={savingAssignments || (!serviceIsActive(service) && !checked)} onChange={() => toggleService(service.id)} className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-slate-800">{service.name}</span>
+                      <span className="mt-0.5 block text-xs text-slate-500">{service.durationMinutes ? `${service.durationMinutes} min` : 'Duration not set'}{serviceIsActive(service) ? '' : ' · Inactive'}</span>
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+            {assignmentMessage && <p role="status" className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">{assignmentMessage}</p>}
           </div>
         </section>
       )}

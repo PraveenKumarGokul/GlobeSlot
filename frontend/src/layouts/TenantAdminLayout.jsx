@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import DashboardLayout from '../components/layout/DashboardLayout.jsx'
 import tenantAdminNavigation from '../features/tenant-admin/navigation.js'
+import '../features/tenant-admin/tenant-admin-theme.css'
 
 export default function TenantAdminLayout({ user, onLogout, items = tenantAdminNavigation }) {
   const location = useLocation()
@@ -16,7 +17,9 @@ export default function TenantAdminLayout({ user, onLogout, items = tenantAdminN
       user={user}
       onLogout={onLogout}
     >
-      <Outlet />
+      <div className="tenant-admin-pages">
+        <Outlet />
+      </div>
     </DashboardLayout>
   )
 }
