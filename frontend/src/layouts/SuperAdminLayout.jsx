@@ -43,7 +43,7 @@ export default function SuperAdminLayout({ user, onLogout, items }) {
         const label = (item.label || '').toLowerCase()
         if (label.includes('notification') || p.includes('/notifications')) return false
         if (label.includes('profile') || p.includes('/profile')) return false
-        if (p.includes('/settings') && !p.includes('/account-settings')) return false
+        if (p.includes('/settings')) return false
         if (permissions.length === 0) return true
         if (p.includes('/tenants') || p.includes('/tenant-requests')) return permissions.some((x) => x.toLowerCase().includes('tenant'))
         if (p.includes('/users') || p.includes('/roles-permissions')) return permissions.some((x) => x.toLowerCase().includes('user'))

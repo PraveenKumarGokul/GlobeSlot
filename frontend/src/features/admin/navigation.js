@@ -6,7 +6,6 @@ import {
   Receipt,
   BarChart3,
   FileText,
-  Settings,
   LifeBuoy,
   UserCheck,
   ShieldCheck,
@@ -29,7 +28,6 @@ export const adminNavigation = [
   { label: 'Activity Logs', path: '/admin/audit-logs', icon: FileText },
   
   { label: 'Announcements', path: '/admin/announcements', icon: Megaphone },
-  { label: 'Account Settings', path: '/admin/account-settings', icon: Settings },
   { label: 'Support & Helpdesk', path: '/admin/support', icon: LifeBuoy, badge: 2 }
 ]
 

@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import {
   BadgeCheck,
   Check,
@@ -15,7 +14,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sliders,
-  Smartphone,
   UserCheck,
   UserRound,
 } from "lucide-react";
@@ -57,23 +55,6 @@ export default function ProfilePage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
-  const location = useLocation();
-  const navigate = useNavigate();
-  const isSubAdmin = location.pathname.startsWith("/admin") || (user?.role || "").toUpperCase() === "ADMIN";
-  const activeTab = location.pathname.includes("/account-settings") ? "settings" : "profile";
-
-  const [notificationPrefs, setNotificationPrefs] = useState({
-    tenantRequests: true,
-    appointments: true,
-    securityAlerts: true,
-    billingDigests: false,
-  });
-
-  const handleTogglePref = (key) => {
-    setNotificationPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
-    setSaveStatus({ type: "success", message: "Account preference updated." });
-    setTimeout(() => setSaveStatus(null), 3000);
-  };
 
   const [editForm, setEditForm] = useState({
     fullName: user?.fullName || "Super Administrator",
@@ -133,120 +114,6 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {isSubAdmin && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3 mb-6">
-          <button
-            type="button"
-            onClick={() => navigate("/admin/profile")}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              activeTab === "profile"
-                ? "bg-brand-700 text-white shadow-xs"
-                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            My Profile
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("/admin/account-settings")}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              activeTab === "settings"
-                ? "bg-brand-700 text-white shadow-xs"
-                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            Account Settings &amp; Preferences
-          </button>
-        </div>
-      )}
-
-
-      {activeTab === "settings" && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-900">Email &amp; Notification Preferences</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Control operational dispatches sent to your registered address.</p>
-            </div>
-            <div className="divide-y divide-slate-100 text-xs">
-              {[
-                { key: "tenantRequests", label: "Tenant Registration Inquiries", desc: "Immediate notifications when new organizations request provisioning." },
-                { key: "appointments", label: "Appointment Volume & Surge Alerts", desc: "Dispatches when booking rates spike above baseline thresholds." },
-                { key: "securityAlerts", label: "High-Priority Security Advisories", desc: "Automated notifications regarding credential verification and logins." },
-                { key: "billingDigests", label: "Weekly Subscription & Revenue Digest", desc: "Summary reports of payments collected across assigned tenants." },
-              ].map((item) => (
-                <div key={item.key} className="py-3 flex items-center justify-between gap-4">
-                  <div>
-                    <span className="font-semibold text-slate-900 block">{item.label}</span>
-                    <span className="text-[11px] text-slate-500 block mt-0.5">{item.desc}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleTogglePref(item.key)}
-                    className={`w-10 h-6 flex items-center rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
-                      notificationPrefs[item.key] ? "bg-brand-700 justify-end" : "bg-slate-200 justify-start"
-                    }`}
-                  >
-                    <span className="w-4 h-4 rounded-full bg-white shadow-xs block" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-900">Session Security &amp; Credentials</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Authentication status under Super Admin governance.</p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-                <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
-                  <ShieldCheck className="w-4.5 h-4.5" />
-                </div>
-                <div>
-                  <span className="font-bold text-slate-900 block">Two-Factor Authentication (MFA)</span>
-                  <span className="text-[11px] text-emerald-700 font-semibold block mt-0.5">Enforced &amp; Active</span>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-                <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
-                  <UserCheck className="w-4.5 h-4.5" />
-                </div>
-                <div>
-                  <span className="font-bold text-slate-900 block">Supervising Administrator</span>
-                  <span className="text-[11px] text-slate-700 block mt-0.5">Alex Morgan (alex.morgan@globeslot.com)</span>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-                <div className="p-2 rounded-xl bg-slate-100 text-slate-600">
-                  <Smartphone className="w-4.5 h-4.5" />
-                </div>
-                <div>
-                  <span className="font-bold text-slate-900 block">Active Device Session</span>
-                  <span className="text-[11px] text-slate-500 block mt-0.5">Chrome on Windows (Current Session)</span>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-                <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
-                  <KeyRound className="w-4.5 h-4.5" />
-                </div>
-                <div>
-                  <span className="font-bold text-slate-900 block">Password Updated</span>
-                  <span className="text-[11px] text-slate-500 block mt-0.5">14 days ago &bull; Strong status</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-
-      {activeTab === "profile" && (
-      <>
       <PageHeader
         title="Super Admin Profile"
         description="Platform administrator root credentials, authority clearance, and security status"
@@ -663,8 +530,6 @@ export default function ProfilePage() {
           </table>
         </div>
       </div>
-      </>
-      )}
     </div>
   );
 }

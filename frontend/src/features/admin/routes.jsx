@@ -13,6 +13,7 @@ import AdminReportsPage from "./pages/AdminReportsPage.jsx";
 import AdminMonitoringPage from "./pages/AdminMonitoringPage.jsx";
 import AdminAuditLogsPage from "./pages/AdminAuditLogsPage.jsx";
 import AdminSupportPage from "./pages/AdminSupportPage.jsx";
+import AdminAnnouncementsPage from "./pages/AdminAnnouncementsPage.jsx";
 import AdminProfilePage from "./pages/AdminProfilePage.jsx";
 
 export function AdminGuard() {
@@ -63,6 +64,13 @@ export function AdminPermissionGuard({ requiredPermission }) {
     const hasPerm = permissions.some((p) => {
       const pl = p.toLowerCase();
       if (norm.includes("user") && pl.includes("user")) return true;
+      if (norm.includes("support") && (pl.includes("support") || pl.includes("help") || pl.includes("customer"))) return true;
+      if (norm.includes("announcement") && (pl.includes("announcement") || pl.includes("notification") || pl.includes("support"))) return true;
+      if (norm.includes("tenant") && pl.includes("tenant")) return true;
+      if (norm.includes("billing") && (pl.includes("billing") || pl.includes("subscription"))) return true;
+      if (norm.includes("analytic") && (pl.includes("analytic") || pl.includes("report"))) return true;
+      if (norm.includes("monitor") && (pl.includes("monitor") || pl.includes("telemetry") || pl.includes("appointment"))) return true;
+      if (norm.includes("audit") && (pl.includes("audit") || pl.includes("log"))) return true;
       return pl === norm || pl.includes(norm) || norm.includes(pl);
     });
     if (!hasPerm) {
@@ -124,15 +132,14 @@ export const adminRoutes = (
       </Route>
       <Route
         element={
-          <AdminPermissionGuard requiredPermission="Support Desk Access" />
+          <AdminPermissionGuard requiredPermission="Customer Support" />
         }
       >
         <Route path="support" element={<AdminSupportPage />} />
         <Route path="notifications" element={<AdminSupportPage />} />
-        <Route path="announcements" element={<AdminSupportPage />} />
       </Route>
+      <Route path="announcements" element={<AdminAnnouncementsPage />} />
       <Route path="profile" element={<AdminProfilePage />} />
-      <Route path="account-settings" element={<AdminProfilePage />} />
       <Route path="settings" element={<Navigate to="/admin" replace />} />
     </Route>
   </Route>

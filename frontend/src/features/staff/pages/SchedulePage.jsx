@@ -717,41 +717,6 @@ export default function SchedulePage() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-1">
-        <button
-          type="button"
-          onClick={() => setActiveTab('calendar')}
-          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-            activeTab === 'calendar'
-              ? 'bg-white text-blue-600 border border-slate-200/80 shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-          }`}
-        >
-          Weekly Calendar
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('hours')}
-          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-            activeTab === 'hours'
-              ? 'bg-white text-blue-600 border border-slate-200/80 shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-          }`}
-        >
-          Working Hours (Mon - Sun)
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('preferences')}
-          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-            activeTab === 'preferences'
-              ? 'bg-white text-blue-600 border border-slate-200/80 shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-          }`}
-        >
-          Availability Preferences
-        </button>
-      </div>
 
       {activeTab === 'calendar' && (
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden space-y-4">

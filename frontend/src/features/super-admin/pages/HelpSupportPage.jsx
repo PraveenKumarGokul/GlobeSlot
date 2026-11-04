@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import {
   Search,
@@ -7,12 +7,7 @@ import {
   X,
   Bell,
   Megaphone,
-  LifeBuoy,
-  MessageSquare,
-  Clock,
-  Check,
-  AlertTriangle,
-  Info
+  Check
 } from "lucide-react";
 
 const INITIAL_TICKETS = [
@@ -76,8 +71,6 @@ const TICKET_STATUS_OPTIONS = [
 
 export default function HelpSupportPage() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const isSubAdmin = location.pathname.startsWith("/admin");
   const activeTab = location.pathname.includes("/notifications")
     ? "notifications"
     : location.pathname.includes("/announcements")
@@ -199,49 +192,6 @@ export default function HelpSupportPage() {
               </button>
             </div>
           </div>
-        </div>
-      )}
-
-      {isSubAdmin && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
-          <button
-            type="button"
-            onClick={() => navigate("/admin/support")}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              activeTab === "support"
-                ? "bg-brand-700 text-white shadow-xs"
-                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            Support &amp; Helpdesk ({tickets.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("/admin/notifications")}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === "notifications"
-                ? "bg-brand-700 text-white shadow-xs"
-                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            <span>Notifications</span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-              activeTab === "notifications" ? "bg-white/20 text-white" : "bg-blue-100 text-blue-700"
-            }`}>
-              {notifications.filter((n) => n.unread).length}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("/admin/announcements")}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              activeTab === "announcements"
-                ? "bg-brand-700 text-white shadow-xs"
-                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            Announcements ({announcements.length})
-          </button>
         </div>
       )}
 

@@ -42,8 +42,7 @@ export const adminDashboardNavigation = [
   { label: 'Reports & Analytics', path: '/admin/analytics', icon: BarChart3 },
   { label: 'Activity Logs', path: '/admin/audit-logs', icon: FileText },
   { label: 'Support & Helpdesk', path: '/admin/support', icon: LifeBuoy, badge: 2 },
-  { label: 'Announcements', path: '/admin/announcements', icon: Megaphone },
-  { label: 'Account Settings', path: '/admin/account-settings', icon: Settings }
+  { label: 'Announcements', path: '/admin/announcements', icon: Megaphone }
 ]
 
 export default superAdminNavigation
