@@ -3,6 +3,9 @@ const bcrypt = require("bcryptjs");
 const prisma = require("../lib/prisma");
 const authRoutes = require("../modules/auth/auth.routes");
 const tenantRoutes = require("../modules/tenant/tenant.routes");
+const staffRoutes = require("../modules/staff/staff.routes");
+const customerRoutes = require("../modules/customer/customer.routes");
+const customerController = require("../modules/customer/customer.controller");
 const authController = require("../modules/auth/auth.controller");
 const firebaseAuthMiddleware = require("../middlewares/firebase-auth.middleware");
 
@@ -1446,6 +1449,80 @@ router.post("/customer/tickets/:ticketId/reply", firebaseAuthMiddleware, async (
   res.json({ success: true, ticket, message: "Reply sent successfully." });
 });
 
+router.use("/customer", customerRoutes);
+router.get("/categories", customerController.getCategories);
+
+router.post("/appointments", (req, res, next) => {
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      if (authErr) {
+        return next(authErr);
+      }
+      return customerController.createAppointmentBooking(req, res, next);
+    });
+  }
+  const error = new Error("Authorization header with Bearer token is required.");
+  error.statusCode = 401;
+  return next(error);
+});
+
+router.get("/appointments", (req, res, next) => {
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      if (authErr) {
+        return next();
+      }
+      const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+      if (role === "CUSTOMER") {
+        return customerController.getCustomerAppointments(req, res, next);
+      }
+      return next();
+    });
+  }
+  return next();
+});
+
+router.get("/appointments/:id", (req, res, next) => {
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      if (authErr) {
+        return next();
+      }
+      const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+      if (role === "CUSTOMER") {
+        return customerController.getCustomerAppointmentById(req, res, next);
+      }
+      return next();
+    });
+  }
+  return next();
+});
+
+router.get("/services", (req, res, next) => {
+  const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+  if (!req.headers.authorization || role === "CUSTOMER") {
+    return customerController.getServices(req, res, next);
+  }
+  return next();
+});
+
+router.get("/branches", (req, res, next) => {
+  const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+  if (!req.headers.authorization || role === "CUSTOMER") {
+    return customerController.getProviders(req, res, next);
+  }
+  return next();
+});
+
+router.get("/staff", (req, res, next) => {
+  const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+  if (!req.headers.authorization || role === "CUSTOMER") {
+    return customerController.getStaff(req, res, next);
+  }
+  return next();
+});
+
+router.use("/staff", staffRoutes);
 router.use(tenantRoutes);
 
 module.exports = router;

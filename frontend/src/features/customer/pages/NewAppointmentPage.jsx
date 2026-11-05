@@ -1145,6 +1145,28 @@ export default function NewAppointmentPage() {
   const [isLoadingBackend, setIsLoadingBackend] = useState(false)
   const [confirmedBooking, setConfirmedBooking] = useState(null)
   const [calendarMonth, setCalendarMonth] = useState(new Date(2026, 10, 1))
+  const [backendCategories, setBackendCategories] = useState([])
+  const [backendSlots, setBackendSlots] = useState(null)
+  const [backendAvailableDates, setBackendAvailableDates] = useState(null)
+  const [isLoadingSlots, setIsLoadingSlots] = useState(false)
+  const [isLoadingDates, setIsLoadingDates] = useState(false)
+
+  const categoriesList = useMemo(() => {
+    if (backendCategories.length > 0) {
+      return serviceCategories.map((sc) => {
+        const found = backendCategories.find((bc) => bc.name === sc.name || bc.id === sc.id)
+        if (found) {
+          return {
+            ...sc,
+            description: found.description || sc.description,
+            serviceCount: found.serviceCount
+          }
+        }
+        return sc
+      })
+    }
+    return serviceCategories
+  }, [backendCategories])
 
   const [existingBookings, setExistingBookings] = useState(() => {
     try {
@@ -1196,17 +1218,26 @@ export default function NewAppointmentPage() {
     const initDataFromBackend = async () => {
       setIsLoadingBackend(true)
       try {
-        const [userRes, appRes, svcRes, branchRes, staffRes] = await Promise.allSettled([
+        const [catRes, userRes, appRes, svcRes, branchRes, staffRes] = await Promise.allSettled([
+          appointmentService.getCategories(),
           authService.me(),
-          appointmentService.getAll(),
-          serviceService.getAll(),
-          branchService.getAll(),
-          staffService.getAll()
+          appointmentService.getCustomerAppointments(),
+          appointmentService.getServices(),
+          appointmentService.getProviders(),
+          appointmentService.getStaff()
         ])
 
         if (!isMounted) return
 
         let connected = false
+
+        if (catRes.status === 'fulfilled' && catRes.value?.data) {
+          const cList = catRes.value.data.categories || catRes.value.data.data || catRes.value.data
+          if (Array.isArray(cList) && cList.length > 0) {
+            setBackendCategories(cList)
+            connected = true
+          }
+        }
 
         if (userRes.status === 'fulfilled' && userRes.value?.data) {
           const u = userRes.value.data.user || userRes.value.data
@@ -1233,7 +1264,7 @@ export default function NewAppointmentPage() {
         }
 
         if (branchRes.status === 'fulfilled' && branchRes.value?.data) {
-          const bList = branchRes.value.data.branches || branchRes.value.data.data || branchRes.value.data
+          const bList = branchRes.value.data.providers || branchRes.value.data.branches || branchRes.value.data.data || branchRes.value.data
           if (Array.isArray(bList) && bList.length > 0) {
             setBackendBranches(bList)
             connected = true
@@ -1262,7 +1293,6 @@ export default function NewAppointmentPage() {
         }
 
         setIsBackendConnected(connected)
-
       } catch {
         if (isMounted) {
           setIsBackendConnected(false)
@@ -1278,6 +1308,102 @@ export default function NewAppointmentPage() {
       isMounted = false
     }
   }, [])
+
+  useEffect(() => {
+    let isMounted = true
+    const fetchCategoryData = async () => {
+      try {
+        const queryParams = {}
+        if (selectedCategory && selectedCategory !== 'All Categories') {
+          queryParams.category = selectedCategory
+        }
+        if (selectedServiceId) {
+          queryParams.serviceId = selectedServiceId
+        }
+        const [svcRes, provRes, stRes] = await Promise.allSettled([
+          appointmentService.getServices(queryParams),
+          appointmentService.getProviders(queryParams),
+          appointmentService.getStaff(queryParams)
+        ])
+        if (!isMounted) return
+        if (svcRes.status === 'fulfilled' && svcRes.value?.data) {
+          const list = svcRes.value.data.services || svcRes.value.data.data || svcRes.value.data
+          if (Array.isArray(list) && list.length > 0) setBackendServices(list)
+        }
+        if (provRes.status === 'fulfilled' && provRes.value?.data) {
+          const list = provRes.value.data.providers || provRes.value.data.branches || provRes.value.data.data || provRes.value.data
+          if (Array.isArray(list) && list.length > 0) setBackendBranches(list)
+        }
+        if (stRes.status === 'fulfilled' && stRes.value?.data) {
+          const list = stRes.value.data.staff || stRes.value.data.data || stRes.value.data
+          if (Array.isArray(list) && list.length > 0) setBackendStaff(list)
+        }
+      } catch {
+        void 0
+      }
+    }
+    fetchCategoryData()
+    return () => {
+      isMounted = false
+    }
+  }, [selectedCategory, selectedServiceId])
+
+  useEffect(() => {
+    let isMounted = true
+    const fetchAvailableDates = async () => {
+      setIsLoadingDates(true)
+      try {
+        const year = calendarMonth.getFullYear()
+        const month = calendarMonth.getMonth() + 1
+        const res = await appointmentService.getAvailableDates({
+          year,
+          month,
+          serviceId: selectedServiceId,
+          staffId: selectedStaffId,
+          businessId: selectedBusinessId
+        })
+        const list = res?.data?.availableDates || res?.data?.data || res?.data
+        if (isMounted && Array.isArray(list)) {
+          setBackendAvailableDates(list)
+        }
+      } catch {
+        if (isMounted) setBackendAvailableDates(null)
+      } finally {
+        if (isMounted) setIsLoadingDates(false)
+      }
+    }
+    fetchAvailableDates()
+    return () => {
+      isMounted = false
+    }
+  }, [calendarMonth, selectedServiceId, selectedStaffId, selectedBusinessId])
+
+  useEffect(() => {
+    let isMounted = true
+    const fetchLiveSlots = async () => {
+      if (!selectedDate) return
+      setIsLoadingSlots(true)
+      try {
+        const res = await appointmentService.getAvailableSlots({
+          date: selectedDate,
+          staffId: selectedStaffId,
+          businessId: selectedBusinessId,
+          serviceId: selectedServiceId
+        })
+        if (isMounted && res?.data) {
+          setBackendSlots(res.data)
+        }
+      } catch {
+        if (isMounted) setBackendSlots(null)
+      } finally {
+        if (isMounted) setIsLoadingSlots(false)
+      }
+    }
+    fetchLiveSlots()
+    return () => {
+      isMounted = false
+    }
+  }, [selectedDate, selectedStaffId, selectedBusinessId, selectedServiceId])
 
   useEffect(() => {
     const handleDefaultChange = () => {
@@ -1485,7 +1611,9 @@ export default function NewAppointmentPage() {
       const isSunday = dayOfWeek === 0
       const supportedStaffDays = selectedStaff ? selectedStaff.supportedDays : [1, 2, 3, 4, 5, 6]
       const isStaffAvailable = supportedStaffDays.includes(dayOfWeek)
-      const isAvailable = !isPast && !isSunday && isStaffAvailable
+      const isAvailable = backendAvailableDates && Array.isArray(backendAvailableDates)
+        ? backendAvailableDates.includes(formattedDate)
+        : (!isPast && !isSunday && isStaffAvailable)
       const isSelected = selectedDate === formattedDate
       const isToday = formattedDate === '2026-11-02'
 
@@ -1501,9 +1629,22 @@ export default function NewAppointmentPage() {
     }
 
     return matrix
-  }, [calendarMonth, selectedStaff, selectedDate])
+  }, [calendarMonth, selectedStaff, selectedDate, backendAvailableDates])
 
   const dynamicSlots = useMemo(() => {
+    if (backendSlots && (Array.isArray(backendSlots.morning) || Array.isArray(backendSlots.afternoon))) {
+      return {
+        morning: (backendSlots.morning || []).map((slot) => ({
+          ...slot,
+          isConflict: slot.isConflict || slot.status === 'Unavailable'
+        })),
+        afternoon: (backendSlots.afternoon || []).map((slot) => ({
+          ...slot,
+          isConflict: slot.isConflict || slot.status === 'Unavailable'
+        }))
+      }
+    }
+
     if (!selectedDate) return { morning: [], afternoon: [] }
     const d = new Date(selectedDate)
     const dayOfWeek = d.getDay()
@@ -1529,10 +1670,11 @@ export default function NewAppointmentPage() {
       return slotList.map((slot) => {
         const isConflict = existingBookings.some(
           (b) =>
-            b.date === selectedDate &&
-            b.time === slot.time &&
+            (b.date === selectedDate || b.startTime?.startsWith(selectedDate)) &&
+            (b.time === slot.time || b.startTime?.includes(slot.time)) &&
             b.status !== 'Cancelled' &&
-            (b.specialist === selectedStaff?.name || selectedStaff?.isGeneral)
+            b.status !== 'CANCELLED' &&
+            (b.specialist === selectedStaff?.name || b.staffId === selectedStaff?.id || selectedStaff?.isGeneral)
         )
         return {
           ...slot,
@@ -1546,7 +1688,7 @@ export default function NewAppointmentPage() {
       morning: checkBooked(morning),
       afternoon: checkBooked(afternoon)
     }
-  }, [selectedDate, selectedStaff, existingBookings])
+  }, [backendSlots, selectedDate, selectedStaff, existingBookings])
 
   const validateStep = (stepNumber) => {
     if (stepNumber === 1) {
@@ -1652,32 +1794,28 @@ export default function NewAppointmentPage() {
     setIsSubmitting(true)
     setValidationError(null)
 
-    const bookingId = `APT-C${Math.floor(200 + Math.random() * 800)}`
-    const checkAvailabilityConflicts = async (date, time, staffName) => {
-      try {
-        const res = await appointmentService.getAll()
-        const raw = res?.data?.appointments || res?.data?.data || res?.data
-        if (Array.isArray(raw)) {
-          return raw.some(
-            (b) =>
-              (b.date === date || b.startTime?.startsWith(date)) &&
-              (b.time === time || b.startTime?.includes(time)) &&
-              b.status !== 'CANCELLED' &&
-              b.status !== 'Cancelled' &&
-              (b.staffName === staffName || !staffName)
-          )
-        }
-      } catch {
-        return false
+    let hasLiveConflict = false
+    try {
+      const slotRes = await appointmentService.getAvailableSlots({
+        date: selectedDate,
+        staffId: selectedStaff?.id,
+        businessId: selectedBusiness?.id,
+        serviceId: selectedService?.id
+      })
+      const slotData = slotRes?.data
+      const allSlots = [
+        ...(slotData?.morning || []),
+        ...(slotData?.afternoon || []),
+        ...(slotData?.slots || [])
+      ]
+      const chosen = allSlots.find((s) => s.time === selectedTimeSlot)
+      if (chosen && (chosen.isConflict || chosen.status === 'Unavailable')) {
+        hasLiveConflict = true
       }
-      return false
+    } catch {
+      hasLiveConflict = false
     }
 
-    const hasLiveConflict = await checkAvailabilityConflicts(
-      selectedDate,
-      selectedTimeSlot,
-      selectedStaff?.name
-    )
     if (hasLiveConflict) {
       setValidationError('Live Availability Check Failed: This slot was just booked by another client. Please select another slot.')
       setIsSubmitting(false)
@@ -1687,10 +1825,33 @@ export default function NewAppointmentPage() {
     const isOnlinePayment = paymentOption === 'online'
     const chosenAddress = customerAddresses.find((a) => a.id === selectedAddressId) || null
 
-    const newBookingData = {
-      id: bookingId,
-      service: selectedService?.name || 'General Appointment',
+    let gatewayConfirmed = false
+    if (isOnlinePayment) {
+      try {
+        const checkoutRes = await paymentService.createCheckout({
+          serviceId: selectedService?.id,
+          amount: selectedService?.priceNumber || 50,
+          paymentMethodId: defaultSavedMethod?.id || null
+        })
+        if (checkoutRes?.data?.success || checkoutRes?.data?.paid) {
+          gatewayConfirmed = true
+        }
+      } catch {
+        gatewayConfirmed = false
+      }
+    }
+
+    const bookingPayload = {
       serviceId: selectedService?.id,
+      serviceName: selectedService?.name,
+      businessId: selectedBusiness?.id,
+      branchId: selectedBusiness?.id,
+      businessName: selectedBusiness?.name,
+      staffId: selectedStaff?.id,
+      specialist: selectedStaff?.name,
+      date: selectedDate,
+      time: selectedTimeSlot,
+      mode: consultationMode,
       category: selectedService?.category || selectedCategory || 'Clinics',
       department: selectedCategory === 'Hospitals' ? hospitalDept : null,
       treatment: selectedCategory === 'Clinics' ? clinicTreatment : null,
@@ -1707,19 +1868,74 @@ export default function NewAppointmentPage() {
           : selectedCategory === 'Service Desks'
           ? serviceDeskUrgency
           : shopFittingType,
-      businessName: selectedBusiness?.name || 'Apex Health Care',
-      businessId: selectedBusiness?.id,
-      specialist: selectedStaff?.name || 'Dr. Carol Vance, MD',
+      customerName: customerName.trim(),
+      customerEmail: customerEmail.trim(),
+      customerPhone: customerPhone.trim(),
+      customerAddress: chosenAddress
+        ? `${chosenAddress.addressLine || chosenAddress.street}, ${chosenAddress.city} - ${chosenAddress.postalCode}`
+        : null,
+      selectedAddressId: chosenAddress ? chosenAddress.id : null,
+      notes: patientNotes.trim() || `Booked appointment for ${selectedService?.name || 'Service'}.`,
+      paymentOption,
+      paymentMethod: isOnlinePayment ? 'PAY_ONLINE' : 'PAY_AT_VENUE',
+      paymentConfirmed: gatewayConfirmed,
+      price: selectedService?.price || '$50',
+      priceNumber: selectedService?.priceNumber || 50
+    }
+
+    let serverBooking = null
+    let savedOnBackend = false
+
+    try {
+      const response = await appointmentService.createBooking(bookingPayload)
+      const data = response?.data?.booking || response?.data?.data || response?.data?.appointment
+      if (data) {
+        serverBooking = data
+        savedOnBackend = true
+      }
+    } catch (apiError) {
+      if (apiError?.response?.status === 409) {
+        setValidationError(apiError.response.data?.message || 'This appointment slot was just booked by another client. Please select another slot.')
+        setIsSubmitting(false)
+        return
+      }
+      try {
+        const fallbackRes = await appointmentService.create(bookingPayload)
+        const data = fallbackRes?.data?.booking || fallbackRes?.data?.data || fallbackRes?.data?.appointment
+        if (data) {
+          serverBooking = data
+          savedOnBackend = true
+        }
+      } catch {
+        savedOnBackend = false
+      }
+    }
+
+    const isConfirmedStatus = (serverBooking?.status === 'Confirmed' || gatewayConfirmed)
+    const newBookingData = {
+      id: serverBooking?.id || `APT-C${Math.floor(200 + Math.random() * 800)}`,
+      service: serverBooking?.service || selectedService?.name || 'General Appointment',
+      serviceId: serverBooking?.serviceId || selectedService?.id,
+      category: serverBooking?.category || selectedService?.category || selectedCategory || 'Clinics',
+      department: bookingPayload.department,
+      treatment: bookingPayload.treatment,
+      issueType: bookingPayload.issueType,
+      pharmacyService: bookingPayload.pharmacyService,
+      shopSubcategory: bookingPayload.shopSubcategory,
+      consultationType: bookingPayload.consultationType,
+      businessName: serverBooking?.businessName || selectedBusiness?.name || 'Apex Health Care',
+      businessId: serverBooking?.businessId || selectedBusiness?.id,
+      specialist: serverBooking?.specialist || selectedStaff?.name || 'Dr. Carol Vance, MD',
       specialty: selectedStaff?.specialty || 'Consultant Specialist',
-      staffId: selectedStaff?.id,
+      staffId: serverBooking?.staffId || selectedStaff?.id,
       date: selectedDate,
       dateRaw: selectedDate,
       time: selectedTimeSlot,
-      duration: selectedService?.duration || '30 mins',
+      duration: serverBooking?.duration || selectedService?.duration || '30 mins',
       mode: consultationMode,
       location:
         consultationMode === 'Video Call'
-          ? 'Virtual Telehealth Suite • Google Meet #GS-982'
+          ? (serverBooking?.location || 'Virtual Telehealth Suite • Google Meet #GS-982')
           : (chosenAddress ? `${chosenAddress.addressLine || chosenAddress.street}, ${chosenAddress.city} - ${chosenAddress.postalCode}` : (selectedBusiness?.address || '742 Evergreen Terrace, Suite 100')),
       customerAddress: chosenAddress
         ? `${chosenAddress.addressLine || chosenAddress.street}, ${chosenAddress.city} - ${chosenAddress.postalCode}`
@@ -1727,39 +1943,21 @@ export default function NewAppointmentPage() {
       selectedAddressId: chosenAddress ? chosenAddress.id : null,
       meetingLink:
         consultationMode === 'Video Call'
-          ? 'https://meet.google.com/gs-982-call'
+          ? (serverBooking?.meetingLink || 'https://meet.google.com/gs-982-call')
           : null,
-      status: isOnlinePayment ? 'Confirmed' : 'Pending Payment',
-      statusClass: isOnlinePayment
+      status: serverBooking?.status || (isConfirmedStatus ? 'Confirmed' : 'Pending Payment'),
+      statusClass: isConfirmedStatus
         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
         : 'bg-amber-50 text-amber-700 border-amber-200',
-      paymentStatus: isOnlinePayment ? 'Paid Online' : 'Awaiting Payment on Arrival',
+      paymentStatus: serverBooking?.paymentStatus || (gatewayConfirmed ? 'Paid Online' : (isOnlinePayment ? 'Awaiting Online Gateway Payment' : 'Awaiting Payment on Arrival')),
       paymentOption: isOnlinePayment ? (defaultSavedMethod ? `Prepaid Online (${defaultSavedMethod.brand || defaultSavedMethod.type} •••• ${defaultSavedMethod.last4 || defaultSavedMethod.upiId})` : 'Prepaid Online (Credit Card)') : 'Pay on Arrival / Counter',
       customerName: customerName.trim(),
       customerEmail: customerEmail.trim(),
       customerPhone: customerPhone.trim(),
       notes: patientNotes.trim() || `Booked appointment for ${selectedService?.name || 'Service'}.`,
-      price: selectedService?.price || '$50',
-      createdAt: new Date().toISOString()
-    }
-
-    let savedOnBackend
-    try {
-      if (isOnlinePayment) {
-        try {
-          await paymentService.createPaymentIntent({
-            amount: selectedService?.priceNumber || 50,
-            bookingId: bookingId
-          })
-        } catch (e) {
-          void e
-        }
-      }
-
-      await appointmentService.create(newBookingData)
-      savedOnBackend = true
-    } catch {
-      savedOnBackend = false
+      price: serverBooking?.price || selectedService?.price || '$50',
+      createdAt: serverBooking?.createdAt || new Date().toISOString(),
+      savedOnBackend
     }
 
     try {
@@ -1785,7 +1983,7 @@ export default function NewAppointmentPage() {
       }
       const newNotif = {
         id: `notif-${Date.now()}`,
-        title: isOnlinePayment ? 'Appointment Confirmed (Prepaid)' : 'Appointment Reserved (Payment on Arrival)',
+        title: isConfirmedStatus ? 'Appointment Confirmed (Prepaid)' : 'Appointment Reserved (Payment on Arrival)',
         message: `Your booking for ${newBookingData.service} with ${newBookingData.specialist} is recorded for ${selectedDate} at ${selectedTimeSlot}.`,
         time: 'Just now',
         type: 'reminder',
@@ -1797,7 +1995,6 @@ export default function NewAppointmentPage() {
       void e
     }
 
-    newBookingData.savedOnBackend = savedOnBackend
     setConfirmedBooking(newBookingData)
     setIsSubmitting(false)
   }
@@ -2093,7 +2290,7 @@ export default function NewAppointmentPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              {serviceCategories.map((cat) => {
+              {categoriesList.map((cat) => {
                 const IconComponent = cat.icon
                 const isSelected = selectedCategory === cat.id
                 return (
@@ -3006,7 +3203,13 @@ export default function NewAppointmentPage() {
                   </p>
                 </div>
 
-                {dynamicSlots.morning.length === 0 && dynamicSlots.afternoon.length === 0 ? (
+                {isLoadingSlots ? (
+                  <div className="p-8 text-center border border-dashed border-slate-200 rounded-2xl bg-slate-50/50 space-y-2">
+                    <Loader2 className="w-6 h-6 text-blue-600 animate-spin mx-auto" />
+                    <p className="text-xs font-semibold text-slate-700">Checking Live Time Slot Availability...</p>
+                    <p className="text-[11px] text-slate-400">Verifying available specialists and schedule buffer.</p>
+                  </div>
+                ) : dynamicSlots.morning.length === 0 && dynamicSlots.afternoon.length === 0 ? (
                   <div className="p-8 text-center border border-dashed border-slate-200 rounded-2xl bg-slate-50/50 space-y-2">
                     <CalendarDays className="w-6 h-6 text-slate-400 mx-auto" />
                     <p className="text-xs font-semibold text-slate-700">No Slots Available On This Date</p>

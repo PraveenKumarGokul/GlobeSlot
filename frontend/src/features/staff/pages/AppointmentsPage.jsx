@@ -1,5 +1,5 @@
 import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import appointmentService from '../../../services/appointmentService.js'
 import {
   Calendar,
@@ -26,290 +26,20 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 
-const initialAppointments = [
-  {
-    id: 'APT-101',
-    customer: {
-      id: 'CUST-8021',
-      name: 'Olivia Martin',
-      email: 'olivia.martin@globeslot.com',
-      phone: '+1 (555) 234-8901',
-      initials: 'OM',
-      color: 'bg-blue-100 text-blue-700',
-      registeredSince: 'January 2024',
-      totalVisits: 8,
-      preferredMode: 'Video Call (Telehealth)',
-      emergencyContact: 'Robert Martin (Spouse) • +1 (555) 234-8909'
-    },
-    service: 'Clinical Consultation',
-    category: 'Consultation',
-    mode: 'Video Call',
-    location: 'Virtual Room 2 • Google Meet #GS-982',
-    meetingLink: 'https://meet.google.com/gs-982-call',
-    date: '2026-10-29',
-    dateFormatted: 'Today, Oct 29, 2026',
-    time: '11:00 AM',
-    timeRange: '11:00 AM - 11:30 AM',
-    duration: '30 mins',
-    status: 'In Progress',
-    notes: 'Quarterly clinical health evaluation and medication review. Blood test analysis requested.'
-  },
-  {
-    id: 'APT-102',
-    customer: {
-      id: 'CUST-4192',
-      name: 'James Wilson',
-      email: 'james.wilson@apex.co',
-      phone: '+1 (555) 872-1094',
-      initials: 'JW',
-      color: 'bg-purple-100 text-purple-700',
-      registeredSince: 'April 2023',
-      totalVisits: 14,
-      preferredMode: 'In-Person (Clinic)',
-      emergencyContact: 'Claire Wilson (Sister) • +1 (555) 872-1000'
-    },
-    service: 'Periodic Health Screening',
-    category: 'Screening',
-    mode: 'In-Person',
-    location: 'Station B-12 • Outpatient Wing',
-    meetingLink: null,
-    date: '2026-10-29',
-    dateFormatted: 'Today, Oct 29, 2026',
-    time: '01:15 PM',
-    timeRange: '01:15 PM - 01:45 PM',
-    duration: '30 mins',
-    status: 'Confirmed',
-    notes: 'Comprehensive annual physical biometric screening and pulmonary function assessment.'
-  },
-  {
-    id: 'APT-103',
-    customer: {
-      id: 'CUST-3810',
-      name: 'Aiko Tanaka',
-      email: 'aiko.tanaka@horizon.io',
-      phone: '+1 (555) 612-4490',
-      initials: 'AT',
-      color: 'bg-emerald-100 text-emerald-700',
-      registeredSince: 'November 2023',
-      totalVisits: 6,
-      preferredMode: 'Video Call (Telehealth)',
-      emergencyContact: 'Kenji Tanaka (Father) • +1 (555) 612-4411'
-    },
-    service: 'Wellness Consultation',
-    category: 'Wellness',
-    mode: 'Video Call',
-    location: 'Virtual Room 1 • Zoom Call #GS-842',
-    meetingLink: 'https://zoom.us/j/8421908821',
-    date: '2026-10-29',
-    dateFormatted: 'Today, Oct 29, 2026',
-    time: '02:30 PM',
-    timeRange: '02:30 PM - 03:00 PM',
-    duration: '30 mins',
-    status: 'Confirmed',
-    notes: 'Nutrition, sleep ergonomics, and clinical stress biomarker review.'
-  },
-  {
-    id: 'APT-104',
-    customer: {
-      id: 'CUST-7741',
-      name: 'Liam Anderson',
-      email: 'liam.a@summit.org',
-      phone: '+1 (555) 438-9921',
-      initials: 'LA',
-      color: 'bg-amber-100 text-amber-700',
-      registeredSince: 'May 2024',
-      totalVisits: 3,
-      preferredMode: 'In-Person (Clinic)',
-      emergencyContact: 'Sarah Anderson (Mother) • +1 (555) 438-9900'
-    },
-    service: 'Diagnostic Ultrasound',
-    category: 'Diagnostics',
-    mode: 'In-Person',
-    location: 'Room 304 • Imaging Wing',
-    meetingLink: null,
-    date: '2026-10-29',
-    dateFormatted: 'Today, Oct 29, 2026',
-    time: '03:45 PM',
-    timeRange: '03:45 PM - 04:30 PM',
-    duration: '45 mins',
-    status: 'Confirmed',
-    notes: 'Abdominal ultrasound review for persistent right upper quadrant discomfort.'
-  },
-  {
-    id: 'APT-105',
-    customer: {
-      id: 'CUST-2905',
-      name: 'Priya Sharma',
-      email: 'priya.sharma@healthnet.org',
-      phone: '+1 (555) 321-7890',
-      initials: 'PS',
-      color: 'bg-rose-100 text-rose-700',
-      registeredSince: 'August 2023',
-      totalVisits: 12,
-      preferredMode: 'In-Person (Clinic)',
-      emergencyContact: 'Raj Sharma (Spouse) • +1 (555) 321-7800'
-    },
-    service: 'Physical Therapy',
-    category: 'Therapy',
-    mode: 'In-Person',
-    location: 'Rehab Suite 1 • Ground Floor',
-    meetingLink: null,
-    date: '2026-10-29',
-    dateFormatted: 'Today, Oct 29, 2026',
-    time: '09:00 AM',
-    timeRange: '09:00 AM - 09:45 AM',
-    duration: '45 mins',
-    status: 'Completed',
-    notes: 'Cervical spine rehabilitation and muscular range of motion adjustments.'
-  },
-  {
-    id: 'APT-106',
-    customer: {
-      id: 'CUST-5512',
-      name: 'Noah García',
-      email: 'noah.garcia@gmail.com',
-      phone: '+1 (555) 765-4321',
-      initials: 'NG',
-      color: 'bg-brand-100 text-brand-700',
-      registeredSince: 'February 2024',
-      totalVisits: 4,
-      preferredMode: 'In-Person (Clinic)',
-      emergencyContact: 'Elena García (Spouse) • +1 (555) 765-4300'
-    },
-    service: 'Clinical Consultation',
-    category: 'Consultation',
-    mode: 'In-Person',
-    location: 'Station B-12 • Outpatient Wing',
-    meetingLink: null,
-    date: '2026-10-29',
-    dateFormatted: 'Today, Oct 29, 2026',
-    time: '10:00 AM',
-    timeRange: '10:00 AM - 10:30 AM',
-    duration: '30 mins',
-    status: 'Completed',
-    notes: 'Post-operative recovery follow-up. Wound healing progression on schedule.'
-  },
-  {
-    id: 'APT-107',
-    customer: {
-      id: 'CUST-9201',
-      name: 'Sarah Jenkins',
-      email: 'sarah.jenkins@example.com',
-      phone: '+1 (555) 987-1234',
-      initials: 'SJ',
-      color: 'bg-sky-100 text-sky-700',
-      registeredSince: 'March 2023',
-      totalVisits: 11,
-      preferredMode: 'Video Call (Telehealth)',
-      emergencyContact: 'Thomas Jenkins (Brother) • +1 (555) 987-1200'
-    },
-    service: 'Clinical Consultation',
-    category: 'Consultation',
-    mode: 'Video Call',
-    location: 'Virtual Room 1 • Google Meet #GM-441',
-    meetingLink: 'https://meet.google.com/gm-441-slot',
-    date: '2026-10-30',
-    dateFormatted: 'Tomorrow, Oct 30, 2026',
-    time: '09:30 AM',
-    timeRange: '09:30 AM - 10:00 AM',
-    duration: '30 mins',
-    status: 'Rescheduled',
-    notes: 'Moved from Oct 28 at customer request due to urgent scheduling conflict.'
-  },
-  {
-    id: 'APT-108',
-    customer: {
-      id: 'CUST-5120',
-      name: 'Michael Chang',
-      email: 'michael.chang@techcorp.io',
-      phone: '+1 (555) 246-8101',
-      initials: 'MC',
-      color: 'bg-indigo-100 text-indigo-700',
-      registeredSince: 'June 2023',
-      totalVisits: 5,
-      preferredMode: 'In-Person (Clinic)',
-      emergencyContact: 'Jessica Chang (Spouse) • +1 (555) 246-8199'
-    },
-    service: 'Physical Therapy',
-    category: 'Therapy',
-    mode: 'In-Person',
-    location: 'Rehab Suite 1 • Ground Floor',
-    meetingLink: null,
-    date: '2026-10-28',
-    dateFormatted: 'Wednesday, Oct 28, 2026',
-    time: '04:00 PM',
-    timeRange: '04:00 PM - 04:45 PM',
-    duration: '45 mins',
-    status: 'Cancelled',
-    notes: 'Client cancelled session due to sudden travel conflict. Slot freed.'
-  },
-  {
-    id: 'APT-109',
-    customer: {
-      id: 'CUST-6894',
-      name: 'Emily Clark',
-      email: 'emily.clark@healthnet.org',
-      phone: '+1 (555) 135-7924',
-      initials: 'EC',
-      color: 'bg-fuchsia-100 text-fuchsia-700',
-      registeredSince: 'September 2023',
-      totalVisits: 7,
-      preferredMode: 'In-Person (Clinic)',
-      emergencyContact: 'Mark Clark (Father) • +1 (555) 135-7900'
-    },
-    service: 'Diagnostic Ultrasound',
-    category: 'Diagnostics',
-    mode: 'In-Person',
-    location: 'Room 304 • Imaging Wing',
-    meetingLink: null,
-    date: '2026-10-30',
-    dateFormatted: 'Tomorrow, Oct 30, 2026',
-    time: '11:00 AM',
-    timeRange: '11:00 AM - 11:45 AM',
-    duration: '45 mins',
-    status: 'Confirmed',
-    notes: 'Follow-up pelvic and abdominal imaging review consultation.'
-  },
-  {
-    id: 'APT-110',
-    customer: {
-      id: 'CUST-3211',
-      name: 'David Wilson',
-      email: 'david.wilson@apex.co',
-      phone: '+1 (555) 678-9012',
-      initials: 'DW',
-      color: 'bg-brand-100 text-brand-700',
-      registeredSince: 'October 2023',
-      totalVisits: 9,
-      preferredMode: 'Video Call (Telehealth)',
-      emergencyContact: 'Amy Wilson (Spouse) • +1 (555) 678-9000'
-    },
-    service: 'Clinical Consultation',
-    category: 'Consultation',
-    mode: 'Video Call',
-    location: 'Virtual Room 2 • Google Meet #DW-102',
-    meetingLink: 'https://meet.google.com/dw-102-conf',
-    date: '2026-10-30',
-    dateFormatted: 'Tomorrow, Oct 30, 2026',
-    time: '02:00 PM',
-    timeRange: '02:00 PM - 02:30 PM',
-    duration: '30 mins',
-    status: 'Confirmed',
-    notes: 'Post-operative recovery follow-up video call and prescription refill.'
-  }
-]
-
 export default function AppointmentsPage() {
-  const [appointments, setAppointments] = useState(() => {
-    try {
-      const stored = localStorage.getItem('globeslot_staff_appointments')
-      if (stored) {
-        return JSON.parse(stored)
-      }
-    } catch {
-      return initialAppointments
-    }
-    return initialAppointments
+  const [appointments, setAppointments] = useState([])
+  const [summary, setSummary] = useState({
+    totalCount: 0,
+    upcomingCount: 0,
+    inProgressCount: 0,
+    completedCount: 0,
+    cancelledCount: 0
+  })
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 6,
+    totalCount: 0,
+    totalPages: 1
   })
 
   const [searchQuery, setSearchQuery] = useState('')
@@ -326,9 +56,11 @@ export default function AppointmentsPage() {
   const [feedback, setFeedback] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [weekOffset, setWeekOffset] = useState(0)
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const [rescheduleDate, setRescheduleDate] = useState('2026-10-31')
+  const [actionLoadingId, setActionLoadingId] = useState(null)
+  const [error, setError] = useState(null)
+  const [rescheduleDate, setRescheduleDate] = useState('2026-11-10')
   const [rescheduleTime, setRescheduleTime] = useState('10:00 AM - 10:30 AM')
   const [cancelReason, setCancelReason] = useState('Customer schedule conflict')
 
@@ -344,246 +76,292 @@ export default function AppointmentsPage() {
     return () => document.removeEventListener('click', handleOutsideClick)
   }, [])
 
-  const loadAppointmentsFromApi = async (silent = false) => {
+  const fetchAppointments = useCallback(async (silent = false) => {
     if (!silent) {
       setIsLoading(true)
+    } else {
       setIsRefreshing(true)
     }
+
     try {
-      const res = await appointmentService.getAll()
-      const apiData = res.data?.data || res.data
-      if (Array.isArray(apiData) && apiData.length > 0) {
-        setAppointments(apiData)
-        try {
-          localStorage.setItem('globeslot_staff_appointments', JSON.stringify(apiData))
-        } catch {
-          // Ignore localStorage write error
-        }
+      const params = {
+        page: currentPage,
+        limit: pageSize,
       }
-    } catch {
-      // Ignore API fetch error, fallback to initial/cached data
+      if (searchQuery.trim()) {
+        params.search = searchQuery.trim()
+      }
+      if (statusFilter !== 'All Statuses') {
+        params.status = statusFilter
+      }
+      if (serviceFilter !== 'All Services') {
+        params.service = serviceFilter
+      }
+      if (modeFilter !== 'All Modes') {
+        params.mode = modeFilter
+      }
+      if (dateFilter !== 'All Dates') {
+        params.date = dateFilter
+      }
+
+      const res = await appointmentService.getStaffAppointments(params)
+      const data = res.data || {}
+      const list = Array.isArray(data.appointments)
+        ? data.appointments
+        : Array.isArray(data.data)
+        ? data.data
+        : Array.isArray(data)
+        ? data
+        : []
+
+      setAppointments(list)
+      if (data.summary) {
+        setSummary(data.summary)
+      } else {
+        setSummary({
+          totalCount: list.length,
+          upcomingCount: list.filter((a) => a.status === 'Confirmed' || a.status === 'Rescheduled').length,
+          inProgressCount: list.filter((a) => a.status === 'In Progress').length,
+          completedCount: list.filter((a) => a.status === 'Completed').length,
+          cancelledCount: list.filter((a) => a.status === 'Cancelled').length
+        })
+      }
+
+      if (data.pagination) {
+        setPagination(data.pagination)
+      } else {
+        setPagination({
+          page: currentPage,
+          limit: pageSize,
+          totalCount: list.length,
+          totalPages: Math.max(1, Math.ceil(list.length / pageSize))
+        })
+      }
+      setError(null)
+    } catch (err) {
+      const errorMessage =
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        err.message ||
+        'Failed to load appointments from server.'
+      setError(errorMessage)
+      setAppointments([])
     } finally {
-      if (!silent) {
-        setIsLoading(false)
-        setIsRefreshing(false)
-      }
+      setIsLoading(false)
+      setIsRefreshing(false)
     }
-  }
+  }, [currentPage, pageSize, searchQuery, dateFilter, statusFilter, serviceFilter, modeFilter])
 
   useEffect(() => {
-    let ignore = false
-    const loadInitial = async () => {
-      try {
-        const res = await appointmentService.getAll()
-        const apiData = res.data?.data || res.data
-        if (!ignore && Array.isArray(apiData) && apiData.length > 0) {
-          setAppointments(apiData)
-          try {
-            localStorage.setItem('globeslot_staff_appointments', JSON.stringify(apiData))
-          } catch {
-            // Ignore localStorage write error
-          }
-        }
-      } catch {
-        // Fallback to cache/defaults silently
-      }
-    }
-    loadInitial()
-    return () => {
-      ignore = true
-    }
-  }, [])
+    fetchAppointments(false)
+  }, [fetchAppointments])
 
   const handleRefresh = () => {
-    loadAppointmentsFromApi(false)
-    setFeedback({ type: 'info', message: 'Appointment queue synchronized successfully.' })
+    fetchAppointments(true)
+    setFeedback({ type: 'info', message: 'Appointment queue synchronized with backend.' })
+  }
+
+  const handleViewAppointmentDetails = async (app) => {
+    setActiveMenuId(null)
+    try {
+      const res = await appointmentService.getStaffAppointmentById(app.id)
+      const detailed = res.data?.appointment || res.data?.data || res.data || app
+      setSelectedAppointment(detailed)
+    } catch {
+      setSelectedAppointment(app)
+    }
   }
 
   const handleCompleteAppointment = async (id) => {
     const target = appointments.find((a) => a.id === id)
-    let savedRemotely = false
+    setActionLoadingId(id)
 
     try {
-      await appointmentService.update(id, { status: 'Completed' })
-      savedRemotely = true
-    } catch {
-      // Remote sync failed, keep offline state
-    }
-
-    const updated = appointments.map((app) =>
-      app.id === id ? { ...app, status: 'Completed' } : app
-    )
-    setAppointments(updated)
-    try {
-      localStorage.setItem('globeslot_staff_appointments', JSON.stringify(updated))
-    } catch {
-      // Ignore localStorage write error
-    }
-
-    if (selectedAppointment?.id === id) {
-      setSelectedAppointment((prev) => (prev ? { ...prev, status: 'Completed' } : null))
-    }
-    setActiveMenuId(null)
-
-    if (savedRemotely) {
+      const res = await appointmentService.updateStaffAppointmentStatus(id, 'Completed')
+      const updated = res.data?.appointment || res.data?.data
+      setAppointments((prev) =>
+        prev.map((app) => (app.id === id ? updated || { ...app, status: 'Completed' } : app))
+      )
+      if (selectedAppointment?.id === id) {
+        setSelectedAppointment((prev) =>
+          prev ? updated || { ...prev, status: 'Completed' } : null
+        )
+      }
+      setActiveMenuId(null)
       setFeedback({
         type: 'success',
-        message: `Appointment ${id} for ${target ? target.customer.name : 'customer'} marked as Completed (saved to server).`
+        message: `Appointment ${id} for ${target?.customer?.name || 'customer'} marked as Completed.`
       })
-    } else {
-      setFeedback({
-        type: 'success',
-        message: `Appointment ${id} for ${target ? target.customer.name : 'customer'} marked as Completed (session state).`
-      })
+      fetchAppointments(true)
+    } catch (err) {
+      const msg =
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        'Unable to update appointment status on server.'
+      setFeedback({ type: 'error', message: msg })
+    } finally {
+      setActionLoadingId(null)
     }
   }
 
   const handleMarkInProgress = async (id) => {
     const target = appointments.find((a) => a.id === id)
-    let savedRemotely = false
+    setActionLoadingId(id)
 
     try {
-      await appointmentService.update(id, { status: 'In Progress' })
-      savedRemotely = true
-    } catch {
-      // Remote sync failed, keep offline state
+      const res = await appointmentService.updateStaffAppointmentStatus(id, 'In Progress')
+      const updated = res.data?.appointment || res.data?.data
+      setAppointments((prev) =>
+        prev.map((app) => (app.id === id ? updated || { ...app, status: 'In Progress' } : app))
+      )
+      if (selectedAppointment?.id === id) {
+        setSelectedAppointment((prev) =>
+          prev ? updated || { ...prev, status: 'In Progress' } : null
+        )
+      }
+      setActiveMenuId(null)
+      setFeedback({
+        type: 'info',
+        message: `Appointment ${id} for ${target?.customer?.name || 'customer'} is now In Progress.`
+      })
+      fetchAppointments(true)
+    } catch (err) {
+      const msg =
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        'Unable to update appointment status on server.'
+      setFeedback({ type: 'error', message: msg })
+    } finally {
+      setActionLoadingId(null)
     }
+  }
 
-    const updated = appointments.map((app) =>
-      app.id === id ? { ...app, status: 'In Progress' } : app
-    )
-    setAppointments(updated)
+  const handleConfirmAppointment = async (id) => {
+    const target = appointments.find((a) => a.id === id)
+    setActionLoadingId(id)
+
     try {
-      localStorage.setItem('globeslot_staff_appointments', JSON.stringify(updated))
-    } catch {
-      // Ignore localStorage write error
-    }
-
-    if (selectedAppointment?.id === id) {
-      setSelectedAppointment((prev) => (prev ? { ...prev, status: 'In Progress' } : null))
-    }
-    setActiveMenuId(null)
-
-    if (savedRemotely) {
+      const res = await appointmentService.updateStaffAppointmentStatus(id, 'Confirmed')
+      const updated = res.data?.appointment || res.data?.data
+      setAppointments((prev) =>
+        prev.map((app) => (app.id === id ? updated || { ...app, status: 'Confirmed' } : app))
+      )
+      if (selectedAppointment?.id === id) {
+        setSelectedAppointment((prev) =>
+          prev ? updated || { ...prev, status: 'Confirmed' } : null
+        )
+      }
+      setActiveMenuId(null)
       setFeedback({
-        type: 'info',
-        message: `Appointment ${id} for ${target ? target.customer.name : 'customer'} is now In Progress (saved to server).`
+        type: 'success',
+        message: `Appointment ${id} for ${target?.customer?.name || 'customer'} confirmed.`
       })
-    } else {
-      setFeedback({
-        type: 'info',
-        message: `Appointment ${id} for ${target ? target.customer.name : 'customer'} is now In Progress (session state).`
-      })
+      fetchAppointments(true)
+    } catch (err) {
+      const msg =
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        'Unable to confirm appointment on server.'
+      setFeedback({ type: 'error', message: msg })
+    } finally {
+      setActionLoadingId(null)
     }
   }
 
   const handleConfirmCancel = async () => {
     if (!cancelModalApp) return
     const id = cancelModalApp.id
-    let savedRemotely = false
+    setActionLoadingId(id)
 
     try {
-      await appointmentService.cancel(id)
-      savedRemotely = true
-    } catch {
-      // Remote sync failed, keep offline state
-    }
-
-    const updated = appointments.map((app) =>
-      app.id === id
-        ? {
-            ...app,
-            status: 'Cancelled',
-            notes: `${app.notes} • Cancelled: ${cancelReason}`
-          }
-        : app
-    )
-    setAppointments(updated)
-    try {
-      localStorage.setItem('globeslot_staff_appointments', JSON.stringify(updated))
-    } catch {
-      // Ignore localStorage write error
-    }
-
-    if (selectedAppointment?.id === id) {
-      setSelectedAppointment((prev) => (prev ? { ...prev, status: 'Cancelled' } : null))
-    }
-    setCancelModalApp(null)
-    setActiveMenuId(null)
-
-    if (savedRemotely) {
+      const res = await appointmentService.cancelStaffAppointment(id, cancelReason)
+      const updated = res.data?.appointment || res.data?.data
+      setAppointments((prev) =>
+        prev.map((app) =>
+          app.id === id
+            ? updated || {
+                ...app,
+                status: 'Cancelled',
+                notes: `${app.notes} • Cancelled: ${cancelReason}`
+              }
+            : app
+        )
+      )
+      if (selectedAppointment?.id === id) {
+        setSelectedAppointment((prev) =>
+          prev ? updated || { ...prev, status: 'Cancelled' } : null
+        )
+      }
+      setCancelModalApp(null)
+      setActiveMenuId(null)
       setFeedback({
         type: 'warning',
-        message: `Appointment ${id} has been cancelled (saved to server).`
+        message: `Appointment ${id} has been cancelled.`
       })
-    } else {
-      setFeedback({
-        type: 'warning',
-        message: `Appointment ${id} has been cancelled (session state).`
-      })
+      fetchAppointments(true)
+    } catch (err) {
+      const msg =
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        'Unable to cancel appointment on server.'
+      setFeedback({ type: 'error', message: msg })
+    } finally {
+      setActionLoadingId(null)
     }
   }
 
   const handleConfirmReschedule = async () => {
     if (!rescheduleModalApp) return
     const id = rescheduleModalApp.id
-    let savedRemotely = false
+    setActionLoadingId(id)
 
     try {
-      await appointmentService.update(id, {
+      const res = await appointmentService.rescheduleStaffAppointment(id, {
         date: rescheduleDate,
-        time: rescheduleTime,
-        status: 'Rescheduled'
+        time: rescheduleTime
       })
-      savedRemotely = true
-    } catch {
-      // Remote sync failed, keep offline state
-    }
-
-    const updated = appointments.map((app) =>
-      app.id === id
-        ? {
-            ...app,
-            status: 'Rescheduled',
-            date: rescheduleDate,
-            dateFormatted: `${rescheduleDate}`,
-            timeRange: rescheduleTime
-          }
-        : app
-    )
-    setAppointments(updated)
-    try {
-      localStorage.setItem('globeslot_staff_appointments', JSON.stringify(updated))
-    } catch {
-      // Ignore localStorage write error
-    }
-
-    if (selectedAppointment?.id === id) {
-      setSelectedAppointment((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: 'Rescheduled',
-              date: rescheduleDate,
-              dateFormatted: `${rescheduleDate}`,
-              timeRange: rescheduleTime
-            }
-          : null
+      const updated = res.data?.appointment || res.data?.data
+      setAppointments((prev) =>
+        prev.map((app) =>
+          app.id === id
+            ? updated || {
+                ...app,
+                status: 'Rescheduled',
+                date: rescheduleDate,
+                dateFormatted: rescheduleDate,
+                timeRange: rescheduleTime
+              }
+            : app
+        )
       )
-    }
-    setRescheduleModalApp(null)
-    setActiveMenuId(null)
-
-    if (savedRemotely) {
+      if (selectedAppointment?.id === id) {
+        setSelectedAppointment((prev) =>
+          prev
+            ? updated || {
+                ...prev,
+                status: 'Rescheduled',
+                date: rescheduleDate,
+                dateFormatted: rescheduleDate,
+                timeRange: rescheduleTime
+              }
+            : null
+        )
+      }
+      setRescheduleModalApp(null)
+      setActiveMenuId(null)
       setFeedback({
         type: 'info',
-        message: `Appointment ${id} rescheduled to ${rescheduleDate} (saved to server).`
+        message: `Appointment ${id} rescheduled to ${rescheduleDate}.`
       })
-    } else {
-      setFeedback({
-        type: 'info',
-        message: `Appointment ${id} rescheduled to ${rescheduleDate} (session state).`
-      })
+      fetchAppointments(true)
+    } catch (err) {
+      const msg =
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        'Unable to reschedule appointment on server.'
+      setFeedback({ type: 'error', message: msg })
+    } finally {
+      setActionLoadingId(null)
     }
   }
 
@@ -617,10 +395,14 @@ export default function AppointmentsPage() {
     serviceFilter !== 'All Services' ||
     modeFilter !== 'All Modes'
 
-  const totalCount = appointments.length
-  const upcomingCount = appointments.filter((a) => a.status === 'Confirmed' || a.status === 'Rescheduled').length
-  const inProgressCount = appointments.filter((a) => a.status === 'In Progress').length
-  const completedCount = appointments.filter((a) => a.status === 'Completed').length
+  const totalCount = summary?.totalCount ?? appointments.length
+  const upcomingCount =
+    summary?.upcomingCount ??
+    appointments.filter((a) => a.status === 'Confirmed' || a.status === 'Rescheduled').length
+  const inProgressCount =
+    summary?.inProgressCount ?? appointments.filter((a) => a.status === 'In Progress').length
+  const completedCount =
+    summary?.completedCount ?? appointments.filter((a) => a.status === 'Completed').length
 
   const summaryCards = [
     {
@@ -666,40 +448,24 @@ export default function AppointmentsPage() {
     }
   ]
 
-
-  const filteredAppointments = useMemo(() => {
-    return appointments.filter((app) => {
-      if (statusFilter !== 'All Statuses' && app.status !== statusFilter) {
-        return false
-      }
-      if (serviceFilter !== 'All Services' && app.service !== serviceFilter) {
-        return false
-      }
-      if (modeFilter !== 'All Modes' && app.mode !== modeFilter) {
-        return false
-      }
-      if (dateFilter !== 'All Dates') {
-        if (dateFilter === 'Today' && !app.dateFormatted.includes('Today')) return false
-        if (dateFilter === 'Tomorrow' && !app.dateFormatted.includes('Tomorrow')) return false
-        if (dateFilter === 'This Week' && !app.date.startsWith('2026-10-2')) return false
-      }
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase()
-        const matchesName = app.customer.name.toLowerCase().includes(query)
-        const matchesEmail = app.customer.email.toLowerCase().includes(query)
-        const matchesService = app.service.toLowerCase().includes(query)
-        const matchesId = app.id.toLowerCase().includes(query)
-        return matchesName || matchesEmail || matchesService || matchesId
-      }
-      return true
+  const serviceOptions = useMemo(() => {
+    const serviceSet = new Set([
+      'Clinical Consultation',
+      'Periodic Health Screening',
+      'Wellness Consultation',
+      'Diagnostic Ultrasound',
+      'Physical Therapy',
+    ])
+    appointments.forEach((a) => {
+      if (a.service) serviceSet.add(a.service)
     })
-  }, [appointments, searchQuery, dateFilter, statusFilter, serviceFilter, modeFilter])
+    return [
+      { value: 'All Services', label: 'All Services' },
+      ...Array.from(serviceSet).map((s) => ({ value: s, label: s })),
+    ]
+  }, [appointments])
 
-  const totalPages = Math.max(1, Math.ceil(filteredAppointments.length / pageSize))
-  const paginatedAppointments = useMemo(() => {
-    const start = (currentPage - 1) * pageSize
-    return filteredAppointments.slice(start, start + pageSize)
-  }, [filteredAppointments, currentPage])
+  const totalPages = pagination?.totalPages || Math.max(1, Math.ceil(appointments.length / pageSize))
 
   const getStatusBadgeClass = (status) => {
     switch (status) {
@@ -713,42 +479,57 @@ export default function AppointmentsPage() {
         return 'bg-rose-50 text-rose-700 border-rose-200'
       case 'Rescheduled':
         return 'bg-accent-500/10 text-accent-600 border-accent-500/30'
+      case 'Pending':
+        return 'bg-yellow-50 text-yellow-700 border-yellow-200'
       default:
         return 'bg-slate-100 text-slate-700 border-slate-200'
     }
   }
 
   const calendarDays = useMemo(() => {
-    const baseDays = [
-      { dayName: 'Mon', dateNum: '26', fullDate: '2026-10-26' },
-      { dayName: 'Tue', dateNum: '27', fullDate: '2026-10-27' },
-      { dayName: 'Wed', dateNum: '28', fullDate: '2026-10-28' },
-      { dayName: 'Thu', dateNum: '29', fullDate: '2026-10-29', isToday: true },
-      { dayName: 'Fri', dateNum: '30', fullDate: '2026-10-30' },
-      { dayName: 'Sat', dateNum: '31', fullDate: '2026-10-31', isOff: true },
-      { dayName: 'Sun', dateNum: '01', fullDate: '2026-11-01', isOff: true }
-    ]
+    const now = new Date()
+    const currentDay = now.getDay()
+    const diffToMonday = (currentDay + 6) % 7
+    const monday = new Date(now)
+    monday.setDate(now.getDate() - diffToMonday + weekOffset * 7)
 
-    return baseDays.map((d) => ({
-      ...d,
-      items: filteredAppointments.filter((app) => app.date === d.fullDate)
-    }))
-  }, [filteredAppointments])
+    const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    const todayStr = new Date().toISOString().split('T')[0]
+    const days = []
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6 sm:space-y-7 animate-pulse">
-        <div className="h-10 bg-slate-200 rounded-xl w-56" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="h-28 bg-white rounded-2xl border border-slate-200/80 shadow-2xs" />
-          <div className="h-28 bg-white rounded-2xl border border-slate-200/80 shadow-2xs" />
-          <div className="h-28 bg-white rounded-2xl border border-slate-200/80 shadow-2xs" />
-          <div className="h-28 bg-white rounded-2xl border border-slate-200/80 shadow-2xs" />
-        </div>
-        <div className="h-96 bg-white rounded-2xl border border-slate-200/80 shadow-2xs" />
-      </div>
-    )
-  }
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday)
+      d.setDate(monday.getDate() + i)
+      const fullDate = d.toISOString().split('T')[0]
+      const dateNum = String(d.getDate()).padStart(2, '0')
+      const isToday = fullDate === todayStr
+      const isOff = i >= 5
+
+      days.push({
+        dayName: dayNames[i],
+        dateNum,
+        fullDate,
+        isToday,
+        isOff,
+        items: appointments.filter((app) => app.date === fullDate)
+      })
+    }
+    return days
+  }, [appointments, weekOffset])
+
+  const weekLabel = useMemo(() => {
+    const now = new Date()
+    const currentDay = now.getDay()
+    const diffToMonday = (currentDay + 6) % 7
+    const monday = new Date(now)
+    monday.setDate(now.getDate() - diffToMonday + weekOffset * 7)
+    const sunday = new Date(monday)
+    sunday.setDate(monday.getDate() + 6)
+
+    const optMonthDay = { month: 'short', day: 'numeric' }
+    const optYear = { year: 'numeric' }
+    return `${monday.toLocaleDateString('en-US', optMonthDay)} – ${sunday.toLocaleDateString('en-US', optMonthDay)}, ${sunday.toLocaleDateString('en-US', optYear)}`
+  }, [weekOffset])
 
   return (
     <div className="space-y-6 sm:space-y-7">
@@ -759,13 +540,16 @@ export default function AppointmentsPage() {
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : feedback.type === 'info'
               ? 'bg-blue-50 border-blue-200 text-blue-800'
-              : 'bg-amber-50 border-amber-200 text-amber-800'
+              : feedback.type === 'warning'
+              ? 'bg-amber-50 border-amber-200 text-amber-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
           }`}
         >
           <div className="flex items-center gap-2.5">
             {feedback.type === 'success' && <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />}
             {feedback.type === 'info' && <Info className="w-4 h-4 shrink-0 text-blue-600" />}
             {feedback.type === 'warning' && <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />}
+            {feedback.type === 'error' && <XCircle className="w-4 h-4 shrink-0 text-rose-600" />}
             <span className="font-semibold">{feedback.message}</span>
           </div>
           <button
@@ -779,9 +563,24 @@ export default function AppointmentsPage() {
         </div>
       )}
 
+      {error && (
+        <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs sm:text-sm text-rose-800 flex items-center justify-between shadow-2xs">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span className="font-semibold">{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => fetchAppointments(false)}
+            className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition-colors cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-         
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             My Appointments
           </h1>
@@ -794,7 +593,7 @@ export default function AppointmentsPage() {
           <button
             type="button"
             onClick={handleRefresh}
-            disabled={isRefreshing}
+            disabled={isRefreshing || isLoading}
             className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-blue-600' : 'text-slate-500'}`} />
@@ -867,7 +666,6 @@ export default function AppointmentsPage() {
         })}
       </div>
 
-
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div className="p-4 sm:p-5 bg-slate-50/50 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="relative lg:col-span-1">
@@ -904,8 +702,8 @@ export default function AppointmentsPage() {
             }}
             options={[
               { value: 'All Dates', label: 'All Dates' },
-              { value: 'Today', label: 'Today (Oct 29)' },
-              { value: 'Tomorrow', label: 'Tomorrow (Oct 30)' },
+              { value: 'Today', label: 'Today' },
+              { value: 'Tomorrow', label: 'Tomorrow' },
               { value: 'This Week', label: 'This Week' },
             ]}
             buttonClassName="h-8 w-full justify-between text-xs sm:text-sm"
@@ -924,6 +722,7 @@ export default function AppointmentsPage() {
               { value: 'Completed', label: 'Completed' },
               { value: 'Rescheduled', label: 'Rescheduled' },
               { value: 'Cancelled', label: 'Cancelled' },
+              { value: 'Pending', label: 'Pending' },
             ]}
             buttonClassName="h-8 w-full justify-between text-xs sm:text-sm"
           />
@@ -934,14 +733,7 @@ export default function AppointmentsPage() {
               setServiceFilter(val)
               setCurrentPage(1)
             }}
-            options={[
-              { value: 'All Services', label: 'All Services' },
-              { value: 'Clinical Consultation', label: 'Clinical Consultation' },
-              { value: 'Periodic Health Screening', label: 'Periodic Health Screening' },
-              { value: 'Wellness Consultation', label: 'Wellness Consultation' },
-              { value: 'Diagnostic Ultrasound', label: 'Diagnostic Ultrasound' },
-              { value: 'Physical Therapy', label: 'Physical Therapy' },
-            ]}
+            options={serviceOptions}
             buttonClassName="h-8 w-full justify-between text-xs sm:text-sm"
           />
 
@@ -975,7 +767,14 @@ export default function AppointmentsPage() {
           </div>
         </div>
 
-        {viewMode === 'list' ? (
+        {isLoading ? (
+          <div className="p-8 space-y-4 animate-pulse">
+            <div className="h-10 bg-slate-100 rounded-xl w-full" />
+            <div className="h-14 bg-slate-50 rounded-xl w-full" />
+            <div className="h-14 bg-slate-50 rounded-xl w-full" />
+            <div className="h-14 bg-slate-50 rounded-xl w-full" />
+          </div>
+        ) : viewMode === 'list' ? (
           <div>
             <div className="overflow-x-auto min-h-[380px]">
               <table className="w-full text-left text-xs sm:text-sm border-collapse min-w-[920px]">
@@ -990,7 +789,7 @@ export default function AppointmentsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {paginatedAppointments.length === 0 ? (
+                  {appointments.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-12 px-6 text-center">
                         <div className="max-w-sm mx-auto flex flex-col items-center justify-center space-y-3">
@@ -1015,21 +814,21 @@ export default function AppointmentsPage() {
                       </td>
                     </tr>
                   ) : (
-                    paginatedAppointments.map((app, idx) => (
+                    appointments.map((app, idx) => (
                       <tr key={app.id} className="hover:bg-slate-50/70 transition-colors group">
                         <td className="py-3.5 px-4 sm:px-6">
                           <div className="flex items-center gap-3">
                             <div
-                              className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${app.customer.color}`}
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${app.customer?.color || 'bg-blue-100 text-blue-700'}`}
                             >
-                              {app.customer.initials}
+                              {app.customer?.initials || 'CU'}
                             </div>
                             <div className="min-w-0">
                               <p className="font-semibold text-slate-900 text-xs sm:text-sm truncate">
-                                {app.customer.name}
+                                {app.customer?.name || 'Customer'}
                               </p>
                               <p className="text-[11px] text-slate-400 truncate">
-                                {app.customer.email}
+                                {app.customer?.email || ''}
                               </p>
                             </div>
                           </div>
@@ -1046,8 +845,8 @@ export default function AppointmentsPage() {
 
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <div>
-                            <p className="font-semibold text-slate-900 text-xs sm:text-sm">{app.timeRange}</p>
-                            <p className="text-[11px] text-slate-500">{app.dateFormatted}</p>
+                            <p className="font-semibold text-slate-900 text-xs sm:text-sm">{app.timeRange || app.time}</p>
+                            <p className="text-[11px] text-slate-500">{app.dateFormatted || app.date}</p>
                           </div>
                         </td>
 
@@ -1080,6 +879,7 @@ export default function AppointmentsPage() {
                             {app.status === 'Confirmed' && <Clock className="w-3 h-3 text-blue-600" />}
                             {app.status === 'Cancelled' && <XCircle className="w-3 h-3 text-rose-600" />}
                             {app.status === 'Rescheduled' && <Clock className="w-3 h-3 text-accent-600" />}
+                            {app.status === 'Pending' && <Clock className="w-3 h-3 text-yellow-600" />}
                             <span>{app.status}</span>
                           </span>
                         </td>
@@ -1089,6 +889,7 @@ export default function AppointmentsPage() {
                             <button
                               type="button"
                               onClick={() => setActiveMenuId(activeMenuId === app.id ? null : app.id)}
+                              disabled={actionLoadingId === app.id}
                               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
                                 activeMenuId === app.id
                                   ? 'border-blue-600 bg-blue-50 text-blue-700 ring-2 ring-blue-600/20'
@@ -1096,7 +897,7 @@ export default function AppointmentsPage() {
                               }`}
                               aria-label={`Actions for ${app.customer?.name || app.id}`}
                             >
-                              <span>Actions</span>
+                              <span>{actionLoadingId === app.id ? 'Updating...' : 'Actions'}</span>
                               <ChevronDown
                                 className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
                                   activeMenuId === app.id ? 'rotate-180 text-blue-600' : ''
@@ -1107,30 +908,35 @@ export default function AppointmentsPage() {
                             {activeMenuId === app.id && (
                               <div
                                 className={`absolute right-0 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs text-left animate-in fade-in zoom-in-95 ${
-                                  idx >= Math.max(0, paginatedAppointments.length - 2)
+                                  idx >= Math.max(0, appointments.length - 2)
                                     ? 'bottom-full mb-1.5'
                                     : 'top-full mt-1.5'
                                 }`}
                               >
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setSelectedAppointment(app)
-                                    setActiveMenuId(null)
-                                  }}
+                                  onClick={() => handleViewAppointmentDetails(app)}
                                   className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
                                 >
                                   <Eye className="w-3.5 h-3.5 text-slate-400" />
                                   <span>View Details</span>
                                 </button>
 
+                                {app.status === 'Pending' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleConfirmAppointment(app.id)}
+                                    className="w-full px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
+                                  >
+                                    <Check className="w-3.5 h-3.5 text-blue-600" />
+                                    <span>Confirm Booking</span>
+                                  </button>
+                                )}
+
                                 {app.status === 'In Progress' && (
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      handleCompleteAppointment(app.id)
-                                      setActiveMenuId(null)
-                                    }}
+                                    onClick={() => handleCompleteAppointment(app.id)}
                                     className="w-full px-3.5 py-2 text-left text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
                                   >
                                     <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -1141,10 +947,7 @@ export default function AppointmentsPage() {
                                 {app.status === 'Confirmed' && (
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      handleMarkInProgress(app.id)
-                                      setActiveMenuId(null)
-                                    }}
+                                    onClick={() => handleMarkInProgress(app.id)}
                                     className="w-full px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
                                   >
                                     <Activity className="w-3.5 h-3.5 text-blue-600" />
@@ -1169,10 +972,7 @@ export default function AppointmentsPage() {
                                 {app.mode === 'Video Call' && app.meetingLink && (
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      handleCopyMeetingLink(app.meetingLink)
-                                      setActiveMenuId(null)
-                                    }}
+                                    onClick={() => handleCopyMeetingLink(app.meetingLink)}
                                     className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
                                   >
                                     <Copy className="w-3.5 h-3.5 text-slate-400" />
@@ -1232,7 +1032,7 @@ export default function AppointmentsPage() {
 
             <div className="p-4 sm:px-6 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
               <div>
-                {filteredAppointments.length > 0 ? (
+                {pagination?.totalCount > 0 ? (
                   <span>
                     Showing{' '}
                     <strong className="text-slate-900 font-semibold">
@@ -1240,11 +1040,11 @@ export default function AppointmentsPage() {
                     </strong>{' '}
                     to{' '}
                     <strong className="text-slate-900 font-semibold">
-                      {Math.min(currentPage * pageSize, filteredAppointments.length)}
+                      {Math.min(currentPage * pageSize, pagination.totalCount)}
                     </strong>{' '}
                     of{' '}
                     <strong className="text-slate-900 font-semibold">
-                      {filteredAppointments.length}
+                      {pagination.totalCount}
                     </strong>{' '}
                     appointments
                   </span>
@@ -1256,7 +1056,7 @@ export default function AppointmentsPage() {
               <div className="flex items-center gap-2 self-end sm:self-auto">
                 <button
                   type="button"
-                  disabled={currentPage <= 1}
+                  disabled={currentPage <= 1 || isLoading}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                 >
@@ -1270,7 +1070,7 @@ export default function AppointmentsPage() {
 
                 <button
                   type="button"
-                  disabled={currentPage >= totalPages}
+                  disabled={currentPage >= totalPages || isLoading}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                 >
@@ -1285,7 +1085,7 @@ export default function AppointmentsPage() {
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold text-slate-900">Weekly Schedule</h3>
-                <span className="text-xs text-slate-500">{weekOffset === 0 ? "Oct 26 – Nov 01, 2026" : weekOffset > 0 ? `+${weekOffset} week(s)` : `${weekOffset} week(s)`}</span>
+                <span className="text-xs text-slate-500">{weekLabel}</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -1342,7 +1142,7 @@ export default function AppointmentsPage() {
                       d.items.map((item) => (
                         <div
                           key={item.id}
-                          onClick={() => setSelectedAppointment(item)}
+                          onClick={() => handleViewAppointmentDetails(item)}
                           className={`p-2 rounded-lg border text-[11px] cursor-pointer hover:shadow-xs transition-shadow ${
                             item.status === 'Completed'
                               ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
@@ -1351,7 +1151,7 @@ export default function AppointmentsPage() {
                               : 'bg-blue-50/80 border-blue-200 text-blue-900'
                           }`}
                         >
-                          <p className="font-semibold truncate">{item.customer.name}</p>
+                          <p className="font-semibold truncate">{item.customer?.name || 'Customer'}</p>
                           <p className="text-[10px] opacity-80">{item.time}</p>
                         </div>
                       ))
@@ -1393,16 +1193,16 @@ export default function AppointmentsPage() {
               <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-100">
                 <div className="flex items-center gap-3">
                   <div
-                    className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${selectedAppointment.customer.color}`}
+                    className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${selectedAppointment.customer?.color || 'bg-blue-100 text-blue-700'}`}
                   >
-                    {selectedAppointment.customer.initials}
+                    {selectedAppointment.customer?.initials || 'CU'}
                   </div>
                   <div>
                     <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-                      {selectedAppointment.customer.name}
+                      {selectedAppointment.customer?.name || 'Customer'}
                     </h3>
                     <p className="text-xs text-slate-500">
-                      {selectedAppointment.customer.email} &bull; {selectedAppointment.customer.phone}
+                      {selectedAppointment.customer?.email} &bull; {selectedAppointment.customer?.phone}
                     </p>
                   </div>
                 </div>
@@ -1456,7 +1256,7 @@ export default function AppointmentsPage() {
                   Clinical Session Notes
                 </span>
                 <p className="p-3 bg-slate-50/70 rounded-xl text-slate-700 leading-relaxed border border-slate-100">
-                  {selectedAppointment.notes}
+                  {selectedAppointment.notes || 'No specific clinical notes for this session.'}
                 </p>
               </div>
 
@@ -1470,6 +1270,17 @@ export default function AppointmentsPage() {
                     >
                       <Check className="w-3.5 h-3.5" />
                       <span>Complete Appointment</span>
+                    </button>
+                  )}
+
+                  {selectedAppointment.status === 'Confirmed' && (
+                    <button
+                      type="button"
+                      onClick={() => handleMarkInProgress(selectedAppointment.id)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm cursor-pointer"
+                    >
+                      <Activity className="w-3.5 h-3.5" />
+                      <span>Start Consultation</span>
                     </button>
                   )}
 
@@ -1532,9 +1343,9 @@ export default function AppointmentsPage() {
             <div className="p-6 space-y-4 text-xs sm:text-sm">
               <div className="flex items-center gap-3.5">
                 <div
-                  className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 ${selectedCustomer.color}`}
+                  className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 ${selectedCustomer.color || 'bg-blue-100 text-blue-700'}`}
                 >
-                  {selectedCustomer.initials}
+                  {selectedCustomer.initials || 'CU'}
                 </div>
                 <div>
                   <h4 className="font-bold text-slate-900 text-base">{selectedCustomer.name}</h4>
@@ -1553,7 +1364,7 @@ export default function AppointmentsPage() {
                 </div>
                 <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                   <span className="text-slate-500 font-medium">Total Clinic Visits</span>
-                  <span className="font-semibold text-blue-600">{selectedCustomer.totalVisits} appointments</span>
+                  <span className="font-semibold text-blue-600">{selectedCustomer.totalVisits || 1} appointments</span>
                 </div>
                 <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                   <span className="text-slate-500 font-medium">Preferred Mode</span>
@@ -1585,7 +1396,7 @@ export default function AppointmentsPage() {
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-slate-900 text-base">Reschedule Appointment</h3>
-                <p className="text-xs text-slate-500 mt-0.5">{rescheduleModalApp.id} &bull; {rescheduleModalApp.customer.name}</p>
+                <p className="text-xs text-slate-500 mt-0.5">{rescheduleModalApp.id} &bull; {rescheduleModalApp.customer?.name}</p>
               </div>
               <button
                 type="button"
@@ -1638,9 +1449,10 @@ export default function AppointmentsPage() {
                 <button
                   type="button"
                   onClick={handleConfirmReschedule}
-                  className="px-4 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors shadow-sm cursor-pointer"
+                  disabled={actionLoadingId === rescheduleModalApp.id}
+                  className="px-4 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors shadow-sm cursor-pointer disabled:opacity-50"
                 >
-                  Confirm Reschedule
+                  {actionLoadingId === rescheduleModalApp.id ? 'Rescheduling...' : 'Confirm Reschedule'}
                 </button>
               </div>
             </div>
@@ -1654,7 +1466,7 @@ export default function AppointmentsPage() {
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-slate-900 text-base">Cancel Appointment</h3>
-                <p className="text-xs text-slate-500 mt-0.5">{cancelModalApp.id} &bull; {cancelModalApp.customer.name}</p>
+                <p className="text-xs text-slate-500 mt-0.5">{cancelModalApp.id} &bull; {cancelModalApp.customer?.name}</p>
               </div>
               <button
                 type="button"
@@ -1698,9 +1510,10 @@ export default function AppointmentsPage() {
                 <button
                   type="button"
                   onClick={handleConfirmCancel}
-                  className="px-4 py-2 rounded-xl bg-rose-600 text-white font-medium hover:bg-rose-700 transition-colors shadow-sm cursor-pointer"
+                  disabled={actionLoadingId === cancelModalApp.id}
+                  className="px-4 py-2 rounded-xl bg-rose-600 text-white font-medium hover:bg-rose-700 transition-colors shadow-sm cursor-pointer disabled:opacity-50"
                 >
-                  Confirm Cancellation
+                  {actionLoadingId === cancelModalApp.id ? 'Cancelling...' : 'Confirm Cancellation'}
                 </button>
               </div>
             </div>
