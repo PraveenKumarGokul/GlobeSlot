@@ -76,6 +76,7 @@ export default function AdminLayout({ user, onLogout, items }) {
       notificationCount={5}
       showLogout={false}
       onLogout={onLogout}
+      collapsible={true}
     >
       <Outlet />
     </DashboardLayout>

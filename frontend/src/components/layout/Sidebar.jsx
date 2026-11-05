@@ -58,20 +58,14 @@ export default function Sidebar({
                 }`}
               />
             )}
-            <span
-              className={`truncate transition-all duration-300 ease-in-out ${
-                isCollapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[140px] opacity-100'
-              }`}
-            >
-              {item.label}
-            </span>
+            {!isCollapsed && (
+              <span className="truncate transition-all duration-300 ease-in-out max-w-[140px] opacity-100">
+                {item.label}
+              </span>
+            )}
           </div>
-          {item.badge !== undefined && item.badge !== null && (
-            <span
-              className={`shrink-0 px-2 py-0.5 text-[11px] font-bold rounded-full leading-none transition-all duration-300 ease-in-out ${
-                isCollapsed ? 'max-w-0 opacity-0 pointer-events-none overflow-hidden p-0' : 'max-w-12 opacity-100'
-              } ${isActive ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-700'}`}
-            >
+          {item.badge !== undefined && item.badge !== null && !isCollapsed && (
+            <span className={`shrink-0 px-2 py-0.5 text-[11px] font-bold rounded-full leading-none max-w-12 opacity-100 ${isActive ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-700'}`}>
               {item.badge}
             </span>
           )}
@@ -91,17 +85,15 @@ export default function Sidebar({
   return (
     <aside className={`${isCollapsed ? 'w-20' : 'w-64'} bg-white border-r border-slate-200/80 flex flex-col h-full shrink-0 select-none transition-all duration-300`}>
       <div className={`h-18 ${isCollapsed ? 'px-0 justify-center' : 'px-6 justify-between'} border-b border-slate-100 flex items-center shrink-0 relative transition-all duration-300 ease-in-out`}>
-        <Link to="/" className="flex items-center justify-center cursor-pointer overflow-hidden">
+        <Link to="/" className={`flex items-center cursor-pointer overflow-hidden ${isCollapsed ? "justify-center w-full" : "justify-start"}`}>
           <div className="w-10 h-10 rounded-xl bg-brand-700 flex items-center justify-center text-white shadow-xs shrink-0 transition-transform duration-300">
             <Globe className="w-5 h-5" />
           </div>
-          <div
-            className={`flex flex-col ml-3 transition-all duration-300 ease-in-out ${
-              isCollapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[140px] opacity-100'
-            }`}
-          >
-            <span className="font-bold text-slate-900 text-lg tracking-tight leading-tight whitespace-nowrap">GlobeSlot</span>
-          </div>
+          {!isCollapsed && (
+            <div className="flex flex-col ml-3 transition-all duration-300 ease-in-out max-w-[140px] opacity-100">
+              <span className="font-bold text-slate-900 text-lg tracking-tight leading-tight whitespace-nowrap">GlobeSlot</span>
+            </div>
+          )}
         </Link>
         {collapsible && onToggleCollapse && (
           <button
@@ -115,14 +107,15 @@ export default function Sidebar({
         )}
       </div>
 
-      <div className={`${isCollapsed ? 'p-2 overflow-visible' : 'p-3.5 overflow-y-auto'} flex-1 space-y-1 scroll-smooth scrollbar-none`}>
-        <nav className="space-y-1">
+      <div className={`${isCollapsed ? 'py-4 px-2 overflow-visible' : 'p-4 overflow-y-auto'} flex-1 scroll-smooth scrollbar-none`}>
+        <nav className={`flex flex-col ${isCollapsed ? "space-y-1 items-center" : "space-y-1"}`}>
+
           {flatItems.map(renderItem)}
         </nav>
       </div>
 
       {filteredBottomItems.length > 0 && (
-        <div className={`${isCollapsed ? 'p-2 overflow-visible' : 'p-3.5'} border-t border-slate-100 space-y-1 shrink-0 bg-white`}>
+        <div className={`${isCollapsed ? 'py-4 px-2 overflow-visible space-y-2.5' : 'p-4 space-y-1.5'} border-t border-slate-100 shrink-0 bg-white`}>
           {filteredBottomItems.map((item) => {
             const Icon = item.icon
             const isActive = activePath === item.path
@@ -144,13 +137,11 @@ export default function Sidebar({
                       }`}
                     />
                   )}
-                  <span
-                    className={`truncate transition-all duration-300 ease-in-out ${
-                      isCollapsed ? 'max-w-0 opacity-0 pointer-events-none' : 'max-w-[140px] opacity-100'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
+                  {!isCollapsed && (
+                    <span className="truncate transition-all duration-300 ease-in-out max-w-[140px] opacity-100">
+                      {item.label}
+                    </span>
+                  )}
                 </Link>
                 {isCollapsed && (
                   <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center">

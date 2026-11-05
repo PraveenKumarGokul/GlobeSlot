@@ -14,6 +14,7 @@ export default function StaffLayout({ user, onLogout, items = staffNavigation })
       roleLabel="Staff"
       user={user}
       onLogout={onLogout}
+      collapsible={true}
     >
       <Outlet />
     </DashboardLayout>
