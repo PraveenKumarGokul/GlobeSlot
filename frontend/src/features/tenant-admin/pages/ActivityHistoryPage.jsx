@@ -11,6 +11,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
+import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import activityService from '../../../services/activityService.js'
 
 const CATEGORIES = [
@@ -157,7 +158,11 @@ export default function ActivityHistoryPage() {
 
   return (
     <main className="grid gap-6 pb-8 text-slate-900 space-y-6">
-      <PageHeader title="Activity history" description="See who changed bookings, staff schedules, services, and branch settings." >
+      <PageHeader
+        title="Activity History"
+        description="See who changed bookings, staff schedules, services, and branch settings."
+        className="no-underline"
+      >
         <button type="button" onClick={loadActivity} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-blue-200 hover:bg-blue-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4">
           <RotateCw className={loading ? 'animate-spin' : ''} />
           {loading ? 'Refreshing...' : 'Refresh'}
@@ -204,11 +209,16 @@ export default function ActivityHistoryPage() {
               ))}
             </div>
             <div className="flex items-center gap-2 text-xs text-slate-500">
-              <Clock3 className="h-4 w-4" aria-hidden="true" />
-              <span>Time period</span>
-              <select className="cursor-pointer" value={period} onChange={(event) => setPeriod(event.target.value)} aria-label="Filter activity by time period" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100">
-                {PERIODS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-              </select>
+              <Clock3 className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              <span className="font-medium text-slate-600">Time period</span>
+              <ThemedSelect
+                value={period}
+                onChange={(val) => setPeriod(val)}
+                options={PERIODS.map((p) => ({ value: p.id, label: p.label }))}
+                className="w-40"
+                buttonClassName="h-9 border-slate-200 bg-white text-slate-700 cursor-pointer text-xs font-semibold"
+                menuClassName="w-40 max-w-full"
+              />
             </div>
           </div>
         </div>

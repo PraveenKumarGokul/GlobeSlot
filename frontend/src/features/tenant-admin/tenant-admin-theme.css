@@ -36,7 +36,7 @@
   color: #fff !important;
 }
 
-.tenant-admin-pages .tenant-admin-page-header h1::after {
+.tenant-admin-pages .tenant-admin-page-header:not(.no-underline) h1::after {
   display: block;
   width: 2.25rem;
   height: 3px;

@@ -16,6 +16,7 @@ export default function TenantAdminLayout({ user, onLogout, items = tenantAdminN
       roleLabel="Tenant Admin"
       user={user}
       onLogout={onLogout}
+      collapsible={true}
     >
       <div className="tenant-admin-pages">
         <Outlet />

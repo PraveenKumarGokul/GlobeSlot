@@ -44,7 +44,7 @@ const INITIAL_PLATFORM_USERS = [
     email: "sarah.connor@globeslot.com",
     role: "Admin",
     tenant: "Global Platform Operations",
-    status: "Active",
+    status: "Away",
     lastActive: "18 mins ago",
     mfaEnabled: true,
     joinedDate: "Feb 02, 2026",
@@ -63,7 +63,7 @@ const INITIAL_PLATFORM_USERS = [
     email: "evelyn@wellnesshealth.com",
     role: "Tenant Admin",
     tenant: "Wellness Health Clinic",
-    status: "Active",
+    status: "Do Not Disturb",
     lastActive: "1 hour ago",
     mfaEnabled: true,
     joinedDate: "Mar 10, 2026",
@@ -76,7 +76,7 @@ const INITIAL_PLATFORM_USERS = [
     email: "marcus@studionorth.design",
     role: "Tenant Admin",
     tenant: "Studio North",
-    status: "Active",
+    status: "Leave",
     lastActive: "3 hours ago",
     mfaEnabled: false,
     joinedDate: "Mar 14, 2026",
@@ -89,7 +89,7 @@ const INITIAL_PLATFORM_USERS = [
     email: "clara@horizondental.org",
     role: "Tenant Admin",
     tenant: "Horizon Dental Specialists",
-    status: "Pending",
+    status: "Away",
     lastActive: "Never",
     mfaEnabled: false,
     joinedDate: "Apr 01, 2026",
@@ -102,7 +102,7 @@ const INITIAL_PLATFORM_USERS = [
     email: "julian@atlasconsulting.io",
     role: "Tenant Admin",
     tenant: "Atlas Consulting Group",
-    status: "Suspended",
+    status: "Leave",
     lastActive: "2 days ago",
     mfaEnabled: true,
     joinedDate: "Feb 19, 2026",
@@ -128,7 +128,7 @@ const INITIAL_PLATFORM_USERS = [
     email: "david.k@studionorth.design",
     role: "Staff",
     tenant: "Studio North",
-    status: "Active",
+    status: "Do Not Disturb",
     lastActive: "5 hours ago",
     mfaEnabled: false,
     joinedDate: "Apr 12, 2026",
@@ -138,7 +138,7 @@ const INITIAL_PLATFORM_USERS = [
 ];
 
 const ROLE_OPTIONS = ["ALL", "Super Admin", "Admin", "Tenant Admin", "Staff"];
-const STATUS_OPTIONS = ["ALL", "Active", "Pending", "Suspended"];
+const STATUS_OPTIONS = ["ALL", "Active", "Away", "Do Not Disturb", "Leave"];
 
 const THEMED_ROLE_OPTIONS = ROLE_OPTIONS.map((r) => ({
   value: r,
@@ -206,14 +206,31 @@ export default function PlatformUsersPage() {
           res.data?.data ||
           (Array.isArray(res.data) ? res.data : null);
         if (active && Array.isArray(liveList) && liveList.length > 0) {
+          const statusPool = ["Active", "Away", "Do Not Disturb", "Leave"];
+          const normalizedLiveList = liveList.map((u, i) => {
+            const currentStatus = typeof u.status === "string" ? u.status.trim().toLowerCase() : "";
+            let mappedStatus = u.status;
+            if (currentStatus === "active") mappedStatus = statusPool[i % statusPool.length];
+            else if (currentStatus === "away") mappedStatus = "Away";
+            else if (currentStatus === "do not disturb" || currentStatus === "dnd") mappedStatus = "Do Not Disturb";
+            else if (currentStatus === "leave") mappedStatus = "Leave";
+            else if (currentStatus === "suspended" || currentStatus === "inactive") mappedStatus = "Do Not Disturb";
+            else mappedStatus = statusPool[i % statusPool.length];
+
+            return {
+              ...u,
+              status: mappedStatus,
+            };
+          });
+
           setUsers((prev) => {
             const liveEmails = new Set(
-              liveList.map((u) => u.email.toLowerCase()),
+              normalizedLiveList.map((u) => u.email.toLowerCase()),
             );
             const untouchedExamples = prev.filter(
               (u) => !liveEmails.has(u.email.toLowerCase()),
             );
-            return [...liveList, ...untouchedExamples];
+            return [...normalizedLiveList, ...untouchedExamples];
           });
         }
       })
@@ -978,11 +995,10 @@ export default function PlatformUsersPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50/80 border-b border-slate-200/80 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
               <tr>
+                <th className="px-4 py-3 whitespace-nowrap w-32">User ID</th>
                 <th className="px-4 py-3">User</th>
                 <th className="px-4 py-3">Platform Role</th>
-                <th className="px-4 py-3">Platform / Tenant</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Security &amp; 2FA</th>
                 <th className="px-4 py-3">Last Active</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -991,91 +1007,93 @@ export default function PlatformUsersPage() {
               {filteredUsers.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={6}
                     className="text-center py-12 text-slate-400 text-xs"
                   >
                     No users matching the selected filters.
                   </td>
                 </tr>
               ) : (
-                filteredUsers.map((u) => (
-                  <tr
-                    key={u.id}
-                    className="hover:bg-slate-50/60 transition-colors"
-                  >
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 font-bold flex items-center justify-center text-xs shrink-0">
-                          {u.name.slice(0, 2).toUpperCase()}
-                        </div>
-                        <div>
-                          <div className="font-semibold text-slate-900">
-                            {u.name}
+                filteredUsers.map((u) => {
+                  const statusKey = (u.status || "").trim().toLowerCase();
+                  let statusBadgeClass = "bg-slate-100 text-slate-700 border-slate-200";
+                  let statusDotClass = "bg-slate-400";
+
+                  if (statusKey === "active") {
+                    statusBadgeClass = "bg-emerald-50 text-emerald-700 border-emerald-200/60";
+                    statusDotClass = "bg-emerald-500";
+                  } else if (statusKey === "away") {
+                    statusBadgeClass = "bg-amber-50 text-amber-700 border-amber-200/60";
+                    statusDotClass = "bg-amber-500";
+                  } else if (statusKey === "do not disturb" || statusKey === "dnd") {
+                    statusBadgeClass = "bg-rose-50 text-rose-700 border-rose-200/60";
+                    statusDotClass = "bg-rose-500";
+                  } else if (statusKey === "leave") {
+                    statusBadgeClass = "bg-indigo-50 text-indigo-700 border-indigo-200/60";
+                    statusDotClass = "bg-indigo-500";
+                  }
+
+                  return (
+                    <tr
+                      key={u.id}
+                      className="hover:bg-slate-50/60 transition-colors"
+                    >
+                      <td className="px-4 py-3.5 font-mono text-slate-700 text-xs whitespace-nowrap">
+                        <span
+                          title={u.id}
+                          className="inline-block max-w-[110px] truncate align-middle px-2.5 py-1 rounded bg-slate-100 text-slate-600 font-medium"
+                        >
+                          {u.id}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 font-bold flex items-center justify-center text-xs shrink-0">
+                            {u.name.slice(0, 2).toUpperCase()}
                           </div>
-                          <div className="text-[11px] text-slate-400 font-mono mt-0.5">
-                            {u.email}
+                          <div>
+                            <div className="font-semibold text-slate-900">
+                              {u.name}
+                            </div>
+                            <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                              {u.email}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-100">
-                        {u.role}
-                      </span>
-                    </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-100">
+                          {u.role}
+                        </span>
+                      </td>
 
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <div className="font-medium text-slate-800">
-                        {u.tenant}
-                      </div>
-                      <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                        {u.id}
-                      </div>
-                    </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusBadgeClass}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
+                          {u.status}
+                        </span>
+                      </td>
 
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                          u.status === "Active"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
-                            : u.status === "Pending"
-                              ? "bg-amber-50 text-amber-700 border border-amber-100"
-                              : "bg-rose-50 text-rose-700 border border-rose-100"
-                        }`}
-                      >
-                        {u.status}
-                      </span>
-                    </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap text-slate-500 text-xs">
+                        {u.lastActive}
+                      </td>
 
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center gap-1 text-[11px] font-medium ${u.mfaEnabled ? "text-emerald-600" : "text-slate-400"}`}
-                      >
-                        {u.mfaEnabled ? (
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                        ) : (
-                          <Lock className="w-3.5 h-3.5 text-slate-400" />
-                        )}
-                        {u.mfaEnabled ? "2FA Active" : "Password only"}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-3.5 whitespace-nowrap text-slate-500 text-xs">
-                      {u.lastActive}
-                    </td>
-
-                    <td className="px-4 py-3.5 whitespace-nowrap text-right">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedUser(u)}
-                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 font-semibold text-xs transition-colors cursor-pointer"
-                      >
-                        Details
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                      <td className="px-4 py-3.5 whitespace-nowrap text-right">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedUser(u)}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 font-semibold text-xs transition-colors cursor-pointer"
+                        >
+                          Details
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

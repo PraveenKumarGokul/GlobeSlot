@@ -934,7 +934,6 @@ export default function SubscriptionsPage() {
       trendType: "positive",
       icon: CreditCard,
       iconBg: "bg-blue-50 text-blue-600",
-      description: "Active & historical organizations",
     },
     {
       label: "Active Subscriptions",
@@ -943,7 +942,6 @@ export default function SubscriptionsPage() {
       trendType: "positive",
       icon: CheckCircle2,
       iconBg: "bg-emerald-50 text-emerald-600",
-      description: "Current recurring revenue",
     },
     {
       label: "Expiring Soon",
@@ -952,7 +950,6 @@ export default function SubscriptionsPage() {
       trendType: "warning",
       icon: Clock,
       iconBg: "bg-amber-50 text-amber-600",
-      description: "Renewal notices dispatched",
     },
     {
       label: "Pending Payments",
@@ -961,7 +958,6 @@ export default function SubscriptionsPage() {
       trendType: "danger",
       icon: AlertCircle,
       iconBg: "bg-rose-50 text-rose-600",
-      description: "Payment retry or manual check",
     },
   ];
   return (
@@ -2391,9 +2387,6 @@ export default function SubscriptionsPage() {
                       )}
                       {card.trend}
                     </span>
-                    <span className="text-[11px] text-slate-400 font-medium">
-                      {card.description}
-                    </span>
                   </div>
                 </div>
               </div>
@@ -2696,18 +2689,8 @@ export default function SubscriptionsPage() {
 
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
           <div>
-            <div className="p-5 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-4 relative z-20">
-              <div className="min-w-0">
-                <h3 className="font-bold text-slate-900 text-base">
-                  Tenant Subscriptions Directory
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Directory of organization subscription records, payment
-                  statuses, and renewal actions
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="relative shrink-0">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
@@ -2757,16 +2740,16 @@ export default function SubscriptionsPage() {
                   }}
                   options={SUB_PAYMENT_FILTER_OPTIONS}
                 />
-
-                <button
-                  type="button"
-                  onClick={handleExportSubscriptions}
-                  className="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Download className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Export</span>
-                </button>
               </div>
+
+              <button
+                type="button"
+                onClick={handleExportSubscriptions}
+                className="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <span>Export</span>
+              </button>
             </div>
 
             <div className="w-full overflow-x-hidden min-h-[300px]">
@@ -2782,9 +2765,6 @@ export default function SubscriptionsPage() {
                     </th>
                     <th className="px-2 py-3 text-center whitespace-nowrap">
                       Cycle
-                    </th>
-                    <th className="px-2 py-3 text-center whitespace-nowrap">
-                      Start Date
                     </th>
                     <th className="px-2 py-3 text-center whitespace-nowrap">
                       Renewal Date
@@ -2806,7 +2786,7 @@ export default function SubscriptionsPage() {
                 <tbody className="divide-y divide-slate-100">
                   {paginatedSubscriptions.length === 0 ? (
                     <tr>
-                      <td colSpan="10" className="px-5 py-14 text-center">
+                      <td colSpan="9" className="px-5 py-14 text-center">
                         <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
                           <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
                             <SearchX className="w-6 h-6" />
@@ -2881,10 +2861,6 @@ export default function SubscriptionsPage() {
                           <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-slate-50 text-slate-600 border border-slate-200/50 text-[10px] whitespace-nowrap">
                             {sub.billingCycle}
                           </span>
-                        </td>
-
-                        <td className="px-2 py-3 text-center whitespace-nowrap text-slate-500 font-medium text-[11px]">
-                          {sub.startDate}
                         </td>
 
                         <td className="px-2 py-3 text-center whitespace-nowrap text-slate-500 font-medium text-[11px]">

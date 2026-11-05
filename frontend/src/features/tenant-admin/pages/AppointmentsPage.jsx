@@ -10,10 +10,16 @@ import {
   BriefcaseBusiness,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import appointmentService from "../../../services/appointmentService.js";
 import staffService from "../../../services/staffService.js";
 import { EXAMPLE_APPOINTMENTS, EXAMPLE_STAFF } from "../data/exampleData.js";
-import { getDemoAppointmentAssignments, getDemoStaffAssignments, saveDemoAppointmentAssignment, staffForService } from "../data/demoAssignments.js";
+import {
+  getDemoAppointmentAssignments,
+  getDemoStaffAssignments,
+  saveDemoAppointmentAssignment,
+  staffForService,
+} from "../data/demoAssignments.js";
 
 const filters = ["All", "Upcoming", "Completed", "Cancelled"];
 const completed = ["completed", "complete", "done"];
@@ -31,9 +37,16 @@ function getStaffList(payload) {
   if (Array.isArray(payload?.data?.staff)) return payload.data.staff;
   return [];
 }
-function serviceIdOf(appointment) { return appointment.serviceId || appointment.service?.id || ""; }
+function serviceIdOf(appointment) {
+  return appointment.serviceId || appointment.service?.id || "";
+}
 function staffCanPerform(member, serviceId) {
-  return Boolean(member.isActive) && (member.services || []).some((item) => (item.id || item.serviceId) === serviceId);
+  return (
+    Boolean(member.isActive) &&
+    (member.services || []).some(
+      (item) => (item.id || item.serviceId) === serviceId,
+    )
+  );
 }
 function statusOf(a) {
   return String(a.status || a.state || "").toLowerCase();
@@ -125,9 +138,14 @@ export default function AppointmentsPage() {
   function withDemoStaff(list) {
     const appointmentAssignments = getDemoAppointmentAssignments();
     return list.map((appointment) => {
-      const staffId = appointmentAssignments[appointment.id] || appointment.staffId;
+      const staffId =
+        appointmentAssignments[appointment.id] || appointment.staffId;
       const member = EXAMPLE_STAFF.find((person) => person.id === staffId);
-      return { ...appointment, staffId, staffName: member?.displayName || appointment.staffName };
+      return {
+        ...appointment,
+        staffId,
+        staffName: member?.displayName || appointment.staffName,
+      };
     });
   }
   const load = useCallback(async () => {
@@ -167,15 +185,34 @@ export default function AppointmentsPage() {
     setAssigningAppointmentId(appointment.id);
     setActionMessage("");
     try {
-      const response = await appointmentService.assignStaff(appointment.id, staffProfileId);
+      const response = await appointmentService.assignStaff(
+        appointment.id,
+        staffProfileId,
+      );
       const saved = response.data?.appointment;
-      const selectedStaff = availableStaff.find((member) => member.id === staffProfileId);
-      setItems((current) => current.map((item) => item.id === appointment.id
-        ? { ...item, staffProfileId: saved?.staffProfileId || staffProfileId, staffId: saved?.staffId || selectedStaff?.userId || item.staffId, staffName: saved?.staffName || selectedStaff?.displayName || staff(item) }
-        : item));
+      const selectedStaff = availableStaff.find(
+        (member) => member.id === staffProfileId,
+      );
+      setItems((current) =>
+        current.map((item) =>
+          item.id === appointment.id
+            ? {
+                ...item,
+                staffProfileId: saved?.staffProfileId || staffProfileId,
+                staffId:
+                  saved?.staffId || selectedStaff?.userId || item.staffId,
+                staffName:
+                  saved?.staffName || selectedStaff?.displayName || staff(item),
+              }
+            : item,
+        ),
+      );
       setActionMessage("Booking reassigned to a qualified staff member.");
     } catch (assignError) {
-      setActionMessage(assignError.response?.data?.error?.message || "Staff could not be assigned to this booking.");
+      setActionMessage(
+        assignError.response?.data?.error?.message ||
+          "Staff could not be assigned to this booking.",
+      );
     } finally {
       setAssigningAppointmentId("");
     }
@@ -184,7 +221,17 @@ export default function AppointmentsPage() {
   function changeDemoAppointmentStaff(appointment, staffId) {
     saveDemoAppointmentAssignment(appointment.id, staffId);
     const member = EXAMPLE_STAFF.find((person) => person.id === staffId);
-    setItems((current) => current.map((item) => item.id === appointment.id ? { ...item, staffId, staffName: member?.displayName || "Staff not assigned" } : item));
+    setItems((current) =>
+      current.map((item) =>
+        item.id === appointment.id
+          ? {
+              ...item,
+              staffId,
+              staffName: member?.displayName || "Staff not assigned",
+            }
+          : item,
+      ),
+    );
     setActionMessage("Demo appointment assignment saved in this browser.");
   }
 
@@ -258,6 +305,7 @@ export default function AppointmentsPage() {
       <PageHeader
         title="Appointments"
         description="Plan the week and follow each day’s booking timeline."
+        className="no-underline"
       >
         <button
           onClick={load}
@@ -265,7 +313,7 @@ export default function AppointmentsPage() {
           className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-blue-50 disabled:opacity-60 cursor-pointer"
         >
           <RotateCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          {loading ? "Refreshing…" : "Refresh schedule"}
+          {loading ? "Refreshing…" : "Refresh"}
         </button>
       </PageHeader>
       <section className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,.8fr)]">
@@ -369,26 +417,16 @@ export default function AppointmentsPage() {
                 ? "—"
                 : items.filter((a) => sameDay(dateOf(a), selected)).length}
             </p>
-            <p className="mt-1 text-sm text-violet-100">appointments scheduled</p>
+            <p className="mt-1 text-sm text-violet-100">
+              appointments scheduled
+            </p>
           </div>
-          <p className="mt-auto pt-6 text-sm leading-6 text-violet-100">
-            Choose a date in the planner to review its schedule.
-          </p>
         </aside>
       </section>
 
-      {showingExampleData && <p className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900"><strong>Interactive demo data.</strong> Staff choices are filtered by service and saved in this browser only.</p>}
-      {actionMessage && (
-        <p
-          role="status"
-          className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700"
-        >
-          {actionMessage}
-        </p>
-      )}
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="space-y-4 border-b p-5 sm:px-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="border-b p-5 sm:px-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-600">
                 Daily agenda
@@ -400,32 +438,34 @@ export default function AppointmentsPage() {
                   day: "numeric",
                 })}
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                {loading || error ? "—" : dayItems.length} appointments in this
-                view.
-              </p>
             </div>
-            <label className="relative sm:w-72">
-              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <span className="sr-only">Search appointments</span>
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search this day…"
-                className="w-full rounded-xl border bg-slate-50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
-              />
-            </label>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {filters.map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${filter === f ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"} cursor-pointer`}
-              >
-                {f}
-              </button>
-            ))}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {filters.map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => setFilter(f)}
+                    className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      filter === f
+                        ? "bg-violet-600 text-white shadow-2xs"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    }`}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+              <label className="relative w-full sm:w-64">
+                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <span className="sr-only">Search appointments</span>
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search this day…"
+                  className="w-full rounded-xl border bg-slate-50 py-2 pl-9 pr-4 text-xs outline-none focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
+                />
+              </label>
+            </div>
           </div>
         </div>
         {loading ? (
@@ -480,38 +520,121 @@ export default function AppointmentsPage() {
                   </p>
                 </div>
                 <div className="flex min-w-0 flex-col items-start gap-2 sm:items-end">
-                  <span className="text-xs text-slate-400">{a.id || a._id || ""}</span>
-                  {showingExampleData && (() => {
-                    const qualifiedStaff = staffForService(service(a), demoStaffAssignments);
-                    return <label className="grid w-full gap-1 text-[11px] font-medium text-slate-500 sm:w-52">Assign qualified staff<select value={a.staffId || ""} onChange={(event) => changeDemoAppointmentStaff(a, event.target.value)} disabled={!qualifiedStaff.length} className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs text-slate-700">{qualifiedStaff.length ? qualifiedStaff.map((member) => <option key={member.id} value={member.id}>{member.displayName}</option>) : <option value="">No qualified staff</option>}</select></label>;
-                  })()}
-                  {!showingExampleData && a.id && (() => {
-                    const appointmentServiceId = serviceIdOf(a);
-                    const qualifiedStaff = availableStaff.filter((member) => staffCanPerform(member, appointmentServiceId));
-                    const currentStaff = availableStaff.find((member) => member.id === a.staffProfileId);
-                    const staffOptions = currentStaff && !qualifiedStaff.some((member) => member.id === currentStaff.id)
-                      ? [currentStaff, ...qualifiedStaff]
-                      : qualifiedStaff;
-                    const busy = assigningAppointmentId === a.id || updatingAppointmentId === a.id;
-                    return (
-                      <div className="grid w-full gap-2 sm:w-52">
-                        <label className="grid gap-1 text-[11px] font-medium text-slate-500">
-                          Booking status
-                          <select value={["pending", "confirmed", "completed", "cancelled"].includes(statusOf(a)) ? statusOf(a) : "pending"} onChange={(event) => changeAppointmentStatus(a, event.target.value.toUpperCase())} disabled={busy} className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs text-slate-700 disabled:opacity-60">
-                            <option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
-                          </select>
-                        </label>
-                        <label className="grid gap-1 text-[11px] font-medium text-slate-500">
-                          Assign qualified staff
-                          <select value={a.staffProfileId || ""} onChange={(event) => changeAppointmentStaff(a, event.target.value)} disabled={busy || !appointmentServiceId || !qualifiedStaff.length} className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs text-slate-700 disabled:bg-slate-50 disabled:text-slate-400">
-                            {staffOptions.length === 0 && <option value="">No qualified staff</option>}
-                            {staffOptions.map((member) => <option key={member.id} value={member.id}>{member.displayName || member.name || "Staff member"}{member.id === currentStaff?.id && !qualifiedStaff.some((item) => item.id === member.id) ? " · current" : ""}</option>)}
-                          </select>
-                        </label>
-                        {appointmentServiceId && qualifiedStaff.length === 0 && <span className="text-[10px] leading-4 text-amber-700">Assign staff to this service in Staff Management first.</span>}
-                      </div>
-                    );
-                  })()}
+                  {showingExampleData &&
+                    (() => {
+                      const qualifiedStaff = staffForService(
+                        service(a),
+                        demoStaffAssignments,
+                      );
+                      const options = qualifiedStaff.length
+                        ? qualifiedStaff.map((member) => ({
+                            value: member.id,
+                            label: member.displayName,
+                          }))
+                        : [{ value: "", label: "No qualified staff" }];
+                      return (
+                        <div className="grid w-full gap-1 text-[11px] font-medium text-slate-500 sm:w-52">
+                          <span>Assign qualified staff</span>
+                          <ThemedSelect
+                            value={a.staffId || ""}
+                            onChange={(val) =>
+                              changeDemoAppointmentStaff(a, val)
+                            }
+                            disabled={!qualifiedStaff.length}
+                            options={options}
+                            className="w-full"
+                            buttonClassName="w-full justify-between"
+                            menuClassName="w-full max-w-full"
+                          />
+                        </div>
+                      );
+                    })()}
+                  {!showingExampleData &&
+                    a.id &&
+                    (() => {
+                      const appointmentServiceId = serviceIdOf(a);
+                      const qualifiedStaff = availableStaff.filter((member) =>
+                        staffCanPerform(member, appointmentServiceId),
+                      );
+                      const currentStaff = availableStaff.find(
+                        (member) => member.id === a.staffProfileId,
+                      );
+                      const staffOptions =
+                        currentStaff &&
+                        !qualifiedStaff.some(
+                          (member) => member.id === currentStaff.id,
+                        )
+                          ? [currentStaff, ...qualifiedStaff]
+                          : qualifiedStaff;
+                      const busy =
+                        assigningAppointmentId === a.id ||
+                        updatingAppointmentId === a.id;
+                      const currentStatus = [
+                        "pending",
+                        "confirmed",
+                        "completed",
+                        "cancelled",
+                      ].includes(statusOf(a))
+                        ? statusOf(a)
+                        : "pending";
+                      const statusOptions = [
+                        { value: "pending", label: "Pending" },
+                        { value: "confirmed", label: "Confirmed" },
+                        { value: "completed", label: "Completed" },
+                        { value: "cancelled", label: "Cancelled" },
+                      ];
+                      const staffSelectOptions =
+                        staffOptions.length === 0
+                          ? [{ value: "", label: "No qualified staff" }]
+                          : staffOptions.map((member) => ({
+                              value: member.id,
+                              label: `${member.displayName || member.name || "Staff member"}${member.id === currentStaff?.id && !qualifiedStaff.some((item) => item.id === member.id) ? " · current" : ""}`,
+                            }));
+                      return (
+                        <div className="grid w-full gap-2 sm:w-52">
+                          <div className="grid gap-1 text-[11px] font-medium text-slate-500">
+                            <span>Booking status</span>
+                            <ThemedSelect
+                              value={currentStatus}
+                              onChange={(val) =>
+                                changeAppointmentStatus(
+                                  a,
+                                  String(val).toUpperCase(),
+                                )
+                              }
+                              disabled={busy}
+                              options={statusOptions}
+                              className="w-full"
+                              buttonClassName="w-full justify-between"
+                              menuClassName="w-full max-w-full"
+                            />
+                          </div>
+                          <div className="grid gap-1 text-[11px] font-medium text-slate-500">
+                            <span>Assign qualified staff</span>
+                            <ThemedSelect
+                              value={a.staffProfileId || ""}
+                              onChange={(val) => changeAppointmentStaff(a, val)}
+                              disabled={
+                                busy ||
+                                !appointmentServiceId ||
+                                !qualifiedStaff.length
+                              }
+                              options={staffSelectOptions}
+                              className="w-full"
+                              buttonClassName="w-full justify-between"
+                              menuClassName="w-full max-w-full"
+                            />
+                          </div>
+                          {appointmentServiceId &&
+                            qualifiedStaff.length === 0 && (
+                              <span className="text-[10px] leading-4 text-amber-700">
+                                Assign staff to this service in Staff Management
+                                first.
+                              </span>
+                            )}
+                        </div>
+                      );
+                    })()}
                 </div>
               </article>
             ))}

@@ -7,6 +7,7 @@ export default function ThemedSelect({
   options = [],
   icon: Icon,
   placeholder,
+  disabled = false,
   className = "",
   buttonClassName = "",
   menuClassName = "",
@@ -19,20 +20,23 @@ export default function ThemedSelect({
     <div className={`relative ${isOpen ? "z-50" : ""} ${className}`}>
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className={`h-8.5 px-3 text-xs rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2 text-slate-700 transition-all shadow-2xs cursor-pointer select-none whitespace-nowrap ${
-          isOpen
-            ? "border-blue-500 ring-1 ring-blue-500/25 text-slate-900"
-            : "hover:border-slate-300 hover:bg-slate-50/50"
+        disabled={disabled}
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        className={`h-8.5 px-3 text-xs rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2 text-slate-700 transition-all shadow-2xs select-none whitespace-nowrap ${
+          disabled
+            ? "opacity-60 cursor-not-allowed bg-slate-50"
+            : isOpen
+            ? "border-blue-500 ring-1 ring-blue-500/25 cursor-pointer"
+            : "hover:border-slate-300 hover:bg-slate-50/50 cursor-pointer"
         } ${buttonClassName}`}
       >
         <span className="flex items-center gap-1.5 truncate">
-          {Icon && <Icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
-          <span className="font-semibold text-slate-700 truncate">{label}</span>
+          {Icon && <Icon className="w-3.5 h-3.5 opacity-70 shrink-0" />}
+          <span className="font-semibold truncate">{label}</span>
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 shrink-0 ${
-            isOpen ? "rotate-180 text-blue-600" : ""
+          className={`w-3.5 h-3.5 opacity-70 transition-transform duration-200 shrink-0 ${
+            isOpen ? "rotate-180" : ""
           }`}
         />
       </button>

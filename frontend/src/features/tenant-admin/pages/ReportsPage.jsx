@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, CalendarDays, CheckCircle2, Download, IndianRupee, RotateCw, TrendingUp, Users } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import appointmentService from "../../../services/appointmentService.js";
 
 const PERIODS = [
@@ -195,14 +196,28 @@ export default function ReportsPage() {
 
   return (
     <main className="grid gap-6 pb-8 text-slate-900">
-      <PageHeader title="Reports & analytics" description="Track booking volume, revenue, popular services, and team performance.">
-        <button type="button" onClick={exportReport} disabled={loading || !report.records.length} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-violet-200 hover:bg-violet-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4"><Download className="h-4 w-4" aria-hidden="true" /> Export CSV</button>
-        <button type="button" onClick={loadAppointments} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-violet-200 hover:bg-violet-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4"><RotateCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" /> Refresh</button>
+      <PageHeader
+        title="Reports & Analytics"
+        description="Track booking volume, revenue, popular services, and team performance."
+        className="no-underline"
+      >
+        <button type="button" onClick={exportReport} disabled={loading || !report.records.length} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-violet-200 hover:bg-violet-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4 font-semibold"><Download className="h-4 w-4" aria-hidden="true" /> Export CSV</button>
+        <button type="button" onClick={loadAppointments} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-violet-200 hover:bg-violet-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4 font-semibold"><RotateCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" /> Refresh</button>
       </PageHeader>
 
       <section className="tenant-admin-hero grid gap-6 rounded-3xl bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15 lg:grid-cols-[1fr_auto] lg:items-end sm:p-8">
         <div><span className="text-xs font-bold uppercase tracking-[0.16em] text-violet-200">Workspace overview</span><h2 className="mt-3 text-3xl font-bold !text-white sm:text-4xl">Your business, at a glance.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100">Compare booking activity, service demand, and team workload over time.</p></div>
-        <label className="grid gap-1.5 text-xs font-semibold text-violet-100">Report period<select value={period} onChange={(event) => setPeriod(Number(event.target.value))} className="min-w-44 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-white outline-none [&>option]:text-slate-900">{PERIODS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+        <div className="grid gap-1.5 text-xs font-semibold text-violet-100 sm:w-56">
+          <span>Report period</span>
+          <ThemedSelect
+            value={period}
+            onChange={(val) => setPeriod(Number(val))}
+            options={PERIODS}
+            className="w-full"
+            buttonClassName="w-full justify-between h-10 border-white/20 bg-white/10 text-white hover:bg-white/15 hover:border-white/30 cursor-pointer [&>span]:!text-white [&>span_span]:!text-white [&_svg]:!text-white"
+            menuClassName="w-full max-w-full"
+          />
+        </div>
       </section>
 
       {loading ? <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading reports…</p> : <>

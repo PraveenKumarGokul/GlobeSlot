@@ -627,7 +627,6 @@ export default function TenantsPage() {
       trendType: "positive",
       icon: Building2,
       iconBg: "bg-blue-50 text-blue-600",
-      description: "Registered organizations",
     },
     {
       label: "Active Tenants",
@@ -636,7 +635,6 @@ export default function TenantsPage() {
       trendType: "positive",
       icon: CheckCircle2,
       iconBg: "bg-emerald-50 text-emerald-600",
-      description: "Active subscriptions",
     },
     {
       label: "Pending Tenants",
@@ -645,7 +643,6 @@ export default function TenantsPage() {
       trendType: "warning",
       icon: Clock,
       iconBg: "bg-amber-50 text-amber-600",
-      description: "Awaiting onboarding",
     },
     {
       label: "Suspended Tenants",
@@ -654,7 +651,6 @@ export default function TenantsPage() {
       trendType: "danger",
       icon: AlertCircle,
       iconBg: "bg-rose-50 text-rose-600",
-      description: "Inactive accounts",
     },
   ];
 
@@ -1748,9 +1744,6 @@ export default function TenantsPage() {
                     )}
                     {card.trend}
                   </span>
-                  <span className="text-[11px] text-slate-400 font-medium">
-                    {card.description}
-                  </span>
                 </div>
               </div>
             </div>
@@ -1760,18 +1753,8 @@ export default function TenantsPage() {
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
         <div>
-          <div className="p-5 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-4 relative z-20">
-            <div className="min-w-0">
-              <h3 className="font-bold text-slate-900 text-base">
-                All Registered Tenants
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Directory of tenant accounts, operational statuses, and
-                administration actions
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
+          <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="relative shrink-0">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -1813,28 +1796,25 @@ export default function TenantsPage() {
                 }}
                 options={DATE_FILTER_OPTIONS}
               />
-
-              <button
-                onClick={handleExportTenants}
-                className="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <Download className="w-3.5 h-3.5 text-slate-500" />
-                <span>Export</span>
-              </button>
             </div>
+
+            <button
+              onClick={handleExportTenants}
+              className="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Download className="w-3.5 h-3.5 text-slate-500" />
+              <span>Export</span>
+            </button>
           </div>
 
           <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-[300px]">
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                 <tr>
-                  <th className="px-5 py-3.5">Business Name</th>
                   <th className="px-5 py-3.5 text-center whitespace-nowrap">
                     Tenant ID
                   </th>
-                  <th className="px-5 py-3.5 text-center whitespace-nowrap">
-                    Industry / Category
-                  </th>
+                  <th className="px-5 py-3.5">Business Name</th>
                   <th className="px-5 py-3.5 text-center whitespace-nowrap">
                     Registration Date
                   </th>
@@ -1845,14 +1825,14 @@ export default function TenantsPage() {
                     Account Status
                   </th>
                   <th className="px-5 py-3.5 text-right whitespace-nowrap">
-                    <span className="sr-only">Actions</span>
+                    Actions
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {paginatedTenants.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="px-5 py-14 text-center">
+                    <td colSpan="6" className="px-5 py-14 text-center">
                       <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
                         <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
                           <SearchX className="w-6 h-6" />
@@ -1880,6 +1860,12 @@ export default function TenantsPage() {
                       key={tenant.id}
                       className="hover:bg-slate-50/70 transition-colors"
                     >
+                      <td className="px-5 py-3.5 text-center font-mono text-slate-700 text-xs whitespace-nowrap">
+                        <span className="inline-flex items-center justify-center px-2.5 py-1 rounded bg-slate-100 text-slate-600 font-medium whitespace-nowrap">
+                          {tenant.id}
+                        </span>
+                      </td>
+
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
                           <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-100">
@@ -1894,18 +1880,6 @@ export default function TenantsPage() {
                             </div>
                           </div>
                         </div>
-                      </td>
-
-                      <td className="px-5 py-3.5 text-center font-mono text-slate-700 text-xs whitespace-nowrap">
-                        <span className="inline-flex items-center justify-center px-2.5 py-1 rounded bg-slate-100 text-slate-600 font-medium whitespace-nowrap">
-                          {tenant.id}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-3.5 text-center whitespace-nowrap text-slate-600 font-medium">
-                        <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-md bg-slate-50 text-slate-600 border border-slate-200/50 text-[11px] whitespace-nowrap">
-                          {tenant.category}
-                        </span>
                       </td>
 
                       <td className="px-5 py-3.5 text-center whitespace-nowrap text-slate-500 font-medium">

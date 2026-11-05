@@ -14,11 +14,33 @@ export default function DashboardLayout({
   title,
   breadcrumb,
   roleLabel = 'Customer Account',
+  showSearch,
+  searchPlaceholder,
+  collapsible = false,
   user,
   onLogout,
   children
 }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false)
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('globeslot_sidebar_collapsed') === 'true'
+    } catch {
+      return false
+    }
+  })
+
+  const toggleCollapse = () => {
+    setIsCollapsed((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('globeslot_sidebar_collapsed', String(next))
+      } catch {
+        void 0
+      }
+      return next
+    })
+  }
   const navigate = useNavigate()
   const { user: savedUser } = useAuth()
 
@@ -63,13 +85,16 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
-      <div className="hidden lg:block fixed inset-y-0 left-0 z-30 w-64">
+      <div className={`hidden lg:block fixed inset-y-0 left-0 z-30 ${isCollapsed ? 'w-20' : 'w-64'} transition-[width] duration-300 ease-in-out`}>
         <Sidebar
           items={items}
           bottomItems={bottomItems}
           showLogout={showLogout}
           activePath={activePath}
           onLogout={handleLogout}
+          isCollapsed={isCollapsed}
+          onToggleCollapse={toggleCollapse}
+          collapsible={collapsible}
         />
       </div>
 
@@ -95,11 +120,13 @@ export default function DashboardLayout({
         </div>
       )}
 
-      <div className="lg:pl-64 flex flex-col flex-1 min-h-screen min-w-0">
+      <div className={`${isCollapsed ? 'lg:pl-20' : 'lg:pl-64'} flex flex-col flex-1 min-h-screen min-w-0 transition-[padding] duration-300 ease-in-out`}>
         <Header
           title={resolvedTitle}
           breadcrumb={resolvedBreadcrumb}
           roleLabel={roleLabel}
+          showSearch={showSearch}
+          searchPlaceholder={searchPlaceholder}
           user={defaultUser}
           onLogout={handleLogout}
           onToggleSidebar={() => setIsMobileOpen(!isMobileOpen)}

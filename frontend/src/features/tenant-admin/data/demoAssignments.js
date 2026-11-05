@@ -2,6 +2,7 @@ import { EXAMPLE_APPOINTMENTS, EXAMPLE_SERVICES, EXAMPLE_STAFF } from './example
 
 const STAFF_SERVICES_KEY = 'tenant-admin-demo-staff-services-v1'
 const APPOINTMENT_STAFF_KEY = 'tenant-admin-demo-appointment-staff-v1'
+const SERVICES_STATUS_KEY = 'tenant-admin-demo-services-status-v1'
 
 function readStorage(key) {
   try {
@@ -56,4 +57,19 @@ export function staffForService(serviceName, assignments = getDemoStaffAssignmen
   return EXAMPLE_STAFF.filter((member) =>
     member.isActive && (assignments[member.id] || []).includes(service.id),
   )
+}
+
+export function getDemoServices() {
+  const saved = readStorage(SERVICES_STATUS_KEY)
+  return EXAMPLE_SERVICES.map((service) => ({
+    ...service,
+    isActive: typeof saved[service.id] === 'boolean' ? saved[service.id] : service.isActive
+  }))
+}
+
+export function saveDemoServiceStatus(serviceId, isActive) {
+  const saved = readStorage(SERVICES_STATUS_KEY)
+  saved[serviceId] = isActive
+  window.localStorage.setItem(SERVICES_STATUS_KEY, JSON.stringify(saved))
+  return getDemoServices()
 }

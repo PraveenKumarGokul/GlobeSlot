@@ -375,53 +375,6 @@ export default function BillingPage() {
         </div>
       )}
 
-      <section aria-label="Billing overview" className="tenant-admin-hero grid items-center gap-7 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 p-6 text-white shadow-xl shadow-blue-600/10 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
-        <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-100">Current plan</p>
-          <h2 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">{planName}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-blue-50 sm:text-base">Tools for managing your team, locations, and appointment schedule.</p>
-          <p className="mt-5 text-3xl font-bold text-white">
-            {subscription ? formatMoney(planPrice, planCurrency) : "—"}
-            {subscription && <span className="ml-1 text-sm font-medium text-blue-100">/ {String(billingInterval).toLowerCase()}</span>}
-          </p>
-          <p className="mt-1 text-xs text-blue-100">{subscription ? "Billed " + String(billingInterval).toLowerCase() : "No subscription is linked to this workspace."}</p>
-        </div>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-2 xl:grid-cols-3" aria-label="Billing summary">
-          <article className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
-            <Check className="h-4 w-4 text-blue-100" aria-hidden="true" />
-            <strong className="mt-1 text-lg font-bold text-white sm:text-xl">{loading ? "—" : statusLabel(subscription?.status || "NOT_SUBSCRIBED")}</strong>
-            <span className="text-[11px] font-medium text-blue-100">Plan status</span>
-          </article>
-          <article className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
-            <CalendarDays className="h-4 w-4 text-blue-100" aria-hidden="true" />
-            <strong className="mt-1 text-lg font-bold text-white sm:text-xl">{subscription ? statusLabel(billingInterval) : "—"}</strong>
-            <span className="text-[11px] font-medium text-blue-100">Billing period</span>
-          </article>
-          <article className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
-            <ArrowUpRight className="h-4 w-4 text-blue-100" aria-hidden="true" />
-            <strong className="mt-1 text-base font-bold text-white sm:text-lg">{subscription && nextPaymentDate ? formatDate(nextPaymentDate) : "—"}</strong>
-            <span className="text-[11px] font-medium text-blue-100">Next payment</span>
-          </article>
-        </div>
-      </section>
-
-      <article className="flex flex-col justify-between gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-            <CreditCard className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-xs font-medium text-slate-500">Last payment method</p>
-            <h2 className="mt-0.5 font-semibold text-slate-900">{describePaymentMethod(latestPaidPayment)}</h2>
-            <p className="mt-1 text-sm text-slate-500">{checkoutReady ? "Use an available plan below to open secure checkout." : "Checkout is not configured for this workspace."}</p>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500 sm:min-w-48 sm:justify-end sm:border-0 sm:pt-0">
-          <span>Payment provider</span>
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700">{latestPaidPayment ? "Razorpay" : checkoutReady ? "Ready" : "Not configured"}</span>
-        </div>
-      </article>
-
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

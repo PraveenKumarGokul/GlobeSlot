@@ -9,14 +9,14 @@ function exampleAppointment(id, offsetHours, clientName, serviceName, staffName,
 }
 
 export const EXAMPLE_APPOINTMENTS = [
-  exampleAppointment('demo-appt-001', -4, 'Aarav Mehta', 'Consultation', 'Asha Patel', 'COMPLETED', 'demo-staff-001'),
-  exampleAppointment('demo-appt-002', -2, 'Maya Iyer', 'Haircut and styling', 'Rohan Shah', 'COMPLETED', 'demo-staff-002'),
-  exampleAppointment('demo-appt-003', 1, 'Diya Nair', 'Skin treatment', 'Asha Patel', 'CONFIRMED', 'demo-staff-001'),
-  exampleAppointment('demo-appt-004', 2, 'Kabir Rao', 'Follow-up visit', 'Neha Kapoor', 'PENDING', 'demo-staff-003'),
-  exampleAppointment('demo-appt-005', 4, 'Ishita Das', 'Consultation', 'Rohan Shah', 'CONFIRMED', 'demo-staff-002'),
-  exampleAppointment('demo-appt-006', 28, 'Arjun Menon', 'Haircut and styling', 'Neha Kapoor', 'CONFIRMED', 'demo-staff-003'),
-  exampleAppointment('demo-appt-007', 51, 'Sara Khan', 'Skin treatment', 'Asha Patel', 'PENDING', 'demo-staff-001'),
-  exampleAppointment('demo-appt-008', -27, 'Vikram Joshi', 'Follow-up visit', 'Rohan Shah', 'CANCELLED', 'demo-staff-002')
+  exampleAppointment('appt-001', -4, 'Aarav Mehta', 'Consultation', 'Asha Patel', 'COMPLETED', 'demo-staff-001'),
+  exampleAppointment('appt-002', -2, 'Maya Iyer', 'Haircut and styling', 'Rohan Shah', 'COMPLETED', 'demo-staff-002'),
+  exampleAppointment('appt-003', 1, 'Diya Nair', 'Skin treatment', 'Asha Patel', 'CONFIRMED', 'demo-staff-001'),
+  exampleAppointment('appt-004', 2, 'Kabir Rao', 'Follow-up visit', 'Neha Kapoor', 'PENDING', 'demo-staff-003'),
+  exampleAppointment('appt-005', 4, 'Ishita Das', 'Consultation', 'Rohan Shah', 'CONFIRMED', 'demo-staff-002'),
+  exampleAppointment('appt-006', 28, 'Arjun Menon', 'Haircut and styling', 'Neha Kapoor', 'CONFIRMED', 'demo-staff-003'),
+  exampleAppointment('appt-007', 51, 'Sara Khan', 'Skin treatment', 'Asha Patel', 'PENDING', 'demo-staff-001'),
+  exampleAppointment('appt-008', -27, 'Vikram Joshi', 'Follow-up visit', 'Rohan Shah', 'CANCELLED', 'demo-staff-002')
 ]
 
 export const EXAMPLE_STAFF = [

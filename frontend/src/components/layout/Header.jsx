@@ -6,6 +6,8 @@ import ProfileMenu from '../common/ProfileMenu.jsx'
 export default function Header({
   title = 'Dashboard',
   breadcrumb = null,
+  showSearch = true,
+  searchPlaceholder = 'Search appointments, services...',
   user,
   onLogout,
   onToggleSidebar,
@@ -31,9 +33,11 @@ export default function Header({
       </div>
 
       <div className="flex items-center gap-3 sm:gap-5">
-        <div className="hidden md:block w-64 lg:w-72">
-          <SearchBar placeholder="Search appointments, services..." />
-        </div>
+        {showSearch && (
+          <div className="hidden md:block w-64 lg:w-72">
+            <SearchBar placeholder={searchPlaceholder} />
+          </div>
+        )}
         <NotificationBell count={1} />
         <div className="h-8 w-px bg-slate-200/80 hidden sm:block" />
         <ProfileMenu user={user} onLogout={onLogout} profilePath={profilePath} />

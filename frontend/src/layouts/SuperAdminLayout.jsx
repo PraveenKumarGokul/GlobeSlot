@@ -73,13 +73,14 @@ export default function SuperAdminLayout({ user, onLogout, items }) {
       activePath={location.pathname}
       title={resolvedTitle}
       breadcrumb={null}
-      searchPlaceholder={isSubAdmin ? "Search assigned tenants, accounts, and logs..." : "Search tenants, accounts, and logs..."}
+      showSearch={false}
       roleLabel={currentRoleLabel}
       user={adminUser}
       showMessages={false}
       notificationCount={5}
       showLogout={false}
       onLogout={onLogout}
+      collapsible={true}
     >
       <Outlet />
     </DashboardLayout>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, CircleX, Clock3, Plus, RotateCcw, RotateCw, Save, Users } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import availabilityService from "../../../services/availabilityService.js";
 import { EXAMPLE_STAFF } from "../data/exampleData.js";
 
@@ -12,6 +13,22 @@ const WEEKDAYS = [
 ];
 const SCHEDULE_KEY = "tenant-admin-demo-availability-v1";
 const TIME_OFF_KEY = "tenant-admin-demo-time-off-v1";
+
+const TIME_OPTIONS = (() => {
+  const options = [];
+  for (let h = 0; h < 24; h++) {
+    for (let m = 0; m < 60; m += 30) {
+      const hh = String(h).padStart(2, "0");
+      const mm = String(m).padStart(2, "0");
+      const value = `${hh}:${mm}`;
+      const period = h < 12 ? "AM" : "PM";
+      const displayHour = h === 0 ? 12 : h > 12 ? h - 12 : h;
+      const label = `${String(displayHour).padStart(2, "0")}:${mm} ${period}`;
+      options.push({ value, label });
+    }
+  }
+  return options;
+})();
 
 function todayForInput() {
   const today = new Date();
@@ -83,9 +100,6 @@ function staffName(member) {
   return member.displayName || member.name || member.fullName || member.user?.name || "Staff member";
 }
 
-function isActive(member) {
-  return member.isActive ?? member.active ?? String(member.status || "").toLowerCase() === "active";
-}
 
 function hoursFor(week) {
   return Object.values(week || {}).filter((day) => day.isAvailable).reduce((sum, day) => {
@@ -253,16 +267,30 @@ export default function AvailabilityPage() {
 
   return (
     <main className="grid gap-6 pb-8 text-slate-900">
-      <PageHeader title="Availability management" description="Plan weekly hours and time off for each team member.">
-        <button type="button" onClick={loadAvailability} disabled={loading || saving} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-violet-200 hover:bg-violet-50/50 disabled:cursor-wait disabled:opacity-55"><RotateCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />Refresh</button>
+      <PageHeader
+        title="Availability Management"
+        description="Plan weekly hours and time off for each team member."
+        className="no-underline"
+      >
+        <button type="button" onClick={loadAvailability} disabled={loading || saving} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-violet-200 hover:bg-violet-50/50 disabled:cursor-wait disabled:opacity-55 font-semibold"><RotateCw className={`h-4 w-4 ${loading ? "animate-spin font-semibold" : ""}`} aria-hidden="true" />Refresh</button>
         <button type="button" onClick={saveAvailability} disabled={loading || saving || !staff.length || hasInvalidHours || !hasUnsavedChanges} className="inline-flex items-center gap-2 rounded-xl border border-violet-700 bg-violet-700 px-3.5 py-2 text-sm text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"><Save className="h-4 w-4" aria-hidden="true" />{saving ? "Saving…" : "Save schedule"}</button>
       </PageHeader>
 
       {message && <p role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">{message}</p>}
       {loading ? <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading staff schedules…</p> : <>
         <section className="tenant-admin-hero grid gap-6 rounded-3xl bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15 lg:grid-cols-[1fr_auto] lg:items-end sm:p-8">
-          <div><span className="text-xs font-bold uppercase tracking-[0.16em] text-violet-200">Team availability</span><h2 className="mt-3 text-3xl font-bold !text-white sm:text-4xl">Schedules that keep work moving.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100">Balance regular opening hours with time off, all in one weekly view.</p></div>
-          <label className="grid gap-1.5 text-xs font-semibold text-violet-100">Team member<select value={selectedStaffId} onChange={(event) => setSelectedStaffId(event.target.value)} className="min-w-52 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-white outline-none [&>option]:text-slate-900">{staff.map((member) => <option key={member.id} value={member.id}>{staffName(member)}</option>)}</select></label>
+          <div><span className="text-xs font-bold uppercase tracking-[0.16em] text-violet-200">Team availability</span><h2 className="mt-3 text-3xl font-bold text-white sm:text-4xl">Schedules that keep work moving.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100">Balance regular opening hours with time off, all in one weekly view.</p></div>
+          <div className="grid gap-1.5 text-xs font-semibold text-violet-100 sm:w-56">
+            <span>Team Member</span>
+            <ThemedSelect
+              value={selectedStaffId}
+              onChange={(val) => setSelectedStaffId(val)}
+              options={staff.map((member) => ({ value: member.id, label: staffName(member) }))}
+              className="w-full"
+              buttonClassName="w-full justify-between h-10 border-white/20 bg-white/10 text-white hover:bg-white/15 hover:border-white/30 cursor-pointer [&>span]:!text-white [&>span_span]:!text-white [&_svg]:!text-white"
+              menuClassName="w-full max-w-full"
+            />
+          </div>
         </section>
 
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -274,16 +302,80 @@ export default function AvailabilityPage() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 pb-5"><div><span className="text-[11px] font-bold uppercase tracking-[0.15em] text-violet-600">Weekly schedule</span><h2 className="mt-1 font-semibold text-slate-900">Opening hours</h2><p className="mt-1 text-sm text-slate-500">Set the working days and hours for {staffName(staff.find((member) => member.id === selectedStaffId) || {})}.</p></div><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${hasUnsavedChanges ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700"}`}>{hasUnsavedChanges ? "Unsaved changes" : "All changes saved"}</span>{hasUnsavedChanges && <button type="button" onClick={discardScheduleChanges} disabled={saving} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"><RotateCcw className="h-3.5 w-3.5" />Revert</button>}</div></div>
-          <div className="flex flex-wrap gap-2 border-b border-slate-100 py-4"><button type="button" onClick={applyWeekdayHours} className="tenant-action">Apply Mon–Fri, 9–5</button>{staff.length > 1 && <button type="button" onClick={copyWeekToTeam} className="tenant-action">Copy this week to all staff</button>}<span className="ml-auto self-center text-sm font-medium text-slate-500">{weeklyHours.toFixed(1)} scheduled hours</span></div>
+     
           {hasInvalidHours && <p className="py-3 text-sm text-rose-700">Set each end time later than its start time to save this schedule.</p>}
-          <div className="divide-y divide-slate-100">{WEEKDAYS.map(({ value, label }) => { const day = selectedWeek[value]; return <div key={value} className="grid gap-3 py-4 sm:grid-cols-[minmax(130px,1fr)_150px_150px_120px] sm:items-center"><span className="font-medium text-slate-800">{label}</span><label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={day.isAvailable} onChange={(event) => updateDay(value, { isAvailable: event.target.checked })} className="h-4 w-4 accent-violet-700" />Working day</label><label className="grid gap-1 text-xs text-slate-500">Start<input type="time" disabled={!day.isAvailable} value={day.startTime} onChange={(event) => updateDay(value, { startTime: event.target.value })} aria-invalid={day.isAvailable && day.endTime <= day.startTime} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm text-slate-800 disabled:bg-slate-50 disabled:text-slate-400" /></label><label className="grid gap-1 text-xs text-slate-500">End<input type="time" disabled={!day.isAvailable} value={day.endTime} onChange={(event) => updateDay(value, { endTime: event.target.value })} aria-invalid={day.isAvailable && day.endTime <= day.startTime} className="rounded-lg border border-slate-200 px-2.5 py-2 text-sm text-slate-800 disabled:bg-slate-50 disabled:text-slate-400" /></label></div>; })}</div>
+          <div className="divide-y divide-slate-100">
+            {WEEKDAYS.map(({ value, label }) => {
+              const day = selectedWeek[value];
+              return (
+                <div
+                  key={value}
+                  className="grid gap-3 py-4 sm:grid-cols-[minmax(130px,1fr)_150px_160px_160px] sm:items-center"
+                >
+                  <span className="font-medium text-slate-800">{label}</span>
+                  <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={day.isAvailable}
+                      onChange={(event) =>
+                        updateDay(value, { isAvailable: event.target.checked })
+                      }
+                      className="h-4 w-4 accent-violet-700 cursor-pointer"
+                    />
+                    Working day
+                  </label>
+                  <div className="grid gap-1 text-xs text-slate-500">
+                    <span>Start</span>
+                    <ThemedSelect
+                      value={day.startTime}
+                      onChange={(val) => updateDay(value, { startTime: val })}
+                      disabled={!day.isAvailable}
+                      options={TIME_OPTIONS}
+                      className="w-full"
+                      buttonClassName="w-full justify-between h-9 border-slate-200 bg-white text-slate-800 cursor-pointer text-xs"
+                      menuClassName="w-full max-h-56 overflow-y-auto"
+                    />
+                  </div>
+                  <div className="grid gap-1 text-xs text-slate-500">
+                    <span>End</span>
+                    <ThemedSelect
+                      value={day.endTime}
+                      onChange={(val) => updateDay(value, { endTime: val })}
+                      disabled={!day.isAvailable}
+                      options={TIME_OPTIONS}
+                      className="w-full"
+                      buttonClassName="w-full justify-between h-9 border-slate-200 bg-white text-slate-800 cursor-pointer text-xs"
+                      menuClassName="w-full max-h-56 overflow-y-auto"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-5"><div><span className="text-[11px] font-bold uppercase tracking-[0.15em] text-violet-600">Schedule exceptions</span><h2 className="mt-1 font-semibold text-slate-900">Holidays and time off</h2><p className="mt-1 text-sm text-slate-500">Keep planned leave and closure dates visible to the whole team.</p></div><span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">{timeOffCount} upcoming</span></div>
           {timeOffMessage && <p role="status" className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">{timeOffMessage}</p>}
-          <form onSubmit={addTimeOff} className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1.5fr_auto] xl:items-end"><label className="grid gap-1.5 text-sm font-medium text-slate-600">Staff member<select value={timeOffForm.staffProfileId} onChange={(event) => setTimeOffForm((current) => ({ ...current, staffProfileId: event.target.value }))} disabled={!timeOffReady || !staff.length} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-slate-900 disabled:bg-slate-50">{staff.map((member) => <option key={member.id} value={member.id}>{staffName(member)}</option>)}</select></label><label className="grid gap-1.5 text-sm font-medium text-slate-600">From<input type="date" min={todayForInput()} value={timeOffForm.startDate} onChange={(event) => setTimeOffForm((current) => ({ ...current, startDate: event.target.value, endDate: event.target.value > current.endDate ? event.target.value : current.endDate }))} disabled={!timeOffReady || !staff.length} className="rounded-xl border border-slate-200 px-3 py-2 text-slate-900 disabled:bg-slate-50" /></label><label className="grid gap-1.5 text-sm font-medium text-slate-600">Through<input type="date" min={timeOffForm.startDate} value={timeOffForm.endDate} onChange={(event) => setTimeOffForm((current) => ({ ...current, endDate: event.target.value }))} disabled={!timeOffReady || !staff.length} className="rounded-xl border border-slate-200 px-3 py-2 text-slate-900 disabled:bg-slate-50" /></label><label className="grid gap-1.5 text-sm font-medium text-slate-600">Note <span className="font-normal text-slate-400">(optional)</span><input maxLength={160} value={timeOffForm.reason} onChange={(event) => setTimeOffForm((current) => ({ ...current, reason: event.target.value }))} disabled={!timeOffReady || !staff.length} placeholder="Leave, holiday, appointment…" className="rounded-xl border border-slate-200 px-3 py-2.5 text-slate-900 placeholder:text-slate-400 disabled:bg-slate-50" /></label><button type="submit" disabled={!canAddTimeOff || timeOffSaving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-4 w-4" />{timeOffSaving ? "Adding…" : "Add time off"}</button></form>
-          <div className="mt-5 divide-y divide-slate-100">{timeOffEntries.length ? timeOffEntries.map((entry) => <article key={entry.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div><div className="flex flex-wrap items-center gap-2"><h3 className="font-medium text-slate-900">{entry.staffName || staffName(staff.find((member) => member.id === entry.staffProfileId) || {})}</h3><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${entry.isCancelled ? "bg-slate-100 text-slate-500" : "bg-amber-50 text-amber-800"}`}>{entry.isCancelled ? "Cancelled" : "Time off"}</span></div><p className="mt-1 text-sm text-slate-600">{formatDate(entry.startDate)}{String(entry.startDate).slice(0, 10) !== String(entry.endDate).slice(0, 10) ? ` – ${formatDate(entry.endDate)}` : ""}</p>{entry.reason && <p className="mt-1 text-xs text-slate-500">{entry.reason}</p>}</div>{!entry.isCancelled && <button type="button" onClick={() => cancelTimeOff(entry)} aria-label={`Cancel time off for ${entry.staffName}`} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"><CircleX className="h-4 w-4" />Cancel</button>}</article>) : <p className="py-5 text-sm text-slate-500">No time-off entries have been added.</p>}</div>
+          <form onSubmit={addTimeOff} className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1.5fr_auto] xl:items-end">
+            <div className="grid gap-1.5 text-sm font-medium text-slate-600">
+              <span>Staff member</span>
+              <ThemedSelect
+                value={timeOffForm.staffProfileId}
+                onChange={(val) => setTimeOffForm((current) => ({ ...current, staffProfileId: val }))}
+                disabled={!timeOffReady || !staff.length}
+                options={staff.map((member) => ({ value: member.id, label: staffName(member) }))}
+                className="w-full"
+                buttonClassName="w-full justify-between h-11 border-slate-200 bg-white text-slate-900 cursor-pointer"
+                menuClassName="w-full max-w-full"
+              />
+            </div>
+            <label className="grid gap-1.5 text-sm font-medium text-slate-600">From<input type="date" min={todayForInput()} value={timeOffForm.startDate} onChange={(event) => setTimeOffForm((current) => ({ ...current, startDate: event.target.value, endDate: event.target.value > current.endDate ? event.target.value : current.endDate }))} disabled={!timeOffReady || !staff.length} className="min-h-11 rounded-xl border border-slate-200 px-3 py-2 text-slate-900 disabled:bg-slate-50 cursor-pointer" /></label>
+            <label className="grid gap-1.5 text-sm font-medium text-slate-600">Through<input type="date" min={timeOffForm.startDate} value={timeOffForm.endDate} onChange={(event) => setTimeOffForm((current) => ({ ...current, endDate: event.target.value }))} disabled={!timeOffReady || !staff.length} className="min-h-11 rounded-xl border border-slate-200 px-3 py-2 text-slate-900 disabled:bg-slate-50 cursor-pointer" /></label>
+            <label className="grid gap-1.5 text-sm font-medium text-slate-600">Note <span className="font-normal text-slate-400">(optional)</span><input maxLength={160} value={timeOffForm.reason} onChange={(event) => setTimeOffForm((current) => ({ ...current, reason: event.target.value }))} disabled={!timeOffReady || !staff.length} placeholder="Leave, holiday, appointment…" className="rounded-xl border border-slate-200 px-3 py-2.5 text-slate-900 placeholder:text-slate-400 disabled:bg-slate-50" /></label>
+            <button type="submit" disabled={!canAddTimeOff || timeOffSaving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"><Plus className="h-4 w-4" />{timeOffSaving ? "Adding…" : "Add time off"}</button>
+          </form>
+          <div className="mt-5 divide-y divide-slate-100">{timeOffEntries.length ? timeOffEntries.map((entry) => <article key={entry.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div><div className="flex flex-wrap items-center gap-2"><h3 className="font-medium text-slate-900">{entry.staffName || staffName(staff.find((member) => member.id === entry.staffProfileId) || {})}</h3><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${entry.isCancelled ? "bg-slate-100 text-slate-500" : "bg-amber-50 text-amber-800"}`}>{entry.isCancelled ? "Cancelled" : "Time off"}</span></div><p className="mt-1 text-sm text-slate-600">{formatDate(entry.startDate)}{String(entry.startDate).slice(0, 10) !== String(entry.endDate).slice(0, 10) ? ` – ${formatDate(entry.endDate)}` : ""}</p>{entry.reason && <p className="mt-1 text-xs text-slate-500">{entry.reason}</p>}</div>{!entry.isCancelled && <button type="button" onClick={() => cancelTimeOff(entry)} aria-label={`Cancel time off for ${entry.staffName}`} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"><CircleX className="h-4 w-4" />Cancel</button>}</article>) : <p className="py-5 text-sm text-slate-500">No time-off entries have been added.</p>}</div>
         </section>
       </>}
     </main>
