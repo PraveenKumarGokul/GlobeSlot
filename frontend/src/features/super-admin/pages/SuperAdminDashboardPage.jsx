@@ -26,158 +26,6 @@ import {
 import PlatformStats from "../components/PlatformStats.jsx";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 
-const initialTenants = [
-  {
-    id: "TEN-8841",
-    name: "Wellness Health",
-    domain: "wellnesshealth.globeslot.io",
-    contact: "Dr. Evelyn Reed",
-    email: "evelyn@wellnesshealth.com",
-    plan: "Enterprise",
-    status: "Active",
-    usersCount: 42,
-    registrationDate: "Oct 14, 2026",
-  },
-  {
-    id: "TEN-8835",
-    name: "Studio North",
-    domain: "studionorth.globeslot.io",
-    contact: "Marcus Vance",
-    email: "marcus@studionorth.design",
-    plan: "Pro",
-    status: "Active",
-    usersCount: 19,
-    registrationDate: "Oct 11, 2026",
-  },
-  {
-    id: "TEN-8828",
-    name: "Horizon Dental",
-    domain: "horizondental.globeslot.io",
-    contact: "Dr. Clara Thorne",
-    email: "clara@horizondental.org",
-    plan: "Pro",
-    status: "Pending",
-    usersCount: 14,
-    registrationDate: "Oct 25, 2026",
-  },
-  {
-    id: "TEN-8812",
-    name: "Atlas Consulting",
-    domain: "atlasconsulting.globeslot.io",
-    contact: "Julian Drake",
-    email: "julian@atlasconsulting.io",
-    plan: "Enterprise",
-    status: "Suspended",
-    usersCount: 56,
-    registrationDate: "Sep 29, 2026",
-  },
-  {
-    id: "TEN-8804",
-    name: "Bloom Wellness",
-    domain: "bloomwellness.globeslot.io",
-    contact: "Maya Patel",
-    email: "maya@bloomwellness.com",
-    plan: "Starter",
-    status: "Active",
-    usersCount: 8,
-    registrationDate: "Sep 18, 2026",
-  },
-  {
-    id: "TEN-8796",
-    name: "Apex Legal Solutions",
-    domain: "apexlegal.globeslot.io",
-    contact: "Robert Sterling",
-    email: "r.sterling@apexlegal.com",
-    plan: "Enterprise",
-    status: "Active",
-    usersCount: 38,
-    registrationDate: "Sep 08, 2026",
-  },
-  {
-    id: "TEN-8788",
-    name: "Nova Dental Specialists",
-    domain: "novadental.globeslot.io",
-    contact: "Dr. Kevin Zhao",
-    email: "kevin@novadental.com",
-    plan: "Pro",
-    status: "Pending",
-    usersCount: 11,
-    registrationDate: "Oct 26, 2026",
-  },
-  {
-    id: "TEN-8774",
-    name: "Beacon Veterinary Care",
-    domain: "beaconvet.globeslot.io",
-    contact: "Sarah Jenkins",
-    email: "s.jenkins@beaconvet.net",
-    plan: "Starter",
-    status: "Suspended",
-    usersCount: 6,
-    registrationDate: "Aug 24, 2026",
-  },
-  {
-    id: "TEN-8761",
-    name: "Zenith Therapy Collective",
-    domain: "zeniththerapy.globeslot.io",
-    contact: "Amara Finch",
-    email: "amara@zeniththerapy.org",
-    plan: "Pro",
-    status: "Active",
-    usersCount: 22,
-    registrationDate: "Aug 12, 2026",
-  },
-  {
-    id: "TEN-8750",
-    name: "Aura Aesthetics Clinic",
-    domain: "auraaesthetics.globeslot.io",
-    contact: "Dr. Liam Thorne",
-    email: "liam@auraaesthetics.io",
-    plan: "Enterprise",
-    status: "Active",
-    usersCount: 31,
-    registrationDate: "Jul 30, 2026",
-  },
-];
-
-const initialApprovals = [
-  {
-    id: "TEN-8828",
-    businessName: "Horizon Dental Specialists",
-    contactName: "Dr. Clara Thorne",
-    email: "clara@horizondental.org",
-    plan: "Pro Plan ($149/mo)",
-    submittedAt: "18 mins ago",
-    emailVerified: true,
-  },
-  {
-    id: "TEN-8788",
-    businessName: "Nova Dental Specialists",
-    contactName: "Dr. Kevin Zhao",
-    email: "kevin@novadental.com",
-    plan: "Pro Plan ($149/mo)",
-    submittedAt: "2 hours ago",
-    emailVerified: true,
-  },
-  {
-    id: "TEN-8862",
-    businessName: "Summit Physical Therapy",
-    contactName: "David Miller",
-    email: "david@summitpt.org",
-    plan: "Enterprise ($499/mo)",
-    submittedAt: "5 hours ago",
-    emailVerified: false,
-  },
-];
-
-const growthPoints = [
-  { month: "May", value: 74, x: 24, y: 110 },
-  { month: "Jun", value: 86, x: 92, y: 92 },
-  { month: "Jul", value: 98, x: 160, y: 74 },
-  { month: "Aug", value: 110, x: 228, y: 56 },
-  { month: "Sep", value: 119, x: 296, y: 40 },
-  { month: "Oct", value: 128, x: 364, y: 22 },
-];
-
 function buildSmoothLinePath(points) {
   if (!points || points.length === 0) return "";
   let d = `M ${points[0].x} ${points[0].y}`;
@@ -194,15 +42,6 @@ function buildSmoothLinePath(points) {
   }
   return d;
 }
-
-const appointmentBars = [
-  { month: "May", volume: "2,100", heightPercent: 44 },
-  { month: "Jun", volume: "2,850", heightPercent: 58 },
-  { month: "Jul", volume: "3,400", heightPercent: 68 },
-  { month: "Aug", volume: "4,120", heightPercent: 80 },
-  { month: "Sep", volume: "4,950", heightPercent: 92 },
-  { month: "Oct", volume: "5,430", heightPercent: 100 },
-];
 
 const DATE_RANGE_OPTIONS = [
   { value: "7d", label: "Last 7 Days" },
@@ -227,8 +66,8 @@ const PLAN_FILTER_OPTIONS = [
 
 export default function SuperAdminDashboardPage() {
   const { user: authUser } = useAuth();
-  const adminName = authUser?.name || authUser?.fullName || "Alex Morgan";
-  const adminEmail = authUser?.email || "alex.morgan@globeslot.com";
+  const adminName = authUser?.name || authUser?.fullName || "Administrator";
+  const adminEmail = authUser?.email || "admin@globeslot.com";
   const adminRoleLabel = authUser?.roleLabel || "Super Admin";
   const accountId = authUser?.id || authUser?.uid || "";
 
@@ -237,13 +76,13 @@ export default function SuperAdminDashboardPage() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [planFilter, setPlanFilter] = useState("ALL");
   const [currentPage, setCurrentPage] = useState(1);
-  const [tenants, setTenants] = useState(initialTenants);
-  const [approvals, setApprovals] = useState(initialApprovals);
+  const [tenants, setTenants] = useState([]);
+  const [approvals, setApprovals] = useState([]);
   const [dashboardStats, setDashboardStats] = useState(null);
-  const [dashboardGrowth, setDashboardGrowth] = useState(growthPoints);
-  const [dashboardAppointmentBars, setDashboardAppointmentBars] =
-    useState(appointmentBars);
+  const [dashboardGrowth, setDashboardGrowth] = useState([]);
+  const [dashboardAppointmentBars, setDashboardAppointmentBars] = useState([]);
   const [dashboardUsers, setDashboardUsers] = useState([]);
+  const [dashboardPlatformUsage, setDashboardPlatformUsage] = useState(null);
   const [dashboardSummary, setDashboardSummary] = useState(null);
   const [selectedTenant, setSelectedTenant] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
@@ -260,19 +99,16 @@ export default function SuperAdminDashboardPage() {
         if (!isMounted) return;
         const d = res.data?.data || res.data;
         if (d) {
-          if (Array.isArray(d.tenants) && d.tenants.length > 0) {
+          if (Array.isArray(d.tenants)) {
             setTenants(d.tenants);
           }
           if (Array.isArray(d.approvals)) {
             setApprovals(d.approvals);
           }
-          if (Array.isArray(d.growthPoints) && d.growthPoints.length > 0) {
+          if (Array.isArray(d.growthPoints)) {
             setDashboardGrowth(d.growthPoints);
           }
-          if (
-            Array.isArray(d.appointmentBars) &&
-            d.appointmentBars.length > 0
-          ) {
+          if (Array.isArray(d.appointmentBars)) {
             setDashboardAppointmentBars(d.appointmentBars);
           }
           if (Array.isArray(d.users)) {
@@ -280,6 +116,9 @@ export default function SuperAdminDashboardPage() {
           }
           if (Array.isArray(d.stats)) {
             setDashboardStats(d.stats);
+          }
+          if (d.platformUsage) {
+            setDashboardPlatformUsage(d.platformUsage);
           }
           if (d.summary) {
             setDashboardSummary(d.summary);
@@ -311,32 +150,32 @@ export default function SuperAdminDashboardPage() {
     return [
       {
         label: "Total Tenants",
-        value: "128",
-        change: "+12%",
+        value: "0",
+        change: "+0%",
         description: "vs last month",
         icon: Building2,
         iconBg: "bg-blue-50 text-blue-600",
       },
       {
         label: "Active Users",
-        value: "4,520",
-        change: "+8.4%",
+        value: "0",
+        change: "+0%",
         description: "vs last month",
         icon: Users,
         iconBg: "bg-indigo-50 text-indigo-600",
       },
       {
         label: "Appointments",
-        value: "24,850",
-        change: "+24.6%",
+        value: "0",
+        change: "+0%",
         description: "vs last month",
         icon: Calendar,
         iconBg: "bg-emerald-50 text-emerald-600",
       },
       {
         label: "Monthly Revenue",
-        value: "$42,800",
-        change: "+15.2%",
+        value: "$0",
+        change: "+0%",
         description: "vs last month",
         icon: CreditCard,
         iconBg: "bg-sky-50 text-sky-600",
@@ -641,34 +480,36 @@ export default function SuperAdminDashboardPage() {
         </div>
       </div>
 
-      <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="p-2.5 rounded-xl bg-amber-100 text-amber-800 shrink-0">
-            <AlertCircle className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-900">
-                {approvals.length} Tenant Registration Approvals Pending
-              </h3>
-              <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-bold">
-                Action Required
-              </span>
+      {approvals.length > 0 && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div className="p-2.5 rounded-xl bg-amber-100 text-amber-800 shrink-0">
+              <AlertCircle className="w-5 h-5" />
             </div>
-            <p className="text-xs text-slate-600 mt-0.5">
-              New business accounts are waiting for identity verification and
-              domain provisioning.
-            </p>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-900">
+                  {approvals.length} Tenant Registration Approvals Pending
+                </h3>
+                <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-bold">
+                  Action Required
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 mt-0.5">
+                New business accounts are waiting for identity verification and
+                domain provisioning.
+              </p>
+            </div>
           </div>
+          <Link
+            to="/super-admin/tenants"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors shrink-0 shadow-2xs"
+          >
+            <span>View Pending Requests</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
-        <Link
-          to="/super-admin/tenants"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors shrink-0 shadow-2xs"
-        >
-          <span>View Pending Requests</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-        </Link>
-      </div>
+      )}
 
       <PlatformStats stats={stats} />
 
@@ -713,13 +554,13 @@ export default function SuperAdminDashboardPage() {
               </div>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/50">
                 <TrendingUp className="w-3 h-3" />
-                +18.2%
+                {dashboardSummary?.totalTenants ? `+${dashboardSummary.totalTenants}` : "0"}
               </span>
             </div>
 
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="text-2xl font-bold tracking-tight text-slate-900">
-                {dashboardSummary ? dashboardSummary.activeTenants : "128"}
+                {dashboardSummary ? dashboardSummary.activeTenants : 0}
               </span>
               <span className="text-xs text-slate-400 font-medium">
                 active organizations
@@ -830,7 +671,7 @@ export default function SuperAdminDashboardPage() {
                 </p>
               </div>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/50">
-                +24.6%
+                {dashboardSummary?.totalAppointments ? `${dashboardSummary.totalAppointments} logged` : "0"}
               </span>
             </div>
 
@@ -838,7 +679,7 @@ export default function SuperAdminDashboardPage() {
               <span className="text-2xl font-bold tracking-tight text-slate-900">
                 {dashboardSummary
                   ? dashboardSummary.totalAppointments.toLocaleString()
-                  : "24,850"}
+                  : "0"}
               </span>
               <span className="text-xs text-slate-400 font-medium">
                 bookings logged
@@ -899,13 +740,13 @@ export default function SuperAdminDashboardPage() {
                 </p>
               </div>
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/50">
-                Optimal
+                {dashboardPlatformUsage?.overallEngagement > 0 ? "Active" : "Optimal"}
               </span>
             </div>
 
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="text-2xl font-bold tracking-tight text-slate-900">
-                88.4%
+                {dashboardPlatformUsage ? `${dashboardPlatformUsage.overallEngagement}%` : "0%"}
               </span>
               <span className="text-xs text-slate-400 font-medium">
                 overall engagement
@@ -917,10 +758,17 @@ export default function SuperAdminDashboardPage() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-800">Scheduling</span>
-                <span className="font-bold text-blue-600">94%</span>
+                <span className="font-bold text-blue-600">
+                  {dashboardPlatformUsage ? `${dashboardPlatformUsage.scheduling}%` : "0%"}
+                </span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div className="bg-blue-600 h-2 rounded-full w-[94%]" />
+                <div
+                  className="bg-blue-600 h-2 rounded-full transition-all duration-500"
+                  style={{
+                    width: `${dashboardPlatformUsage?.scheduling || 0}%`,
+                  }}
+                />
               </div>
             </div>
 
@@ -929,10 +777,17 @@ export default function SuperAdminDashboardPage() {
                 <span className="font-semibold text-slate-800">
                   Team Management
                 </span>
-                <span className="font-bold text-indigo-600">78%</span>
+                <span className="font-bold text-indigo-600">
+                  {dashboardPlatformUsage ? `${dashboardPlatformUsage.teamManagement}%` : "0%"}
+                </span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div className="bg-indigo-600 h-2 rounded-full w-[78%]" />
+                <div
+                  className="bg-indigo-600 h-2 rounded-full transition-all duration-500"
+                  style={{
+                    width: `${dashboardPlatformUsage?.teamManagement || 0}%`,
+                  }}
+                />
               </div>
             </div>
 
@@ -941,10 +796,17 @@ export default function SuperAdminDashboardPage() {
                 <span className="font-semibold text-slate-800">
                   Integrations
                 </span>
-                <span className="font-bold text-emerald-600">62%</span>
+                <span className="font-bold text-emerald-600">
+                  {dashboardPlatformUsage ? `${dashboardPlatformUsage.integrations}%` : "0%"}
+                </span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div className="bg-emerald-500 h-2 rounded-full w-[62%]" />
+                <div
+                  className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
+                  style={{
+                    width: `${dashboardPlatformUsage?.integrations || 0}%`,
+                  }}
+                />
               </div>
             </div>
           </div>
@@ -964,10 +826,7 @@ export default function SuperAdminDashboardPage() {
                 <h3 className="font-bold text-slate-900 text-base">
                   Tenant Management
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Directory of registered organizations, plan tiers, and
-                  lifecycle controls
-                </p>
+                
               </div>
 
               <div className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar">

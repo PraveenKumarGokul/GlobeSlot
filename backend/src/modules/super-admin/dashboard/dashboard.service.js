@@ -212,6 +212,7 @@ async function getDashboardData(query = {}) {
   const growthPoints = [];
   const svgWidth = 388;
   const xStep = Math.round((svgWidth - 48) / 5);
+  let runningTenantCount = 0;
   for (let idx = 0; idx < months.length; idx++) {
     const m = months[idx];
     const x = 24 + idx * xStep;
@@ -219,26 +220,32 @@ async function getDashboardData(query = {}) {
       const bDate = new Date(b.createdAt);
       return bDate.toLocaleString("en-US", { month: "short" }) === m;
     }).length;
-    const cumulative = Math.max(countInMonth, totalTenants);
-    const y = Math.max(20, Math.min(125, 125 - (cumulative > 0 ? (cumulative / Math.max(totalTenants, 1)) * 95 : 15)));
+    runningTenantCount += countInMonth;
+    const value = Math.min(runningTenantCount, totalTenants);
+    const maxVal = Math.max(totalTenants, 1);
+    const y = totalTenants === 0 ? 125 : Math.max(20, Math.min(125, 125 - Math.round((value / maxVal) * 95)));
     growthPoints.push({
       month: m,
-      value: cumulative,
+      value,
       x,
       y,
     });
   }
 
   const appointmentBars = [];
+  const monthlyAppointmentCounts = months.map((mon) =>
+    appointments.filter(
+      (a) => new Date(a.startTime).toLocaleString("en-US", { month: "short" }) === mon
+    ).length
+  );
+  const maxAppointmentCount = Math.max(...monthlyAppointmentCounts, 1);
   for (let idx = 0; idx < months.length; idx++) {
     const m = months[idx];
-    const countInMonth = appointments.filter((a) => {
-      const aDate = new Date(a.startTime);
-      return aDate.toLocaleString("en-US", { month: "short" }) === m;
-    }).length;
-    const baseCount = countInMonth;
-    const maxVal = Math.max(...months.map((mon) => appointments.filter((a) => new Date(a.startTime).toLocaleString("en-US", { month: "short" }) === mon).length), 1);
-    const heightPercent = baseCount === 0 ? 30 + idx * 12 : Math.max(20, Math.round((baseCount / maxVal) * 100));
+    const baseCount = monthlyAppointmentCounts[idx];
+    const heightPercent =
+      totalAppointments === 0
+        ? 0
+        : Math.max(8, Math.round((baseCount / maxAppointmentCount) * 100));
     appointmentBars.push({
       month: m,
       volume: baseCount.toLocaleString(),
@@ -373,6 +380,13 @@ async function getDashboardData(query = {}) {
     };
   });
 
+  const schedulingCount = appointments.length;
+  const staffCount = allUsers.filter((u) => u.role === "STAFF" || u.role === "BUSINESS").length;
+  const schedulingAdoption = totalTenants > 0 ? Math.min(100, Math.round((businesses.filter((b) => appointments.some((a) => a.businessId === b.id)).length / totalTenants) * 100)) : 0;
+  const teamAdoption = totalTenants > 0 ? Math.min(100, Math.round((businesses.filter((b) => (b.members?.length || 0) + (b.staffProfiles?.length || 0) > 1).length / totalTenants) * 100)) : 0;
+  const integrationsAdoption = totalTenants > 0 ? Math.min(100, Math.round((businesses.filter((b) => b.subscriptions?.length > 0).length / totalTenants) * 100)) : 0;
+  const overallEngagement = totalTenants > 0 ? Math.round((schedulingAdoption + teamAdoption + integrationsAdoption) / 3) : 0;
+
   return {
     success: true,
     data: {
@@ -383,6 +397,14 @@ async function getDashboardData(query = {}) {
       appointmentBars,
       subscriptionPlans,
       users: recentPlatformUsers,
+      platformUsage: {
+        overallEngagement,
+        scheduling: schedulingAdoption,
+        teamManagement: teamAdoption,
+        integrations: integrationsAdoption,
+        schedulingCount,
+        staffCount,
+      },
       summary: {
         totalTenants,
         activeTenants,
