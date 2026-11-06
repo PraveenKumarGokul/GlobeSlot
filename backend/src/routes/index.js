@@ -3,15 +3,12 @@ const bcrypt = require("bcryptjs");
 const prisma = require("../lib/prisma");
 const authRoutes = require("../modules/auth/auth.routes");
 const tenantRoutes = require("../modules/tenant/tenant.routes");
-<<<<<<< HEAD
 const adminRoutes = require("../modules/admin/admin.routes");
 const adminTenantRoutes = require("../modules/admin/tenants/tenants.routes");
 const superAdminRoutes = require("../modules/super-admin/super-admin.routes");
-=======
 const staffRoutes = require("../modules/staff/staff.routes");
 const customerRoutes = require("../modules/customer/customer.routes");
 const customerController = require("../modules/customer/customer.controller");
->>>>>>> 273438216510685c377f9d5f844dfd86cf072e73
 const authController = require("../modules/auth/auth.controller");
 const firebaseAuthMiddleware = require("../middlewares/firebase-auth.middleware");
 
