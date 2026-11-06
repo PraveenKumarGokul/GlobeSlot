@@ -373,7 +373,6 @@ export default function BookingsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [dateFilter, setDateFilter] = useState('')
   const [sortBy, setSortBy] = useState('date-desc')
-  const [viewLayout, setViewLayout] = useState('cards')
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [loading, setLoading] = useState(true)
@@ -880,30 +879,7 @@ export default function BookingsPage() {
                 })}
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setViewLayout('cards')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                    viewLayout === 'cards'
-                      ? 'bg-blue-50 text-blue-700 border-blue-300'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  Cards
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewLayout('table')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                    viewLayout === 'table'
-                      ? 'bg-blue-50 text-blue-700 border-blue-300'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  Table
-                </button>
-              </div>
+
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-3 border-t border-slate-100">
@@ -1007,136 +983,6 @@ export default function BookingsPage() {
                 )}
               </div>
             </div>
-          ) : viewLayout === 'table' ? (
-            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200/80 text-[11px] uppercase tracking-wider font-bold text-slate-500">
-                    <tr>
-                      <th className="py-3 px-4">Booking ID</th>
-                      <th className="py-3 px-4">Service & Provider</th>
-                      <th className="py-3 px-4">Category</th>
-                      <th className="py-3 px-4">Date & Time</th>
-                      <th className="py-3 px-4">Location / Meeting</th>
-                      <th className="py-3 px-4">Payment</th>
-                      <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-slate-700">
-                    {paginatedAppointments.map((app) => {
-                      const CatIcon = getCategoryIcon(app.category)
-                      const isCancelled = app.status === 'Cancelled'
-                      const isRejected = app.status === 'Rejected'
-                      const isCompleted = app.status === 'Completed'
-                      return (
-                        <tr key={app.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
-                            #{String(app.id).slice(-6)}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span className="font-bold text-slate-900 block">{app.service}</span>
-                            <span className="text-[11px] text-slate-500 block">{app.businessName} • {app.specialist}</span>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getCategoryBadgeClass(app.category)}`}>
-                              <CatIcon className="w-3 h-3" />
-                              <span>{app.category}</span>
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            <span className="font-semibold text-slate-800 block">{app.dateFormatted || app.date}</span>
-                            <span className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                              <Clock className="w-3 h-3 text-slate-400" />
-                              {app.time} ({app.duration})
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 max-w-xs">
-                            {app.mode === 'Video Call' ? (
-                              <a
-                                href={app.meetingLink || 'https://meet.google.com/gs-982-call'}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-700 font-semibold text-[11px] hover:underline"
-                              >
-                                <Video className="w-3 h-3" />
-                                <span>Join Video Call</span>
-                                <ExternalLink className="w-2.5 h-2.5 ml-0.5" />
-                              </a>
-                            ) : (
-                              <span className="text-slate-600 text-[11px] line-clamp-1 flex items-center gap-1">
-                                <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                                <span>{app.location}</span>
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span className="font-semibold text-slate-800 block">{app.price}</span>
-                            <span className="text-[10px] text-slate-400 block">{app.paymentStatus}</span>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(app.status)}`}>
-                              <span>{app.status}</span>
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedDetails(app)}
-                              className="px-2 py-1 rounded-lg text-slate-600 hover:bg-slate-100 font-semibold text-[11px] cursor-pointer"
-                              title="View Details"
-                            >
-                              Details
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => downloadInvoiceFile(app)}
-                              className="px-2 py-1 rounded-lg text-slate-600 hover:bg-slate-100 font-semibold text-[11px] cursor-pointer"
-                              title="Download Invoice"
-                            >
-                              Invoice
-                            </button>
-                            {!isCancelled && !isRejected && !isCompleted && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenReschedule(app)}
-                                  className="px-2 py-1 rounded-lg text-blue-600 hover:bg-blue-50 font-semibold text-[11px] cursor-pointer"
-                                  title="Reschedule Appointment"
-                                >
-                                  Reschedule
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setCancelItem(app)}
-                                  className="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold text-[11px] cursor-pointer"
-                                  title="Cancel Appointment"
-                                >
-                                  Cancel
-                                </button>
-                              </>
-                            )}
-                            {isCompleted && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setReviewModalItem(app)
-                                  setReviewRating(5)
-                                  setReviewComment('')
-                                }}
-                                className="px-2 py-1 rounded-lg text-amber-600 hover:bg-amber-50 font-semibold text-[11px] cursor-pointer"
-                              >
-                                Review
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </section>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {paginatedAppointments.map((app) => {

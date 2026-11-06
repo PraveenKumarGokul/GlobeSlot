@@ -1,0 +1,1236 @@
+const prisma = require("../../../lib/prisma");
+
+const CATEGORY_DEFINITIONS = [
+  {
+    id: "Hospitals",
+    name: "Hospitals",
+    icon: "Building2",
+    badgeColor: "bg-blue-50 text-blue-700 border-blue-200",
+    iconColor: "text-blue-600 bg-blue-50",
+    activeRing: "border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/30",
+    description: "Specialist consultations, priority queues & emergency visits",
+  },
+  {
+    id: "Clinics",
+    name: "Clinics",
+    icon: "Stethoscope",
+    badgeColor: "bg-cyan-50 text-cyan-700 border-cyan-200",
+    iconColor: "text-cyan-600 bg-cyan-50",
+    activeRing: "border-cyan-600 ring-2 ring-cyan-500/20 bg-cyan-50/30",
+    description: "General medicine, pediatric, dental & therapy sessions",
+  },
+  {
+    id: "Shops & Salons",
+    name: "Shops & Salons",
+    icon: "Store",
+    badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    iconColor: "text-emerald-600 bg-emerald-50",
+    activeRing: "border-emerald-600 ring-2 ring-emerald-500/20 bg-emerald-50/30",
+    description: "Personal shopping, salon styling, spa & fitting slots",
+  },
+  {
+    id: "Service Desks",
+    name: "Service Desks",
+    icon: "Layers",
+    badgeColor: "bg-purple-50 text-purple-700 border-purple-200",
+    iconColor: "text-purple-600 bg-purple-50",
+    activeRing: "border-purple-600 ring-2 ring-purple-500/20 bg-purple-50/30",
+    description: "Support desks, customer relations, banking & legal counters",
+  },
+  {
+    id: "Pharmacies & Labs",
+    name: "Pharmacies & Labs",
+    icon: "Pill",
+    badgeColor: "bg-amber-50 text-amber-700 border-amber-200",
+    iconColor: "text-amber-600 bg-amber-50",
+    activeRing: "border-amber-600 ring-2 ring-amber-500/20 bg-amber-50/30",
+    description: "Diagnostic scans, blood collection & prescription pickup",
+  },
+];
+
+const DEFAULT_PROVIDERS = [];
+const DEFAULT_SERVICES = [];
+const DEFAULT_STAFF = [
+  {
+    id: "staff-any",
+    name: "Any Available Specialist / Officer",
+    category: "All Categories",
+    designation: "First Available Practitioner",
+    specialty: "Flexible Allocation Across Team",
+    experience: "Accredited Specialist Team",
+    rating: "4.9 ★ (Team Average)",
+    image: null,
+    initials: "ANY",
+    color: "bg-emerald-100 text-emerald-700",
+    availabilityDays: "Monday - Saturday (08:30 AM - 05:30 PM)",
+    supportedDays: [1, 2, 3, 4, 5, 6],
+    isGeneral: true,
+  },
+];
+
+function deriveCategoryFromBusiness(business) {
+  const name = (business?.name || "").toLowerCase();
+  if (name.includes("hospital") || name.includes("memorial") || name.includes("medical center") || name.includes("triage")) {
+    return "Hospitals";
+  }
+  if (name.includes("pharmacy") || name.includes("chemist") || name.includes("drug") || name.includes("lab") || name.includes("compounding")) {
+    return "Pharmacies";
+  }
+  if (name.includes("desk") || name.includes("concierge") || name.includes("municipal") || name.includes("support")) {
+    return "Service Desks";
+  }
+  if (business?.type === "SALON" || name.includes("shop") || name.includes("store") || name.includes("retail") || name.includes("salon") || name.includes("boutique") || name.includes("styling")) {
+    return "Shops";
+  }
+  if (business?.type === "CLINIC" || name.includes("clinic") || name.includes("health") || name.includes("care") || name.includes("orthopedic") || name.includes("dental") || name.includes("therapy")) {
+    return "Clinics";
+  }
+  return "Clinics";
+}
+
+function categoryMatches(targetCategory, filterCategory) {
+  if (!filterCategory || filterCategory === "All Categories" || filterCategory === "All") {
+    return true;
+  }
+  const normTarget = targetCategory.toLowerCase();
+  const normFilter = filterCategory.toLowerCase();
+  if (normTarget === normFilter) return true;
+  if ((normFilter.includes("shop") || normFilter.includes("salon")) && (normTarget.includes("shop") || normTarget.includes("salon"))) return true;
+  if ((normFilter.includes("pharm") || normFilter.includes("lab")) && (normTarget.includes("pharm") || normTarget.includes("lab"))) return true;
+  return false;
+}
+
+async function getCategories() {
+  let dbBusinesses = [];
+  let dbServices = [];
+
+  try {
+    dbBusinesses = await prisma.business.findMany({
+      where: { status: "ACTIVE" },
+      select: { id: true, name: true, type: true },
+    });
+    dbServices = await prisma.service.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, businessId: true },
+    });
+  } catch {
+    dbBusinesses = [];
+    dbServices = [];
+  }
+
+  const categoriesWithCounts = CATEGORY_DEFINITIONS.map((cat) => {
+    let providerCount = dbBusinesses.filter((b) => categoryMatches(deriveCategoryFromBusiness(b), cat.id)).length;
+    let serviceCount = dbServices.filter((s) => {
+      const b = dbBusinesses.find((biz) => biz.id === s.businessId);
+      return b ? categoryMatches(deriveCategoryFromBusiness(b), cat.id) : false;
+    }).length;
+
+    if (providerCount === 0) {
+      providerCount = DEFAULT_PROVIDERS.filter((p) => categoryMatches(p.category, cat.id)).length;
+    }
+    if (serviceCount === 0) {
+      serviceCount = DEFAULT_SERVICES.filter((s) => categoryMatches(s.category, cat.id)).length;
+    }
+
+    return {
+      ...cat,
+      providerCount,
+      serviceCount,
+    };
+  });
+
+  return {
+    categories: categoriesWithCounts,
+    data: categoriesWithCounts,
+  };
+}
+
+async function getProviders(queryParams = {}) {
+  let providers = [];
+
+  try {
+    const businesses = await prisma.business.findMany({
+      where: { status: "ACTIVE" },
+      include: {
+        branches: {
+          include: {
+            operatingHours: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "asc" },
+    });
+
+    if (businesses.length > 0) {
+      providers = businesses.map((b) => {
+        const category = deriveCategoryFromBusiness(b);
+        const branch = b.branches?.[0];
+        const supportedDays = branch?.operatingHours?.length > 0
+          ? branch.operatingHours.filter((h) => h.isOpen).map((h) => h.weekday)
+          : [1, 2, 3, 4, 5, 6];
+
+        const settings = b.settings || {};
+        const fullAddr = branch?.address?.street
+          ? `${branch.address.street}, ${branch.address.city || ""}`
+          : (settings.address || "Downtown Central Center");
+
+        return {
+          id: b.id,
+          name: b.name,
+          category,
+          organization: b.name,
+          address: fullAddr,
+          phone: b.phone || "+1 (555) 000-1122",
+          hours: settings.hours || "Mon - Sat: 08:30 AM - 06:00 PM",
+          distance: "1.5 miles away",
+          distanceMiles: 1.5,
+          amenities: ["Verified Location", "Express Check-In", "Full Facilities"],
+          mode: "In-Person & Telehealth",
+          rating: settings.rating || 4.9,
+          reviewsCount: settings.reviewsCount || 110,
+          supportedDays,
+          description: settings.description || "Accredited provider facility linked to live appointment scheduling system.",
+        };
+      });
+    }
+  } catch {
+    providers = [];
+  }
+
+  if (providers.length === 0) {
+    providers = [...DEFAULT_PROVIDERS];
+  }
+
+  if (queryParams.category && queryParams.category !== "All Categories" && queryParams.category !== "All") {
+    providers = providers.filter((p) => categoryMatches(p.category, queryParams.category));
+  }
+
+  if (queryParams.search) {
+    const q = queryParams.search.toLowerCase();
+    providers = providers.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.address.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q)
+    );
+  }
+
+  if (queryParams.minRating && queryParams.minRating !== "All") {
+    const min = parseFloat(queryParams.minRating);
+    providers = providers.filter((p) => p.rating >= min);
+  }
+
+  if (queryParams.maxDistance && queryParams.maxDistance !== "All") {
+    const max = parseFloat(queryParams.maxDistance);
+    providers = providers.filter((p) => p.distanceMiles <= max);
+  }
+
+  return {
+    providers,
+    branches: providers,
+    data: providers,
+  };
+}
+
+async function getServices(queryParams = {}) {
+  let services = [];
+
+  try {
+    const dbServices = await prisma.service.findMany({
+      where: { isActive: true },
+      include: {
+        business: true,
+      },
+      orderBy: { name: "asc" },
+    });
+
+    if (dbServices.length > 0) {
+      services = dbServices.map((s) => {
+        const category = deriveCategoryFromBusiness(s.business);
+        const priceNum = Math.max(20, Math.round(s.pricePaise / 100));
+        return {
+          id: s.id,
+          name: s.name,
+          category,
+          serviceType: s.name.split(" ")[0] || "Consultation",
+          duration: `${s.durationMinutes || 30} mins`,
+          durationMinutes: s.durationMinutes || 30,
+          price: `$${priceNum}`,
+          priceNumber: priceNum,
+          pricePaise: s.pricePaise,
+          businessName: s.business?.name || "Main Health Center",
+          businessId: s.businessId,
+          rating: 4.9,
+          reviewsCount: 95,
+          locationMode: "In-Person & Telehealth",
+          availabilityStatus: "Today",
+          image: "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80",
+          description: s.description || "Certified clinical examination and assessment.",
+        };
+      });
+    }
+  } catch {
+    services = [];
+  }
+
+  if (services.length === 0) {
+    services = [...DEFAULT_SERVICES];
+  }
+
+  if (queryParams.category && queryParams.category !== "All Categories" && queryParams.category !== "All") {
+    services = services.filter((s) => categoryMatches(s.category, queryParams.category));
+  }
+
+  if (queryParams.businessId) {
+    services = services.filter((s) => s.businessId === queryParams.businessId);
+  }
+
+  if (queryParams.search) {
+    const q = queryParams.search.toLowerCase();
+    services = services.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q) ||
+        s.businessName.toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q)
+    );
+  }
+
+  if (queryParams.locationMode && queryParams.locationMode !== "All") {
+    const loc = queryParams.locationMode.toLowerCase();
+    services = services.filter((s) => s.locationMode.toLowerCase().includes(loc));
+  }
+
+  if (queryParams.priceRange && queryParams.priceRange !== "All") {
+    if (queryParams.priceRange === "under-50") {
+      services = services.filter((s) => s.priceNumber < 50);
+    } else if (queryParams.priceRange === "50-100") {
+      services = services.filter((s) => s.priceNumber >= 50 && s.priceNumber <= 100);
+    } else if (queryParams.priceRange === "above-100") {
+      services = services.filter((s) => s.priceNumber > 100);
+    }
+  }
+
+  return {
+    services,
+    data: services,
+  };
+}
+
+async function getEligibleStaff(queryParams = {}) {
+  let staffMembers = [];
+
+  try {
+    const where = { isActive: true };
+    if (queryParams.businessId) {
+      where.businessId = queryParams.businessId;
+    }
+
+    const profiles = await prisma.staffProfile.findMany({
+      where,
+      include: {
+        user: true,
+        business: true,
+        staffServices: true,
+        availability: true,
+      },
+    });
+
+    if (profiles.length > 0) {
+      staffMembers = profiles.map((p) => {
+        const category = deriveCategoryFromBusiness(p.business);
+        const name = p.displayName || p.user?.fullName || "Specialist";
+        const initials = name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() || "ST";
+        const supportedDays = p.availability?.length > 0
+          ? p.availability.filter((a) => a.isAvailable).map((a) => a.weekday)
+          : [1, 2, 3, 4, 5, 6];
+
+        return {
+          id: p.id,
+          name,
+          category,
+          designation: p.designation || "Senior Specialist",
+          specialty: `${category} Consultation`,
+          experience: "Accredited Specialist • Certified Staff",
+          rating: "4.9 ★ (Verified)",
+          image: null,
+          initials,
+          color: "bg-blue-100 text-blue-700",
+          availabilityDays: "Monday - Saturday",
+          supportedDays,
+          isGeneral: false,
+          businessId: p.businessId,
+          userId: p.userId,
+          serviceIds: p.staffServices?.map((ss) => ss.serviceId) || [],
+        };
+      });
+    }
+  } catch {
+    staffMembers = [];
+  }
+
+  if (staffMembers.length === 0) {
+    staffMembers = [...DEFAULT_STAFF];
+  } else {
+    staffMembers = [DEFAULT_STAFF[0], ...staffMembers];
+  }
+
+  if (queryParams.serviceId) {
+    staffMembers = staffMembers.filter((st) => st.isGeneral || !st.serviceIds || st.serviceIds.length === 0 || st.serviceIds.includes(queryParams.serviceId));
+  }
+
+  if (queryParams.category && queryParams.category !== "All Categories" && queryParams.category !== "All") {
+    staffMembers = staffMembers.filter((st) => st.isGeneral || categoryMatches(st.category, queryParams.category));
+  }
+
+  return {
+    staff: staffMembers,
+    data: staffMembers,
+  };
+}
+
+async function getAvailableDates(queryParams = {}) {
+  const now = new Date();
+  const year = queryParams.year ? parseInt(queryParams.year, 10) : now.getFullYear();
+  const month = queryParams.month ? parseInt(queryParams.month, 10) : now.getMonth() + 1;
+  const totalDays = new Date(year, month, 0).getDate();
+  const availableDates = [];
+
+  for (let d = 1; d <= totalDays; d++) {
+    const dateObj = new Date(year, month - 1, d);
+    const dayOfWeek = dateObj.getDay();
+    if (dayOfWeek !== 0) {
+      const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      availableDates.push(dateStr);
+    }
+  }
+
+  return {
+    year,
+    month,
+    availableDates,
+    data: availableDates,
+    supportedDays: [1, 2, 3, 4, 5, 6],
+  };
+}
+
+async function getAvailableTimeSlots(queryParams = {}) {
+  const { date, staffId, businessId } = queryParams;
+  const d = new Date(date);
+  const dayOfWeek = d.getDay();
+
+  if (dayOfWeek === 0) {
+    return {
+      date,
+      morning: [],
+      afternoon: [],
+      slots: [],
+    };
+  }
+
+  const morning = [
+    { time: "08:30 AM - 09:00 AM", label: "08:30 AM", status: "Available" },
+    { time: "09:15 AM - 09:45 AM", label: "09:15 AM", status: "Available" },
+    { time: "10:00 AM - 10:30 AM", label: "10:00 AM", status: "Available" },
+    { time: "10:45 AM - 11:15 AM", label: "10:45 AM", status: "Available" },
+    { time: "11:30 AM - 12:00 PM", label: "11:30 AM", status: "Available" },
+  ];
+
+  const afternoon = [
+    { time: "01:15 PM - 01:45 PM", label: "01:15 PM", status: "Available" },
+    { time: "02:00 PM - 02:30 PM", label: "02:00 PM", status: "Available" },
+    { time: "02:45 PM - 03:15 PM", label: "02:45 PM", status: "Available" },
+    { time: "03:30 PM - 04:00 PM", label: "03:30 PM", status: "Available" },
+    { time: "04:15 PM - 04:45 PM", label: "04:15 PM", status: "Available" },
+  ];
+
+  let bookedAppointments = [];
+  try {
+    const startOfDay = new Date(`${date}T00:00:00.000Z`);
+    const endOfDay = new Date(`${date}T23:59:59.999Z`);
+    const where = {
+      startTime: { gte: startOfDay, lte: endOfDay },
+      status: { not: "CANCELLED" },
+    };
+    if (businessId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(businessId)) {
+      where.businessId = businessId;
+    }
+    if (staffId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(staffId)) {
+      where.staffProfileId = staffId;
+    }
+
+    bookedAppointments = await prisma.appointment.findMany({
+      where,
+      select: { startTime: true, endTime: true },
+    });
+  } catch {
+    bookedAppointments = [];
+  }
+
+  const markSlotConflicts = (slotsList) => {
+    return slotsList.map((slot) => {
+      const match = slot.time.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+      let isConflict = false;
+      if (match) {
+        let hour = parseInt(match[1], 10);
+        const min = parseInt(match[2], 10);
+        const ampm = match[3].toUpperCase();
+        if (ampm === "PM" && hour < 12) hour += 12;
+        if (ampm === "AM" && hour === 12) hour = 0;
+        const slotStart = new Date(`${date}T${String(hour).padStart(2, "0")}:${String(min).padStart(2, "0")}:00.000Z`);
+        const slotEnd = new Date(slotStart.getTime() + 30 * 60000);
+
+        isConflict = bookedAppointments.some((b) => {
+          const bStart = new Date(b.startTime);
+          const bEnd = new Date(b.endTime);
+          return slotStart < bEnd && slotEnd > bStart;
+        });
+      }
+
+      return {
+        ...slot,
+        isConflict,
+        status: isConflict ? "Unavailable" : slot.status,
+      };
+    });
+  };
+
+  const markedMorning = markSlotConflicts(morning);
+  const markedAfternoon = markSlotConflicts(afternoon);
+
+  return {
+    date,
+    morning: markedMorning,
+    afternoon: markedAfternoon,
+    slots: [...markedMorning, ...markedAfternoon],
+  };
+}
+
+function determineCategoryFromContext(service, business) {
+  const text = `${service?.name || ""} ${service?.description || ""} ${business?.name || ""} ${business?.type || ""}`.toLowerCase();
+  if (text.includes("hosp") || text.includes("cardiac") || text.includes("surgery") || text.includes("inpatient")) return "Hospitals";
+  if (text.includes("shop") || text.includes("salon") || text.includes("tailor") || text.includes("spa") || text.includes("beauty")) return "Shops";
+  if (text.includes("desk") || text.includes("civic") || text.includes("municipal") || text.includes("support")) return "Service Desks";
+  if (text.includes("pharm") || text.includes("lab") || text.includes("diagnostic") || text.includes("drug")) return "Pharmacies";
+  return "Clinics";
+}
+
+function formatCustomerAppointment(a) {
+  const start = new Date(a.startTime);
+  const end = new Date(a.endTime);
+  const durationMin = a.service?.durationMinutes || Math.round((end - start) / 60000) || 30;
+  const year = start.getFullYear();
+  const month = String(start.getMonth() + 1).padStart(2, "0");
+  const day = String(start.getDate()).padStart(2, "0");
+  const dateStr = `${year}-${month}-${day}`;
+  const dateFormatted = start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const timeStr = start.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+  const endTimeStr = end.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+  const slotDisplay = `${timeStr} - ${endTimeStr}`;
+
+  let status = "Upcoming";
+  if (a.status === "COMPLETED") status = "Completed";
+  else if (a.status === "CANCELLED") status = "Cancelled";
+  else if (a.status === "PENDING") status = "Pending";
+  else if (a.status === "CONFIRMED") status = "Upcoming";
+
+  const latestPayment = Array.isArray(a.payments) && a.payments.length > 0 ? a.payments[0] : null;
+  let paymentStatus = "Paid Online";
+  if (status === "Cancelled") {
+    paymentStatus = "Refunded";
+  } else if (latestPayment?.status === "PAID") {
+    paymentStatus = "Paid Online";
+  } else if (latestPayment?.status === "REFUNDED") {
+    paymentStatus = "Refunded";
+  } else if (status === "Pending") {
+    paymentStatus = "Awaiting Payment on Arrival";
+  }
+
+  const category = determineCategoryFromContext(a.service, a.business);
+  const priceDisplay = `₹${(a.price || 50).toLocaleString("en-IN")}`;
+
+  const firstHistory = Array.isArray(a.statusHistory) && a.statusHistory.length > 0 ? a.statusHistory[0] : null;
+  const notes = firstHistory?.reason || "";
+
+  return {
+    id: a.id,
+    service: a.service?.name || "Service Consultation",
+    serviceId: a.serviceId,
+    serviceCategory: category,
+    category,
+    businessName: a.business?.name || "Provider",
+    businessId: a.businessId,
+    specialist: a.staffProfile?.displayName || a.staff?.fullName || "Specialist",
+    specialty: a.staffProfile?.designation || "Certified Specialist",
+    staffId: a.staffProfileId,
+    staffUserId: a.staffId,
+    customerId: a.customerId,
+    customerEmail: a.customer?.email || null,
+    customerName: a.customer?.fullName || null,
+    date: dateStr,
+    dateFormatted,
+    time: slotDisplay,
+    duration: `${durationMin} mins`,
+    mode: "In-Person",
+    location: a.business?.name ? `${a.business.name} • Main Facility` : "Central Clinic Branch",
+    meetingLink: null,
+    price: priceDisplay,
+    priceNumber: a.price || 50,
+    status,
+    rawStatus: status.toLowerCase(),
+    paymentStatus,
+    notes,
+    startTime: a.startTime,
+    endTime: a.endTime,
+    createdAt: a.createdAt || start.toISOString(),
+  };
+}
+
+async function getCustomerAppointments(req, query = {}) {
+  const userId = req.user?.id;
+  const userEmail = req.user?.email ? req.user.email.toLowerCase() : "";
+
+  let appointments = [];
+  try {
+    const customerRecords = await prisma.customer.findMany({
+      where: {
+        OR: [
+          ...(userId ? [{ userId }] : []),
+          ...(userEmail ? [{ email: userEmail }] : []),
+        ],
+      },
+      select: { id: true },
+    });
+
+    const customerIds = customerRecords.map((c) => c.id);
+
+    if (customerIds.length > 0) {
+      const whereClause = {
+        customerId: { in: customerIds },
+      };
+
+      if (query.status && query.status !== "All") {
+        const s = query.status.toUpperCase();
+        if (s === "UPCOMING") {
+          whereClause.status = { in: ["CONFIRMED", "PENDING"] };
+        } else if (s === "COMPLETED") {
+          whereClause.status = "COMPLETED";
+        } else if (s === "CANCELLED") {
+          whereClause.status = "CANCELLED";
+        } else if (s === "PENDING") {
+          whereClause.status = "PENDING";
+        }
+      }
+
+      if (query.date) {
+        const startOfDay = new Date(`${query.date}T00:00:00.000Z`);
+        const endOfDay = new Date(`${query.date}T23:59:59.999Z`);
+        whereClause.startTime = {
+          gte: startOfDay,
+          lte: endOfDay,
+        };
+      }
+
+      const dbAppointments = await prisma.appointment.findMany({
+        where: whereClause,
+        include: {
+          service: true,
+          business: true,
+          staffProfile: true,
+          staff: { select: { fullName: true, email: true } },
+          customer: true,
+          payments: { orderBy: { paidAt: "desc" } },
+          statusHistory: { orderBy: { createdAt: "desc" } },
+        },
+        orderBy: { startTime: query.sortBy === "date-asc" ? "asc" : "desc" },
+      });
+
+      appointments = dbAppointments.map(formatCustomerAppointment);
+
+      if (query.category && query.category !== "All Categories") {
+        appointments = appointments.filter((item) => item.category === query.category);
+      }
+
+      if (query.search && query.search.trim()) {
+        const q = query.search.trim().toLowerCase();
+        appointments = appointments.filter((item) =>
+          item.service.toLowerCase().includes(q) ||
+          item.businessName.toLowerCase().includes(q) ||
+          item.specialist.toLowerCase().includes(q) ||
+          item.id.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          item.location.toLowerCase().includes(q)
+        );
+      }
+    }
+  } catch {
+    appointments = [];
+  }
+
+  const counts = {
+    total: appointments.length,
+    upcoming: appointments.filter((b) => b.status === "Upcoming").length,
+    completed: appointments.filter((b) => b.status === "Completed").length,
+    cancelled: appointments.filter((b) => b.status === "Cancelled").length,
+    pending: appointments.filter((b) => b.status === "Pending").length,
+    rejected: appointments.filter((b) => b.status === "Rejected").length,
+  };
+
+  return {
+    appointments,
+    data: appointments,
+    counts,
+  };
+}
+
+async function getCustomerAppointmentById(req, appointmentId) {
+  const userId = req.user?.id;
+  const userEmail = req.user?.email ? req.user.email.toLowerCase() : "";
+
+  try {
+    const customerRecords = await prisma.customer.findMany({
+      where: {
+        OR: [
+          ...(userId ? [{ userId }] : []),
+          ...(userEmail ? [{ email: userEmail }] : []),
+        ],
+      },
+      select: { id: true },
+    });
+    const customerIds = customerRecords.map((c) => c.id);
+
+    const a = await prisma.appointment.findFirst({
+      where: {
+        id: appointmentId,
+        customerId: { in: customerIds },
+      },
+      include: {
+        service: true,
+        business: true,
+        staffProfile: true,
+        staff: { select: { fullName: true, email: true } },
+        customer: true,
+        payments: { orderBy: { paidAt: "desc" } },
+        statusHistory: { orderBy: { createdAt: "desc" } },
+      },
+    });
+
+    if (!a) {
+      const err = new Error("Appointment not found or you are not authorized to view it.");
+      err.statusCode = 404;
+      throw err;
+    }
+
+    const appointment = formatCustomerAppointment(a);
+    return { success: true, appointment, data: appointment };
+  } catch (err) {
+    if (err.statusCode) throw err;
+    const notFound = new Error("Appointment not found.");
+    notFound.statusCode = 404;
+    throw notFound;
+  }
+}
+
+async function rescheduleCustomerAppointment(req, appointmentId, rescheduleData) {
+  const userId = req.user?.id;
+  const userEmail = req.user?.email ? req.user.email.toLowerCase() : "";
+
+  const customerRecords = await prisma.customer.findMany({
+    where: {
+      OR: [
+        ...(userId ? [{ userId }] : []),
+        ...(userEmail ? [{ email: userEmail }] : []),
+      ],
+    },
+    select: { id: true },
+  });
+  const customerIds = customerRecords.map((c) => c.id);
+
+  const appointment = await prisma.appointment.findFirst({
+    where: {
+      id: appointmentId,
+      customerId: { in: customerIds },
+    },
+    include: {
+      service: true,
+      business: true,
+      staffProfile: true,
+    },
+  });
+
+  if (!appointment) {
+    const err = new Error("Appointment not found or you are not authorized to reschedule it.");
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (appointment.status === "COMPLETED") {
+    const err = new Error("Completed appointments cannot be rescheduled.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const durationMin = appointment.service?.durationMinutes || 30;
+
+  let newStart;
+  let newEnd;
+
+  if (rescheduleData.startTime) {
+    newStart = new Date(rescheduleData.startTime);
+    newEnd = rescheduleData.endTime
+      ? new Date(rescheduleData.endTime)
+      : new Date(newStart.getTime() + durationMin * 60000);
+  } else if (rescheduleData.date) {
+    const [year, month, day] = rescheduleData.date.split("-").map(Number);
+    let hour = 10;
+    let minute = 0;
+
+    if (rescheduleData.time) {
+      const match = rescheduleData.time.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+      if (match) {
+        let parsedHour = parseInt(match[1], 10);
+        const parsedMin = parseInt(match[2], 10);
+        const ampm = match[3].toUpperCase();
+        if (ampm === "PM" && parsedHour < 12) parsedHour += 12;
+        if (ampm === "AM" && parsedHour === 12) parsedHour = 0;
+        hour = parsedHour;
+        minute = parsedMin;
+      }
+    }
+
+    newStart = new Date(Date.UTC(year, month - 1, day, hour, minute, 0));
+    newEnd = new Date(newStart.getTime() + durationMin * 60000);
+  } else {
+    const err = new Error("Valid reschedule date and time are required.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (appointment.staffProfileId) {
+    const conflictBooking = await prisma.appointment.findFirst({
+      where: {
+        staffProfileId: appointment.staffProfileId,
+        id: { not: appointment.id },
+        status: { not: "CANCELLED" },
+        startTime: { lt: newEnd },
+        endTime: { gt: newStart },
+      },
+    });
+
+    if (conflictBooking) {
+      const conflictErr = new Error("The selected time slot has a schedule conflict. Please choose another slot.");
+      conflictErr.statusCode = 409;
+      throw conflictErr;
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.appointment.update({
+      where: { id: appointment.id },
+      data: {
+        startTime: newStart,
+        endTime: newEnd,
+        status: "CONFIRMED",
+      },
+    });
+
+    await tx.appointmentStatusHistory.create({
+      data: {
+        appointmentId: appointment.id,
+        previousStatus: appointment.status,
+        newStatus: "CONFIRMED",
+        changedBy: userId || appointment.staffId,
+        reason: rescheduleData.reason || `Rescheduled by customer to ${newStart.toISOString()}`,
+      },
+    });
+  });
+
+  return getCustomerAppointmentById(req, appointmentId);
+}
+
+async function cancelCustomerAppointment(req, appointmentId, cancelData) {
+  const userId = req.user?.id;
+  const userEmail = req.user?.email ? req.user.email.toLowerCase() : "";
+
+  const customerRecords = await prisma.customer.findMany({
+    where: {
+      OR: [
+        ...(userId ? [{ userId }] : []),
+        ...(userEmail ? [{ email: userEmail }] : []),
+      ],
+    },
+    select: { id: true },
+  });
+  const customerIds = customerRecords.map((c) => c.id);
+
+  const appointment = await prisma.appointment.findFirst({
+    where: {
+      id: appointmentId,
+      customerId: { in: customerIds },
+    },
+  });
+
+  if (!appointment) {
+    const err = new Error("Appointment not found or you are not authorized to cancel it.");
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (appointment.status === "COMPLETED") {
+    const err = new Error("Completed appointments cannot be cancelled.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (appointment.status === "CANCELLED") {
+    return getCustomerAppointmentById(req, appointmentId);
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.appointment.update({
+      where: { id: appointment.id },
+      data: { status: "CANCELLED" },
+    });
+
+    await tx.appointmentStatusHistory.create({
+      data: {
+        appointmentId: appointment.id,
+        previousStatus: appointment.status,
+        newStatus: "CANCELLED",
+        changedBy: userId || appointment.staffId,
+        reason: cancelData?.reason || "Cancelled by customer",
+      },
+    });
+
+    await tx.appointmentPayment.updateMany({
+      where: { appointmentId: appointment.id, status: "PAID" },
+      data: { status: "REFUNDED" },
+    });
+  });
+
+  return getCustomerAppointmentById(req, appointmentId);
+}
+
+async function updateCustomerAppointmentStatus(req, appointmentId, statusData) {
+  const targetStatus = (statusData.status || "").toUpperCase();
+  if (targetStatus === "CANCELLED") {
+    return cancelCustomerAppointment(req, appointmentId, { reason: statusData.reason || "Cancelled by customer" });
+  }
+
+  const userId = req.user?.id;
+  const userEmail = req.user?.email ? req.user.email.toLowerCase() : "";
+
+  const customerRecords = await prisma.customer.findMany({
+    where: {
+      OR: [
+        ...(userId ? [{ userId }] : []),
+        ...(userEmail ? [{ email: userEmail }] : []),
+      ],
+    },
+    select: { id: true },
+  });
+  const customerIds = customerRecords.map((c) => c.id);
+
+  const appointment = await prisma.appointment.findFirst({
+    where: {
+      id: appointmentId,
+      customerId: { in: customerIds },
+    },
+  });
+
+  if (!appointment) {
+    const err = new Error("Appointment not found or you are not authorized to update it.");
+    err.statusCode = 404;
+    throw err;
+  }
+
+  let dbStatus = "PENDING";
+  if (targetStatus.includes("CANCEL")) dbStatus = "CANCELLED";
+  else if (targetStatus.includes("CONFIRM") || targetStatus.includes("UPCOMING")) dbStatus = "CONFIRMED";
+  else if (targetStatus.includes("COMPLET")) dbStatus = "COMPLETED";
+
+  await prisma.$transaction(async (tx) => {
+    await tx.appointment.update({
+      where: { id: appointment.id },
+      data: { status: dbStatus },
+    });
+
+    await tx.appointmentStatusHistory.create({
+      data: {
+        appointmentId: appointment.id,
+        previousStatus: appointment.status,
+        newStatus: dbStatus,
+        changedBy: userId || appointment.staffId,
+        reason: statusData.reason || `Status updated to ${dbStatus}`,
+      },
+    });
+  });
+
+  return getCustomerAppointmentById(req, appointmentId);
+}
+
+async function createAppointmentBooking(req, bookingData) {
+  const userId = req.user?.id;
+  const userEmail = (req.user?.email || bookingData.customerEmail || "").toLowerCase();
+  const userName = req.user?.fullName || req.user?.name || bookingData.customerName || "Customer";
+  const userPhone = bookingData.customerPhone || "";
+
+  let effectiveUserId = null;
+  if (userId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+    const existingUser = await prisma.user.findUnique({ where: { id: userId } });
+    if (existingUser) {
+      effectiveUserId = existingUser.id;
+    }
+  }
+
+  if (!effectiveUserId) {
+    let foundUser = await prisma.user.findFirst({
+      where: {
+        OR: [
+          ...(userEmail ? [{ email: userEmail }] : []),
+          ...(req.user?.uid ? [{ firebaseUuid: req.user.uid }] : []),
+        ],
+      },
+    });
+    if (!foundUser) {
+      foundUser = await prisma.user.create({
+        data: {
+          email: userEmail || `customer_${Date.now()}@example.com`,
+          fullName: userName,
+          role: "CUSTOMER",
+          password: "$2a$10$abcdefghijklmnopqrstuvwxyeH8ZqV15F0oY7g6Tq49uV1cK0oY7g6",
+          firebaseUuid: req.user?.uid || `cust_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        },
+      });
+    }
+    effectiveUserId = foundUser.id;
+  }
+
+  let service = null;
+  if (bookingData.serviceId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingData.serviceId)) {
+    service = await prisma.service.findUnique({
+      where: { id: bookingData.serviceId },
+      include: { business: true },
+    });
+  }
+  if (!service && bookingData.serviceName) {
+    service = await prisma.service.findFirst({
+      where: { name: { contains: bookingData.serviceName, mode: "insensitive" } },
+      include: { business: true },
+    });
+  }
+  if (!service) {
+    service = await prisma.service.findFirst({
+      where: { isActive: true },
+      include: { business: true },
+    });
+  }
+  if (!service) {
+    const notFoundErr = new Error("Requested service was not found in database.");
+    notFoundErr.statusCode = 404;
+    throw notFoundErr;
+  }
+
+  let business = service.business;
+  if (!business && bookingData.businessId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingData.businessId)) {
+    business = await prisma.business.findUnique({ where: { id: bookingData.businessId } });
+  }
+  if (!business) {
+    business = await prisma.business.findFirst({ where: { status: "ACTIVE" } });
+  }
+  if (!business) {
+    const err = new Error("No active provider business found.");
+    err.statusCode = 404;
+    throw err;
+  }
+
+  let staffProfile = null;
+  if (bookingData.staffId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingData.staffId)) {
+    staffProfile = await prisma.staffProfile.findUnique({
+      where: { id: bookingData.staffId },
+      include: { user: true },
+    });
+  }
+  if (!staffProfile) {
+    const staffWithService = await prisma.staffService.findFirst({
+      where: { serviceId: service.id },
+      include: { staffProfile: { include: { user: true } } },
+    });
+    if (staffWithService?.staffProfile) {
+      staffProfile = staffWithService.staffProfile;
+    }
+  }
+  if (!staffProfile) {
+    staffProfile = await prisma.staffProfile.findFirst({
+      where: { businessId: business.id, isActive: true },
+      include: { user: true },
+    });
+  }
+  if (!staffProfile) {
+    staffProfile = await prisma.staffProfile.findFirst({
+      where: { isActive: true },
+      include: { user: true },
+    });
+  }
+  if (!staffProfile) {
+    const err = new Error("No eligible staff specialist available for this service.");
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const [year, month, day] = bookingData.date.split("-").map(Number);
+  let hour = 10;
+  let minute = 0;
+  const match = (bookingData.time || "").match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  if (match) {
+    let parsedHour = parseInt(match[1], 10);
+    const parsedMin = parseInt(match[2], 10);
+    const ampm = match[3].toUpperCase();
+    if (ampm === "PM" && parsedHour < 12) parsedHour += 12;
+    if (ampm === "AM" && parsedHour === 12) parsedHour = 0;
+    hour = parsedHour;
+    minute = parsedMin;
+  }
+
+  const durationMin = service.durationMinutes || 30;
+  const startTime = new Date(Date.UTC(year, month - 1, day, hour, minute, 0));
+  const endTime = new Date(startTime.getTime() + durationMin * 60000);
+
+  const verifiedPriceNumber = service.pricePaise
+    ? Math.round(service.pricePaise / 100)
+    : (service.price ? Number(service.price) : 50);
+
+  const isPrepaidConfirmed = Boolean(bookingData.paymentOption === "online" && (bookingData.paymentConfirmed || bookingData.gatewayConfirmed));
+  const initialStatus = isPrepaidConfirmed ? "CONFIRMED" : "PENDING";
+
+  const createdAppointment = await prisma.$transaction(async (tx) => {
+    const existingConflict = await tx.appointment.findFirst({
+      where: {
+        businessId: business.id,
+        staffProfileId: staffProfile.id,
+        status: { not: "CANCELLED" },
+        startTime: { lt: endTime },
+        endTime: { gt: startTime },
+      },
+    });
+
+    if (existingConflict) {
+      const conflictErr = new Error("This appointment slot has already been booked. Please choose another time slot.");
+      conflictErr.statusCode = 409;
+      throw conflictErr;
+    }
+
+    let customer = await tx.customer.findFirst({
+      where: { businessId: business.id, userId: effectiveUserId },
+    });
+
+    if (!customer) {
+      customer = await tx.customer.create({
+        data: {
+          businessId: business.id,
+          userId: effectiveUserId,
+          fullName: userName,
+          email: userEmail,
+          phone: userPhone,
+        },
+      });
+    }
+
+    const appt = await tx.appointment.create({
+      data: {
+        businessId: business.id,
+        serviceId: service.id,
+        staffProfileId: staffProfile.id,
+        staffId: staffProfile.userId,
+        customerId: customer.id,
+        startTime,
+        endTime,
+        price: verifiedPriceNumber,
+        status: initialStatus,
+        statusHistory: {
+          create: {
+            newStatus: initialStatus,
+            changedBy: effectiveUserId,
+            reason: bookingData.notes || "Customer online booking reservation.",
+          },
+        },
+      },
+      include: {
+        business: true,
+        service: true,
+        staffProfile: { include: { user: true } },
+        customer: true,
+      },
+    });
+
+    if (bookingData.paymentOption === "online" || bookingData.paymentMethod === "PAY_ONLINE") {
+      await tx.appointmentPayment.create({
+        data: {
+          appointmentId: appt.id,
+          amountPaise: verifiedPriceNumber * 100,
+          paymentMethod: "CARD",
+          status: isPrepaidConfirmed ? "PAID" : "PENDING",
+          paidAt: isPrepaidConfirmed ? new Date() : null,
+        },
+      }).catch(() => null);
+    }
+
+    return appt;
+  });
+
+  const specialistName = staffProfile.displayName || staffProfile.user?.fullName || "Specialist";
+  const category = deriveCategoryFromBusiness(business);
+  const responseData = {
+    id: createdAppointment.id,
+    service: service.name,
+    serviceId: service.id,
+    category,
+    businessName: business.name,
+    businessId: business.id,
+    specialist: specialistName,
+    staffId: staffProfile.id,
+    date: bookingData.date,
+    time: bookingData.time,
+    duration: `${durationMin} mins`,
+    mode: bookingData.mode || "In-Person",
+    location: bookingData.mode === "Video Call"
+      ? "Virtual Telehealth Suite • Google Meet"
+      : (business.name || "Main Clinic Wing"),
+    meetingLink: bookingData.mode === "Video Call" ? "https://meet.google.com/gs-982-call" : null,
+    status: isPrepaidConfirmed ? "Confirmed" : "Pending Payment",
+    paymentStatus: isPrepaidConfirmed
+      ? "Paid Online"
+      : (bookingData.paymentOption === "online" ? "Awaiting Online Gateway Payment" : "Awaiting Payment on Arrival"),
+    customerName: userName,
+    customerEmail: userEmail,
+    customerPhone: userPhone,
+    notes: bookingData.notes,
+    price: `$${verifiedPriceNumber}`,
+    createdAt: createdAppointment.createdAt ? createdAppointment.createdAt.toISOString() : new Date().toISOString(),
+    savedOnBackend: true,
+  };
+
+  return {
+    success: true,
+    data: responseData,
+    booking: responseData,
+    appointment: responseData,
+    message: "Appointment reserved successfully.",
+  };
+}
+
+module.exports = {
+  getCategories,
+  getProviders,
+  getServices,
+  getEligibleStaff,
+  getAvailableDates,
+  getAvailableTimeSlots,
+  getCustomerAppointments,
+  getCustomerAppointmentById,
+  createAppointmentBooking,
+  rescheduleCustomerAppointment,
+  cancelCustomerAppointment,
+  updateCustomerAppointmentStatus,
+};

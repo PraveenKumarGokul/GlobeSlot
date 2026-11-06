@@ -21,7 +21,12 @@ export const appointmentService = {
   getAvailableDates: (params) => api.get('/customer/availability/dates', { params }),
   getAvailableSlots: (params) => api.get('/customer/availability/slots', { params }),
   createBooking: (data) => api.post('/customer/appointments', data),
-  getCustomerAppointments: (params) => api.get('/customer/appointments', { params })
+  getCustomerAppointments: (params) => api.get('/customer/appointments', { params }),
+  getCustomerAppointmentById: (id) => api.get(`/customer/appointments/${id}`),
+  getCustomerDashboard: (params) => api.get('/customer/dashboard', { params }),
+  rescheduleCustomerAppointment: (id, data) => api.put(`/customer/appointments/${id}`, data),
+  cancelCustomerAppointment: (id, data) => api.post(`/customer/appointments/${id}/cancel`, data),
+  updateCustomerAppointmentStatus: (id, status, extra = {}) => api.patch(`/customer/appointments/${id}/status`, { status, ...extra })
 }
 
 export default appointmentService

@@ -158,859 +158,6 @@ const clinicTreatments = ['All Treatments', 'General Family Health', 'Physical T
 const serviceDeskIssues = ['All Issues', 'Hardware & VPN Setup', 'Document Certification & Notary', 'Software Credential Reset', 'Municipal Permit Consultation']
 const pharmacyServiceTypes = ['All Services', 'Prescription Medication Review', 'Seasonal Flu / COVID Vaccine', 'Medicine Collection Express', 'Chronic Condition Counseling']
 
-const defaultServicesData = [
-    {
-    id: 'hosp-1',
-    name: 'Comprehensive Hospital Specialty Exam',
-    category: 'Hospitals',
-    serviceType: 'Diagnostics',
-    duration: '60 mins',
-    durationMinutes: 60,
-    price: '$120',
-    priceNumber: 120,
-    businessName: 'St. Jude Memorial Hospital & Medical Center',
-    businessId: 'biz-hosp-1',
-    rating: 5.0,
-    reviewsCount: 198,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=600&q=80',
-    description: 'Full multi-specialty clinical workup with emergency triage readiness, lab diagnostics, and inpatient specialist review.'
-  },
-  {
-    id: 'hosp-2',
-    name: 'Diagnostic Ultrasound & Radiology',
-    category: 'Hospitals',
-    serviceType: 'Diagnostics',
-    duration: '45 mins',
-    durationMinutes: 45,
-    price: '$95',
-    priceNumber: 95,
-    businessName: 'Metro Imaging & Diagnostics Hospital',
-    businessId: 'biz-2',
-    rating: 4.8,
-    reviewsCount: 84,
-    locationMode: 'In-Person & Telehealth',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=600&q=80',
-    description: 'Non-invasive acoustic imaging evaluation for abdominal, vascular, or musculoskeletal diagnostic assessment.'
-  },
-  {
-    id: 'hosp-3',
-    name: 'Cardiovascular Hospital Screening',
-    category: 'Hospitals',
-    serviceType: 'Cardiology',
-    duration: '45 mins',
-    durationMinutes: 45,
-    price: '$110',
-    priceNumber: 110,
-    businessName: 'St. Jude Memorial Hospital & Medical Center',
-    businessId: 'biz-hosp-1',
-    rating: 4.9,
-    reviewsCount: 73,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=600&q=80',
-    description: 'Targeted cardiac assessment including resting ECG analysis, arterial rhythm tracking, and lipid profiling.'
-  },
-  {
-    id: 'hosp-4',
-    name: 'Inpatient Surgical Pre-Assessment',
-    category: 'Hospitals',
-    serviceType: 'Surgery Prep',
-    duration: '60 mins',
-    durationMinutes: 60,
-    price: '$150',
-    priceNumber: 150,
-    businessName: 'St. Jude Memorial Hospital & Medical Center',
-    businessId: 'biz-hosp-1',
-    rating: 5.0,
-    reviewsCount: 112,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1551076805-e1869033e561?auto=format&fit=crop&w=600&q=80',
-    description: 'Pre-operative vital testing, anesthesia consultation, and surgical pathway verification.'
-  },
-  {
-    id: 'hosp-5',
-    name: 'Emergency Triage & Priority Care Consultation',
-    category: 'Hospitals',
-    serviceType: 'Urgent Care',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$85',
-    priceNumber: 85,
-    businessName: 'Metro Imaging & Diagnostics Hospital',
-    businessId: 'biz-2',
-    rating: 4.9,
-    reviewsCount: 145,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1538108149393-fbbd81895907?auto=format&fit=crop&w=600&q=80',
-    description: 'Rapid acute symptom triage with expedited registration and direct attending physician review.'
-  },
-  {
-    id: 'hosp-6',
-    name: 'Neurology & Specialized Brain Health Review',
-    category: 'Hospitals',
-    serviceType: 'Neurology',
-    duration: '50 mins',
-    durationMinutes: 50,
-    price: '$160',
-    priceNumber: 160,
-    businessName: 'St. Jude Memorial Hospital & Medical Center',
-    businessId: 'biz-hosp-1',
-    rating: 4.9,
-    reviewsCount: 88,
-    locationMode: 'In-Person & Telehealth',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=600&q=80',
-    description: 'Clinical cognitive and neurological evaluation including cranial nerve and reflex pathway screening.'
-  },
-
-    {
-    id: 'clinic-1',
-    name: 'General Clinical Consultation',
-    category: 'Clinics',
-    serviceType: 'Primary Care',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$50',
-    priceNumber: 50,
-    businessName: 'Apex Health Care - Downtown Main Clinic',
-    businessId: 'biz-1',
-    rating: 4.9,
-    reviewsCount: 142,
-    locationMode: 'In-Person & Telehealth',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80',
-    description: 'Comprehensive physical health examination, vital biometric evaluation, and symptom review.'
-  },
-  {
-    id: 'clinic-2',
-    name: 'Post-Op Physical Therapy & Rehab',
-    category: 'Clinics',
-    serviceType: 'Therapy & Rehab',
-    duration: '45 mins',
-    durationMinutes: 45,
-    price: '$85',
-    priceNumber: 85,
-    businessName: 'NovaCare Sports & Orthopedic Pavilion',
-    businessId: 'biz-3',
-    rating: 4.9,
-    reviewsCount: 116,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=600&q=80',
-    description: 'Personalized physical recovery session targeting joint mobility, muscle rebuilding, and posture correction.'
-  },
-  {
-    id: 'clinic-3',
-    name: 'Telehealth Clinical Specialist Consultation',
-    category: 'Clinics',
-    serviceType: 'Telehealth',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$65',
-    priceNumber: 65,
-    businessName: 'Apex Health Care - Downtown Main Clinic',
-    businessId: 'biz-1',
-    rating: 4.9,
-    reviewsCount: 210,
-    locationMode: 'Video Call',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=600&q=80',
-    description: 'Convenient high-definition video consultation with accredited clinical specialists.'
-  },
-  {
-    id: 'clinic-4',
-    name: 'Dental Hygiene & Preventative Oral Care',
-    category: 'Clinics',
-    serviceType: 'Primary Care',
-    duration: '45 mins',
-    durationMinutes: 45,
-    price: '$75',
-    priceNumber: 75,
-    businessName: 'Apex Health Care - Westside Plaza Clinic',
-    businessId: 'biz-4',
-    rating: 4.9,
-    reviewsCount: 95,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1606811841689-23dfddce3e95?auto=format&fit=crop&w=600&q=80',
-    description: 'Thorough oral dental examination, ultrasonic tartar scaling, and preventative fluoridation.'
-  },
-  {
-    id: 'clinic-5',
-    name: 'Pediatric Wellness & Growth Examination',
-    category: 'Clinics',
-    serviceType: 'Pediatrics',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$60',
-    priceNumber: 60,
-    businessName: 'Apex Health Care - Downtown Main Clinic',
-    businessId: 'biz-1',
-    rating: 4.8,
-    reviewsCount: 104,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?auto=format&fit=crop&w=600&q=80',
-    description: 'Child developmental milestones review, physical pediatric checkup, and parent health guidance.'
-  },
-  {
-    id: 'clinic-6',
-    name: 'Dermatology & Skin Allergy Screening',
-    category: 'Clinics',
-    serviceType: 'Dermatology',
-    duration: '40 mins',
-    durationMinutes: 40,
-    price: '$90',
-    priceNumber: 90,
-    businessName: 'Apex Health Care - Westside Plaza Clinic',
-    businessId: 'biz-4',
-    rating: 4.9,
-    reviewsCount: 130,
-    locationMode: 'In-Person & Telehealth',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1505944270255-72b8c68c6a70?auto=format&fit=crop&w=600&q=80',
-    description: 'Dermatological inspection for skin lesions, eczema, allergic reactions, and topical therapies.'
-  },
-
-    {
-    id: 'shop-1',
-    name: 'Personal Stylist & Wardrobe Fitting',
-    category: 'Shops & Salons',
-    serviceType: 'Retail & Styling',
-    duration: '45 mins',
-    durationMinutes: 45,
-    price: '$40',
-    priceNumber: 40,
-    businessName: 'GlobeSlot Metro Flagship Store & Retail Suite',
-    businessId: 'biz-shop-1',
-    rating: 4.9,
-    reviewsCount: 156,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=600&q=80',
-    description: 'One-on-one session with personal fashion specialists for apparel customization and wardrobe curation.'
-  },
-  {
-    id: 'shop-2',
-    name: 'Tech Gadget Diagnostics & Setup Counter',
-    category: 'Shops & Salons',
-    serviceType: 'Tech Services',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$35',
-    priceNumber: 35,
-    businessName: 'Apex Electronics & Smart Store',
-    businessId: 'biz-shop-2',
-    rating: 4.8,
-    reviewsCount: 92,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=600&q=80',
-    description: 'Hardware inspection, firmware configuration, gadget data migration, and expert device setup.'
-  },
-  {
-    id: 'shop-3',
-    name: 'Signature Haircut & Salon Treatment',
-    category: 'Shops & Salons',
-    serviceType: 'Salon & Beauty',
-    duration: '60 mins',
-    durationMinutes: 60,
-    price: '$55',
-    priceNumber: 55,
-    businessName: 'GlobeSlot Metro Flagship Store & Retail Suite',
-    businessId: 'biz-shop-1',
-    rating: 4.9,
-    reviewsCount: 120,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=80',
-    description: 'Bespoke precision hair styling, deep scalp conditioning, and luxury salon blow-dry.'
-  },
-  {
-    id: 'shop-4',
-    name: 'Therapeutic Spa Massage & Aromatherapy',
-    category: 'Shops & Salons',
-    serviceType: 'Spa & Wellness',
-    duration: '60 mins',
-    durationMinutes: 60,
-    price: '$70',
-    priceNumber: 70,
-    businessName: 'GlobeSlot Metro Flagship Store & Retail Suite',
-    businessId: 'biz-shop-1',
-    rating: 5.0,
-    reviewsCount: 88,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1544161515-4ab6ce6db874?auto=format&fit=crop&w=600&q=80',
-    description: 'Rejuvenating full-body essential oil massage targeting muscular tension and stress relief.'
-  },
-  {
-    id: 'shop-5',
-    name: 'Bespoke Suit & Dress Alteration Fitting',
-    category: 'Shops & Salons',
-    serviceType: 'Tailoring',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$30',
-    priceNumber: 30,
-    businessName: 'GlobeSlot Metro Flagship Store & Retail Suite',
-    businessId: 'biz-shop-1',
-    rating: 4.8,
-    reviewsCount: 64,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=600&q=80',
-    description: 'Master tailor measuring session for custom garments, hem adjustments, and contour fittings.'
-  },
-  {
-    id: 'shop-6',
-    name: 'Luxury Eyewear Custom Fitting & Lens Check',
-    category: 'Shops & Salons',
-    serviceType: 'Optical & Accessories',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$45',
-    priceNumber: 45,
-    businessName: 'Apex Electronics & Smart Store',
-    businessId: 'biz-shop-2',
-    rating: 4.9,
-    reviewsCount: 79,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=600&q=80',
-    description: 'Designer frame styling, optical pupillary distance measurement, and anti-glare lens review.'
-  },
-
-    {
-    id: 'desk-1',
-    name: 'IT Technical Helpdesk & Device Onboarding',
-    category: 'Service Desks',
-    serviceType: 'Technical Support',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$30',
-    priceNumber: 30,
-    businessName: 'Central Municipal & IT Service Desk',
-    businessId: 'biz-desk-1',
-    rating: 4.9,
-    reviewsCount: 178,
-    locationMode: 'In-Person & Telehealth',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=600&q=80',
-    description: 'Dedicated one-on-one technology assistance, VPN configuration, and workstation troubleshooting.'
-  },
-  {
-    id: 'desk-2',
-    name: 'Citizen Concierge & Document Certification',
-    category: 'Service Desks',
-    serviceType: 'Public Services',
-    duration: '45 mins',
-    durationMinutes: 45,
-    price: '$25',
-    priceNumber: 25,
-    businessName: 'Civic Center Public Service Desk',
-    businessId: 'biz-desk-2',
-    rating: 4.7,
-    reviewsCount: 88,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=600&q=80',
-    description: 'In-person assistance with notarization, official permit applications, and paperwork review.'
-  },
-  {
-    id: 'desk-3',
-    name: 'Banking Concierge & Financial Account Advisory',
-    category: 'Service Desks',
-    serviceType: 'Financial Desk',
-    duration: '45 mins',
-    durationMinutes: 45,
-    price: '$40',
-    priceNumber: 40,
-    businessName: 'Central Municipal & IT Service Desk',
-    businessId: 'biz-desk-1',
-    rating: 4.8,
-    reviewsCount: 115,
-    locationMode: 'In-Person & Telehealth',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=600&q=80',
-    description: 'Account security verification, mortgage inquiry consultation, and digital banking support.'
-  },
-  {
-    id: 'desk-4',
-    name: 'Municipal Building Permit & License Registration',
-    category: 'Service Desks',
-    serviceType: 'Public Services',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$35',
-    priceNumber: 35,
-    businessName: 'Civic Center Public Service Desk',
-    businessId: 'biz-desk-2',
-    rating: 4.7,
-    reviewsCount: 62,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80',
-    description: 'Zoning documentation consultation, commercial trade license approvals, and permit submissions.'
-  },
-  {
-    id: 'desk-5',
-    name: 'Identity Card & Passport Document Verification',
-    category: 'Service Desks',
-    serviceType: 'Identity Desk',
-    duration: '20 mins',
-    durationMinutes: 20,
-    price: '$20',
-    priceNumber: 20,
-    businessName: 'Civic Center Public Service Desk',
-    businessId: 'biz-desk-2',
-    rating: 4.9,
-    reviewsCount: 140,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=600&q=80',
-    description: 'Biometric capture, identity validation, citizenship certificate filing, and passport fast-track.'
-  },
-  {
-    id: 'desk-6',
-    name: 'Legal Notary Public & Affidavit Attestation',
-    category: 'Service Desks',
-    serviceType: 'Legal Services',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$50',
-    priceNumber: 50,
-    businessName: 'Central Municipal & IT Service Desk',
-    businessId: 'biz-desk-1',
-    rating: 4.9,
-    reviewsCount: 94,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80',
-    description: 'Official seal authentication, power of attorney notarization, and legal sworn declaration review.'
-  },
-
-    {
-    id: 'pharm-1',
-    name: 'Prescription Medication Therapy Review',
-    category: 'Pharmacies & Labs',
-    serviceType: 'Clinical Pharmacy',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$20',
-    priceNumber: 20,
-    businessName: 'CarePlus Wellness & Compounding Pharmacy',
-    businessId: 'biz-pharm-1',
-    rating: 4.9,
-    reviewsCount: 164,
-    locationMode: 'In-Person & Telehealth',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=600&q=80',
-    description: 'Comprehensive medication evaluation with a licensed clinical pharmacist to assess drug interactions.'
-  },
-  {
-    id: 'pharm-2',
-    name: 'Seasonal Immunization & Flu Vaccination',
-    category: 'Pharmacies & Labs',
-    serviceType: 'Immunizations',
-    duration: '15 mins',
-    durationMinutes: 15,
-    price: '$25',
-    priceNumber: 25,
-    businessName: 'HealthWay Express Pharmacy & Clinic',
-    businessId: 'biz-pharm-2',
-    rating: 4.8,
-    reviewsCount: 112,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80',
-    description: 'Rapid vaccine administration, health screening, and digital immunization record update.'
-  },
-  {
-    id: 'pharm-3',
-    name: 'Comprehensive Blood Panel & Diagnostic Lab',
-    category: 'Pharmacies & Labs',
-    serviceType: 'Diagnostic Lab',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$65',
-    priceNumber: 65,
-    businessName: 'CarePlus Wellness & Compounding Pharmacy',
-    businessId: 'biz-pharm-1',
-    rating: 5.0,
-    reviewsCount: 145,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=600&q=80',
-    description: 'Certified phlebotomy blood draw including complete metabolic panel, lipid profile, and CBC.'
-  },
-  {
-    id: 'pharm-4',
-    name: 'Rapid Allergy & Food Intolerance Testing',
-    category: 'Pharmacies & Labs',
-    serviceType: 'Laboratory Test',
-    duration: '30 mins',
-    durationMinutes: 30,
-    price: '$45',
-    priceNumber: 45,
-    businessName: 'HealthWay Express Pharmacy & Clinic',
-    businessId: 'biz-pharm-2',
-    rating: 4.8,
-    reviewsCount: 88,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1581595220892-b0739db3ba8c?auto=format&fit=crop&w=600&q=80',
-    description: 'Fast laboratory allergen assay identifying common airborne, contact, and dietary sensitivities.'
-  },
-  {
-    id: 'pharm-5',
-    name: 'Diabetes Care & HbA1c Rapid Monitoring',
-    category: 'Pharmacies & Labs',
-    serviceType: 'Chronic Care',
-    duration: '25 mins',
-    durationMinutes: 25,
-    price: '$30',
-    priceNumber: 30,
-    businessName: 'CarePlus Wellness & Compounding Pharmacy',
-    businessId: 'biz-pharm-1',
-    rating: 4.9,
-    reviewsCount: 97,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'This Week',
-    image: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=600&q=80',
-    description: 'Fingerstick point-of-care HbA1c testing, continuous glucose monitor setup, and nutritional guidance.'
-  },
-  {
-    id: 'pharm-6',
-    name: 'Prescription Refill & Custom Compounding',
-    category: 'Pharmacies & Labs',
-    serviceType: 'Compounding',
-    duration: '20 mins',
-    durationMinutes: 20,
-    price: '$20',
-    priceNumber: 20,
-    businessName: 'HealthWay Express Pharmacy & Clinic',
-    businessId: 'biz-pharm-2',
-    rating: 4.9,
-    reviewsCount: 76,
-    locationMode: 'In-Person Only',
-    availabilityStatus: 'Today',
-    image: 'https://images.unsplash.com/photo-1586015555751-63c2999e288e?auto=format&fit=crop&w=600&q=80',
-    description: 'Custom dosage compounding, pediatric flavoring, allergen-free formulation, and priority pickup.'
-  }
-]
-
-const defaultBusinessesData = [
-  {
-    id: 'biz-1',
-    name: 'Apex Health Care - Downtown Main Clinic',
-    category: 'Clinics',
-    organization: 'Apex Health System',
-    address: '742 Evergreen Terrace, Suite 100, Metro City',
-    phone: '+1 (555) 234-8900',
-    hours: 'Mon - Fri: 08:00 AM - 06:00 PM',
-    distance: '1.2 miles away',
-    distanceMiles: 1.2,
-    amenities: ['Free Parking', 'Wheelchair Access', 'On-Site Pharmacy', 'Lab Services'],
-    mode: 'In-Person & Telehealth',
-    rating: 4.9,
-    reviewsCount: 142,
-    supportedDays: [1, 2, 3, 4, 5],
-    description: 'Premier outpatient family medical clinic equipped with full diagnostic testing and preventative consultation suites.'
-  },
-  {
-    id: 'biz-hosp-1',
-    name: 'St. Jude Memorial Hospital & Medical Center',
-    category: 'Hospitals',
-    organization: 'St. Jude Health Network',
-    address: '100 Medical Center Way, Tower A, Metro City',
-    phone: '+1 (555) 777-4000',
-    hours: '24/7 Inpatient & Ambulatory Units',
-    distance: '3.1 miles away',
-    distanceMiles: 3.1,
-    amenities: ['Level 1 Trauma Center', 'Advanced Surgery', 'ICU Suites', 'Valet Parking'],
-    mode: 'In-Person Only',
-    rating: 5.0,
-    reviewsCount: 310,
-    supportedDays: [1, 2, 3, 4, 5, 6],
-    description: 'Flagship academic hospital facility providing tertiary care, emergency triage, and specialized surgical consultations.'
-  },
-  {
-    id: 'biz-2',
-    name: 'Metro Imaging & Diagnostics Hospital',
-    category: 'Hospitals',
-    organization: 'Metro Medical Group',
-    address: '1200 Innovation Parkway, Central Tower, 4th Floor',
-    phone: '+1 (555) 872-4100',
-    hours: 'Mon - Sat: 07:30 AM - 07:00 PM',
-    distance: '2.8 miles away',
-    distanceMiles: 2.8,
-    amenities: ['Diagnostic Radiology', 'High-Speed Ultrasound', 'Express Results', 'MRI Suite'],
-    mode: 'In-Person & Telehealth',
-    rating: 4.8,
-    reviewsCount: 98,
-    supportedDays: [1, 2, 3, 4, 5, 6],
-    description: 'Comprehensive diagnostic hospital wing offering advanced nuclear radiology, ultrasound, and digital imaging.'
-  },
-  {
-    id: 'biz-3',
-    name: 'NovaCare Sports & Orthopedic Pavilion',
-    category: 'Clinics',
-    organization: 'NovaCare Rehabilitation Network',
-    address: '450 Olympic Boulevard, Suite 300, South District',
-    phone: '+1 (555) 912-3344',
-    hours: 'Mon - Fri: 08:30 AM - 05:30 PM',
-    distance: '3.5 miles away',
-    distanceMiles: 3.5,
-    amenities: ['Hydrotherapy Pool', 'Rehab Gym', 'Gait Analysis Lab'],
-    mode: 'In-Person Only',
-    rating: 4.9,
-    reviewsCount: 116,
-    supportedDays: [1, 2, 3, 4, 5],
-    description: 'Specialized clinic for sports injuries, musculoskeletal recovery, and joint physical rehabilitation.'
-  },
-  {
-    id: 'biz-4',
-    name: 'Apex Health Care - Westside Plaza Clinic',
-    category: 'Clinics',
-    organization: 'Apex Health System',
-    address: '880 Westside Avenue, Building B, Northgate',
-    phone: '+1 (555) 432-8811',
-    hours: 'Mon - Fri: 09:00 AM - 05:00 PM',
-    distance: '4.1 miles away',
-    distanceMiles: 4.1,
-    amenities: ['Family Waiting Lounge', 'Pediatric Care Wing', 'Free Wi-Fi'],
-    mode: 'In-Person Clinic',
-    rating: 4.8,
-    reviewsCount: 88,
-    supportedDays: [1, 2, 3, 4, 5],
-    description: 'Neighborhood medical and dental clinic catering to family health, child wellness, and routine preventive visits.'
-  },
-  {
-    id: 'biz-shop-1',
-    name: 'GlobeSlot Metro Flagship Store & Retail Suite',
-    category: 'Shops',
-    organization: 'GlobeSlot Retail Group',
-    address: '500 Fifth Avenue, Retail Level 2, Shopping Quarter',
-    phone: '+1 (555) 345-6789',
-    hours: 'Mon - Sun: 10:00 AM - 08:00 PM',
-    distance: '0.8 miles away',
-    distanceMiles: 0.8,
-    amenities: ['Private Fitting Rooms', 'Styling Lounge', 'Boutique Refreshments', 'Free Gift Wrap'],
-    mode: 'In-Person Only',
-    rating: 4.9,
-    reviewsCount: 220,
-    supportedDays: [1, 2, 3, 4, 5, 6],
-    description: 'High-end retail storefront offering personal shopping, VIP fittings, and concierge lifestyle consultations.'
-  },
-  {
-    id: 'biz-shop-2',
-    name: 'Apex Electronics & Smart Store',
-    category: 'Shops',
-    organization: 'Apex Consumer Tech',
-    address: '320 Tech Boulevard, Galleria Square',
-    phone: '+1 (555) 456-7890',
-    hours: 'Mon - Sat: 09:30 AM - 07:30 PM',
-    distance: '2.1 miles away',
-    distanceMiles: 2.1,
-    amenities: ['Diagnostic Genius Bench', 'Device Trade-In', 'Rapid Repair Bay'],
-    mode: 'In-Person Only',
-    rating: 4.8,
-    reviewsCount: 145,
-    supportedDays: [1, 2, 3, 4, 5, 6],
-    description: 'Authorized electronics showroom and technical assistance counter for smart devices, laptops, and hardware.'
-  },
-  {
-    id: 'biz-desk-1',
-    name: 'Central Municipal & IT Service Desk',
-    category: 'Service Desks',
-    organization: 'Metro Public Service Authority',
-    address: '100 City Hall Plaza, Customer Hall West',
-    phone: '+1 (555) 888-2121',
-    hours: 'Mon - Fri: 08:30 AM - 04:30 PM',
-    distance: '1.5 miles away',
-    distanceMiles: 1.5,
-    amenities: ['Document Scanning', 'Notary Available', 'Express Queue Entry'],
-    mode: 'In-Person & Telehealth',
-    rating: 4.9,
-    reviewsCount: 195,
-    supportedDays: [1, 2, 3, 4, 5],
-    description: 'Centralized civic and corporate IT support desk for credentialing, ID verification, and IT support services.'
-  },
-  {
-    id: 'biz-desk-2',
-    name: 'Civic Center Public Service Desk',
-    category: 'Service Desks',
-    organization: 'Government Services Branch',
-    address: '250 Civic Center Drive, Suite 10',
-    phone: '+1 (555) 888-3434',
-    hours: 'Mon - Fri: 09:00 AM - 05:00 PM',
-    distance: '3.7 miles away',
-    distanceMiles: 3.7,
-    amenities: ['Accessible Counters', 'Multilingual Assistance', 'Digital Kiosks'],
-    mode: 'In-Person Only',
-    rating: 4.7,
-    reviewsCount: 76,
-    supportedDays: [1, 2, 3, 4, 5],
-    description: 'Dedicated public service desk assisting citizens with municipal licenses, certificates, and agency appointments.'
-  },
-  {
-    id: 'biz-pharm-1',
-    name: 'CarePlus Wellness & Compounding Pharmacy',
-    category: 'Pharmacies',
-    organization: 'CarePlus Health Group',
-    address: '610 Broadway Central, Ground Floor',
-    phone: '+1 (555) 999-5500',
-    hours: 'Mon - Sat: 08:00 AM - 09:00 PM',
-    distance: '1.0 miles away',
-    distanceMiles: 1.0,
-    amenities: ['Drive-thru Window', 'Compounding Lab', 'Vaccine Room', 'Delivery Available'],
-    mode: 'In-Person & Telehealth',
-    rating: 4.9,
-    reviewsCount: 204,
-    supportedDays: [1, 2, 3, 4, 5, 6],
-    description: 'Full-service neighborhood pharmacy offering custom compounding, clinical therapy reviews, and rapid prescriptions.'
-  },
-  {
-    id: 'biz-pharm-2',
-    name: 'HealthWay Express Pharmacy & Clinic',
-    category: 'Pharmacies',
-    organization: 'HealthWay Group',
-    address: '940 East Market Street, Suite C',
-    phone: '+1 (555) 999-6611',
-    hours: 'Mon - Sun: 08:30 AM - 08:00 PM',
-    distance: '2.5 miles away',
-    distanceMiles: 2.5,
-    amenities: ['Rapid Flu/COVID Testing', 'Immunization Desk', 'OTC Consultation'],
-    mode: 'In-Person Only',
-    rating: 4.8,
-    reviewsCount: 130,
-    supportedDays: [1, 2, 3, 4, 5, 6],
-    description: 'Community retail pharmacy and walk-in clinical vaccine dispensary offering medication checks and preventative vaccines.'
-  }
-]
-
-const defaultStaffData = [
-  {
-    id: 'staff-any',
-    name: 'Any Available Specialist',
-    category: 'All',
-    designation: 'Fastest Match Practitioner',
-    specialty: 'Accredited Specialist or Consultant',
-    experience: 'Certified Care Team • Priority Queue',
-    rating: '4.9 ★ (150+ reviews)',
-    image: null,
-    initials: 'ANY',
-    color: 'bg-blue-100 text-blue-700',
-    availabilityDays: 'Monday - Saturday',
-    supportedDays: [1, 2, 3, 4, 5, 6],
-    isGeneral: true
-  },
-  {
-    id: 'staff-1',
-    name: 'Dr. Carol Vance, MD',
-    category: 'Clinics',
-    designation: 'Senior Attending Physician',
-    specialty: 'Primary Care & Internal Medicine',
-    experience: '14 years clinical experience • Board Certified',
-    rating: '4.9 ★ (180+ reviews)',
-    image: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=300&q=80',
-    initials: 'CV',
-    color: 'bg-blue-100 text-blue-700',
-    availabilityDays: 'Monday - Friday (08:30 AM - 04:30 PM)',
-    supportedDays: [1, 2, 3, 4, 5]
-  },
-  {
-    id: 'staff-2',
-    name: 'Dr. Kenji Sato, MD',
-    category: 'Hospitals',
-    designation: 'Consulting Diagnostic Radiologist',
-    specialty: 'Hospital Diagnostic Imaging & Ultrasound',
-    experience: '11 years clinical experience • ACR Fellow',
-    rating: '4.8 ★ (110+ reviews)',
-    image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=300&q=80',
-    initials: 'KS',
-    color: 'bg-emerald-100 text-emerald-700',
-    availabilityDays: 'Mon, Wed, Thu, Sat (09:00 AM - 05:00 PM)',
-    supportedDays: [1, 3, 4, 6]
-  },
-  {
-    id: 'staff-3',
-    name: 'Dr. Emily Chen, DPT',
-    category: 'Clinics',
-    designation: 'Lead Physical Therapist',
-    specialty: 'Orthopedic Rehabilitation & Mobility',
-    experience: '9 years clinical experience • Sports Specialist',
-    rating: '5.0 ★ (140+ reviews)',
-    image: 'https://images.unsplash.com/photo-1594824813575-d227914041b3?auto=format&fit=crop&w=300&q=80',
-    initials: 'EC',
-    color: 'bg-purple-100 text-purple-700',
-    availabilityDays: 'Monday - Friday (08:00 AM - 04:00 PM)',
-    supportedDays: [1, 2, 3, 4, 5]
-  },
-  {
-    id: 'staff-4',
-    name: 'Dr. Marcus Hayes, MD',
-    category: 'Hospitals',
-    designation: 'Chief Hospital Cardiologist',
-    specialty: 'Cardiovascular Health & Triage Diagnostics',
-    experience: '16 years clinical experience • Hospital Chief',
-    rating: '4.9 ★ (95+ reviews)',
-    image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=300&q=80',
-    initials: 'MH',
-    color: 'bg-amber-100 text-amber-700',
-    availabilityDays: 'Tuesday, Wednesday, Friday (10:00 AM - 06:00 PM)',
-    supportedDays: [2, 3, 5]
-  },
-  {
-    id: 'staff-shop-1',
-    name: 'Sophie Laurent',
-    category: 'Shops',
-    designation: 'Senior Fashion & Retail Consultant',
-    specialty: 'Wardrobe Fitting & Personal Styling',
-    experience: '8 years styling experience • Flagship Lead',
-    rating: '4.9 ★ (130+ reviews)',
-    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-    initials: 'SL',
-    color: 'bg-rose-100 text-rose-700',
-    availabilityDays: 'Monday - Saturday (10:00 AM - 06:00 PM)',
-    supportedDays: [1, 2, 3, 4, 5, 6]
-  },
-  {
-    id: 'staff-desk-1',
-    name: 'Marcus Reynolds',
-    category: 'Service Desks',
-    designation: 'Senior Systems Support Specialist',
-    specialty: 'Workstation Setup & Identity Clearance',
-    experience: '7 years IT experience • Certified Admin',
-    rating: '4.9 ★ (115+ reviews)',
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
-    initials: 'MR',
-    color: 'bg-purple-100 text-purple-700',
-    availabilityDays: 'Monday - Friday (08:30 AM - 04:30 PM)',
-    supportedDays: [1, 2, 3, 4, 5]
-  },
-  {
-    id: 'staff-pharm-1',
-    name: 'PharmD. Maya Patel',
-    category: 'Pharmacies',
-    designation: 'Consultant Clinical Pharmacist',
-    specialty: 'Medication Therapy & Immunizations',
-    experience: '10 years pharmacy practice • Certified Immunizer',
-    rating: '4.9 ★ (170+ reviews)',
-    image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80',
-    initials: 'MP',
-    color: 'bg-amber-100 text-amber-700',
-    availabilityDays: 'Monday - Saturday (09:00 AM - 05:00 PM)',
-    supportedDays: [1, 2, 3, 4, 5, 6]
-  }
-]
-
 const monthNames = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
@@ -1029,80 +176,94 @@ export default function NewAppointmentPage() {
   const [isBackendConnected, setIsBackendConnected] = useState(false)
 
   const servicesList = useMemo(() => {
-    if (backendServices.length > 0) {
-      const mappedBackend = backendServices.map((bs) => ({
-        id: String(bs.id),
-        name: bs.name,
-        category: bs.category || 'Clinics',
-        serviceType: bs.type || 'Standard Care',
-        duration: bs.durationMinutes ? `${bs.durationMinutes} mins` : '30 mins',
-        durationMinutes: bs.durationMinutes || 30,
-        price: bs.price ? `$${bs.price}` : '$50',
-        priceNumber: Number(bs.price) || 50,
-        businessName: bs.business?.name || bs.branch?.name || 'Main Health Branch',
-        businessId: bs.businessId || 'biz-1',
-        rating: 4.9,
-        reviewsCount: 80,
-        locationMode: 'In-Person & Telehealth',
-        availabilityStatus: 'Today',
-        image: bs.image || 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80',
-        description: bs.description || 'Verified certified consultation with certified provider.'
-      }))
-      return [...mappedBackend, ...defaultServicesData.filter((d) => !mappedBackend.some((m) => m.id === d.id))]
-    }
-    return defaultServicesData
+    return backendServices.map((bs) => ({
+      id: String(bs.id),
+      name: bs.name,
+      category: bs.category || 'Clinics',
+      serviceType: bs.serviceType || bs.type || 'Standard Care',
+      duration: bs.duration ? bs.duration : (bs.durationMinutes ? `${bs.durationMinutes} mins` : '30 mins'),
+      durationMinutes: bs.durationMinutes || 30,
+      price: bs.price ? (String(bs.price).startsWith('$') ? bs.price : `$${bs.price}`) : (bs.pricePaise ? `$${Math.round(bs.pricePaise / 100)}` : '$50'),
+      priceNumber: typeof bs.priceNumber === 'number' ? bs.priceNumber : (bs.pricePaise ? Math.round(bs.pricePaise / 100) : (Number(bs.price) || 50)),
+      businessName: bs.businessName || bs.business?.name || bs.branch?.name || 'Partner Facility',
+      businessId: bs.businessId || bs.business?.id || '',
+      rating: bs.rating || 4.9,
+      reviewsCount: bs.reviewsCount || 80,
+      locationMode: bs.locationMode || 'In-Person & Telehealth',
+      availabilityStatus: bs.availabilityStatus || 'Available',
+      image: bs.image || 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80',
+      description: bs.description || 'Verified certified consultation with certified provider.'
+    }))
   }, [backendServices])
 
   const businessesList = useMemo(() => {
-    if (backendBranches.length > 0) {
-      const mappedBranches = backendBranches.map((br) => ({
-        id: String(br.id),
-        name: br.name,
-        category: br.category || 'Clinics',
-        organization: br.organization || 'GlobeSlot Partner Network',
-        address: br.address || 'Central Downtown Center',
-        phone: br.phone || '+1 (555) 000-1122',
-        hours: br.hours || 'Mon - Fri: 08:30 AM - 05:30 PM',
-        distance: '1.5 miles away',
-        distanceMiles: 1.5,
-        amenities: ['Verified Location', 'Express Check-In', 'Full Facilities'],
-        mode: 'In-Person & Telehealth',
-        rating: 4.9,
-        reviewsCount: 120,
-        supportedDays: [1, 2, 3, 4, 5, 6],
-        description: br.description || 'Verified provider facility connected to live backend booking infrastructure.'
-      }))
-      return [...mappedBranches, ...defaultBusinessesData.filter((d) => !mappedBranches.some((m) => m.id === d.id))]
-    }
-    return defaultBusinessesData
+    return backendBranches.map((br) => ({
+      id: String(br.id),
+      name: br.name,
+      category: br.category || 'Clinics',
+      organization: br.organization || br.name || 'GlobeSlot Partner Network',
+      address: br.address || 'Central Downtown Center',
+      phone: br.phone || '+1 (555) 000-1122',
+      hours: br.hours || 'Mon - Sat: 08:30 AM - 05:30 PM',
+      distance: br.distance || '1.5 miles away',
+      distanceMiles: typeof br.distanceMiles === 'number' ? br.distanceMiles : 1.5,
+      amenities: br.amenities || ['Verified Location', 'Express Check-In', 'Full Facilities'],
+      mode: br.mode || 'In-Person & Telehealth',
+      rating: br.rating || 4.9,
+      reviewsCount: br.reviewsCount || 120,
+      supportedDays: br.supportedDays || [1, 2, 3, 4, 5, 6],
+      description: br.description || 'Verified provider facility connected to live backend booking infrastructure.'
+    }))
   }, [backendBranches])
 
   const staffList = useMemo(() => {
-    if (backendStaff.length > 0) {
-      const mappedStaff = backendStaff.map((st) => ({
-        id: String(st.id),
-        name: st.fullName || st.displayName || st.name || 'Practitioner',
-        category: st.category || 'Clinics',
-        designation: st.designation || st.role || 'Senior Specialist',
-        specialty: st.specialty || 'General Care & Consultation',
-        experience: 'Accredited Specialist',
-        rating: '4.9 ★ (Verified Staff)',
-        image: st.image || null,
-        initials: (st.fullName || st.name || 'ST').substring(0, 2).toUpperCase(),
-        color: 'bg-blue-100 text-blue-700',
-        availabilityDays: 'Monday - Saturday',
-        supportedDays: [1, 2, 3, 4, 5, 6]
-      }))
-      return [defaultStaffData[0], ...mappedStaff, ...defaultStaffData.slice(1).filter((d) => !mappedStaff.some((m) => m.id === d.id))]
+    const anyStaffOption = {
+      id: 'staff-any',
+      name: 'Any Available Specialist / Officer',
+      category: 'All Categories',
+      designation: 'First Available Practitioner',
+      specialty: 'Flexible Scheduling',
+      experience: 'Fully Qualified Team',
+      rating: '4.9 ★ (Team)',
+      image: null,
+      initials: 'ANY',
+      color: 'bg-emerald-100 text-emerald-700',
+      availabilityDays: 'Monday - Saturday',
+      supportedDays: [1, 2, 3, 4, 5, 6],
+      isGeneral: true
     }
-    return defaultStaffData
+    const mappedStaff = backendStaff.map((st) => ({
+      id: String(st.id),
+      name: st.fullName || st.displayName || st.name || 'Practitioner',
+      category: st.category || 'Clinics',
+      designation: st.designation || st.role || 'Senior Specialist',
+      specialty: st.specialty || 'General Care & Consultation',
+      experience: st.experience || 'Accredited Specialist',
+      rating: st.rating || '4.9 ★ (Verified Staff)',
+      image: st.image || null,
+      initials: st.initials || (st.fullName || st.name || 'ST').substring(0, 2).toUpperCase(),
+      color: st.color || 'bg-blue-100 text-blue-700',
+      availabilityDays: st.availabilityDays || 'Monday - Saturday',
+      supportedDays: st.supportedDays || [1, 2, 3, 4, 5, 6],
+      isGeneral: Boolean(st.isGeneral),
+      businessId: st.businessId
+    }))
+    return [anyStaffOption, ...mappedStaff.filter((s) => s.id !== 'staff-any')]
   }, [backendStaff])
 
   const [selectedCategory, setSelectedCategory] = useState(preselectedCategory || 'All Categories')
-  const [selectedServiceId, setSelectedServiceId] = useState(preselectedServiceId)
-  const [selectedBusinessId, setSelectedBusinessId] = useState('biz-1')
-  const [selectedStaffId, setSelectedStaffId] = useState('staff-1')
-  const [selectedDate, setSelectedDate] = useState('2026-11-04')
+  const [selectedServiceId, setSelectedServiceId] = useState(preselectedServiceId || null)
+  const [selectedBusinessId, setSelectedBusinessId] = useState(preselectedBusiness || '')
+  const [selectedStaffId, setSelectedStaffId] = useState('staff-any')
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const d = new Date()
+    d.setDate(d.getDate() + 1)
+    if (d.getDay() === 0) d.setDate(d.getDate() + 1)
+    const y = d.getFullYear()
+    const m = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    return `${y}-${m}-${day}`
+  })
   const [selectedTimeSlot, setSelectedTimeSlot] = useState('10:00 AM - 10:30 AM')
   const [consultationMode, setConsultationMode] = useState('In-Person')
   const [customerName, setCustomerName] = useState('Alex Morgan')
@@ -1144,7 +305,7 @@ export default function NewAppointmentPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isLoadingBackend, setIsLoadingBackend] = useState(false)
   const [confirmedBooking, setConfirmedBooking] = useState(null)
-  const [calendarMonth, setCalendarMonth] = useState(new Date(2026, 10, 1))
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date())
   const [backendCategories, setBackendCategories] = useState([])
   const [backendSlots, setBackendSlots] = useState(null)
   const [backendAvailableDates, setBackendAvailableDates] = useState(null)
@@ -1168,18 +329,7 @@ export default function NewAppointmentPage() {
     return serviceCategories
   }, [backendCategories])
 
-  const [existingBookings, setExistingBookings] = useState(() => {
-    try {
-      const stored = localStorage.getItem('globeslot_customer_appointments')
-      if (stored) {
-        const parsed = JSON.parse(stored)
-        if (Array.isArray(parsed)) return parsed
-      }
-    } catch (e) {
-      void e
-    }
-    return []
-  })
+  const [existingBookings, setExistingBookings] = useState([])
 
   const [customerAddresses, setCustomerAddresses] = useState(() => {
     try {
@@ -1212,6 +362,31 @@ export default function NewAppointmentPage() {
     }
     return ''
   })
+
+  useEffect(() => {
+    if (businessesList.length > 0) {
+      if (!selectedBusinessId || !businessesList.some((b) => b.id === selectedBusinessId)) {
+        if (selectedServiceId) {
+          const matched = servicesList.find((s) => s.id === selectedServiceId)
+          if (matched?.businessId && businessesList.some((b) => b.id === matched.businessId)) {
+            setSelectedBusinessId(matched.businessId)
+            return
+          }
+        }
+        setSelectedBusinessId(businessesList[0].id)
+      }
+    }
+  }, [businessesList, selectedBusinessId, selectedServiceId, servicesList])
+
+  useEffect(() => {
+    if (preselectedServiceId && servicesList.length > 0) {
+      const matched = servicesList.find((s) => s.id === preselectedServiceId)
+      if (matched) {
+        setSelectedServiceId(matched.id)
+        if (matched.businessId) setSelectedBusinessId(matched.businessId)
+      }
+    }
+  }, [preselectedServiceId, servicesList])
 
   useEffect(() => {
     let isMounted = true
@@ -1595,7 +770,9 @@ export default function NewAppointmentPage() {
     const firstDayIndex = new Date(year, month, 1).getDay()
     const shiftStart = (firstDayIndex + 6) % 7
     const totalDaysInMonth = new Date(year, month + 1, 0).getDate()
-    const today = new Date('2026-11-02')
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const todayFormatted = today.toISOString().split('T')[0]
 
     const matrix = []
     for (let i = 0; i < shiftStart; i++) {
@@ -1615,7 +792,7 @@ export default function NewAppointmentPage() {
         ? backendAvailableDates.includes(formattedDate)
         : (!isPast && !isSunday && isStaffAvailable)
       const isSelected = selectedDate === formattedDate
-      const isToday = formattedDate === '2026-11-02'
+      const isToday = formattedDate === todayFormatted
 
       matrix.push({
         dayNumber: day,
@@ -1884,117 +1061,77 @@ export default function NewAppointmentPage() {
     }
 
     let serverBooking = null
-    let savedOnBackend = false
-
     try {
       const response = await appointmentService.createBooking(bookingPayload)
-      const data = response?.data?.booking || response?.data?.data || response?.data?.appointment
-      if (data) {
-        serverBooking = data
-        savedOnBackend = true
-      }
+      serverBooking = response?.data?.booking || response?.data?.data || response?.data?.appointment
     } catch (apiError) {
       if (apiError?.response?.status === 409) {
         setValidationError(apiError.response.data?.message || 'This appointment slot was just booked by another client. Please select another slot.')
         setIsSubmitting(false)
         return
       }
-      try {
-        const fallbackRes = await appointmentService.create(bookingPayload)
-        const data = fallbackRes?.data?.booking || fallbackRes?.data?.data || fallbackRes?.data?.appointment
-        if (data) {
-          serverBooking = data
-          savedOnBackend = true
-        }
-      } catch {
-        savedOnBackend = false
-      }
+      const msg = apiError?.response?.data?.message || apiError?.response?.data?.error?.message || 'Failed to book appointment. Please verify details and try again.'
+      setValidationError(msg)
+      setIsSubmitting(false)
+      return
     }
 
-    const isConfirmedStatus = (serverBooking?.status === 'Confirmed' || gatewayConfirmed)
+    if (!serverBooking) {
+      setValidationError('Failed to record appointment on server. Please try again.')
+      setIsSubmitting(false)
+      return
+    }
+
+    const isConfirmedStatus = (serverBooking?.status === 'Confirmed' || serverBooking?.status === 'CONFIRMED' || gatewayConfirmed)
     const newBookingData = {
-      id: serverBooking?.id || `APT-C${Math.floor(200 + Math.random() * 800)}`,
-      service: serverBooking?.service || selectedService?.name || 'General Appointment',
-      serviceId: serverBooking?.serviceId || selectedService?.id,
-      category: serverBooking?.category || selectedService?.category || selectedCategory || 'Clinics',
+      id: serverBooking.id,
+      service: serverBooking.service || selectedService?.name || 'General Appointment',
+      serviceId: serverBooking.serviceId || selectedService?.id,
+      category: serverBooking.category || selectedService?.category || selectedCategory || 'Clinics',
       department: bookingPayload.department,
       treatment: bookingPayload.treatment,
       issueType: bookingPayload.issueType,
       pharmacyService: bookingPayload.pharmacyService,
       shopSubcategory: bookingPayload.shopSubcategory,
       consultationType: bookingPayload.consultationType,
-      businessName: serverBooking?.businessName || selectedBusiness?.name || 'Apex Health Care',
-      businessId: serverBooking?.businessId || selectedBusiness?.id,
-      specialist: serverBooking?.specialist || selectedStaff?.name || 'Dr. Carol Vance, MD',
+      businessName: serverBooking.businessName || selectedBusiness?.name || 'Apex Health Care',
+      businessId: serverBooking.businessId || selectedBusiness?.id,
+      specialist: serverBooking.specialist || selectedStaff?.name || 'Practitioner',
       specialty: selectedStaff?.specialty || 'Consultant Specialist',
-      staffId: serverBooking?.staffId || selectedStaff?.id,
-      date: selectedDate,
-      dateRaw: selectedDate,
-      time: selectedTimeSlot,
-      duration: serverBooking?.duration || selectedService?.duration || '30 mins',
-      mode: consultationMode,
+      staffId: serverBooking.staffId || selectedStaff?.id,
+      date: serverBooking.date || selectedDate,
+      dateRaw: serverBooking.date || selectedDate,
+      time: serverBooking.time || selectedTimeSlot,
+      duration: serverBooking.duration || selectedService?.duration || '30 mins',
+      mode: serverBooking.mode || consultationMode,
       location:
         consultationMode === 'Video Call'
-          ? (serverBooking?.location || 'Virtual Telehealth Suite • Google Meet #GS-982')
-          : (chosenAddress ? `${chosenAddress.addressLine || chosenAddress.street}, ${chosenAddress.city} - ${chosenAddress.postalCode}` : (selectedBusiness?.address || '742 Evergreen Terrace, Suite 100')),
+          ? (serverBooking.location || 'Virtual Telehealth Suite • Google Meet #GS-982')
+          : (chosenAddress ? `${chosenAddress.addressLine || chosenAddress.street}, ${chosenAddress.city} - ${chosenAddress.postalCode}` : (selectedBusiness?.address || 'Central Downtown Center')),
       customerAddress: chosenAddress
         ? `${chosenAddress.addressLine || chosenAddress.street}, ${chosenAddress.city} - ${chosenAddress.postalCode}`
         : null,
       selectedAddressId: chosenAddress ? chosenAddress.id : null,
       meetingLink:
         consultationMode === 'Video Call'
-          ? (serverBooking?.meetingLink || 'https://meet.google.com/gs-982-call')
+          ? (serverBooking.meetingLink || 'https://meet.google.com/gs-982-call')
           : null,
-      status: serverBooking?.status || (isConfirmedStatus ? 'Confirmed' : 'Pending Payment'),
+      status: isConfirmedStatus ? 'Confirmed' : 'Pending Payment',
       statusClass: isConfirmedStatus
         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
         : 'bg-amber-50 text-amber-700 border-amber-200',
-      paymentStatus: serverBooking?.paymentStatus || (gatewayConfirmed ? 'Paid Online' : (isOnlinePayment ? 'Awaiting Online Gateway Payment' : 'Awaiting Payment on Arrival')),
+      paymentStatus: serverBooking.paymentStatus || (gatewayConfirmed ? 'Paid Online' : (isOnlinePayment ? 'Awaiting Online Gateway Payment' : 'Awaiting Payment on Arrival')),
       paymentOption: isOnlinePayment ? (defaultSavedMethod ? `Prepaid Online (${defaultSavedMethod.brand || defaultSavedMethod.type} •••• ${defaultSavedMethod.last4 || defaultSavedMethod.upiId})` : 'Prepaid Online (Credit Card)') : 'Pay on Arrival / Counter',
       customerName: customerName.trim(),
       customerEmail: customerEmail.trim(),
       customerPhone: customerPhone.trim(),
       notes: patientNotes.trim() || `Booked appointment for ${selectedService?.name || 'Service'}.`,
-      price: serverBooking?.price || selectedService?.price || '$50',
-      createdAt: serverBooking?.createdAt || new Date().toISOString(),
-      savedOnBackend
+      price: serverBooking.price || selectedService?.price || '$50',
+      createdAt: serverBooking.createdAt || new Date().toISOString(),
+      savedOnBackend: true
     }
 
-    try {
-      const stored = localStorage.getItem('globeslot_customer_appointments')
-      let current = []
-      if (stored) {
-        const parsed = JSON.parse(stored)
-        if (Array.isArray(parsed)) current = parsed
-      }
-      const updated = [newBookingData, ...current]
-      localStorage.setItem('globeslot_customer_appointments', JSON.stringify(updated))
-      setExistingBookings(updated)
-    } catch (e) {
-      void e
-    }
-
-    try {
-      const storedNotif = localStorage.getItem('globeslot_customer_notifications')
-      let notifs = []
-      if (storedNotif) {
-        const parsedNotif = JSON.parse(storedNotif)
-        if (Array.isArray(parsedNotif)) notifs = parsedNotif
-      }
-      const newNotif = {
-        id: `notif-${Date.now()}`,
-        title: isConfirmedStatus ? 'Appointment Confirmed (Prepaid)' : 'Appointment Reserved (Payment on Arrival)',
-        message: `Your booking for ${newBookingData.service} with ${newBookingData.specialist} is recorded for ${selectedDate} at ${selectedTimeSlot}.`,
-        time: 'Just now',
-        type: 'reminder',
-        unread: true,
-        targetPath: '/customer/bookings'
-      }
-      localStorage.setItem('globeslot_customer_notifications', JSON.stringify([newNotif, ...notifs]))
-    } catch (e) {
-      void e
-    }
-
+    setExistingBookings((prev) => [newBookingData, ...prev])
     setConfirmedBooking(newBookingData)
     setIsSubmitting(false)
   }
@@ -2004,9 +1141,8 @@ export default function NewAppointmentPage() {
     setCurrentStep(1)
     setSelectedCategory('All Categories')
     setSelectedServiceId(null)
-    setSelectedBusinessId(null)
-    setSelectedStaffId(null)
-    setSelectedDate('2026-11-04')
+    setSelectedBusinessId(businessesList[0]?.id || '')
+    setSelectedStaffId('staff-any')
     setSelectedTimeSlot('10:00 AM - 10:30 AM')
     setConsultationMode('In-Person')
     setPatientNotes('')

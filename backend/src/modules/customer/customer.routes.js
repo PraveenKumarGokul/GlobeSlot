@@ -1,22 +1,23 @@
 const { Router } = require("express");
+const appointmentsRoutes = require("./appointments/appointments.routes");
+const dashboardRoutes = require("./dashboard/dashboard.routes");
+const appointmentsController = require("./appointments/appointments.controller");
 const firebaseAuthMiddleware = require("../../middlewares/firebase-auth.middleware");
-const customerController = require("./customer.controller");
 
 const router = Router();
 
-router.get("/categories", customerController.getCategories);
-router.get("/providers", customerController.getProviders);
-router.get("/branches", customerController.getProviders);
-router.get("/businesses", customerController.getProviders);
-router.get("/services", customerController.getServices);
-router.get("/staff", customerController.getStaff);
-router.get("/availability/dates", customerController.getAvailableDates);
-router.get("/available-dates", customerController.getAvailableDates);
-router.get("/availability/slots", customerController.getAvailableTimeSlots);
-router.get("/available-slots", customerController.getAvailableTimeSlots);
+router.use("/dashboard", dashboardRoutes);
+router.use("/appointments", appointmentsRoutes);
 
-router.get("/appointments", firebaseAuthMiddleware, customerController.getCustomerAppointments);
-router.get("/appointments/:id", firebaseAuthMiddleware, customerController.getCustomerAppointmentById);
-router.post("/appointments", firebaseAuthMiddleware, customerController.createAppointmentBooking);
+router.get("/categories", appointmentsController.getCategories);
+router.get("/providers", appointmentsController.getProviders);
+router.get("/branches", appointmentsController.getProviders);
+router.get("/businesses", appointmentsController.getProviders);
+router.get("/services", appointmentsController.getServices);
+router.get("/staff", appointmentsController.getStaff);
+router.get("/availability/dates", appointmentsController.getAvailableDates);
+router.get("/available-dates", appointmentsController.getAvailableDates);
+router.get("/availability/slots", appointmentsController.getAvailableTimeSlots);
+router.get("/available-slots", appointmentsController.getAvailableTimeSlots);
 
 module.exports = router;

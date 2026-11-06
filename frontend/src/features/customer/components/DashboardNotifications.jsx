@@ -8,9 +8,9 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? 'Recently' : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
-export default function DashboardNotifications() {
+export default function DashboardNotifications({ items }) {
   const context = useNotificationContext()
-  const notifications = context?.notifications || []
+  const notifications = Array.isArray(items) && items.length > 0 ? items : (context?.notifications || [])
   const unread = notifications.filter((item) => !item.read).length
   const recent = notifications.slice(0, 3)
 
@@ -23,8 +23,8 @@ export default function DashboardNotifications() {
       <div className="mt-5 space-y-3">
         {recent.length ? recent.map((item, index) => (
           <article key={item.id || `${item.createdAt || 'notice'}-${index}`} className={`rounded-xl border p-3.5 ${item.read ? 'border-slate-100 bg-white' : 'border-blue-100 bg-blue-50/50'}`}>
-            <div className="flex items-start justify-between gap-3"><h3 className="text-sm font-semibold text-slate-800">{item.title || item.heading || 'Notification'}</h3><span className="shrink-0 text-[11px] text-slate-400">{formatDate(item.createdAt || item.timestamp)}</span></div>
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">{item.message || item.description || item.body || 'Open notifications to view details.'}</p>
+            <div className="flex items-start justify-between gap-3"><h3 className="text-sm font-semibold text-slate-800">{item.title || item.heading || 'Notification'}</h3><span className="shrink-0 text-[11px] text-slate-400">{formatDate(item.createdAt || item.timestamp || item.date)}</span></div>
+            <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">{item.message || item.description || item.body || item.detail || 'Open notifications to view details.'}</p>
           </article>
         )) : (
           <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center"><span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-400"><CheckCheck className="h-4 w-4" /></span><p className="mt-3 text-sm font-medium text-slate-700">You’re all caught up</p><p className="mt-1 text-xs text-slate-400">New account updates will appear here.</p></div>

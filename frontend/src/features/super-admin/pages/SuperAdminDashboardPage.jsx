@@ -821,15 +821,17 @@ export default function SuperAdminDashboardPage() {
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
           <div>
-            <div className="p-5 border-b border-slate-100 flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4 relative z-20">
+            <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-20">
               <div className="shrink-0">
                 <h3 className="font-bold text-slate-900 text-base">
                   Tenant Management
                 </h3>
-                
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Directory of registered organizations, plan tiers, and lifecycle controls
+                </p>
               </div>
 
-              <div className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                 <div className="relative shrink-0">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input

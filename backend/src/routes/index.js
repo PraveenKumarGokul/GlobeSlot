@@ -8,7 +8,7 @@ const adminTenantRoutes = require("../modules/admin/tenants/tenants.routes");
 const superAdminRoutes = require("../modules/super-admin/super-admin.routes");
 const staffRoutes = require("../modules/staff/staff.routes");
 const customerRoutes = require("../modules/customer/customer.routes");
-const customerController = require("../modules/customer/customer.controller");
+const customerController = require("../modules/customer/appointments/appointments.controller");
 const authController = require("../modules/auth/auth.controller");
 const usersController = require("../modules/super-admin/users/users.controller");
 const firebaseAuthMiddleware = require("../middlewares/firebase-auth.middleware");
@@ -1341,6 +1341,70 @@ router.get("/appointments/:id", (req, res, next) => {
       const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
       if (role === "CUSTOMER") {
         return customerController.getCustomerAppointmentById(req, res, next);
+      }
+      return next();
+    });
+  }
+  return next();
+});
+
+router.put("/appointments/:id", (req, res, next) => {
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      if (authErr) {
+        return next(authErr);
+      }
+      const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+      if (role === "CUSTOMER") {
+        return customerController.rescheduleAppointment(req, res, next);
+      }
+      return next();
+    });
+  }
+  return next();
+});
+
+router.patch("/appointments/:id/status", (req, res, next) => {
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      if (authErr) {
+        return next(authErr);
+      }
+      const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+      if (role === "CUSTOMER") {
+        return customerController.updateAppointmentStatus(req, res, next);
+      }
+      return next();
+    });
+  }
+  return next();
+});
+
+router.post("/appointments/:id/cancel", (req, res, next) => {
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      if (authErr) {
+        return next(authErr);
+      }
+      const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+      if (role === "CUSTOMER") {
+        return customerController.cancelAppointment(req, res, next);
+      }
+      return next();
+    });
+  }
+  return next();
+});
+
+router.delete("/appointments/:id", (req, res, next) => {
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      if (authErr) {
+        return next(authErr);
+      }
+      const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+      if (role === "CUSTOMER") {
+        return customerController.cancelAppointment(req, res, next);
       }
       return next();
     });
