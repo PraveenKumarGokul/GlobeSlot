@@ -3,6 +3,9 @@ const bcrypt = require("bcryptjs");
 const prisma = require("../lib/prisma");
 const authRoutes = require("../modules/auth/auth.routes");
 const tenantRoutes = require("../modules/tenant/tenant.routes");
+const adminRoutes = require("../modules/admin/admin.routes");
+const adminTenantRoutes = require("../modules/admin/tenants/tenants.routes");
+const superAdminRoutes = require("../modules/super-admin/super-admin.routes");
 const authController = require("../modules/auth/auth.controller");
 const firebaseAuthMiddleware = require("../middlewares/firebase-auth.middleware");
 
@@ -215,163 +218,9 @@ router.use((req, res, next) => {
   next();
 });
 
-router.get("/tenants", firebaseAuthMiddleware, async (req, res, next) => {
-  try {
-    const user = req.user;
-    const role = (user?.role || "").toUpperCase();
-    if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
-      return res.status(403).json({ message: "Access forbidden. Admin role required." });
-    }
-
-    const permissions = Array.isArray(user.permissions)
-      ? user.permissions
-      : (Array.isArray(user.adminProfile?.permissions) ? user.adminProfile.permissions : []);
-
-    const hasTenantPerm = role === "SUPER_ADMIN" || permissions.length === 0 || permissions.some(p => p.toLowerCase().includes("tenant"));
-    if (!hasTenantPerm) {
-      return res.status(403).json({ message: "Access forbidden. You do not have permission to manage tenants." });
-    }
-
-    const businesses = await prisma.business.findMany({
-      orderBy: { createdAt: "desc" },
-      include: {
-        branches: true,
-        staffProfiles: { include: { user: true } },
-        services: true,
-        subscriptions: { include: { plan: true }, take: 1 },
-        tenantActivities: { take: 5, orderBy: { createdAt: "desc" } },
-        members: { include: { user: true } }
-      }
-    });
-
-    const mapped = businesses.map(b => {
-      const ownerMember = b.members?.find(m => m.role === "OWNER");
-      const owner = ownerMember?.user || b.members?.[0]?.user;
-      const sub = b.subscriptions?.[0];
-      return {
-        id: b.id,
-        name: b.name,
-        ownerName: owner?.fullName || b.name + " Owner",
-        category: b.type === "SALON" ? "Shops" : (b.type === "CLINIC" ? "Clinics" : "Service Desks"),
-        email: b.email || owner?.email || "contact@" + b.name.toLowerCase().replace(/\s+/g, '') + ".com",
-        phone: b.phone !== "Not provided" ? b.phone : "+1 (555) 019-2834",
-        registrationDate: b.createdAt ? new Date(b.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Oct 14, 2026",
-        createdAt: b.createdAt,
-        plan: sub?.plan?.name || "Pro",
-        status: b.status === "ACTIVE" ? "Active" : (b.status === "ONBOARDING" ? "Pending" : "Suspended"),
-        branchesCount: b.branches?.length || 1,
-        branches: b.branches || [],
-        staffCount: b.staffProfiles?.length || 0,
-        staff: b.staffProfiles?.map(s => ({ id: s.id, name: s.displayName || s.user?.fullName, designation: s.designation || "Staff Specialist", email: s.user?.email })) || [],
-        servicesCount: b.services?.length || 0,
-        services: b.services || [],
-        subscription: sub ? { id: sub.id, planName: sub.plan?.name, status: sub.status, currentPeriodEnd: sub.currentPeriodEnd } : null,
-        activities: b.tenantActivities || [],
-        domain: b.name.toLowerCase().replace(/\s+/g, '') + ".globeslot.io"
-      };
-    });
-
-    res.json({ success: true, tenants: mapped });
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post("/tenants", firebaseAuthMiddleware, async (req, res, next) => {
-  try {
-    const user = req.user;
-    const role = (user?.role || "").toUpperCase();
-    if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
-      return res.status(403).json({ message: "Access forbidden." });
-    }
-
-    const permissions = Array.isArray(user.permissions)
-      ? user.permissions
-      : (Array.isArray(user.adminProfile?.permissions) ? user.adminProfile.permissions : []);
-
-    const hasTenantPerm = role === "SUPER_ADMIN" || permissions.length === 0 || permissions.some(p => p.toLowerCase().includes("tenant"));
-    if (!hasTenantPerm) {
-      return res.status(403).json({ message: "Access forbidden. You do not have permission to create tenants." });
-    }
-
-    const { name, category, email, phone } = req.body;
-    if (!name || !email) {
-      return res.status(400).json({ message: "Business name and email are required." });
-    }
-
-    const typeMapping = {
-      "Shops": "SALON",
-      "Hospitals": "CLINIC",
-      "Clinics": "CLINIC",
-      "Pharmacies": "CLINIC",
-      "Service Desks": "OTHERS"
-    };
-
-    const business = await prisma.business.create({
-      data: {
-        name,
-        email,
-        phone: phone || "+1 (555) 000-0000",
-        type: typeMapping[category] || "OTHERS",
-        status: "ACTIVE",
-        branches: {
-          create: {
-            name: name + " Main Branch",
-            type: typeMapping[category] || "OTHERS",
-            status: "ACTIVE"
-          }
-        }
-      }
-    });
-
-    res.status(201).json({ success: true, business });
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.put("/tenants/:id", firebaseAuthMiddleware, async (req, res, next) => {
-  try {
-    const user = req.user;
-    const role = (user?.role || "").toUpperCase();
-    if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
-      return res.status(403).json({ message: "Access forbidden." });
-    }
-
-    const permissions = Array.isArray(user.permissions)
-      ? user.permissions
-      : (Array.isArray(user.adminProfile?.permissions) ? user.adminProfile.permissions : []);
-
-    const hasTenantPerm = role === "SUPER_ADMIN" || permissions.length === 0 || permissions.some(p => p.toLowerCase().includes("tenant"));
-    if (!hasTenantPerm) {
-      return res.status(403).json({ message: "Access forbidden. You do not have permission to edit tenants." });
-    }
-
-    const { id } = req.params;
-    const { name, email, phone, status } = req.body;
-
-    const statusMap = {
-      "Active": "ACTIVE",
-      "Pending": "ONBOARDING",
-      "Suspended": "SUSPENDED",
-      "Inactive": "SUSPENDED"
-    };
-
-    const updated = await prisma.business.update({
-      where: { id },
-      data: {
-        ...(name ? { name } : {}),
-        ...(email ? { email } : {}),
-        ...(phone ? { phone } : {}),
-        ...(status ? { status: statusMap[status] || status } : {})
-      }
-    });
-
-    res.json({ success: true, business: updated });
-  } catch (err) {
-    next(err);
-  }
-});
+router.use("/admin", adminRoutes);
+router.use("/super-admin", superAdminRoutes);
+router.use("/tenants", adminTenantRoutes);
 
 const tenantRequestsStore = [
   {

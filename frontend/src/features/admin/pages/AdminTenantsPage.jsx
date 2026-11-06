@@ -87,463 +87,6 @@ const REQUEST_DATE_OPTIONS = [
   { value: "OLDER", label: "Earlier Submissions" },
 ];
 
-const initialAdminTenants = [
-  {
-    id: "TEN-8841",
-    name: "Wellness Care Clinic",
-    ownerName: "Dr. Evelyn Reed",
-    category: "Clinics",
-    email: "evelyn@wellnesscare.com",
-    phone: "+1 (555) 234-8901",
-    registrationDate: "Oct 14, 2026",
-    plan: "Enterprise",
-    status: "Active",
-    branchesCount: 3,
-    branches: [
-      { id: "BR-1", name: "Main Health Pavilion", phone: "+1 (555) 234-8901", status: "Active" },
-      { id: "BR-2", name: "Downtown Consultation Suite", phone: "+1 (555) 234-8902", status: "Active" },
-      { id: "BR-3", name: "Westside Diagnostic Center", phone: "+1 (555) 234-8903", status: "Active" }
-    ],
-    staffCount: 18,
-    staff: [
-      { id: "ST-1", name: "Dr. Evelyn Reed", designation: "Chief Medical Officer", email: "evelyn@wellnesscare.com" },
-      { id: "ST-2", name: "Sarah Jenkins", designation: "Senior Care Specialist", email: "s.jenkins@wellnesscare.com" },
-      { id: "ST-3", name: "Marcus Vance", designation: "Practice Coordinator", email: "m.vance@wellnesscare.com" }
-    ],
-    servicesCount: 12,
-    services: [
-      { id: "SVC-1", name: "Comprehensive Health Assessment", price: "$120", duration: "45 mins" },
-      { id: "SVC-2", name: "Preventative Screening", price: "$85", duration: "30 mins" },
-      { id: "SVC-3", name: "Pediatric Wellness Exam", price: "$95", duration: "40 mins" }
-    ],
-    subscription: {
-      planName: "Enterprise Tier",
-      billingCycle: "Annual",
-      renewalDate: "Oct 14, 2027",
-      monthlyValue: "$499 / month",
-      status: "Active"
-    },
-    activities: [
-      { date: "Oct 28, 2026 14:22", text: "Dr. Reed updated clinic operating hours for Saturday morning slots." },
-      { date: "Oct 24, 2026 09:15", text: "Added 2 new registered nurses to Westside Diagnostic branch." },
-      { date: "Oct 14, 2026 11:00", text: "Account provisioned under Super Admin assignment." }
-    ],
-    domain: "wellnesscare.globeslot.io"
-  },
-  {
-    id: "TEN-8842",
-    name: "St. Jude Outpatient Hospital",
-    ownerName: "Dr. Robert Sterling",
-    category: "Hospitals",
-    email: "sterling@stjudehospital.org",
-    phone: "+1 (555) 890-1234",
-    registrationDate: "Oct 18, 2026",
-    plan: "Enterprise",
-    status: "Active",
-    branchesCount: 4,
-    branches: [
-      { id: "BR-10", name: "East Wing Pavilion", phone: "+1 (555) 890-1234", status: "Active" },
-      { id: "BR-11", name: "North Ambulatory Ward", phone: "+1 (555) 890-1235", status: "Active" }
-    ],
-    staffCount: 45,
-    staff: [
-      { id: "ST-10", name: "Dr. Robert Sterling", designation: "Medical Director", email: "sterling@stjudehospital.org" },
-      { id: "ST-11", name: "Dr. Helena Troy", designation: "Chief of Radiology", email: "h.troy@stjudehospital.org" }
-    ],
-    servicesCount: 28,
-    services: [
-      { id: "SVC-10", name: "Diagnostic Ultrasound Scan", price: "$160", duration: "30 mins" },
-      { id: "SVC-11", name: "Cardiology Specialist Consult", price: "$210", duration: "45 mins" }
-    ],
-    subscription: {
-      planName: "Enterprise Healthcare",
-      billingCycle: "Monthly",
-      renewalDate: "Nov 18, 2026",
-      monthlyValue: "$899 / month",
-      status: "Active"
-    },
-    activities: [
-      { date: "Oct 29, 2026 16:30", text: "Synchronized hospital diagnostic schedule with main platform engine." }
-    ],
-    domain: "stjudehospital.globeslot.io"
-  },
-  {
-    id: "TEN-8843",
-    name: "Nova Dental Care",
-    ownerName: "Dr. Kevin Zhao",
-    category: "Clinics",
-    email: "kevin@novadental.com",
-    phone: "+1 (555) 777-4001",
-    registrationDate: "Oct 20, 2026",
-    plan: "Pro",
-    status: "Active",
-    branchesCount: 2,
-    branches: [
-      { id: "BR-20", name: "Downtown Dental Clinic", phone: "+1 (555) 777-4001", status: "Active" }
-    ],
-    staffCount: 8,
-    staff: [
-      { id: "ST-20", name: "Dr. Kevin Zhao", designation: "Lead Orthodontist", email: "kevin@novadental.com" }
-    ],
-    servicesCount: 14,
-    services: [
-      { id: "SVC-20", name: "Full Mouth Dental Prophylaxis", price: "$110", duration: "45 mins" }
-    ],
-    subscription: {
-      planName: "Pro Tier",
-      billingCycle: "Monthly",
-      renewalDate: "Nov 20, 2026",
-      monthlyValue: "$149 / month",
-      status: "Active"
-    },
-    activities: [
-      { date: "Oct 25, 2026 10:05", text: "Updated appointment reminder template for upcoming checkups." }
-    ],
-    domain: "novadental.globeslot.io"
-  },
-  {
-    id: "TEN-8844",
-    name: "Bloom Wellness Pharmacy",
-    ownerName: "Marcus Lin, PharmD",
-    category: "Pharmacies",
-    email: "marcus@bloompharm.com",
-    phone: "+1 (555) 789-0123",
-    registrationDate: "Oct 22, 2026",
-    plan: "Pro",
-    status: "Active",
-    branchesCount: 2,
-    branches: [
-      { id: "BR-30", name: "Campus Plaza Dispensary", phone: "+1 (555) 789-0123", status: "Active" }
-    ],
-    staffCount: 6,
-    staff: [
-      { id: "ST-30", name: "Marcus Lin, PharmD", designation: "Supervising Pharmacist", email: "marcus@bloompharm.com" }
-    ],
-    servicesCount: 6,
-    services: [
-      { id: "SVC-30", name: "Immunization Administration Slot", price: "$25", duration: "15 mins" }
-    ],
-    subscription: {
-      planName: "Pro Tier",
-      billingCycle: "Monthly",
-      renewalDate: "Nov 22, 2026",
-      monthlyValue: "$149 / month",
-      status: "Active"
-    },
-    activities: [
-      { date: "Oct 26, 2026 11:45", text: "Activated seasonal flu vaccination appointment booking window." }
-    ],
-    domain: "bloompharm.globeslot.io"
-  },
-  {
-    id: "TEN-8845",
-    name: "Studio North Salon",
-    ownerName: "Chloe Montgomery",
-    category: "Shops",
-    email: "chloe@studionorth.io",
-    phone: "+1 (555) 456-7890",
-    registrationDate: "Sep 28, 2026",
-    plan: "Starter",
-    status: "Active",
-    branchesCount: 1,
-    branches: [
-      { id: "BR-40", name: "Midtown Studio", phone: "+1 (555) 456-7890", status: "Active" }
-    ],
-    staffCount: 5,
-    staff: [
-      { id: "ST-40", name: "Chloe Montgomery", designation: "Creative Director", email: "chloe@studionorth.io" }
-    ],
-    servicesCount: 16,
-    services: [
-      { id: "SVC-40", name: "Precision Cut & Styling", price: "$65", duration: "45 mins" }
-    ],
-    subscription: {
-      planName: "Starter Tier",
-      billingCycle: "Monthly",
-      renewalDate: "Nov 28, 2026",
-      monthlyValue: "$49 / month",
-      status: "Active"
-    },
-    activities: [
-      { date: "Oct 27, 2026 13:10", text: "Added 2 weekend apprentice stylist chairs to booking availability." }
-    ],
-    domain: "studionorth.globeslot.io"
-  },
-  {
-    id: "TEN-8846",
-    name: "Atlas IT Service Desk",
-    ownerName: "Alicia Zhang",
-    category: "Service Desks",
-    email: "alicia@atlashelpdesk.com",
-    phone: "+1 (555) 901-2345",
-    registrationDate: "Sep 15, 2026",
-    plan: "Enterprise",
-    status: "Active",
-    branchesCount: 3,
-    branches: [
-      { id: "BR-50", name: "Tech Ridge Support Hub", phone: "+1 (555) 901-2345", status: "Active" }
-    ],
-    staffCount: 14,
-    staff: [
-      { id: "ST-50", name: "Alicia Zhang", designation: "Helpdesk Operations Lead", email: "alicia@atlashelpdesk.com" }
-    ],
-    servicesCount: 10,
-    services: [
-      { id: "SVC-50", name: "Walk-in Device Troubleshooting", price: "$40", duration: "30 mins" }
-    ],
-    subscription: {
-      planName: "Enterprise Tier",
-      billingCycle: "Annual",
-      renewalDate: "Sep 15, 2027",
-      monthlyValue: "$499 / month",
-      status: "Active"
-    },
-    activities: [
-      { date: "Oct 24, 2026 18:00", text: "Enabled urgent hardware ticket scheduling rules." }
-    ],
-    domain: "atlashelpdesk.globeslot.io"
-  },
-  {
-    id: "TEN-8847",
-    name: "Summit Physical Therapy",
-    ownerName: "David Miller",
-    category: "Clinics",
-    email: "david@summitpt.org",
-    phone: "+1 (555) 888-1290",
-    registrationDate: "Aug 20, 2026",
-    plan: "Pro",
-    status: "Inactive",
-    branchesCount: 2,
-    branches: [
-      { id: "BR-60", name: "Southside Rehabilitation Center", phone: "+1 (555) 888-1290", status: "Inactive" }
-    ],
-    staffCount: 7,
-    staff: [
-      { id: "ST-60", name: "David Miller, PT", designation: "Managing Partner", email: "david@summitpt.org" }
-    ],
-    servicesCount: 8,
-    services: [
-      { id: "SVC-60", name: "Post-Op Joint Rehabilitation", price: "$90", duration: "45 mins" }
-    ],
-    subscription: {
-      planName: "Pro Tier",
-      billingCycle: "Monthly",
-      renewalDate: "Pending Setup",
-      monthlyValue: "$149 / month",
-      status: "Inactive"
-    },
-    activities: [
-      { date: "Oct 19, 2026 09:20", text: "Organization placed on inactive status during staff license verification." }
-    ],
-    domain: "summitpt.globeslot.io"
-  },
-  {
-    id: "TEN-8848",
-    name: "Apex Auto Service Desk",
-    ownerName: "Trevor Vance",
-    category: "Service Desks",
-    email: "trevor@apexautoservice.com",
-    phone: "+1 (555) 345-6789",
-    registrationDate: "Jul 11, 2026",
-    plan: "Starter",
-    status: "Suspended",
-    branchesCount: 1,
-    branches: [
-      { id: "BR-70", name: "Commercial Bay Garage", phone: "+1 (555) 345-6789", status: "Suspended" }
-    ],
-    staffCount: 4,
-    staff: [
-      { id: "ST-70", name: "Trevor Vance", designation: "Shop Master Mechanic", email: "trevor@apexautoservice.com" }
-    ],
-    servicesCount: 6,
-    services: [
-      { id: "SVC-70", name: "Vehicle Diagnostic Inspection", price: "$55", duration: "45 mins" }
-    ],
-    subscription: {
-      planName: "Starter Tier",
-      billingCycle: "Monthly",
-      renewalDate: "Suspended",
-      monthlyValue: "$49 / month",
-      status: "Suspended"
-    },
-    activities: [
-      { date: "Oct 10, 2026 15:40", text: "Account suspended due to policy compliance review." }
-    ],
-    domain: "apexautoservice.globeslot.io"
-  }
-];
-
-const initialTenantRequests = [
-  {
-    id: "REQ-501",
-    businessName: "Apex Wellness Clinic",
-    ownerName: "Dr. Evelyn Reed",
-    category: "Clinics",
-    email: "evelyn@apexwellness.com",
-    phone: "+1 (555) 234-8901",
-    submissionDate: "2026-10-31T09:30:00.000Z",
-    displayDate: "Oct 31, 2026",
-    status: "Pending Review",
-    plan: "Enterprise ($499/mo)",
-    businessAddress: "742 Evergreen Terrace, Suite 300, Springfield, OR 97477",
-    requestedServices: ["Comprehensive Health Assessment", "Preventative Care Screening", "Pediatric Consultation", "Telehealth Slot"],
-    supportingDocuments: [
-      { name: "Clinical Practice License.pdf", size: "2.4 MB", verified: true, date: "Oct 31, 2026" },
-      { name: "Certificate of Incorporation.pdf", size: "1.8 MB", verified: true, date: "Oct 31, 2026" },
-      { name: "IRS Form W-9 EIN.pdf", size: "640 KB", verified: true, date: "Oct 31, 2026" }
-    ],
-    registrationDetails: {
-      businessType: "Medical Practice LLC",
-      ein: "82-4910291",
-      expectedStaff: 12,
-      expectedMonthlyBookings: 850,
-      requestedBranches: 2,
-      requestedPlan: "Enterprise ($499/mo)",
-      domain: "apexwellness.globeslot.io",
-      description: "Outpatient clinical facility requesting centralized multi-doctor appointment calendar and automated patient reminders."
-    }
-  },
-  {
-    id: "REQ-502",
-    businessName: "St. Jude Outpatient Hospital",
-    ownerName: "Dr. Robert Sterling",
-    category: "Hospitals",
-    email: "sterling@stjudehospital.org",
-    phone: "+1 (555) 890-1234",
-    submissionDate: "2026-10-30T14:15:00.000Z",
-    displayDate: "Oct 30, 2026",
-    status: "Pending Review",
-    plan: "Enterprise ($499/mo)",
-    businessAddress: "1200 Mercy Parkway, West Wing, Metro City, CA 90210",
-    requestedServices: ["Inpatient Radiology", "Cardiology Specialty Review", "Emergency Diagnostic Ward", "Ultrasound Analysis"],
-    supportingDocuments: [
-      { name: "State Hospital Accreditation.pdf", size: "4.8 MB", verified: true, date: "Oct 30, 2026" },
-      { name: "Health Authority Board Certificate.pdf", size: "3.2 MB", verified: true, date: "Oct 30, 2026" }
-    ],
-    registrationDetails: {
-      businessType: "Hospital Non-Profit System",
-      ein: "94-3019482",
-      expectedStaff: 48,
-      expectedMonthlyBookings: 3200,
-      requestedBranches: 4,
-      requestedPlan: "Enterprise ($499/mo)",
-      domain: "stjudehospital.globeslot.io",
-      description: "Specialized ambulatory hospital branch seeking department-wide slot allocation and triage scheduling."
-    }
-  },
-  {
-    id: "REQ-503",
-    businessName: "Luxe Glow Salon & Spa",
-    ownerName: "Chloe Montgomery",
-    category: "Shops",
-    email: "chloe@luxeglow.io",
-    phone: "+1 (555) 456-7890",
-    submissionDate: "2026-10-29T11:20:00.000Z",
-    displayDate: "Oct 29, 2026",
-    status: "Pending Review",
-    plan: "Pro ($149/mo)",
-    businessAddress: "88 Fashion Avenue, 2nd Floor, New York, NY 10018",
-    requestedServices: ["Hair Styling & Coloring", "Organic Facial Treatment", "Bridal Makeup Suite", "Deep Tissue Massage"],
-    supportingDocuments: [
-      { name: "Cosmetology Board Certificate.pdf", size: "1.2 MB", verified: true, date: "Oct 29, 2026" },
-      { name: "Commercial Lease Agreement.pdf", size: "3.5 MB", verified: true, date: "Oct 29, 2026" }
-    ],
-    registrationDetails: {
-      businessType: "Sole Proprietorship / Partnership",
-      ein: "13-8829104",
-      expectedStaff: 9,
-      expectedMonthlyBookings: 600,
-      requestedBranches: 1,
-      requestedPlan: "Pro ($149/mo)",
-      domain: "luxeglow.globeslot.io",
-      description: "High-end urban salon with individual chair and stylist booking slots."
-    }
-  },
-  {
-    id: "REQ-504",
-    businessName: "OmniCare Specialty Pharmacy",
-    ownerName: "Marcus Lin, PharmD",
-    category: "Pharmacies",
-    email: "marcus@omnicarerx.com",
-    phone: "+1 (555) 789-0123",
-    submissionDate: "2026-10-28T16:45:00.000Z",
-    displayDate: "Oct 28, 2026",
-    status: "Pending Review",
-    plan: "Pro ($149/mo)",
-    businessAddress: "305 North University Drive, Suite 104, Austin, TX 78705",
-    requestedServices: ["Medication Therapy Management", "Immunization Clinic", "Compounding Consultation", "Chronic Care Check"],
-    supportingDocuments: [
-      { name: "State Board Pharmacy License.pdf", size: "2.1 MB", verified: true, date: "Oct 28, 2026" },
-      { name: "DEA Compliance Registration.pdf", size: "1.5 MB", verified: true, date: "Oct 28, 2026" }
-    ],
-    registrationDetails: {
-      businessType: "Clinical Pharmacy Corporation",
-      ein: "74-5510293",
-      expectedStaff: 7,
-      expectedMonthlyBookings: 450,
-      requestedBranches: 2,
-      requestedPlan: "Pro ($149/mo)",
-      domain: "omnicarerx.globeslot.io",
-      description: "Specialized compounding pharmacy offering clinical consultations and vaccine administration appointments."
-    }
-  },
-  {
-    id: "REQ-505",
-    businessName: "Nexus IT Service Desk",
-    ownerName: "Alicia Zhang",
-    category: "Service Desks",
-    email: "alicia@nexusdesk.com",
-    phone: "+1 (555) 901-2345",
-    submissionDate: "2026-10-27T08:00:00.000Z",
-    displayDate: "Oct 27, 2026",
-    status: "Approved",
-    plan: "Enterprise ($499/mo)",
-    businessAddress: "440 Tech Center Boulevard, Austin, TX 78759",
-    requestedServices: ["Hardware Diagnostic & Repair", "Enterprise Workstation Setup", "Software License Provisioning", "Executive IT Support"],
-    supportingDocuments: [
-      { name: "Business Registration Certificate.pdf", size: "1.9 MB", verified: true, date: "Oct 27, 2026" },
-      { name: "ITIL Compliance Certification.pdf", size: "1.4 MB", verified: true, date: "Oct 27, 2026" }
-    ],
-    registrationDetails: {
-      businessType: "Technology Services LLC",
-      ein: "74-9021844",
-      expectedStaff: 16,
-      expectedMonthlyBookings: 1100,
-      requestedBranches: 3,
-      requestedPlan: "Enterprise ($499/mo)",
-      domain: "nexusdesk.globeslot.io",
-      description: "Walk-in and scheduled IT helpdesk slots for tech corridor corporate clients."
-    }
-  },
-  {
-    id: "REQ-506",
-    businessName: "Peak Performance Physical Therapy",
-    ownerName: "David Miller, PT",
-    category: "Clinics",
-    email: "david@peakperformancept.org",
-    phone: "+1 (555) 678-9012",
-    submissionDate: "2026-10-25T13:30:00.000Z",
-    displayDate: "Oct 25, 2026",
-    status: "Rejected",
-    plan: "Starter ($49/mo)",
-    businessAddress: "510 Mountain View Drive, Denver, CO 80202",
-    requestedServices: ["Sports Injury Rehabilitation", "Post-Surgical Therapy", "Ergonomic Assessment"],
-    supportingDocuments: [
-      { name: "Physical Therapy State License.pdf", size: "1.7 MB", verified: false, date: "Oct 25, 2026" }
-    ],
-    registrationDetails: {
-      businessType: "Rehabilitation Clinic",
-      ein: "84-1290384",
-      expectedStaff: 5,
-      expectedMonthlyBookings: 350,
-      requestedBranches: 1,
-      requestedPlan: "Starter ($49/mo)",
-      domain: "peakperformancept.globeslot.io",
-      description: "Outpatient physical therapy practice. Application rejected due to incomplete accreditation documentation."
-    }
-  }
-];
-
 export default function AdminTenantsPage() {
   const { user } = useAuth();
   const location = useLocation();
@@ -559,9 +102,17 @@ export default function AdminTenantsPage() {
   const hasTenantPermission =
     userRole === "SUPER_ADMIN" ||
     userPermissions.length === 0 ||
-    userPermissions.some((p) => p.toLowerCase().includes("tenant"));
+    userPermissions.some((p) => typeof p === "string" && p.toLowerCase().includes("tenant"));
 
-  const [tenants, setTenants] = useState(initialAdminTenants);
+  const canCreateTenant =
+    userRole === "SUPER_ADMIN" ||
+    userPermissions.some(
+      (p) =>
+        typeof p === "string" &&
+        (p.toLowerCase().includes("create") || p.toLowerCase().includes("provision"))
+    );
+
+  const [tenants, setTenants] = useState([]);
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState(null);
 
@@ -603,7 +154,7 @@ export default function AdminTenantsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
 
-  const [requests, setRequests] = useState(initialTenantRequests);
+  const [requests, setRequests] = useState([]);
   const [requestsLoading, setRequestsLoading] = useState(false);
   const [requestSearch, setRequestSearch] = useState("");
   const [requestCategoryFilter, setRequestCategoryFilter] = useState("ALL");
@@ -630,16 +181,14 @@ export default function AdminTenantsPage() {
     setApiError(null);
     try {
       const res = await tenantService.getAll();
-      if (res?.data?.tenants && Array.isArray(res.data.tenants) && res.data.tenants.length > 0) {
-        const dbItems = res.data.tenants;
-        setTenants((prev) => {
-          const dbIds = new Set(dbItems.map((x) => x.id));
-          const localRemaining = prev.filter((x) => !dbIds.has(x.id));
-          return [...dbItems, ...localRemaining];
-        });
+      if (res?.data?.tenants && Array.isArray(res.data.tenants)) {
+        setTenants(res.data.tenants);
+      } else {
+        setTenants([]);
       }
     } catch (err) {
-      setApiError(err?.response?.data?.message || "Operating with authorized local tenant directory.");
+      setApiError(err?.response?.data?.message || "Failed to retrieve tenant directory from backend.");
+      setTenants([]);
     } finally {
       setLoading(false);
     }
@@ -649,8 +198,10 @@ export default function AdminTenantsPage() {
     setRequestsLoading(true);
     try {
       const res = await tenantService.getRequests();
-      if (res?.data?.requests && Array.isArray(res.data.requests) && res.data.requests.length > 0) {
+      if (res?.data?.requests && Array.isArray(res.data.requests)) {
         setRequests(res.data.requests);
+      } else {
+        setRequests([]);
       }
     } catch {
       void 0;
@@ -805,6 +356,18 @@ export default function AdminTenantsPage() {
     }
   };
 
+  const handleViewTenant = async (tenant) => {
+    setSelectedTenant(tenant);
+    try {
+      const res = await tenantService.getById(tenant.id);
+      if (res?.data?.tenant) {
+        setSelectedTenant(res.data.tenant);
+      }
+    } catch {
+      void 0;
+    }
+  };
+
   const handleOpenEdit = (tenant) => {
     setEditingTenant(tenant);
     setEditFormData({
@@ -825,68 +388,31 @@ export default function AdminTenantsPage() {
     }
 
     setIsSubmitting(true);
-    const randomId = "TEN-" + Math.floor(1000 + Math.random() * 9000);
-    const domainPrefix = newTenantData.name.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-    const newRecord = {
-      id: randomId,
-      name: newTenantData.name.trim(),
-      ownerName: newTenantData.ownerName.trim() || "Workspace Owner",
-      category: newTenantData.category,
-      email: newTenantData.email.trim(),
-      phone: newTenantData.phone.trim() || "+1 (555) 019-2834",
-      registrationDate: "Nov 03, 2026",
-      plan: newTenantData.plan,
-      status: newTenantData.status,
-      branchesCount: 1,
-      branches: [
-        { id: "BR-NEW-1", name: newTenantData.name + " Main Branch", phone: newTenantData.phone || "+1 (555) 019-2834", status: "Active" }
-      ],
-      staffCount: 1,
-      staff: [
-        { id: "ST-NEW-1", name: newTenantData.ownerName || "Primary Administrator", designation: "Account Owner", email: newTenantData.email }
-      ],
-      servicesCount: 1,
-      services: [
-        { id: "SVC-NEW-1", name: "Initial Consultation", price: "$50", duration: "30 mins" }
-      ],
-      subscription: {
-        planName: newTenantData.plan + " Tier",
-        billingCycle: "Monthly",
-        renewalDate: "Dec 03, 2026",
-        monthlyValue: newTenantData.plan === "Enterprise" ? "$499 / month" : (newTenantData.plan === "Pro" ? "$149 / month" : "$49 / month"),
-        status: "Active"
-      },
-      activities: [
-        { date: "Nov 03, 2026 14:00", text: "Workspace created by assigned administrator." }
-      ],
-      domain: domainPrefix + ".globeslot.io"
-    };
-
     try {
-      await tenantService.create({
-        name: newRecord.name,
-        category: newRecord.category,
-        email: newRecord.email,
-        phone: newRecord.phone,
+      const res = await tenantService.create({
+        name: newTenantData.name.trim(),
+        category: newTenantData.category,
+        email: newTenantData.email.trim(),
+        phone: newTenantData.phone.trim(),
       });
-    } catch {
-      void 0;
+      setIsAddModalOpen(false);
+      setNewTenantData({
+        name: "",
+        ownerName: "",
+        category: "Clinics",
+        email: "",
+        phone: "",
+        plan: "Pro",
+        status: "Active",
+      });
+      showToast("Successfully provisioned " + (res?.data?.tenant?.name || newTenantData.name), "success");
+      await fetchTenants();
+    } catch (err) {
+      const msg = err?.response?.data?.message || "Failed to provision tenant organization.";
+      showToast(msg, "error");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setTenants((prev) => [newRecord, ...prev]);
-    setIsSubmitting(false);
-    setIsAddModalOpen(false);
-    setNewTenantData({
-      name: "",
-      ownerName: "",
-      category: "Clinics",
-      email: "",
-      phone: "",
-      plan: "Pro",
-      status: "Active",
-    });
-    showToast("Successfully provisioned " + newRecord.name, "success");
   };
 
   const handleSaveEdit = async (e) => {
@@ -897,65 +423,65 @@ export default function AdminTenantsPage() {
     }
 
     setIsSubmitting(true);
-    const updated = {
-      ...editingTenant,
-      name: editFormData.name.trim(),
-      ownerName: editFormData.ownerName.trim() || editingTenant.ownerName,
-      category: editFormData.category || editingTenant.category,
-      email: editFormData.email.trim(),
-      phone: editFormData.phone.trim() || editingTenant.phone,
-      status: editFormData.status || editingTenant.status,
-    };
-
     try {
-      await tenantService.update(editingTenant.id, updated);
-    } catch {
-      void 0;
+      const payload = {
+        name: editFormData.name.trim(),
+        ownerName: editFormData.ownerName.trim(),
+        category: editFormData.category,
+        email: editFormData.email.trim(),
+        phone: editFormData.phone.trim(),
+        status: editFormData.status,
+      };
+      const res = await tenantService.update(editingTenant.id, payload);
+      const updated = res?.data?.tenant || res?.data?.business || {
+        ...editingTenant,
+        ...payload,
+      };
+      setTenants((prev) =>
+        prev.map((t) => (t.id === editingTenant.id ? updated : t))
+      );
+      if (selectedTenant && selectedTenant.id === editingTenant.id) {
+        setSelectedTenant(updated);
+      }
+      setEditingTenant(null);
+      showToast("Saved updates for " + updated.name, "success");
+      await fetchTenants();
+    } catch (err) {
+      const msg = err?.response?.data?.message || "Failed to update tenant organization.";
+      showToast(msg, "error");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setTenants((prev) =>
-      prev.map((t) => (t.id === editingTenant.id ? updated : t))
-    );
-    if (selectedTenant && selectedTenant.id === editingTenant.id) {
-      setSelectedTenant(updated);
-    }
-    setIsSubmitting(false);
-    setEditingTenant(null);
-    showToast("Saved updates for " + updated.name, "success");
   };
 
   const handleExecuteConfirmation = async () => {
     if (!confirmationAction) return;
     const { type, tenant } = confirmationAction;
     setIsSubmitting(true);
-
-    let nextStatus = tenant.status;
-    if (type === "SUSPEND") nextStatus = "Suspended";
-    if (type === "ACTIVATE") nextStatus = "Active";
-
-    const updated = { ...tenant, status: nextStatus };
-
+    const nextStatus = type === "SUSPEND" ? "Suspended" : "Active";
     try {
-      await tenantService.update(tenant.id, { status: nextStatus });
-    } catch {
-      void 0;
+      const res = await tenantService.update(tenant.id, { status: nextStatus });
+      const updated = res?.data?.tenant || res?.data?.business || { ...tenant, status: nextStatus };
+      setTenants((prev) =>
+        prev.map((t) => (t.id === tenant.id ? updated : t))
+      );
+      if (selectedTenant && selectedTenant.id === tenant.id) {
+        setSelectedTenant(updated);
+      }
+      showToast(
+        type === "SUSPEND"
+          ? "Suspended workspace: " + tenant.name
+          : "Reactivated workspace: " + tenant.name,
+        type === "SUSPEND" ? "warning" : "success"
+      );
+      await fetchTenants();
+    } catch (err) {
+      const msg = err?.response?.data?.message || "Failed to update tenant status.";
+      showToast(msg, "error");
+    } finally {
+      setIsSubmitting(false);
+      setConfirmationAction(null);
     }
-
-    setTenants((prev) =>
-      prev.map((t) => (t.id === tenant.id ? updated : t))
-    );
-    if (selectedTenant && selectedTenant.id === tenant.id) {
-      setSelectedTenant(updated);
-    }
-
-    setIsSubmitting(false);
-    setConfirmationAction(null);
-    showToast(
-      type === "SUSPEND"
-        ? "Suspended workspace: " + tenant.name
-        : "Reactivated workspace: " + tenant.name,
-      type === "SUSPEND" ? "warning" : "success"
-    );
   };
 
   const handleExecuteRequestAction = async () => {
@@ -1123,7 +649,7 @@ export default function AdminTenantsPage() {
       )}
 
       {requestConfirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-start gap-3.5">
               <div className={"p-3 rounded-xl shrink-0 " + (requestConfirmAction.type === "REJECT" ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-600")}>
@@ -1171,7 +697,7 @@ export default function AdminTenantsPage() {
       )}
 
       {selectedRequestDetails && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-2xl w-full p-6 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex items-start justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
@@ -1360,7 +886,7 @@ export default function AdminTenantsPage() {
       )}
 
       {confirmationAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-start gap-3.5">
               <div className={"p-3 rounded-xl shrink-0 " + (confirmationAction.type === "SUSPEND" ? "bg-rose-50 text-rose-600" : "bg-blue-50 text-blue-600")}>
@@ -1408,7 +934,7 @@ export default function AdminTenantsPage() {
       )}
 
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -1523,7 +1049,7 @@ export default function AdminTenantsPage() {
       )}
 
       {editingTenant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -1633,7 +1159,7 @@ export default function AdminTenantsPage() {
       )}
 
       {selectedTenant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-2xl w-full p-6 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex items-start justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
@@ -1787,7 +1313,7 @@ export default function AdminTenantsPage() {
             <span>Refresh</span>
           </button>
 
-          {activeTab === "tenants" && hasTenantPermission && (
+          {activeTab === "tenants" && canCreateTenant && (
             <button
               type="button"
               onClick={() => setIsAddModalOpen(true)}
@@ -2141,10 +1667,27 @@ export default function AdminTenantsPage() {
                   </thead>
 
                   <tbody className="divide-y divide-slate-100">
-                    {paginatedTenants.length === 0 ? (
+                    {loading ? (
                       <tr>
-                        <td colSpan={9} className="py-12 text-center text-slate-400 text-xs">
-                          No tenant organizations found matching the filter criteria.
+                        <td colSpan={9} className="py-16 text-center text-slate-400">
+                          <div className="flex flex-col items-center justify-center gap-2">
+                            <Loader2 className="w-6 h-6 animate-spin text-brand-600" />
+                            <span className="text-xs font-medium text-slate-500">Loading tenant organizations...</span>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : paginatedTenants.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} className="py-16 text-center text-slate-400">
+                          <div className="flex flex-col items-center justify-center gap-2">
+                            <Building2 className="w-8 h-8 text-slate-300 stroke-[1.5]" />
+                            <p className="text-sm font-semibold text-slate-700">No tenant organizations found</p>
+                            <p className="text-xs text-slate-400 max-w-sm">
+                              {tenants.length === 0
+                                ? "No tenant organizations are currently assigned to your administrator account."
+                                : "No tenants match your active search and filter criteria."}
+                            </p>
+                          </div>
                         </td>
                       </tr>
                     ) : (
@@ -2189,7 +1732,7 @@ export default function AdminTenantsPage() {
                                 menuClassName="right-0 left-auto"
                                 onChange={(val) => {
                                   if (val === "view") {
-                                    setSelectedTenant(tenant);
+                                    handleViewTenant(tenant);
                                   } else if (val === "edit") {
                                     handleOpenEdit(tenant);
                                   } else if (val === "suspend") {

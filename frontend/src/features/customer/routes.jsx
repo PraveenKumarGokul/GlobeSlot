@@ -37,7 +37,6 @@ export const customerRoutes = (
     <Route path="history" element={<HistoryPage />} />
     <Route path="notifications" element={<NotificationsPage />} />
     <Route path="saved-providers" element={<ServicesPage />} />
-    <Route path="saved-payments" element={<HistoryPage />} />
     <Route path="reviews" element={<BookingsPage />} />
     <Route path="addresses" element={<ProfilePage />} />
     <Route path="profile" element={<ProfilePage />} />

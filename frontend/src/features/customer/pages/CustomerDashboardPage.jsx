@@ -218,7 +218,7 @@ export default function CustomerDashboardPage() {
                 </span>
               )}
             </div>
-            <h2 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">{greeting}</h2>
+            <h2 className="mt-5 text-3xl font-bold tracking-tight text-white !text-white sm:text-4xl" style={{ color: '#ffffff' }}>{greeting}</h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-blue-100 sm:text-base">
               {loading ? 'Your appointment overview is loading.' : firstBooking ? `Your next appointment is ${firstBooking.service} on ${firstBooking.date} at ${firstBooking.time}.` : error ? 'Your appointment overview will appear when the service is available.' : 'You don’t have an upcoming appointment. Browse services or book a time that works for you.'}
             </p>

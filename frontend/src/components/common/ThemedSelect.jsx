@@ -52,6 +52,7 @@ export default function ThemedSelect({
           >
             {options.map((option) => {
               const isSelected = String(option.value) === String(value);
+              const OptionIcon = option.icon;
               return (
                 <button
                   key={option.value}
@@ -61,12 +62,23 @@ export default function ThemedSelect({
                     setIsOpen(false);
                   }}
                   className={`w-full flex items-center justify-between gap-3 px-3 py-2 text-xs rounded-lg transition-all cursor-pointer text-left ${
-                    isSelected
+                    option.className
+                      ? option.className
+                      : isSelected
                       ? "bg-blue-50 text-blue-700 font-semibold"
                       : "text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium"
                   }`}
                 >
-                  <span className="whitespace-nowrap">{option.label}</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    {OptionIcon && (
+                      <OptionIcon
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          option.iconClassName || ""
+                        }`}
+                      />
+                    )}
+                    <span className="whitespace-nowrap truncate">{option.label}</span>
+                  </div>
                   {isSelected && (
                     <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                   )}

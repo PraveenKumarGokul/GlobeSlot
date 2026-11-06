@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import {
@@ -24,6 +24,7 @@ import {
   AlertTriangle,
   Loader2,
   Check,
+  RefreshCw,
   Layers,
   UserCheck,
   Sparkles,
@@ -31,152 +32,7 @@ import {
 } from "lucide-react";
 import { tenantService } from "../../../services/tenantService.js";
 
-const initialTenants = [
-  {
-    id: "TEN-8841",
-    name: "Wellness Health",
-    category: "Healthcare & Medical",
-    domain: "wellnesshealth.globeslot.io",
-    contact: "Dr. Evelyn Reed",
-    email: "evelyn@wellnesshealth.com",
-    plan: "Enterprise",
-    status: "Active",
-    usersCount: 42,
-    registrationDate: "Oct 14, 2026",
-  },
-  {
-    id: "TEN-8835",
-    name: "Studio North",
-    category: "Design & Architecture",
-    domain: "studionorth.globeslot.io",
-    contact: "Marcus Vance",
-    email: "marcus@studionorth.design",
-    plan: "Pro",
-    status: "Active",
-    usersCount: 19,
-    registrationDate: "Oct 11, 2026",
-  },
-  {
-    id: "TEN-8828",
-    name: "Horizon Dental",
-    category: "Dental Specialists",
-    domain: "horizondental.globeslot.io",
-    contact: "Dr. Clara Thorne",
-    email: "clara@horizondental.org",
-    plan: "Pro",
-    status: "Pending",
-    usersCount: 14,
-    registrationDate: "Oct 25, 2026",
-  },
-  {
-    id: "TEN-8812",
-    name: "Atlas Consulting",
-    category: "Management Consulting",
-    domain: "atlasconsulting.globeslot.io",
-    contact: "Julian Drake",
-    email: "julian@atlasconsulting.io",
-    plan: "Enterprise",
-    status: "Suspended",
-    usersCount: 56,
-    registrationDate: "Sep 29, 2026",
-  },
-  {
-    id: "TEN-8804",
-    name: "Bloom Wellness",
-    category: "Health & Fitness",
-    domain: "bloomwellness.globeslot.io",
-    contact: "Maya Patel",
-    email: "maya@bloomwellness.com",
-    plan: "Starter",
-    status: "Active",
-    usersCount: 8,
-    registrationDate: "Sep 18, 2026",
-  },
-  {
-    id: "TEN-8796",
-    name: "Apex Legal Solutions",
-    category: "Legal & Compliance",
-    domain: "apexlegal.globeslot.io",
-    contact: "Robert Sterling",
-    email: "r.sterling@apexlegal.com",
-    plan: "Enterprise",
-    status: "Active",
-    usersCount: 38,
-    registrationDate: "Sep 08, 2026",
-  },
-  {
-    id: "TEN-8788",
-    name: "Nova Dental Specialists",
-    category: "Dental Specialists",
-    domain: "novadental.globeslot.io",
-    contact: "Dr. Kevin Zhao",
-    email: "kevin@novadental.com",
-    plan: "Pro",
-    status: "Pending",
-    usersCount: 11,
-    registrationDate: "Oct 26, 2026",
-  },
-  {
-    id: "TEN-8774",
-    name: "Beacon Veterinary Care",
-    category: "Veterinary Medicine",
-    domain: "beaconvet.globeslot.io",
-    contact: "Sarah Jenkins",
-    email: "s.jenkins@beaconvet.net",
-    plan: "Starter",
-    status: "Suspended",
-    usersCount: 6,
-    registrationDate: "Aug 24, 2026",
-  },
-  {
-    id: "TEN-8761",
-    name: "Zenith Therapy Collective",
-    category: "Mental Health & Therapy",
-    domain: "zeniththerapy.globeslot.io",
-    contact: "Amara Finch",
-    email: "amara@zeniththerapy.org",
-    plan: "Pro",
-    status: "Active",
-    usersCount: 22,
-    registrationDate: "Aug 12, 2026",
-  },
-  {
-    id: "TEN-8750",
-    name: "Aura Aesthetics Clinic",
-    category: "Dermatology & Aesthetics",
-    domain: "auraaesthetics.globeslot.io",
-    contact: "Dr. Liam Thorne",
-    email: "liam@auraaesthetics.io",
-    plan: "Enterprise",
-    status: "Active",
-    usersCount: 31,
-    registrationDate: "Jul 30, 2026",
-  },
-  {
-    id: "TEN-8742",
-    name: "Summit Physical Therapy",
-    category: "Physical Therapy",
-    domain: "summitpt.globeslot.io",
-    contact: "David Miller",
-    email: "david@summitpt.org",
-    plan: "Pro",
-    status: "Pending",
-    usersCount: 16,
-    registrationDate: "Oct 27, 2026",
-  },
-  {
-    id: "TEN-8730",
-    name: "Vanguard Dynamics",
-    category: "Technology & Software",
-    domain: "vanguarddynamics.globeslot.io",
-    contact: "Alicia Zhang",
-    email: "alicia@vanguarddynamics.com",
-    plan: "Enterprise",
-    status: "Active",
-    usersCount: 64,
-    registrationDate: "Jun 15, 2026",
-  },
-];
+const initialTenants = [];
 
 const CATEGORY_OPTIONS = [
   { value: "Healthcare & Medical", label: "Healthcare & Medical" },
@@ -220,7 +76,6 @@ const MODAL_STATUS_OPTIONS = [
   { value: "Active", label: "Active" },
   { value: "Pending", label: "Pending Review" },
 ];
-
 
 const initialTenantRequests = [
   {
@@ -293,7 +148,9 @@ const initialAuthorizedServices = [
 ];
 
 export default function TenantsPage() {
-  const [tenants, setTenants] = useState(initialTenants);
+  const [tenants, setTenants] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [planFilter, setPlanFilter] = useState("ALL");
@@ -351,45 +208,63 @@ export default function TenantsPage() {
     }, 3500);
   };
 
+  const fetchTenants = async () => {
+    setLoading(true);
+    setApiError(null);
+    try {
+      const res = await tenantService.getAll();
+      if (res?.data?.tenants && Array.isArray(res.data.tenants)) {
+        setTenants(res.data.tenants);
+      } else {
+        setTenants([]);
+      }
+    } catch (err) {
+      setApiError(err?.response?.data?.message || "Failed to retrieve tenants from backend.");
+      setTenants([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTenants();
+  }, []);
+
   const handleCreateTenant = async (e) => {
     e.preventDefault();
-    if (!newTenantData.name.trim()) return;
-
-    setIsSubmitting(true);
-    const randomId = `TEN-${Math.floor(1000 + Math.random() * 9000)}`;
-    const sanitizedDomain = `${newTenantData.name.toLowerCase().replace(/[^a-z0-9]/g, "")}.globeslot.io`;
-
-    const newTenant = {
-      id: randomId,
-      name: newTenantData.name.trim(),
-      category: newTenantData.category || "Professional Services",
-      domain: sanitizedDomain,
-      contact: newTenantData.contact.trim() || "Platform Administrator",
-      email: newTenantData.email.trim() || `admin@${sanitizedDomain}`,
-      plan: newTenantData.plan,
-      status: newTenantData.status,
-      usersCount: 1,
-      registrationDate: "Oct 28, 2026",
-    };
-
-    try {
-      await tenantService.create(newTenant);
-    } catch (err) {
-      void err;
+    if (!newTenantData.name.trim()) {
+      showToast("Business name is required.", "error");
+      return;
     }
 
-    setTenants((prev) => [newTenant, ...prev]);
-    setIsSubmitting(false);
-    setIsAddModalOpen(false);
-    setNewTenantData({
-      name: "",
-      category: "Healthcare & Medical",
-      contact: "",
-      email: "",
-      plan: "Pro",
-      status: "Active",
-    });
-    showToast(`Provisioned new tenant: ${newTenant.name}`, "success");
+    setIsSubmitting(true);
+    try {
+      const res = await tenantService.create({
+        name: newTenantData.name.trim(),
+        category: newTenantData.category,
+        contact: newTenantData.contact.trim(),
+        email: newTenantData.email.trim(),
+        plan: newTenantData.plan,
+        status: newTenantData.status,
+      });
+
+      const created = res?.data?.tenant || res?.data?.business;
+      setIsAddModalOpen(false);
+      setNewTenantData({
+        name: "",
+        category: "Healthcare & Medical",
+        contact: "",
+        email: "",
+        plan: "Pro",
+        status: "Active",
+      });
+      showToast(`Provisioned new tenant: ${created?.name || newTenantData.name}`, "success");
+      await fetchTenants();
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to create tenant.", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleOpenEdit = (tenant) => {
@@ -404,11 +279,13 @@ export default function TenantsPage() {
 
   const handleSaveEdit = async (e) => {
     e.preventDefault();
-    if (!editFormData.name.trim()) return;
+    if (!editFormData.name.trim()) {
+      showToast("Business name is required.", "error");
+      return;
+    }
 
     setIsSubmitting(true);
-    const updated = {
-      ...editingTenant,
+    const updatedPayload = {
       name: editFormData.name.trim(),
       category: editFormData.category || editingTenant.category,
       contact: editFormData.contact.trim() || editingTenant.contact,
@@ -416,20 +293,23 @@ export default function TenantsPage() {
     };
 
     try {
-      await tenantService.update(editingTenant.id, updated);
-    } catch (err) {
-      void err;
-    }
+      const res = await tenantService.update(editingTenant.id, updatedPayload);
+      const updated = res?.data?.tenant || res?.data?.business || { ...editingTenant, ...updatedPayload };
 
-    setTenants((prev) =>
-      prev.map((t) => (t.id === editingTenant.id ? updated : t)),
-    );
-    if (selectedTenant && selectedTenant.id === editingTenant.id) {
-      setSelectedTenant(updated);
+      setTenants((prev) =>
+        prev.map((t) => (t.id === editingTenant.id ? updated : t)),
+      );
+      if (selectedTenant && selectedTenant.id === editingTenant.id) {
+        setSelectedTenant(updated);
+      }
+      setEditingTenant(null);
+      showToast(`Updated details for ${updated.name}`, "success");
+      await fetchTenants();
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to update tenant details.", "error");
+    } finally {
+      setIsSubmitting(false);
     }
-    setIsSubmitting(false);
-    setEditingTenant(null);
-    showToast(`Updated details for ${updated.name}`, "success");
   };
 
   const handleOpenSubscription = (tenant) => {
@@ -441,31 +321,32 @@ export default function TenantsPage() {
     if (!subscriptionTenant) return;
     setIsSubmitting(true);
 
-    const updated = {
-      ...subscriptionTenant,
-      plan: selectedNewPlan,
-    };
-
     try {
-      await tenantService.update(subscriptionTenant.id, {
+      const res = await tenantService.update(subscriptionTenant.id, {
         plan: selectedNewPlan,
       });
-    } catch (err) {
-      void err;
-    }
+      const updated = res?.data?.tenant || res?.data?.business || {
+        ...subscriptionTenant,
+        plan: selectedNewPlan,
+      };
 
-    setTenants((prev) =>
-      prev.map((t) => (t.id === subscriptionTenant.id ? updated : t)),
-    );
-    if (selectedTenant && selectedTenant.id === subscriptionTenant.id) {
-      setSelectedTenant(updated);
+      setTenants((prev) =>
+        prev.map((t) => (t.id === subscriptionTenant.id ? updated : t)),
+      );
+      if (selectedTenant && selectedTenant.id === subscriptionTenant.id) {
+        setSelectedTenant(updated);
+      }
+      setSubscriptionTenant(null);
+      showToast(
+        `Updated subscription for ${updated.name} to ${selectedNewPlan}`,
+        "success",
+      );
+      await fetchTenants();
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to update subscription plan.", "error");
+    } finally {
+      setIsSubmitting(false);
     }
-    setIsSubmitting(false);
-    setSubscriptionTenant(null);
-    showToast(
-      `Updated subscription for ${updated.name} to ${selectedNewPlan}`,
-      "success",
-    );
   };
 
   const handleExecuteConfirmation = async () => {
@@ -479,32 +360,46 @@ export default function TenantsPage() {
     if (type === "REACTIVATE" || type === "APPROVE") targetStatus = "Active";
 
     try {
-      await tenantService.update(tenant.id, { status: targetStatus });
+      const res = await tenantService.update(tenant.id, { status: targetStatus });
+      const updated = res?.data?.tenant || res?.data?.business || { ...tenant, status: targetStatus };
+
+      setTenants((prev) =>
+        prev.map((t) =>
+          t.id === tenant.id ? updated : t,
+        ),
+      );
+
+      if (selectedTenant && selectedTenant.id === tenant.id) {
+        setSelectedTenant(updated);
+      }
+
+      showToast(
+        type === "SUSPEND"
+          ? `Suspended tenant account: ${tenant.name}`
+          : type === "APPROVE"
+            ? `Approved registration for ${tenant.name}`
+            : `Reactivated tenant account: ${tenant.name}`,
+        type === "SUSPEND" ? "warning" : "success",
+      );
+      await fetchTenants();
     } catch (err) {
-      void err;
+      showToast(err?.response?.data?.message || "Failed to update tenant status.", "error");
+    } finally {
+      setIsSubmitting(false);
+      setConfirmationAction(null);
     }
+  };
 
-    setTenants((prev) =>
-      prev.map((t) =>
-        t.id === tenant.id ? { ...t, status: targetStatus } : t,
-      ),
-    );
-
-    if (selectedTenant && selectedTenant.id === tenant.id) {
-      setSelectedTenant({ ...selectedTenant, status: targetStatus });
+  const handleViewTenant = async (tenant) => {
+    setSelectedTenant(tenant);
+    try {
+      const res = await tenantService.getById(tenant.id);
+      if (res?.data?.tenant) {
+        setSelectedTenant(res.data.tenant);
+      }
+    } catch {
+      void 0;
     }
-
-    showToast(
-      type === "SUSPEND"
-        ? `Suspended tenant account: ${tenant.name}`
-        : type === "APPROVE"
-          ? `Approved registration for ${tenant.name}`
-          : `Reactivated tenant account: ${tenant.name}`,
-      type === "SUSPEND" ? "warning" : "success",
-    );
-
-    setIsSubmitting(false);
-    setConfirmationAction(null);
   };
 
   const handleExportTenants = () => {
@@ -681,7 +576,7 @@ export default function TenantsPage() {
       )}
 
       {confirmationAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-start gap-3.5">
               <div
@@ -770,7 +665,7 @@ export default function TenantsPage() {
       )}
 
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -920,7 +815,7 @@ export default function TenantsPage() {
       )}
 
       {editingTenant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -1032,7 +927,7 @@ export default function TenantsPage() {
       )}
 
       {subscriptionTenant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -1140,7 +1035,7 @@ export default function TenantsPage() {
       )}
 
       {selectedTenant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
@@ -1351,7 +1246,7 @@ export default function TenantsPage() {
           </div>
 
           {selectedRequest && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+            <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
               <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
                 <div className="flex items-start justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-3">
@@ -1699,13 +1594,25 @@ export default function TenantsPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Tenant</span>
-        </button>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={fetchTenants}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Tenant</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -1807,7 +1714,7 @@ export default function TenantsPage() {
             </button>
           </div>
 
-          <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-[300px]">
+          <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-[360px] pb-16">
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                 <tr>
@@ -1830,7 +1737,21 @@ export default function TenantsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {paginatedTenants.length === 0 ? (
+                {loading ? (
+                  <tr>
+                    <td colSpan="6" className="px-5 py-14 text-center">
+                      <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
+                        <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-3" />
+                        <h4 className="text-sm font-bold text-slate-900">
+                          Loading tenants...
+                        </h4>
+                        <p className="text-xs text-slate-500 mt-1">
+                          Fetching tenant organizations from database.
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : paginatedTenants.length === 0 ? (
                   <tr>
                     <td colSpan="6" className="px-5 py-14 text-center">
                       <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
@@ -1841,16 +1762,18 @@ export default function TenantsPage() {
                           No tenants found
                         </h4>
                         <p className="text-xs text-slate-500 mt-1 text-center">
-                          No organizations match your current search query or
-                          applied filters. Try adjusting your query or resetting
-                          filters.
+                          {tenants.length === 0
+                            ? "No tenant organizations are currently registered in the database."
+                            : "No organizations match your current search query or applied filters."}
                         </p>
-                        <button
-                          onClick={handleResetFilters}
-                          className="mt-4 px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-                        >
-                          Reset All Filters
-                        </button>
+                        {tenants.length > 0 && (
+                          <button
+                            onClick={handleResetFilters}
+                            className="mt-4 px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                          >
+                            Reset All Filters
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1923,8 +1846,8 @@ export default function TenantsPage() {
                         </span>
                       </td>
 
-                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                        <div className="relative inline-block text-left">
+                      <td className={`px-5 py-3.5 text-right whitespace-nowrap ${openActionId === tenant.id ? "relative z-30" : ""}`}>
+                        <div className={`relative inline-block text-left ${openActionId === tenant.id ? "z-30" : ""}`}>
                           <button
                             type="button"
                             onClick={() =>
@@ -1943,8 +1866,8 @@ export default function TenantsPage() {
                             <ChevronDown
                               className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${
                                 openActionId === tenant.id
-                                  ? "rotate-180 text-blue-600"
-                                  : ""
+                                ? "rotate-180 text-blue-600"
+                                : ""
                               }`}
                             />
                           </button>
@@ -1957,7 +1880,7 @@ export default function TenantsPage() {
                               />
                               <div
                                 className={`absolute right-0 w-48 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 text-xs ${
-                                  idx >= paginatedTenants.length - 2
+                                  idx >= 3 && idx >= paginatedTenants.length - 2
                                     ? "bottom-full mb-1.5"
                                     : "top-full mt-1.5"
                                 }`}
@@ -1966,7 +1889,7 @@ export default function TenantsPage() {
                                   type="button"
                                   onClick={() => {
                                     setOpenActionId(null);
-                                    setSelectedTenant(tenant);
+                                    handleViewTenant(tenant);
                                   }}
                                   className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors font-medium cursor-pointer"
                                 >

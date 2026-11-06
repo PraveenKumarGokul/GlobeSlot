@@ -16,7 +16,6 @@ export default function Sidebar({
       if (!item) return false
       const label = (item.label || '').toLowerCase()
       const path = (item.path || '').toLowerCase()
-      if (label.includes('notification') || path.includes('/notifications')) return false
       if (label.includes('profile') || path.includes('/profile')) return false
       if (label.includes('log out') || label.includes('logout')) return false
       return true
@@ -26,7 +25,6 @@ export default function Sidebar({
     if (!item) return false
     const label = (item.label || '').toLowerCase()
     const path = (item.path || '').toLowerCase()
-    if (label.includes('notification') || path.includes('/notifications')) return false
     if (label.includes('profile') || path.includes('/profile')) return false
     if (label.includes('log out') || label.includes('logout')) return false
     return true
@@ -50,7 +48,7 @@ export default function Sidebar({
               : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
           }`}
         >
-          <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3 min-w-0'} transition-all duration-300`}>
+          <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3 min-w-0 flex-1'} transition-all duration-300`}>
             {Icon && (
               <Icon
                 className={`w-5 h-5 shrink-0 transition-transform duration-300 ${
@@ -59,7 +57,7 @@ export default function Sidebar({
               />
             )}
             {!isCollapsed && (
-              <span className="truncate transition-all duration-300 ease-in-out max-w-[140px] opacity-100">
+              <span className="truncate transition-all duration-300 ease-in-out flex-1 opacity-100">
                 {item.label}
               </span>
             )}

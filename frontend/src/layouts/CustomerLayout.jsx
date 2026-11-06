@@ -20,6 +20,7 @@ export default function CustomerLayout({
       roleLabel="Customer Account"
       user={user}
       onLogout={onLogout}
+      collapsible={true}
     >
       <Outlet />
     </DashboardLayout>

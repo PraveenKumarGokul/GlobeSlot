@@ -1,0 +1,2 @@
+module.exports = require("../tenant-management/tenant-management.validation");
+

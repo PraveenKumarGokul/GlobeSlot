@@ -362,3 +362,12 @@
   -ms-overflow-style: none !important;
   scrollbar-width: none !important;
 }
+
+body:has(.modal-backdrop-active) {
+  overflow: hidden !important;
+}
+
+body:has(.modal-backdrop-active) main {
+  overflow: hidden !important;
+}
+

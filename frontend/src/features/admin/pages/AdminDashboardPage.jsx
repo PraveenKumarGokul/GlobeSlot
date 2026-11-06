@@ -514,7 +514,7 @@ export default function AdminDashboardPage() {
       )}
 
       {selectedTenant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
@@ -664,7 +664,7 @@ export default function AdminDashboardPage() {
             )}
           </div>
 
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white !text-white" style={{ color: '#ffffff' }}>
             Welcome back, {adminName}
           </h2>
           <p className="text-sm text-[#EDE9FE] max-w-2xl leading-relaxed">
