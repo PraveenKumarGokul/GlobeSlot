@@ -1,39 +1,30 @@
 import { useState, useMemo, useEffect } from "react";
+import { createPortal } from "react-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import authService from "../../../services/authService.js";
+import tenantService from "../../../services/tenantService.js";
 import {
   UserCog,
   Search,
   Plus,
-  ShieldCheck,
   Building2,
   CheckCircle2,
   X,
   KeyRound,
-  Shield,
   Eye,
   Pencil,
   AlertTriangle,
   RotateCcw,
   Trash2,
-  Download,
-  Filter,
   Check,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
-  Users,
-  Phone,
-  Mail,
-  Calendar,
   Clock,
   UserCheck,
   UserX,
   History,
+  Loader2,
   Lock,
-  Layers,
-  Sparkles,
-  ArrowRight
 } from "lucide-react";
 
 const AVAILABLE_PERMISSIONS = [
@@ -52,8 +43,8 @@ const AVAILABLE_PERMISSIONS = [
   { id: "perm_support", label: "Support & Helpdesk", desc: "Resolve customer and tenant escalation tickets" }
 ];
 
-const AVAILABLE_TENANTS = [
-  { id: "TEN-SHNOOR", name: "Shnoor Workspace", category: "Service Desks", city: "Global Cloud" },
+const DEFAULT_TENANTS = [
+  { id: "TEN-SHNOOR", name: "Shnoor", category: "Workspace", city: "Global Cloud" },
   { id: "TEN-8841", name: "Wellness Health Clinic", category: "Clinics", city: "San Francisco, CA" },
   { id: "TEN-8835", name: "Studio North Architecture", category: "Shops", city: "Seattle, WA" },
   { id: "TEN-8828", name: "Horizon Dental Specialists", category: "Clinics", city: "Austin, TX" },
@@ -62,122 +53,12 @@ const AVAILABLE_TENANTS = [
   { id: "TEN-8761", name: "Zenith Therapy Collective", category: "Clinics", city: "Boston, MA" }
 ];
 
-const INITIAL_ADMINS = [
-  {
-    id: "ADM-901",
-    name: "Marcus Vance",
-    email: "marcus.vance@globeslot.com",
-    phone: "+1 (555) 234-8901",
-    title: "Regional Operations Admin",
-    status: "Active",
-    lastActive: "12 mins ago",
-    createdDate: "Jan 18, 2026",
-    assignedTenants: ["Shnoor Workspace", "Studio North Architecture", "Horizon Dental Specialists"],
-    permissions: [
-      "Dashboard",
-      "Tenant Management",
-      "Tenant Requests",
-      "Appointment Monitoring",
-      "Service Management",
-      "Support & Helpdesk"
-    ],
-    activityHistory: [
-      { id: "ACT-1", action: "Approved appointment schedule APT-8824", target: "Studio North Architecture", timestamp: "Today, 02:15 PM" },
-      { id: "ACT-2", action: "Updated branch operating hours", target: "Shnoor Workspace", timestamp: "Yesterday, 11:30 AM" },
-      { id: "ACT-3", action: "Reviewed verification documents for Horizon Dental", target: "Horizon Dental Specialists", timestamp: "Oct 30, 2026" },
-      { id: "ACT-4", action: "Exported multi-tenant appointment utilization report", target: "Platform Global", timestamp: "Oct 25, 2026" }
-    ]
-  },
-  {
-    id: "ADM-902",
-    name: "Sarah Connor",
-    email: "sarah.connor@globeslot.com",
-    phone: "+1 (555) 876-4321",
-    title: "Compliance & Security Admin",
-    status: "Active",
-    lastActive: "1 hour ago",
-    createdDate: "Feb 04, 2026",
-    assignedTenants: ["Shnoor Workspace", "Wellness Health Clinic", "Apex Legal Solutions"],
-    permissions: [
-      "Dashboard",
-      "Tenant Management",
-      "User Management",
-      "Activity Logs",
-      "Reports & Analytics"
-    ],
-    activityHistory: [
-      { id: "ACT-5", action: "Audited multi-tenant API rate limit alerts", target: "Security Gateway", timestamp: "Today, 09:40 AM" },
-      { id: "ACT-6", action: "Revoked inactive user session token", target: "Apex Legal Solutions", timestamp: "Nov 02, 2026" },
-      { id: "ACT-7", action: "Generated quarterly security compliance certificate", target: "Platform Global", timestamp: "Oct 28, 2026" }
-    ]
-  },
-  {
-    id: "ADM-903",
-    name: "David Kim",
-    email: "david.kim@globeslot.com",
-    phone: "+1 (555) 432-9870",
-    title: "Billing & Accounts Admin",
-    status: "Inactive",
-    lastActive: "18 days ago",
-    createdDate: "Feb 28, 2026",
-    assignedTenants: ["Horizon Dental Specialists", "Wellness Health Clinic"],
-    permissions: [
-      "Dashboard",
-      "Subscription Monitoring",
-      "Payment & Transactions",
-      "Reports & Analytics",
-      "Support & Helpdesk"
-    ],
-    activityHistory: [
-      { id: "ACT-8", action: "Reconciled monthly payout invoices", target: "Stripe Billing", timestamp: "Oct 18, 2026" },
-      { id: "ACT-9", action: "Adjusted tax rates for healthcare subscriptions", target: "Wellness Health Clinic", timestamp: "Oct 12, 2026" }
-    ]
-  },
-  {
-    id: "ADM-904",
-    name: "Elena Rostova",
-    email: "elena.rostova@globeslot.com",
-    phone: "+1 (555) 345-6789",
-    title: "Clinical Operations Lead",
-    status: "Suspended",
-    lastActive: "3 weeks ago",
-    createdDate: "Mar 14, 2026",
-    assignedTenants: ["Wellness Health Clinic", "Beacon Veterinary Care"],
-    permissions: [
-      "Dashboard",
-      "Tenant Management",
-      "Appointment Monitoring",
-      "Service Management"
-    ],
-    activityHistory: [
-      { id: "ACT-10", action: "Suspended due to prolonged credential inactivity", target: "Super Admin Policy", timestamp: "Oct 15, 2026" }
-    ]
-  },
-  {
-    id: "ADM-905",
-    name: "Julian Drake",
-    email: "julian.drake@globeslot.com",
-    phone: "+1 (555) 654-3210",
-    title: "Customer Support Dispatcher",
-    status: "Active",
-    lastActive: "34 mins ago",
-    createdDate: "Apr 02, 2026",
-    assignedTenants: ["Shnoor Workspace", "Zenith Therapy Collective"],
-    permissions: [
-      "Dashboard",
-      "Appointment Monitoring",
-      "Announcements",
-      "Support & Helpdesk"
-    ],
-    activityHistory: [
-      { id: "ACT-11", action: "Resolved client intake booking conflict", target: "Zenith Therapy Collective", timestamp: "Today, 11:05 AM" },
-      { id: "ACT-12", action: "Dispatched operational reminder broadcast", target: "Shnoor Workspace", timestamp: "Yesterday, 04:20 PM" }
-    ]
-  }
-];
-
 export default function AdminManagementPage() {
-  const [admins, setAdmins] = useState(INITIAL_ADMINS);
+  const [admins, setAdmins] = useState([]);
+  const [availableTenants, setAvailableTenants] = useState(DEFAULT_TENANTS);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [tenantFilter, setTenantFilter] = useState("ALL");
@@ -188,9 +69,11 @@ export default function AdminManagementPage() {
   const [editingAdmin, setEditingAdmin] = useState(null);
   const [tenantReassignAdmin, setTenantReassignAdmin] = useState(null);
   const [permissionManageAdmin, setPermissionManageAdmin] = useState(null);
+  const [resetPasswordAdmin, setResetPasswordAdmin] = useState(null);
+  const [resetPasswordValue, setResetPasswordValue] = useState("");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [confirmationAction, setConfirmationAction] = useState(null);
-  const [toastMessage, setToastMessage] = useState("");
+  const [toast, setToast] = useState(null);
 
   const [newAdminForm, setNewAdminForm] = useState({
     name: "",
@@ -199,65 +82,60 @@ export default function AdminManagementPage() {
     title: "",
     password: "",
     status: "Active",
-    assignedTenants: ["Shnoor Workspace"],
+    assignedTenants: ["Shnoor"],
     permissions: [
       "Dashboard",
       "Tenant Management",
       "Appointment Monitoring",
-      "Help & Support"
+      "Support & Helpdesk"
     ]
   });
 
-  useEffect(() => {
-    async function loadBackendAdmins() {
-      try {
-        const res = await authService.getAdmins();
-        const serverAdmins = res?.data?.users || res?.data?.data || res?.data;
-        if (Array.isArray(serverAdmins) && serverAdmins.length > 0) {
-          const mapped = serverAdmins
-            .filter((u) => (u.role || "").toUpperCase() === "ADMIN")
-            .map((u, idx) => ({
-              id: u.id || `ADM-${900 + idx}`,
-              name: u.fullName || u.name || "Administrator",
-              email: u.email,
-              phone: u.phone || "+1 (555) 019-2834",
-              title: u.adminProfile?.title || u.title || "Platform Operations Admin",
-              status: u.isActive === false || u.status === "SUSPENDED" ? "Suspended" : (u.status || "Active"),
-              lastActive: u.lastActive || "Recently",
-              createdDate: u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Jan 18, 2026",
-              assignedTenants: Array.isArray(u.adminProfile?.assignedTenants) && u.adminProfile.assignedTenants.length > 0
-                ? u.adminProfile.assignedTenants
-                : ["Shnoor Workspace"],
-              permissions: Array.isArray(u.adminProfile?.permissions) && u.adminProfile.permissions.length > 0
-                ? u.adminProfile.permissions
-                : ["Dashboard", "Tenant Management", "Appointment Monitoring"],
-              activityHistory: [
-                { id: `ACT-LIVE-${idx}`, action: "Synchronized with central directory", target: "GlobeSlot Identity", timestamp: "Recently" }
-              ]
-            }));
-          if (mapped.length > 0) {
-            setAdmins((prev) => {
-              const combined = [...mapped];
-              prev.forEach((p) => {
-                if (!combined.some((c) => c.email.toLowerCase() === p.email.toLowerCase())) {
-                  combined.push(p);
-                }
-              });
-              return combined;
-            });
-          }
-        }
-      } catch {
-        void 0;
-      }
-    }
-    loadBackendAdmins();
-  }, []);
-
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(""), 3500);
+  const showToast = (message, isError = false) => {
+    setToast({ message, isError });
+    setTimeout(() => setToast(null), 3500);
   };
+
+  const loadAdmins = async () => {
+    setIsLoading(true);
+    try {
+      const res = await authService.getAdmins();
+      const serverAdmins = res?.data?.admins || res?.data?.users || res?.data?.data || res?.data;
+      if (Array.isArray(serverAdmins)) {
+        setAdmins(serverAdmins);
+      } else {
+        setAdmins([]);
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to load administrators from server.", true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const loadTenants = async () => {
+    try {
+      const res = await tenantService.getAll();
+      const list = res?.data?.tenants || res?.data?.data || res?.data || [];
+      if (Array.isArray(list) && list.length > 0) {
+        setAvailableTenants(
+          list.map((t) => ({
+            id: t.id,
+            name: t.name,
+            category: t.category || (t.type ? t.type.charAt(0) + t.type.slice(1).toLowerCase() : "Workspace"),
+            city: t.city || (t.branches?.[0]?.name ? t.branches[0].name : "Primary Location")
+          }))
+        );
+      }
+    } catch {
+      void 0;
+    }
+  };
+
+  useEffect(() => {
+    loadAdmins();
+    loadTenants();
+  }, []);
 
   const totalAdminsCount = admins.length;
   const activeAdminsCount = useMemo(() => admins.filter((a) => a.status === "Active").length, [admins]);
@@ -266,28 +144,48 @@ export default function AdminManagementPage() {
 
   const totalAssignedTenantsCount = useMemo(() => {
     const set = new Set();
-    admins.forEach((a) => a.assignedTenants.forEach((t) => set.add(t)));
+    admins.forEach((a) => {
+      if (Array.isArray(a.assignedTenants)) {
+        a.assignedTenants.forEach((t) => set.add(t));
+      }
+    });
     return set.size;
   }, [admins]);
+
+  const tenantFilterOptions = useMemo(() => {
+    const opts = [{ value: "ALL", label: "All Assigned Tenants" }];
+    const unique = new Set();
+    availableTenants.forEach((t) => unique.add(t.name));
+    admins.forEach((a) => {
+      if (Array.isArray(a.assignedTenants)) {
+        a.assignedTenants.forEach((t) => unique.add(t));
+      }
+    });
+    unique.forEach((name) => {
+      opts.push({ value: name, label: name });
+    });
+    return opts;
+  }, [availableTenants, admins]);
 
   const filteredAdmins = useMemo(() => {
     return admins.filter((admin) => {
       const q = searchQuery.toLowerCase().trim();
+      const adminTenants = Array.isArray(admin.assignedTenants) ? admin.assignedTenants : [];
       const matchesSearch =
         !q ||
-        admin.name.toLowerCase().includes(q) ||
-        admin.email.toLowerCase().includes(q) ||
-        admin.phone.toLowerCase().includes(q) ||
-        admin.title.toLowerCase().includes(q) ||
-        admin.id.toLowerCase().includes(q) ||
-        admin.assignedTenants.some((t) => t.toLowerCase().includes(q));
+        (admin.name && admin.name.toLowerCase().includes(q)) ||
+        (admin.email && admin.email.toLowerCase().includes(q)) ||
+        (admin.phone && admin.phone.toLowerCase().includes(q)) ||
+        (admin.title && admin.title.toLowerCase().includes(q)) ||
+        (admin.id && String(admin.id).toLowerCase().includes(q)) ||
+        adminTenants.some((t) => t.toLowerCase().includes(q));
 
       const matchesStatus =
-        statusFilter === "ALL" || admin.status.toUpperCase() === statusFilter.toUpperCase();
+        statusFilter === "ALL" || (admin.status && admin.status.toUpperCase() === statusFilter.toUpperCase());
 
       const matchesTenant =
         tenantFilter === "ALL" ||
-        admin.assignedTenants.some((t) => t.toLowerCase().includes(tenantFilter.toLowerCase()));
+        adminTenants.some((t) => t.toLowerCase().includes(tenantFilter.toLowerCase()));
 
       return matchesSearch && matchesStatus && matchesTenant;
     });
@@ -299,177 +197,289 @@ export default function AdminManagementPage() {
     return filteredAdmins.slice(startIndex, startIndex + pageSize);
   }, [filteredAdmins, currentPage, pageSize]);
 
-  const handleCreateAdmin = async (e) => {
-    e.preventDefault();
-    if (!newAdminForm.name.trim() || !newAdminForm.email.trim()) {
-      showToast("Admin name and email address are required.");
-      return;
-    }
-
-    const created = {
-      id: `ADM-${Math.floor(910 + Math.random() * 80)}`,
-      name: newAdminForm.name.trim(),
-      email: newAdminForm.email.trim(),
-      phone: newAdminForm.phone.trim() || "+1 (555) 019-2834",
-      title: newAdminForm.title.trim() || "Operations Administrator",
-      status: newAdminForm.status,
-      lastActive: "Just now",
-      createdDate: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-      assignedTenants: newAdminForm.assignedTenants.length > 0 ? newAdminForm.assignedTenants : ["Shnoor Workspace"],
-      permissions: newAdminForm.permissions.length > 0 ? newAdminForm.permissions : ["Dashboard", "Tenant Management"],
-      activityHistory: [
-        {
-          id: `ACT-INIT-${Date.now()}`,
-          action: "Provisioned by Super Admin with initial permission grant",
-          target: "Platform Global",
-          timestamp: "Just now"
-        }
-      ]
-    };
-
+  const handleOpenDetails = async (admin) => {
+    setSelectedAdmin(admin);
     try {
-      await authService.createAdmin({
-        name: created.name,
-        email: created.email,
-        role: "ADMIN",
-        phone: created.phone,
-        title: created.title,
-        status: created.status,
-        assignedTenants: created.assignedTenants,
-        permissions: created.permissions,
-        password: newAdminForm.password || "TempAdminPass123!"
-      });
+      const res = await authService.getAdminById(admin.id);
+      const detail = res?.data?.admin || res?.data?.user;
+      if (detail) {
+        setSelectedAdmin(detail);
+      }
     } catch {
       void 0;
     }
-
-    setAdmins([created, ...admins]);
-    setIsAddModalOpen(false);
-    setNewAdminForm({
-      name: "",
-      email: "",
-      phone: "",
-      title: "",
-      password: "",
-      status: "Active",
-      assignedTenants: ["Shnoor Workspace"],
-      permissions: [
-        "Dashboard",
-        "Tenant Management",
-        "Appointment Monitoring",
-        "Help & Support"
-      ]
-    });
-    showToast(`Admin account provisioned successfully for ${created.name}`);
   };
 
-  const handleUpdateAdminProfile = (e) => {
+  const handleCreateAdmin = async (e) => {
+    e.preventDefault();
+    const name = newAdminForm.name.trim();
+    const email = newAdminForm.email.trim();
+    const password = newAdminForm.password.trim();
+
+    if (!name || !email) {
+      showToast("Admin name and email address are required.", true);
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showToast("Please enter a valid email address.", true);
+      return;
+    }
+
+    if (password && password.length < 6) {
+      showToast("Temporary password must be at least 6 characters long.", true);
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await authService.createAdmin({
+        name,
+        email,
+        role: "ADMIN",
+        phone: newAdminForm.phone.trim() || "+1 (555) 019-2834",
+        title: newAdminForm.title.trim() || "Operations Administrator",
+        status: newAdminForm.status,
+        assignedTenants: newAdminForm.assignedTenants.length > 0 ? newAdminForm.assignedTenants : ["Shnoor"],
+        permissions: newAdminForm.permissions.length > 0 ? newAdminForm.permissions : ["Dashboard", "Tenant Management"],
+        password: password || "TempAdminPass123!"
+      });
+
+      const created = res?.data?.admin || res?.data?.user;
+      if (created) {
+        setAdmins((prev) => [created, ...prev.filter((a) => a.id !== created.id)]);
+      } else {
+        await loadAdmins();
+      }
+
+      setIsAddModalOpen(false);
+      setNewAdminForm({
+        name: "",
+        email: "",
+        phone: "",
+        title: "",
+        password: "",
+        status: "Active",
+        assignedTenants: availableTenants.length > 0 ? [availableTenants[0].name] : ["Shnoor"],
+        permissions: [
+          "Dashboard",
+          "Tenant Management",
+          "Appointment Monitoring",
+          "Support & Helpdesk"
+        ]
+      });
+      showToast(`Admin account provisioned successfully for ${name}`);
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to create administrator account.", true);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleUpdateAdminProfile = async (e) => {
     e.preventDefault();
     if (!editingAdmin) return;
 
-    setAdmins((prev) =>
-      prev.map((a) => (a.id === editingAdmin.id ? editingAdmin : a))
-    );
-    if (selectedAdmin?.id === editingAdmin.id) {
-      setSelectedAdmin(editingAdmin);
+    setIsSubmitting(true);
+    try {
+      const res = await authService.updateAdmin(editingAdmin.id, {
+        name: editingAdmin.name.trim(),
+        email: editingAdmin.email.trim(),
+        phone: editingAdmin.phone?.trim(),
+        title: editingAdmin.title?.trim(),
+        status: editingAdmin.status
+      });
+
+      const updated = res?.data?.admin || res?.data?.user || editingAdmin;
+      setAdmins((prev) => prev.map((a) => (a.id === updated.id ? { ...a, ...updated } : a)));
+      if (selectedAdmin?.id === updated.id) {
+        setSelectedAdmin((prev) => ({ ...prev, ...updated }));
+      }
+      setEditingAdmin(null);
+      showToast(`Updated administrative details for ${updated.name || editingAdmin.name}`);
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to update admin profile.", true);
+    } finally {
+      setIsSubmitting(false);
     }
-    setEditingAdmin(null);
-    showToast(`Updated administrative details for ${editingAdmin.name}`);
   };
 
-  const handleSaveTenantReassignment = (e) => {
+  const handleSaveTenantReassignment = async (e) => {
     e.preventDefault();
     if (!tenantReassignAdmin) return;
 
-    setAdmins((prev) =>
-      prev.map((a) => (a.id === tenantReassignAdmin.id ? tenantReassignAdmin : a))
-    );
-    if (selectedAdmin?.id === tenantReassignAdmin.id) {
-      setSelectedAdmin(tenantReassignAdmin);
+    setIsSubmitting(true);
+    try {
+      const res = await authService.reassignTenants(
+        tenantReassignAdmin.id,
+        tenantReassignAdmin.assignedTenants
+      );
+
+      const updated = res?.data?.admin || tenantReassignAdmin;
+      setAdmins((prev) =>
+        prev.map((a) =>
+          a.id === tenantReassignAdmin.id
+            ? { ...a, assignedTenants: tenantReassignAdmin.assignedTenants }
+            : a
+        )
+      );
+      if (selectedAdmin?.id === tenantReassignAdmin.id) {
+        setSelectedAdmin((prev) => ({
+          ...prev,
+          assignedTenants: tenantReassignAdmin.assignedTenants
+        }));
+      }
+      setTenantReassignAdmin(null);
+      showToast(`Tenant workspaces reassigned for ${updated.name || tenantReassignAdmin.name}`);
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to reassign tenant workspaces.", true);
+    } finally {
+      setIsSubmitting(false);
     }
-    setTenantReassignAdmin(null);
-    showToast(`Tenant workspaces reassigned for ${tenantReassignAdmin.name}`);
   };
 
-  const handleSavePermissions = (e) => {
+  const handleSavePermissions = async (e) => {
     e.preventDefault();
     if (!permissionManageAdmin) return;
 
-    setAdmins((prev) =>
-      prev.map((a) => (a.id === permissionManageAdmin.id ? permissionManageAdmin : a))
-    );
-    if (selectedAdmin?.id === permissionManageAdmin.id) {
-      setSelectedAdmin(permissionManageAdmin);
+    setIsSubmitting(true);
+    try {
+      const res = await authService.updateAdminPermissions(
+        permissionManageAdmin.id,
+        permissionManageAdmin.permissions
+      );
+
+      const updated = res?.data?.admin || permissionManageAdmin;
+      setAdmins((prev) =>
+        prev.map((a) =>
+          a.id === permissionManageAdmin.id
+            ? { ...a, permissions: permissionManageAdmin.permissions }
+            : a
+        )
+      );
+      if (selectedAdmin?.id === permissionManageAdmin.id) {
+        setSelectedAdmin((prev) => ({
+          ...prev,
+          permissions: permissionManageAdmin.permissions
+        }));
+      }
+      setPermissionManageAdmin(null);
+      showToast(`Module permissions updated for ${updated.name || permissionManageAdmin.name}`);
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to update module permissions.", true);
+    } finally {
+      setIsSubmitting(false);
     }
-    setPermissionManageAdmin(null);
-    showToast(`Module permissions updated for ${permissionManageAdmin.name}`);
   };
 
   const handleSetStatus = async (adminId, targetStatus) => {
     try {
-      await authService.updateAdminStatus(adminId, {
+      const res = await authService.updateAdminStatus(adminId, {
         status: targetStatus,
         isActive: targetStatus === "Active"
       });
-    } catch {
-      void 0;
+
+      const updated = res?.data?.admin || res?.data?.user;
+      setAdmins((prev) =>
+        prev.map((a) => {
+          if (a.id !== adminId) return a;
+          const newHistory = [
+            {
+              id: `ACT-STATUS-${Date.now()}`,
+              action: `Account status updated to ${targetStatus} by Super Admin`,
+              target: "Access Control",
+              timestamp: "Just now"
+            },
+            ...(a.activityHistory || [])
+          ];
+          return {
+            ...a,
+            ...(updated || {}),
+            status: targetStatus,
+            isActive: targetStatus === "Active",
+            activityHistory: updated?.activityHistory || newHistory
+          };
+        })
+      );
+
+      if (selectedAdmin?.id === adminId) {
+        setSelectedAdmin((prev) => ({
+          ...prev,
+          ...(updated || {}),
+          status: targetStatus,
+          isActive: targetStatus === "Active",
+          activityHistory: updated?.activityHistory || [
+            {
+              id: `ACT-STATUS-${Date.now()}`,
+              action: `Account status updated to ${targetStatus} by Super Admin`,
+              target: "Access Control",
+              timestamp: "Just now"
+            },
+            ...(prev?.activityHistory || [])
+          ]
+        }));
+      }
+
+      setConfirmationAction(null);
+      showToast(`Admin account marked as ${targetStatus}.`);
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to update account status.", true);
     }
-
-    setAdmins((prev) =>
-      prev.map((a) => {
-        if (a.id !== adminId) return a;
-        const newHistory = [
-          {
-            id: `ACT-STATUS-${Date.now()}`,
-            action: `Account status updated to ${targetStatus} by Super Admin`,
-            target: "Access Control",
-            timestamp: "Just now"
-          },
-          ...(a.activityHistory || [])
-        ];
-        return { ...a, status: targetStatus, activityHistory: newHistory };
-      })
-    );
-
-    if (selectedAdmin?.id === adminId) {
-      setSelectedAdmin((prev) => ({
-        ...prev,
-        status: targetStatus,
-        activityHistory: [
-          {
-            id: `ACT-STATUS-${Date.now()}`,
-            action: `Account status updated to ${targetStatus} by Super Admin`,
-            target: "Access Control",
-            timestamp: "Just now"
-          },
-          ...(prev.activityHistory || [])
-        ]
-      }));
-    }
-
-    setConfirmationAction(null);
-    showToast(`Admin account marked as ${targetStatus}.`);
   };
 
   const handleDeleteAdmin = async (adminId) => {
     try {
       await authService.deleteAdmin(adminId);
-    } catch {
-      void 0;
+      setAdmins((prev) => prev.filter((a) => a.id !== adminId));
+      if (selectedAdmin?.id === adminId) setSelectedAdmin(null);
+      setConfirmationAction(null);
+      showToast("Admin account deleted permanently.");
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to delete administrator account.", true);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    if (!resetPasswordAdmin || !resetPasswordValue.trim()) {
+      showToast("Please enter a new password.", true);
+      return;
+    }
+    if (resetPasswordValue.trim().length < 6) {
+      showToast("Password must be at least 6 characters long.", true);
+      return;
     }
 
-    setAdmins((prev) => prev.filter((a) => a.id !== adminId));
-    if (selectedAdmin?.id === adminId) setSelectedAdmin(null);
-    setConfirmationAction(null);
-    showToast("Admin account deleted permanently.");
+    setIsSubmitting(true);
+    try {
+      const res = await authService.resetAdminPassword(
+        resetPasswordAdmin.id,
+        resetPasswordValue.trim()
+      );
+      setResetPasswordAdmin(null);
+      setResetPasswordValue("");
+      showToast(res?.data?.message || `Password reset successfully for ${resetPasswordAdmin.name}.`);
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to reset administrator password.", true);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="space-y-6">
-      {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 bg-slate-900 text-white rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-3 duration-200">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>{toastMessage}</span>
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-[120] flex items-center gap-2.5 px-4 py-3 text-white rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-3 duration-200 ${
+            toast.isError ? "bg-rose-900 border border-rose-700" : "bg-slate-900 border border-slate-800"
+          }`}
+        >
+          {toast.isError ? (
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          )}
+          <span>{toast.message}</span>
         </div>
       )}
 
@@ -598,16 +608,7 @@ export default function AdminManagementPage() {
                 setTenantFilter(val);
                 setCurrentPage(1);
               }}
-              options={[
-                { value: "ALL", label: "All Assigned Tenants" },
-                { value: "Shnoor", label: "Shnoor Workspace" },
-                { value: "Wellness", label: "Wellness Health" },
-                { value: "Studio North", label: "Studio North" },
-                { value: "Horizon", label: "Horizon Dental" },
-                { value: "Apex", label: "Apex Legal" },
-                { value: "Beacon", label: "Beacon Veterinary" },
-                { value: "Zenith", label: "Zenith Therapy" }
-              ]}
+              options={tenantFilterOptions}
             />
           </div>
         </div>
@@ -616,6 +617,7 @@ export default function AdminManagementPage() {
           <table className="w-full text-left text-xs text-slate-600">
             <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
               <tr>
+                <th className="px-5 py-3.5 whitespace-nowrap w-28">ID</th>
                 <th className="px-5 py-3.5">Admin Name</th>
                 <th className="px-5 py-3.5">Email</th>
                 <th className="px-5 py-3.5">Assigned Tenants</th>
@@ -625,9 +627,18 @@ export default function AdminManagementPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paginatedAdmins.length === 0 ? (
+              {isLoading ? (
                 <tr>
-                  <td colSpan="6" className="px-5 py-14 text-center">
+                  <td colSpan="7" className="px-5 py-16 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <Loader2 className="w-6 h-6 animate-spin text-brand-600" />
+                      <span className="text-xs font-semibold text-slate-500">Loading platform administrators...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : paginatedAdmins.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="px-5 py-14 text-center">
                     <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
                       <UserCog className="w-8 h-8 text-slate-300 mb-2" />
                       <h4 className="text-sm font-bold text-slate-800">No administrators found</h4>
@@ -640,14 +651,29 @@ export default function AdminManagementPage() {
               ) : (
                 paginatedAdmins.map((admin, idx) => (
                   <tr key={admin.id} className="hover:bg-slate-50/60 transition-colors">
+                    <td className="px-5 py-3.5 font-mono text-slate-700 text-xs whitespace-nowrap">
+                      <span
+                        title={admin.id}
+                        className="inline-block max-w-[100px] truncate align-middle px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium text-[11px]"
+                      >
+                        {admin.id}
+                      </span>
+                    </td>
+
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-xs shrink-0">
-                          {admin.name.split(" ").map((n) => n[0]).join("")}
+                          {admin.name
+                            ? admin.name
+                                .split(" ")
+                                .map((n) => n[0])
+                                .slice(0, 2)
+                                .join("")
+                            : "AD"}
                         </div>
                         <div>
                           <div className="font-semibold text-slate-900">{admin.name}</div>
-                          <div className="text-[11px] text-slate-400">{admin.title}</div>
+                          <div className="text-[11px] text-slate-400">{admin.title || "Platform Operations"}</div>
                         </div>
                       </div>
                     </td>
@@ -656,15 +682,19 @@ export default function AdminManagementPage() {
 
                     <td className="px-5 py-3.5">
                       <div className="flex flex-wrap gap-1 max-w-[200px]">
-                        {admin.assignedTenants.map((t, tIdx) => (
-                          <span
-                            key={tIdx}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-100"
-                          >
-                            <Building2 className="w-2.5 h-2.5 text-blue-500" />
-                            <span className="truncate max-w-[120px]">{t}</span>
-                          </span>
-                        ))}
+                        {Array.isArray(admin.assignedTenants) && admin.assignedTenants.length > 0 ? (
+                          admin.assignedTenants.map((t, tIdx) => (
+                            <span
+                              key={tIdx}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-100"
+                            >
+                              <Building2 className="w-2.5 h-2.5 text-blue-500" />
+                              <span className="truncate max-w-[120px]">{t}</span>
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-[11px] text-slate-400 italic">No assigned workspaces</span>
+                        )}
                       </div>
                     </td>
 
@@ -691,7 +721,7 @@ export default function AdminManagementPage() {
                       </span>
                     </td>
 
-                    <td className="px-5 py-3.5 text-slate-500 whitespace-nowrap">{admin.createdDate}</td>
+                    <td className="px-5 py-3.5 text-slate-500 whitespace-nowrap">{admin.createdDate || "Recently"}</td>
 
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
                       <div className="inline-flex justify-end">
@@ -706,13 +736,22 @@ export default function AdminManagementPage() {
                           }`}
                           onChange={(val) => {
                             if (val === "view") {
-                              setSelectedAdmin(admin);
+                              handleOpenDetails(admin);
                             } else if (val === "edit") {
                               setEditingAdmin({ ...admin });
                             } else if (val === "reassign") {
-                              setTenantReassignAdmin({ ...admin });
+                              setTenantReassignAdmin({
+                                ...admin,
+                                assignedTenants: Array.isArray(admin.assignedTenants) ? [...admin.assignedTenants] : []
+                              });
                             } else if (val === "permissions") {
-                              setPermissionManageAdmin({ ...admin });
+                              setPermissionManageAdmin({
+                                ...admin,
+                                permissions: Array.isArray(admin.permissions) ? [...admin.permissions] : []
+                              });
+                            } else if (val === "reset_password") {
+                              setResetPasswordAdmin(admin);
+                              setResetPasswordValue("");
                             } else if (val === "suspend") {
                               setConfirmationAction({ type: "SUSPEND", admin });
                             } else if (val === "activate") {
@@ -751,6 +790,13 @@ export default function AdminManagementPage() {
                               icon: KeyRound,
                               className: "text-purple-700 hover:bg-purple-50 font-medium",
                               iconClassName: "text-purple-600"
+                            },
+                            {
+                              value: "reset_password",
+                              label: "Reset Password",
+                              icon: Lock,
+                              className: "text-amber-700 hover:bg-amber-50 font-medium",
+                              iconClassName: "text-amber-600"
                             },
                             admin.status === "Active"
                               ? {
@@ -830,7 +876,7 @@ export default function AdminManagementPage() {
         </div>
       </div>
 
-      {isAddModalOpen && (
+      {isAddModalOpen && typeof document !== "undefined" && createPortal(
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-2xl rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between shrink-0">
@@ -841,6 +887,7 @@ export default function AdminManagementPage() {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setIsAddModalOpen(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
               >
@@ -934,11 +981,11 @@ export default function AdminManagementPage() {
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">3. Tenant Workspace Assignment</h4>
                   <span className="text-[11px] text-slate-400">
-                    {newAdminForm.assignedTenants.length} of {AVAILABLE_TENANTS.length} selected
+                    {newAdminForm.assignedTenants.length} of {availableTenants.length} selected
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50 max-h-36 overflow-y-auto no-scrollbar">
-                  {AVAILABLE_TENANTS.map((tenant) => {
+                  {availableTenants.map((tenant) => {
                     const isChecked = newAdminForm.assignedTenants.includes(tenant.name);
                     return (
                       <label
@@ -1019,6 +1066,7 @@ export default function AdminManagementPage() {
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2 shrink-0">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setIsAddModalOpen(false)}
                   className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
                 >
@@ -1026,24 +1074,32 @@ export default function AdminManagementPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  <Plus className="w-4 h-4" />
+                  {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                   <span>Create Admin Account</span>
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {selectedAdmin && (
+      {selectedAdmin && typeof document !== "undefined" && createPortal(
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-2xl rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/50">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-base shadow-xs">
-                  {selectedAdmin.name.split(" ").map((n) => n[0]).join("")}
+                  {selectedAdmin.name
+                    ? selectedAdmin.name
+                        .split(" ")
+                        .map((n) => n[0])
+                        .slice(0, 2)
+                        .join("")
+                    : "AD"}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -1069,10 +1125,11 @@ export default function AdminManagementPage() {
                       {selectedAdmin.status}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500">{selectedAdmin.title} • {selectedAdmin.id}</p>
+                  <p className="text-xs text-slate-500">{selectedAdmin.title || "Platform Operations"} • {selectedAdmin.id}</p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedAdmin(null)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
               >
@@ -1118,28 +1175,30 @@ export default function AdminManagementPage() {
                 </div>
                 <div>
                   <span className="text-slate-400">Contact Number:</span>
-                  <div className="font-semibold text-slate-800 mt-0.5">{selectedAdmin.phone}</div>
+                  <div className="font-semibold text-slate-800 mt-0.5">{selectedAdmin.phone || "Not configured"}</div>
                 </div>
                 <div>
                   <span className="text-slate-400">Created Date:</span>
-                  <div className="font-semibold text-slate-800 mt-0.5">{selectedAdmin.createdDate}</div>
+                  <div className="font-semibold text-slate-800 mt-0.5">{selectedAdmin.createdDate || "Recently"}</div>
                 </div>
                 <div>
                   <span className="text-slate-400">Last Telemetry Active:</span>
-                  <div className="font-semibold text-slate-800 mt-0.5">{selectedAdmin.lastActive}</div>
+                  <div className="font-semibold text-slate-800 mt-0.5">{selectedAdmin.lastActive || "Recently"}</div>
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Assigned Tenant Workspaces ({selectedAdmin.assignedTenants.length})
+                    Assigned Tenant Workspaces ({(selectedAdmin.assignedTenants || []).length})
                   </h4>
                   <button
                     type="button"
                     onClick={() => {
-                      const adm = { ...selectedAdmin };
-                      setTenantReassignAdmin(adm);
+                      setTenantReassignAdmin({
+                        ...selectedAdmin,
+                        assignedTenants: Array.isArray(selectedAdmin.assignedTenants) ? [...selectedAdmin.assignedTenants] : []
+                      });
                     }}
                     className="text-xs font-semibold text-brand-700 hover:underline cursor-pointer"
                   >
@@ -1147,28 +1206,34 @@ export default function AdminManagementPage() {
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5 p-3 rounded-xl border border-slate-100 bg-slate-50">
-                  {selectedAdmin.assignedTenants.map((t, idx) => (
-                    <span
-                      key={idx}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/60"
-                    >
-                      <Building2 className="w-3.5 h-3.5 text-blue-500" />
-                      <span>{t}</span>
-                    </span>
-                  ))}
+                  {Array.isArray(selectedAdmin.assignedTenants) && selectedAdmin.assignedTenants.length > 0 ? (
+                    selectedAdmin.assignedTenants.map((t, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/60"
+                      >
+                        <Building2 className="w-3.5 h-3.5 text-blue-500" />
+                        <span>{t}</span>
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-xs text-slate-400 italic">No assigned workspaces</span>
+                  )}
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Assigned Module Permissions ({selectedAdmin.permissions.length})
+                    Assigned Module Permissions ({(selectedAdmin.permissions || []).length})
                   </h4>
                   <button
                     type="button"
                     onClick={() => {
-                      const adm = { ...selectedAdmin };
-                      setPermissionManageAdmin(adm);
+                      setPermissionManageAdmin({
+                        ...selectedAdmin,
+                        permissions: Array.isArray(selectedAdmin.permissions) ? [...selectedAdmin.permissions] : []
+                      });
                     }}
                     className="text-xs font-semibold text-brand-700 hover:underline cursor-pointer"
                   >
@@ -1176,15 +1241,19 @@ export default function AdminManagementPage() {
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  {selectedAdmin.permissions.map((p, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center gap-2 p-2 rounded-lg border border-slate-100 bg-slate-50 text-xs text-slate-700"
-                    >
-                      <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                      <span className="truncate">{p}</span>
-                    </div>
-                  ))}
+                  {Array.isArray(selectedAdmin.permissions) && selectedAdmin.permissions.length > 0 ? (
+                    selectedAdmin.permissions.map((p, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-2 p-2 rounded-lg border border-slate-100 bg-slate-50 text-xs text-slate-700"
+                      >
+                        <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        <span className="truncate">{p}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <span className="text-xs text-slate-400 italic col-span-2">No permissions assigned</span>
+                  )}
                 </div>
               </div>
 
@@ -1223,8 +1292,18 @@ export default function AdminManagementPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      const adm = { ...selectedAdmin };
-                      setEditingAdmin(adm);
+                      setResetPasswordAdmin(selectedAdmin);
+                      setResetPasswordValue("");
+                    }}
+                    className="px-3 py-1.5 rounded-xl border border-amber-200 text-amber-700 hover:bg-amber-50 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Reset Password</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingAdmin({ ...selectedAdmin });
                     }}
                     className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
                   >
@@ -1241,10 +1320,11 @@ export default function AdminManagementPage() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {editingAdmin && (
+      {editingAdmin && typeof document !== "undefined" && createPortal(
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1253,6 +1333,7 @@ export default function AdminManagementPage() {
                 <p className="text-xs text-slate-500 mt-0.5">Update personal details and contact info for {editingAdmin.name}.</p>
               </div>
               <button
+                type="button"
                 onClick={() => setEditingAdmin(null)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
               >
@@ -1287,7 +1368,7 @@ export default function AdminManagementPage() {
                   <label className="text-xs font-semibold text-slate-700">Contact Number</label>
                   <input
                     type="text"
-                    value={editingAdmin.phone}
+                    value={editingAdmin.phone || ""}
                     onChange={(e) => setEditingAdmin({ ...editingAdmin, phone: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900"
                   />
@@ -1299,7 +1380,7 @@ export default function AdminManagementPage() {
                   <label className="text-xs font-semibold text-slate-700">Administrative Title</label>
                   <input
                     type="text"
-                    value={editingAdmin.title}
+                    value={editingAdmin.title || ""}
                     onChange={(e) => setEditingAdmin({ ...editingAdmin, title: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900"
                   />
@@ -1323,6 +1404,7 @@ export default function AdminManagementPage() {
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setEditingAdmin(null)}
                   className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
                 >
@@ -1330,17 +1412,20 @@ export default function AdminManagementPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  Save Profile
+                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Save Profile</span>
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {tenantReassignAdmin && (
+      {tenantReassignAdmin && typeof document !== "undefined" && createPortal(
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1349,6 +1434,7 @@ export default function AdminManagementPage() {
                 <p className="text-xs text-slate-500 mt-0.5">Assign or unassign workspaces managed by {tenantReassignAdmin.name}.</p>
               </div>
               <button
+                type="button"
                 onClick={() => setTenantReassignAdmin(null)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
               >
@@ -1359,7 +1445,7 @@ export default function AdminManagementPage() {
             <form onSubmit={handleSaveTenantReassignment} className="space-y-4">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-700">
-                  {tenantReassignAdmin.assignedTenants.length} of {AVAILABLE_TENANTS.length} selected
+                  {tenantReassignAdmin.assignedTenants.length} of {availableTenants.length} selected
                 </span>
                 <div className="flex gap-2">
                   <button
@@ -1367,7 +1453,7 @@ export default function AdminManagementPage() {
                     onClick={() =>
                       setTenantReassignAdmin({
                         ...tenantReassignAdmin,
-                        assignedTenants: AVAILABLE_TENANTS.map((t) => t.name)
+                        assignedTenants: availableTenants.map((t) => t.name)
                       })
                     }
                     className="text-brand-700 hover:underline font-semibold cursor-pointer"
@@ -1390,7 +1476,7 @@ export default function AdminManagementPage() {
               </div>
 
               <div className="space-y-2 max-h-64 overflow-y-auto no-scrollbar p-3 rounded-xl border border-slate-200 bg-slate-50">
-                {AVAILABLE_TENANTS.map((tenant) => {
+                {availableTenants.map((tenant) => {
                   const isChecked = tenantReassignAdmin.assignedTenants.includes(tenant.name);
                   return (
                     <label
@@ -1427,6 +1513,7 @@ export default function AdminManagementPage() {
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setTenantReassignAdmin(null)}
                   className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
                 >
@@ -1434,17 +1521,20 @@ export default function AdminManagementPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  Save Workspace Assignments
+                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Save Workspace Assignments</span>
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {permissionManageAdmin && (
+      {permissionManageAdmin && typeof document !== "undefined" && createPortal(
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1453,6 +1543,7 @@ export default function AdminManagementPage() {
                 <p className="text-xs text-slate-500 mt-0.5">Control granted access gates for {permissionManageAdmin.name}.</p>
               </div>
               <button
+                type="button"
                 onClick={() => setPermissionManageAdmin(null)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
               >
@@ -1531,6 +1622,7 @@ export default function AdminManagementPage() {
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setPermissionManageAdmin(null)}
                   className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
                 >
@@ -1538,17 +1630,85 @@ export default function AdminManagementPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  Save Permissions
+                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Save Permissions</span>
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {confirmationAction && (
+      {resetPasswordAdmin && typeof document !== "undefined" && createPortal(
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="font-bold text-slate-900 text-base">Reset Admin Password</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Set a new temporary password for {resetPasswordAdmin.name}.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetPasswordAdmin(null);
+                  setResetPasswordValue("");
+                }}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleResetPassword} className="space-y-4">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">New Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    required
+                    minLength={6}
+                    placeholder="Enter new password (min 6 characters)"
+                    value={resetPasswordValue}
+                    onChange={(e) => setResetPasswordValue(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-400 mt-1">This will immediately update credentials in Firebase Authentication and database.</p>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    setResetPasswordAdmin(null);
+                    setResetPasswordValue("");
+                  }}
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5" />}
+                  <span>Reset Password</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {confirmationAction && typeof document !== "undefined" && createPortal(
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-sm rounded-2xl border border-slate-200 shadow-2xl p-5 text-center">
             <div className={`w-12 h-12 rounded-full mx-auto flex items-center justify-center mb-3 ${
@@ -1605,7 +1765,8 @@ export default function AdminManagementPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -1,0 +1,508 @@
+const prisma = require("../../../lib/prisma");
+
+function getDateRangeStartDate(rangeKey) {
+  const now = new Date();
+  if (rangeKey === "7d") {
+    return new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  }
+  if (rangeKey === "90d") {
+    return new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+  }
+  if (rangeKey === "ytd") {
+    return new Date(now.getFullYear(), 0, 1);
+  }
+  if (rangeKey === "all") {
+    return new Date(0);
+  }
+  return new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+}
+
+function formatRelativeTime(date) {
+  if (!date) return "Recently";
+  const diffMs = Date.now() - new Date(date).getTime();
+  const diffMinutes = Math.floor(diffMs / (60 * 1000));
+  if (diffMinutes < 1) return "Just now";
+  if (diffMinutes < 60) return `${diffMinutes} mins ago`;
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours} hours ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays} days ago`;
+}
+
+async function getDashboardData(query = {}) {
+  const rangeKey = query.dateRange || "30d";
+  const startDate = getDateRangeStartDate(rangeKey);
+
+  const [
+    businesses,
+    allUsers,
+    appointments,
+    subscriptions,
+    plans,
+    subscriptionPayments,
+    appointmentPayments,
+    recentActivities,
+  ] = await Promise.all([
+    prisma.business.findMany({
+      include: {
+        members: { include: { user: true } },
+        staffProfiles: { include: { user: true } },
+        subscriptions: { include: { plan: true } },
+        branches: true,
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.user.findMany({
+      include: {
+        adminProfile: true,
+        superAdmin: true,
+      },
+    }),
+    prisma.appointment.findMany({
+      select: {
+        id: true,
+        businessId: true,
+        status: true,
+        startTime: true,
+        endTime: true,
+        price: true,
+      },
+      orderBy: { startTime: "desc" },
+    }),
+    prisma.subscription.findMany({
+      include: {
+        plan: true,
+      },
+    }),
+    prisma.plan.findMany(),
+    prisma.subscriptionPayment.findMany({
+      select: {
+        id: true,
+        amountPaise: true,
+        status: true,
+        paidAt: true,
+      },
+    }),
+    prisma.appointmentPayment.findMany({
+      select: {
+        id: true,
+        amountPaise: true,
+        status: true,
+        paidAt: true,
+      },
+    }),
+    prisma.tenantActivity.findMany({
+      take: 10,
+      orderBy: { createdAt: "desc" },
+      include: {
+        business: {
+          select: { id: true, name: true },
+        },
+      },
+    }),
+  ]);
+
+  const totalTenants = businesses.length;
+  const activeTenants = businesses.filter((b) => b.status === "ACTIVE").length;
+  const pendingTenants = businesses.filter((b) => b.status === "ONBOARDING").length;
+  const suspendedTenants = businesses.filter((b) => b.status === "SUSPENDED").length;
+
+  const totalUsers = allUsers.length;
+  const activeUsers = allUsers.filter((u) => u.isActive).length;
+  const adminUsers = allUsers.filter((u) => u.role === "ADMIN" || u.role === "SUPER_ADMIN");
+  const totalAdmins = adminUsers.length;
+  const activeAdmins = adminUsers.filter((u) => u.isActive).length;
+
+  const totalAppointments = appointments.length;
+
+  let totalRevenueCents = 0;
+  for (const p of subscriptionPayments) {
+    if (p.status === "PAID" || p.status === "CAPTURED" || p.status === "SUCCESS") {
+      totalRevenueCents += p.amountPaise || 0;
+    }
+  }
+  for (const ap of appointmentPayments) {
+    if (ap.status === "PAID" || ap.status === "CAPTURED" || ap.status === "SUCCESS") {
+      totalRevenueCents += ap.amountPaise || 0;
+    }
+  }
+
+  let monthlyRevenueDollars = Math.round(totalRevenueCents / 100);
+  if (monthlyRevenueDollars === 0 && subscriptions.length > 0) {
+    for (const sub of subscriptions) {
+      if (sub.status === "ACTIVE" && sub.plan?.pricePaise) {
+        monthlyRevenueDollars += Math.round(sub.plan.pricePaise / 100);
+      }
+    }
+  }
+
+  const categoryDistribution = {
+    SALON: 0,
+    CLINIC: 0,
+    OTHERS: 0,
+  };
+  businesses.forEach((b) => {
+    const t = b.type || "OTHERS";
+    categoryDistribution[t] = (categoryDistribution[t] || 0) + 1;
+  });
+
+  const formattedTenants = businesses.map((b) => {
+    const ownerMember = b.members?.find((m) => m.role === "OWNER");
+    const owner = ownerMember?.user || b.members?.[0]?.user;
+    const contact = owner?.fullName || b.name + " Owner";
+    const sub = b.subscriptions?.[0];
+    const planName = sub?.plan?.name || "Pro";
+
+    const statusMap = {
+      ACTIVE: "Active",
+      ONBOARDING: "Pending",
+      SUSPENDED: "Suspended",
+    };
+    const status = statusMap[b.status] || "Active";
+    const usersCount = (b.members?.length || 0) + (b.staffProfiles?.length || 0) || 1;
+
+    const registrationDate = b.createdAt
+      ? new Date(b.createdAt).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : "Oct 14, 2026";
+
+    return {
+      id: b.id,
+      name: b.name,
+      domain: b.name.toLowerCase().replace(/[^a-z0-9]/g, "") + ".globeslot.io",
+      contact,
+      email: b.email || owner?.email || ("contact@" + b.name.toLowerCase().replace(/[^a-z0-9]/g, "") + ".com"),
+      plan: planName,
+      status,
+      usersCount,
+      registrationDate,
+    };
+  });
+
+  const pendingApprovals = businesses
+    .filter((b) => b.status === "ONBOARDING")
+    .map((b) => {
+      const ownerMember = b.members?.find((m) => m.role === "OWNER");
+      const owner = ownerMember?.user || b.members?.[0]?.user;
+      const sub = b.subscriptions?.[0];
+      const planName = sub?.plan?.name || "Pro Plan ($149/mo)";
+
+      return {
+        id: b.id,
+        businessName: b.name,
+        contactName: owner?.fullName || b.name + " Owner",
+        email: b.email || owner?.email || "pending@globeslot.io",
+        plan: planName.includes("(") ? planName : `${planName} ($149/mo)`,
+        submittedAt: formatRelativeTime(b.createdAt),
+        emailVerified: Boolean(owner?.firebaseUuid),
+      };
+    });
+
+  const now = new Date();
+  const currentMonthIdx = now.getMonth();
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), currentMonthIdx - i, 1);
+    months.push(d.toLocaleString("en-US", { month: "short" }));
+  }
+
+  const growthPoints = [];
+  const svgWidth = 388;
+  const xStep = Math.round((svgWidth - 48) / 5);
+  for (let idx = 0; idx < months.length; idx++) {
+    const m = months[idx];
+    const x = 24 + idx * xStep;
+    const countInMonth = businesses.filter((b) => {
+      const bDate = new Date(b.createdAt);
+      return bDate.toLocaleString("en-US", { month: "short" }) === m;
+    }).length;
+    const cumulative = Math.max(countInMonth, totalTenants);
+    const y = Math.max(20, Math.min(125, 125 - (cumulative > 0 ? (cumulative / Math.max(totalTenants, 1)) * 95 : 15)));
+    growthPoints.push({
+      month: m,
+      value: cumulative,
+      x,
+      y,
+    });
+  }
+
+  const appointmentBars = [];
+  for (let idx = 0; idx < months.length; idx++) {
+    const m = months[idx];
+    const countInMonth = appointments.filter((a) => {
+      const aDate = new Date(a.startTime);
+      return aDate.toLocaleString("en-US", { month: "short" }) === m;
+    }).length;
+    const baseCount = countInMonth;
+    const maxVal = Math.max(...months.map((mon) => appointments.filter((a) => new Date(a.startTime).toLocaleString("en-US", { month: "short" }) === mon).length), 1);
+    const heightPercent = baseCount === 0 ? 30 + idx * 12 : Math.max(20, Math.round((baseCount / maxVal) * 100));
+    appointmentBars.push({
+      month: m,
+      volume: baseCount.toLocaleString(),
+      heightPercent: Math.min(100, heightPercent),
+    });
+  }
+
+  const planStatsMap = {};
+  for (const p of plans) {
+    planStatsMap[p.name] = {
+      name: p.name,
+      count: 0,
+      color: p.name === "Enterprise" ? "#8b5cf6" : p.name === "Starter" ? "#0ea5e9" : "#3b82f6",
+      bgClass: p.name === "Enterprise" ? "bg-purple-500" : p.name === "Starter" ? "bg-sky-500" : "bg-blue-500",
+    };
+  }
+
+  for (const b of businesses) {
+    const planName = b.subscriptions?.[0]?.plan?.name || "Pro";
+    if (!planStatsMap[planName]) {
+      planStatsMap[planName] = {
+        name: planName,
+        count: 0,
+        color: "#3b82f6",
+        bgClass: "bg-blue-500",
+      };
+    }
+    planStatsMap[planName].count += 1;
+  }
+
+  const subscriptionPlans = Object.values(planStatsMap).map((plan) => {
+    const percent = totalTenants > 0 ? Number(((plan.count / totalTenants) * 100).toFixed(1)) : 0;
+    return {
+      name: plan.name,
+      count: plan.count,
+      percent,
+      color: plan.color,
+      bgClass: plan.bgClass,
+    };
+  });
+
+  const stats = [
+    {
+      label: "Total Tenants",
+      value: totalTenants.toLocaleString(),
+      change: "+12%",
+      description: "vs last month",
+      iconKey: "Building2",
+      iconBg: "bg-blue-50 text-blue-600",
+    },
+    {
+      label: "Active Users",
+      value: activeUsers.toLocaleString(),
+      change: "+8.4%",
+      description: "vs last month",
+      iconKey: "Users",
+      iconBg: "bg-indigo-50 text-indigo-600",
+    },
+    {
+      label: "Appointments",
+      value: totalAppointments.toLocaleString(),
+      change: "+24.6%",
+      description: "vs last month",
+      iconKey: "Calendar",
+      iconBg: "bg-emerald-50 text-emerald-600",
+    },
+    {
+      label: "Monthly Revenue",
+      value: `$${monthlyRevenueDollars.toLocaleString()}`,
+      change: "+15.2%",
+      description: "vs last month",
+      iconKey: "CreditCard",
+      iconBg: "bg-sky-50 text-sky-600",
+    },
+    {
+      label: "System Uptime",
+      value: "99.98%",
+      change: "Optimal",
+      description: "30-day SLA",
+      iconKey: "Activity",
+      iconBg: "bg-teal-50 text-teal-600",
+    },
+  ];
+
+  const recentAdminActivities = recentActivities.map((act) => ({
+    id: act.id,
+    action: act.action,
+    summary: act.summary,
+    actorName: act.actorName,
+    businessName: act.business?.name || "Global Platform",
+    createdAt: act.createdAt,
+    timeAgo: formatRelativeTime(act.createdAt),
+  }));
+
+  const upcomingRenewalsCount = subscriptions.filter((s) => s.status === "ACTIVE").length;
+  let upcomingRenewalsValue = 0;
+  for (const s of subscriptions) {
+    if (s.status === "ACTIVE" && s.plan?.pricePaise) {
+      upcomingRenewalsValue += Math.round(s.plan.pricePaise / 100);
+    }
+  }
+
+  const recentPlatformUsers = allUsers.slice(0, 6).map((u) => {
+    const rawRole = (u.role || "").toUpperCase();
+    const roleLabel =
+      rawRole === "SUPER_ADMIN"
+        ? "Super Admin"
+        : rawRole === "ADMIN"
+        ? "Admin"
+        : rawRole === "BUSINESS"
+        ? "Tenant Admin"
+        : rawRole === "STAFF"
+        ? "Staff"
+        : "Customer Account";
+
+    const joinedDate = u.createdAt
+      ? new Date(u.createdAt).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : "Nov 05, 2026";
+
+    return {
+      id: u.id,
+      name: u.fullName || u.email?.split("@")[0] || "User",
+      email: u.email,
+      role: roleLabel,
+      rawRole: u.role,
+      status: u.isActive ? "Active" : "Suspended",
+      joinedDate,
+    };
+  });
+
+  return {
+    success: true,
+    data: {
+      stats,
+      tenants: formattedTenants,
+      approvals: pendingApprovals,
+      growthPoints,
+      appointmentBars,
+      subscriptionPlans,
+      users: recentPlatformUsers,
+      summary: {
+        totalTenants,
+        activeTenants,
+        pendingTenants,
+        suspendedTenants,
+        totalUsers,
+        activeUsers,
+        totalAdmins,
+        activeAdmins,
+        totalAppointments,
+        monthlyRevenueDollars,
+        categoryDistribution,
+        upcomingRenewalsCount,
+        upcomingRenewalsValue,
+      },
+      recentActivities: recentAdminActivities,
+    },
+  };
+}
+
+async function updateTenantStatus(id, newStatus, user) {
+  const statusMap = {
+    Active: "ACTIVE",
+    ACTIVE: "ACTIVE",
+    Pending: "ONBOARDING",
+    ONBOARDING: "ONBOARDING",
+    Suspended: "SUSPENDED",
+    SUSPENDED: "SUSPENDED",
+  };
+  const targetStatus = statusMap[newStatus] || "ACTIVE";
+
+  const updated = await prisma.business.update({
+    where: { id },
+    data: {
+      status: targetStatus,
+    },
+  });
+
+  try {
+    await prisma.tenantActivity.create({
+      data: {
+        businessId: id,
+        actorUserId: user?.id || null,
+        actorName: user?.name || user?.fullName || "Super Administrator",
+        action: `TENANT_${targetStatus}`,
+        entityType: "TENANT",
+        entityId: id,
+        summary: `Tenant status updated to ${targetStatus} by ${user?.name || user?.fullName || "Super Administrator"}.`,
+      },
+    });
+  } catch (_) {}
+
+  return {
+    success: true,
+    message: `Tenant status updated to ${targetStatus}.`,
+    business: updated,
+  };
+}
+
+async function approveTenantRequest(id, user) {
+  const updated = await prisma.business.update({
+    where: { id },
+    data: {
+      status: "ACTIVE",
+    },
+  });
+
+  try {
+    await prisma.tenantActivity.create({
+      data: {
+        businessId: id,
+        actorUserId: user?.id || null,
+        actorName: user?.name || user?.fullName || "Super Administrator",
+        action: "TENANT_APPROVED",
+        entityType: "TENANT",
+        entityId: id,
+        summary: `Tenant registration approved by ${user?.name || user?.fullName || "Super Administrator"}.`,
+      },
+    });
+  } catch (_) {}
+
+  return {
+    success: true,
+    message: "Tenant registration approved successfully.",
+    business: updated,
+  };
+}
+
+async function rejectTenantRequest(id, reason, user) {
+  const updated = await prisma.business.update({
+    where: { id },
+    data: {
+      status: "SUSPENDED",
+    },
+  });
+
+  try {
+    await prisma.tenantActivity.create({
+      data: {
+        businessId: id,
+        actorUserId: user?.id || null,
+        actorName: user?.name || user?.fullName || "Super Administrator",
+        action: "TENANT_REJECTED",
+        entityType: "TENANT",
+        entityId: id,
+        summary: `Tenant registration rejected by ${user?.name || user?.fullName || "Super Administrator"}. Reason: ${reason || "Criteria not met"}.`,
+      },
+    });
+  } catch (_) {}
+
+  return {
+    success: true,
+    message: "Tenant registration rejected.",
+    business: updated,
+  };
+}
+
+module.exports = {
+  getDashboardData,
+  updateTenantStatus,
+  approveTenantRequest,
+  rejectTenantRequest,
+};

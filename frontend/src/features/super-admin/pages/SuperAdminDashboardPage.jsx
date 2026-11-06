@@ -1,6 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth.js";
+import tenantService from "../../../services/tenantService.js";
 import {
   Activity,
   AlertCircle,
@@ -15,11 +16,10 @@ import {
   CreditCard,
   Download,
   ExternalLink,
-  Eye,
-  PieChart,
-  RotateCcw,
   Search,
+  Shield,
   TrendingUp,
+  UserCheck,
   Users,
   X,
 } from "lucide-react";
@@ -239,6 +239,12 @@ export default function SuperAdminDashboardPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [tenants, setTenants] = useState(initialTenants);
   const [approvals, setApprovals] = useState(initialApprovals);
+  const [dashboardStats, setDashboardStats] = useState(null);
+  const [dashboardGrowth, setDashboardGrowth] = useState(growthPoints);
+  const [dashboardAppointmentBars, setDashboardAppointmentBars] =
+    useState(appointmentBars);
+  const [dashboardUsers, setDashboardUsers] = useState([]);
+  const [dashboardSummary, setDashboardSummary] = useState(null);
   const [selectedTenant, setSelectedTenant] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
   const [activeBar, setActiveBar] = useState(null);
@@ -246,72 +252,106 @@ export default function SuperAdminDashboardPage() {
 
   const itemsPerPage = 5;
 
-  const stats = [
-    {
-      label: "Total Tenants",
-      value: "128",
-      change: "+12%",
-      description: "vs last month",
-      icon: Building2,
-      iconBg: "bg-blue-50 text-blue-600",
-    },
-    {
-      label: "Active Users",
-      value: "4,520",
-      change: "+8.4%",
-      description: "vs last month",
-      icon: Users,
-      iconBg: "bg-indigo-50 text-indigo-600",
-    },
-    {
-      label: "Appointments",
-      value: "24,850",
-      change: "+24.6%",
-      description: "vs last month",
-      icon: Calendar,
-      iconBg: "bg-emerald-50 text-emerald-600",
-    },
-    {
-      label: "Monthly Revenue",
-      value: "$42,800",
-      change: "+15.2%",
-      description: "vs last month",
-      icon: CreditCard,
-      iconBg: "bg-sky-50 text-sky-600",
-    },
-    {
-      label: "System Uptime",
-      value: "99.98%",
-      change: "Optimal",
-      description: "30-day SLA",
-      icon: Activity,
-      iconBg: "bg-teal-50 text-teal-600",
-    },
-  ];
+  useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      try {
+        const res = await tenantService.getSuperAdminDashboard({ dateRange });
+        if (!isMounted) return;
+        const d = res.data?.data || res.data;
+        if (d) {
+          if (Array.isArray(d.tenants) && d.tenants.length > 0) {
+            setTenants(d.tenants);
+          }
+          if (Array.isArray(d.approvals)) {
+            setApprovals(d.approvals);
+          }
+          if (Array.isArray(d.growthPoints) && d.growthPoints.length > 0) {
+            setDashboardGrowth(d.growthPoints);
+          }
+          if (
+            Array.isArray(d.appointmentBars) &&
+            d.appointmentBars.length > 0
+          ) {
+            setDashboardAppointmentBars(d.appointmentBars);
+          }
+          if (Array.isArray(d.users)) {
+            setDashboardUsers(d.users);
+          }
+          if (Array.isArray(d.stats)) {
+            setDashboardStats(d.stats);
+          }
+          if (d.summary) {
+            setDashboardSummary(d.summary);
+          }
+        }
+      } catch {
+        void 0;
+      }
+    })();
+    return () => {
+      isMounted = false;
+    };
+  }, [dateRange]);
 
-  const subscriptionPlans = [
-    {
-      name: "Professional",
-      count: 64,
-      percent: 50.0,
-      color: "#3b82f6",
-      bgClass: "bg-blue-500",
-    },
-    {
-      name: "Enterprise",
-      count: 38,
-      percent: 29.7,
-      color: "#8b5cf6",
-      bgClass: "bg-purple-500",
-    },
-    {
-      name: "Starter",
-      count: 26,
-      percent: 20.3,
-      color: "#0ea5e9",
-      bgClass: "bg-sky-500",
-    },
-  ];
+  const stats = useMemo(() => {
+    if (dashboardStats && Array.isArray(dashboardStats)) {
+      const iconMap = {
+        Building2,
+        Users,
+        Calendar,
+        CreditCard,
+        Activity,
+      };
+      return dashboardStats.map((s) => ({
+        ...s,
+        icon: iconMap[s.iconKey] || Building2,
+      }));
+    }
+    return [
+      {
+        label: "Total Tenants",
+        value: "128",
+        change: "+12%",
+        description: "vs last month",
+        icon: Building2,
+        iconBg: "bg-blue-50 text-blue-600",
+      },
+      {
+        label: "Active Users",
+        value: "4,520",
+        change: "+8.4%",
+        description: "vs last month",
+        icon: Users,
+        iconBg: "bg-indigo-50 text-indigo-600",
+      },
+      {
+        label: "Appointments",
+        value: "24,850",
+        change: "+24.6%",
+        description: "vs last month",
+        icon: Calendar,
+        iconBg: "bg-emerald-50 text-emerald-600",
+      },
+      {
+        label: "Monthly Revenue",
+        value: "$42,800",
+        change: "+15.2%",
+        description: "vs last month",
+        icon: CreditCard,
+        iconBg: "bg-sky-50 text-sky-600",
+      },
+      {
+        label: "System Uptime",
+        value: "99.98%",
+        change: "Optimal",
+        description: "30-day SLA",
+        icon: Activity,
+        iconBg: "bg-teal-50 text-teal-600",
+      },
+    ];
+  }, [dashboardStats]);
+
   const showToast = (message) => {
     setToastMessage(message);
     setTimeout(() => {
@@ -342,41 +382,69 @@ export default function SuperAdminDashboardPage() {
     showToast("Report exported successfully as CSV");
   };
 
-  const handleUpdateTenantStatus = (id, newStatus) => {
-    setTenants((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: newStatus } : item,
-      ),
-    );
-    showToast(`Tenant ${id} status updated to ${newStatus}`);
+  const handleUpdateTenantStatus = async (id, newStatus) => {
+    try {
+      await tenantService.updateDashboardTenantStatus(id, newStatus);
+      setTenants((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, status: newStatus } : item,
+        ),
+      );
+      showToast(`Tenant ${id} status updated to ${newStatus}`);
+    } catch (err) {
+      showToast(
+        err.response?.data?.message || "Failed to update tenant status.",
+      );
+    }
   };
 
-  const handleApproveRequest = (request) => {
-    setApprovals((prev) => prev.filter((item) => item.id !== request.id));
-    setTenants((prev) => {
-      const exists = prev.some((t) => t.id === request.id);
-      if (exists) return prev;
-      return [
-        {
-          id: request.id,
-          name: request.businessName,
-          domain: `${request.businessName.toLowerCase().replace(/[^a-z0-9]/g, "")}.globeslot.io`,
-          contact: request.ownerName,
-          email: request.email,
-          plan: request.plan.includes("Enterprise") ? "Enterprise" : "Pro",
-          status: "Active",
-          usersCount: 1,
-          registrationDate: "Just now",
-        },
-        ...prev,
-      ];
-    });
-    showToast(`Approved registration for ${request.businessName}`);
+  const handleApproveRequest = async (request) => {
+    try {
+      await tenantService.approveDashboardTenant(request.id);
+      setApprovals((prev) => prev.filter((item) => item.id !== request.id));
+      setTenants((prev) => {
+        const exists = prev.some((t) => t.id === request.id);
+        if (exists) {
+          return prev.map((t) =>
+            t.id === request.id ? { ...t, status: "Active" } : t,
+          );
+        }
+        return [
+          {
+            id: request.id,
+            name: request.businessName,
+            domain: `${request.businessName.toLowerCase().replace(/[^a-z0-9]/g, "")}.globeslot.io`,
+            contact: request.contactName,
+            email: request.email,
+            plan: request.plan.includes("Enterprise") ? "Enterprise" : "Pro",
+            status: "Active",
+            usersCount: 1,
+            registrationDate: "Just now",
+          },
+          ...prev,
+        ];
+      });
+      showToast(`Approved registration for ${request.businessName}`);
+    } catch (err) {
+      showToast(
+        err.response?.data?.message ||
+          "Failed to approve registration request.",
+      );
+    }
   };
 
-  const handleRejectRequest = (request) => {
-    setApprovals((prev) => prev.filter((item) => item.id !== request.id));
-    showToast(`Rejected registration request for ${request.businessName}`);
+  const handleRejectRequest = async (request) => {
+    try {
+      await tenantService.rejectDashboardTenant(request.id, {
+        reason: "Criteria not met",
+      });
+      setApprovals((prev) => prev.filter((item) => item.id !== request.id));
+      showToast(`Rejected registration request for ${request.businessName}`);
+    } catch (err) {
+      showToast(
+        err.response?.data?.message || "Failed to reject registration request.",
+      );
+    }
   };
 
   const filteredTenants = useMemo(() => {
@@ -404,11 +472,14 @@ export default function SuperAdminDashboardPage() {
     return filteredTenants.slice(startIndex, startIndex + itemsPerPage);
   }, [filteredTenants, currentPage]);
 
-  const linePath = useMemo(() => buildSmoothLinePath(growthPoints), []);
+  const linePath = useMemo(
+    () => buildSmoothLinePath(dashboardGrowth),
+    [dashboardGrowth],
+  );
   const areaPath = useMemo(() => {
-    if (!growthPoints.length) return "";
-    return `${linePath} L ${growthPoints[growthPoints.length - 1].x} 135 L ${growthPoints[0].x} 135 Z`;
-  }, [linePath]);
+    if (!dashboardGrowth.length) return "";
+    return `${linePath} L ${dashboardGrowth[dashboardGrowth.length - 1].x} 135 L ${dashboardGrowth[0].x} 135 Z`;
+  }, [linePath, dashboardGrowth]);
 
   return (
     <div className="space-y-6">
@@ -545,7 +616,10 @@ export default function SuperAdminDashboardPage() {
               </span>
             )}
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white !text-white" style={{ color: '#ffffff' }}>
+          <h2
+            className="text-xl sm:text-2xl font-bold tracking-tight text-white !text-white"
+            style={{ color: "#ffffff" }}
+          >
             Welcome back, {adminName}
           </h2>
           <p className="text-sm text-[#EDE9FE] max-w-2xl">
@@ -645,7 +719,7 @@ export default function SuperAdminDashboardPage() {
 
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="text-2xl font-bold tracking-tight text-slate-900">
-                128
+                {dashboardSummary ? dashboardSummary.activeTenants : "128"}
               </span>
               <span className="text-xs text-slate-400 font-medium">
                 active organizations
@@ -710,7 +784,7 @@ export default function SuperAdminDashboardPage() {
                 strokeLinejoin="round"
               />
 
-              {growthPoints.map((pt, idx) => (
+              {dashboardGrowth.map((pt, idx) => (
                 <g key={idx}>
                   <circle
                     cx={pt.x}
@@ -738,7 +812,7 @@ export default function SuperAdminDashboardPage() {
           </div>
 
           <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400 font-medium">
-            {growthPoints.map((pt) => (
+            {dashboardGrowth.map((pt) => (
               <span key={pt.month}>{pt.month}</span>
             ))}
           </div>
@@ -762,7 +836,9 @@ export default function SuperAdminDashboardPage() {
 
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="text-2xl font-bold tracking-tight text-slate-900">
-                24,850
+                {dashboardSummary
+                  ? dashboardSummary.totalAppointments.toLocaleString()
+                  : "24,850"}
               </span>
               <span className="text-xs text-slate-400 font-medium">
                 bookings logged
@@ -777,7 +853,7 @@ export default function SuperAdminDashboardPage() {
               <div className="border-b border-dashed border-slate-100 w-full h-0" />
             </div>
 
-            {appointmentBars.map((bar) => {
+            {dashboardAppointmentBars.map((bar) => {
               const isActive = activeBar?.month === bar.month;
               return (
                 <div
@@ -805,7 +881,7 @@ export default function SuperAdminDashboardPage() {
           </div>
 
           <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400 font-medium px-2">
-            {appointmentBars.map((bar) => (
+            {dashboardAppointmentBars.map((bar) => (
               <span key={bar.month}>{bar.month}</span>
             ))}
           </div>
@@ -883,8 +959,8 @@ export default function SuperAdminDashboardPage() {
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
           <div>
-            <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-20">
-              <div>
+            <div className="p-5 border-b border-slate-100 flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4 relative z-20">
+              <div className="shrink-0">
                 <h3 className="font-bold text-slate-900 text-base">
                   Tenant Management
                 </h3>
@@ -894,8 +970,8 @@ export default function SuperAdminDashboardPage() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative">
+              <div className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar">
+                <div className="relative shrink-0">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
@@ -905,11 +981,11 @@ export default function SuperAdminDashboardPage() {
                       setSearchQuery(e.target.value);
                       setCurrentPage(1);
                     }}
-                    className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-slate-900 placeholder:text-slate-400 w-52 sm:w-56"
+                    className="w-56 pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-700 placeholder-slate-400"
                   />
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <ThemedSelect
                     value={statusFilter}
                     onChange={(val) => {
@@ -931,14 +1007,14 @@ export default function SuperAdminDashboardPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            <div className="overflow-x-auto no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               <table className="w-full text-left text-xs text-slate-600">
                 <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                   <tr>
-                    <th className="px-5 py-3.5">Business Name</th>
                     <th className="px-5 py-3.5 text-center whitespace-nowrap">
                       Tenant ID
                     </th>
+                    <th className="px-5 py-3.5">Business Name</th>
                     <th className="px-5 py-3.5 text-center whitespace-nowrap">
                       Registration Date
                     </th>
@@ -947,9 +1023,6 @@ export default function SuperAdminDashboardPage() {
                     </th>
                     <th className="px-5 py-3.5 text-center whitespace-nowrap">
                       Status
-                    </th>
-                    <th className="px-5 py-3.5 text-right whitespace-nowrap">
-                      <span className="sr-only">Actions</span>
                     </th>
                   </tr>
                 </thead>
@@ -969,6 +1042,11 @@ export default function SuperAdminDashboardPage() {
                         key={tenant.id}
                         className="hover:bg-slate-50/70 transition-colors"
                       >
+                        <td className="px-5 py-3.5 text-center font-mono text-slate-700 text-xs whitespace-nowrap">
+                          <span className="inline-flex items-center justify-center px-2.5 py-1 rounded bg-slate-100 text-slate-600 font-medium whitespace-pre-wrap">
+                            {tenant.id}
+                          </span>
+                        </td>
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-100">
@@ -983,12 +1061,6 @@ export default function SuperAdminDashboardPage() {
                               </div>
                             </div>
                           </div>
-                        </td>
-
-                        <td className="px-5 py-3.5 text-center font-mono text-slate-700 text-xs whitespace-nowrap">
-                          <span className="inline-flex items-center justify-center px-2.5 py-1 rounded bg-slate-100 text-slate-600 font-medium whitespace-nowrap">
-                            {tenant.id}
-                          </span>
                         </td>
 
                         <td className="px-5 py-3.5 text-center text-slate-500 font-medium whitespace-nowrap">
@@ -1030,65 +1102,6 @@ export default function SuperAdminDashboardPage() {
                             />
                             {tenant.status}
                           </span>
-                        </td>
-
-                        <td className="px-5 py-3.5 text-right">
-                          <div className="inline-flex items-center gap-1.5 justify-end">
-                            <button
-                              onClick={() => setSelectedTenant(tenant)}
-                              className="px-2 py-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors font-medium text-xs flex items-center gap-1 cursor-pointer"
-                              title="View Details"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                              <span>View</span>
-                            </button>
-
-                            {tenant.status === "Active" && (
-                              <>
-                                <Link
-                                  to={`/super-admin/tenants`}
-                                  className="px-2 py-1 rounded-lg text-blue-600 hover:text-blue-700 hover:bg-blue-50 transition-colors font-semibold text-xs"
-                                >
-                                  Manage
-                                </Link>
-                                <button
-                                  onClick={() =>
-                                    handleUpdateTenantStatus(
-                                      tenant.id,
-                                      "Suspended",
-                                    )
-                                  }
-                                  className="px-2 py-1 rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50 transition-colors font-medium text-xs cursor-pointer"
-                                  title="Suspend Tenant"
-                                >
-                                  Suspend
-                                </button>
-                              </>
-                            )}
-
-                            {tenant.status === "Pending" && (
-                              <button
-                                onClick={() =>
-                                  handleUpdateTenantStatus(tenant.id, "Active")
-                                }
-                                className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors font-semibold text-xs shadow-2xs cursor-pointer"
-                              >
-                                Approve
-                              </button>
-                            )}
-
-                            {tenant.status === "Suspended" && (
-                              <button
-                                onClick={() =>
-                                  handleUpdateTenantStatus(tenant.id, "Active")
-                                }
-                                className="px-2.5 py-1 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors font-semibold text-xs shadow-2xs flex items-center gap-1 cursor-pointer"
-                              >
-                                <RotateCcw className="w-3 h-3" />
-                                <span>Reactivate</span>
-                              </button>
-                            )}
-                          </div>
                         </td>
                       </tr>
                     ))
@@ -1262,140 +1275,94 @@ export default function SuperAdminDashboardPage() {
         <div>
           <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
-                <PieChart className="w-4 h-4" />
+              <div className="p-2 rounded-xl bg-violet-50 text-violet-600">
+                <Users className="w-4 h-4" />
               </div>
               <div>
                 <h3 className="font-bold text-slate-900 text-sm">
-                  Subscription Overview
+                  Platform Users
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Tiers, renewals, and billing health
+                  Recent user accounts and role allocations
                 </p>
               </div>
             </div>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-              128 Active
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-violet-50 text-violet-700 border border-violet-200/60">
+              {dashboardSummary?.totalUsers || dashboardUsers.length || 0} Registered
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center py-4">
-            <div className="sm:col-span-5 flex justify-center">
-              <div className="relative w-36 h-36">
-                <svg
-                  className="w-full h-full -rotate-90 origin-center"
-                  viewBox="0 0 140 140"
-                >
-                  <circle
-                    cx="70"
-                    cy="70"
-                    r="48"
-                    fill="none"
-                    stroke="#f1f5f9"
-                    strokeWidth="14"
-                  />
-                  <circle
-                    cx="70"
-                    cy="70"
-                    r="48"
-                    fill="none"
-                    stroke="#3b82f6"
-                    strokeWidth="14"
-                    strokeDasharray="150.80 301.59"
-                    strokeDashoffset="0"
-                    strokeLinecap="round"
-                  />
-                  <circle
-                    cx="70"
-                    cy="70"
-                    r="48"
-                    fill="none"
-                    stroke="#8b5cf6"
-                    strokeWidth="14"
-                    strokeDasharray="89.54 301.59"
-                    strokeDashoffset="-150.80"
-                    strokeLinecap="round"
-                  />
-                  <circle
-                    cx="70"
-                    cy="70"
-                    r="48"
-                    fill="none"
-                    stroke="#0ea5e9"
-                    strokeWidth="14"
-                    strokeDasharray="61.25 301.59"
-                    strokeDashoffset="-240.34"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-2xl font-bold tracking-tight text-slate-900">
-                    128
-                  </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    Active Plans
-                  </span>
-                </div>
+          <div className="divide-y divide-slate-100 py-1">
+            {dashboardUsers.length === 0 ? (
+              <div className="py-12 text-center text-slate-400 text-xs">
+                No platform users found.
               </div>
-            </div>
-
-            <div className="sm:col-span-7 space-y-2.5">
-              {subscriptionPlans.map((plan) => (
+            ) : (
+              dashboardUsers.slice(0, 5).map((u) => (
                 <div
-                  key={plan.name}
-                  className="flex items-center justify-between text-xs"
+                  key={u.id}
+                  className="py-2.5 flex items-center justify-between gap-3 text-xs"
                 >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full ${plan.bgClass}`}
-                    />
-                    <span className="font-semibold text-slate-800">
-                      {plan.name}
-                    </span>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-bold flex items-center justify-center text-xs shrink-0">
+                      {(u.name || "U").charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 truncate">
+                        {u.name}
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate">
+                        {u.email}
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900">
-                      {plan.count}
-                    </span>
-                    <span className="text-slate-400 text-[11px]">
-                      ({plan.percent}%)
-                    </span>
-                  </div>
-                </div>
-              ))}
 
-              <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px]">
-                <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block">
-                    Upcoming Renewals
-                  </span>
-                  <strong className="text-slate-800 font-semibold">
-                    14 Accounts ($12.4k)
-                  </strong>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                        u.rawRole === "SUPER_ADMIN"
+                          ? "bg-rose-50 text-rose-700 border-rose-200/60"
+                          : u.rawRole === "ADMIN"
+                          ? "bg-amber-50 text-amber-700 border-amber-200/60"
+                          : u.rawRole === "BUSINESS"
+                          ? "bg-blue-50 text-blue-700 border-blue-200/60"
+                          : u.rawRole === "STAFF"
+                          ? "bg-purple-50 text-purple-700 border-purple-200/60"
+                          : "bg-slate-50 text-slate-700 border-slate-200/60"
+                      }`}
+                    >
+                      {u.role}
+                    </span>
+                    <span
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
+                        u.status === "Active"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {u.status}
+                    </span>
+                  </div>
                 </div>
-                <div className="p-2 rounded-xl bg-amber-50/80 border border-amber-100">
-                  <span className="text-amber-800 block">Pending Reviews</span>
-                  <strong className="text-amber-900 font-semibold">
-                    2 Flagged Manual
-                  </strong>
-                </div>
-              </div>
-            </div>
+              ))
+            )}
           </div>
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
           <Link
-            to="/super-admin/subscriptions"
-            className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors"
+            to="/super-admin/users"
+            className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors flex items-center gap-1.5"
           >
-            View Renewals
+            <Shield className="w-3.5 h-3.5 text-slate-500" />
+            <span>Manage Roles</span>
           </Link>
           <Link
-            to="/super-admin/subscriptions"
-            className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors"
+            to="/super-admin/users"
+            className="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-2xs transition-colors flex items-center gap-1.5"
           >
-            Manage Plans
+            <UserCheck className="w-3.5 h-3.5" />
+            <span>View All Users</span>
           </Link>
         </div>
       </div>

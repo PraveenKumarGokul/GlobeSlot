@@ -59,6 +59,63 @@ function parseRole(role) {
   return "CUSTOMER";
 }
 
+function getDefaultPermissionsForUser(role) {
+  const r = (role || "").toUpperCase();
+  if (r === "SUPER_ADMIN") {
+    return [
+      "Manage Tenants",
+      "Platform Analytics",
+      "System Monitoring",
+      "Audit Logs Access",
+      "Billing & Subscriptions",
+      "Customer Support",
+      "Manage Platform Users",
+      "Modify Global Security Settings",
+    ];
+  }
+  if (r === "ADMIN") {
+    return [
+      "Manage Tenants",
+      "Platform Analytics",
+      "System Monitoring",
+      "Audit Logs Access",
+      "Billing & Subscriptions",
+      "Customer Support",
+      "Manage Platform Users",
+    ];
+  }
+  if (r === "BUSINESS" || r === "TENANT ADMIN" || r === "TENANT_ADMIN") {
+    return [
+      "Manage Branches",
+      "Manage Staff",
+      "Manage Appointments",
+      "Service Catalog Management",
+      "View Reports",
+      "Manage Availability",
+      "Billing & Invoices",
+      "Activity History",
+    ];
+  }
+  if (r === "STAFF") {
+    return [
+      "View Schedule",
+      "Accept Bookings",
+      "Update Appointment Status",
+      "Manage Availability",
+      "Assigned Services",
+      "Performance Metrics",
+    ];
+  }
+  return [
+    "Book Appointments",
+    "View Personal History",
+    "Browse Services",
+    "Payment History",
+    "Saved Addresses",
+    "Profile Settings",
+  ];
+}
+
 function formatUserProfile(user) {
   if (!user) return null;
 
@@ -97,9 +154,11 @@ function formatUserProfile(user) {
     .slice(0, 2)
     .toUpperCase();
 
-  const permissions = Array.isArray(user.adminProfile?.permissions)
+  const permissions = Array.isArray(user.adminProfile?.permissions) && user.adminProfile.permissions.length > 0
     ? user.adminProfile.permissions
-    : (user.adminProfile?.permissions ? [user.adminProfile.permissions] : []);
+    : (Array.isArray(user.roleRef?.permissions) && user.roleRef.permissions.length > 0
+        ? user.roleRef.permissions
+        : getDefaultPermissionsForUser(user.role));
 
   const platformOwnership =
     user.adminProfile?.platformOwnership ||

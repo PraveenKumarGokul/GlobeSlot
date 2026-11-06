@@ -363,11 +363,30 @@
   scrollbar-width: none !important;
 }
 
+html:has(.modal-backdrop-active),
 body:has(.modal-backdrop-active) {
   overflow: hidden !important;
+  height: 100% !important;
+  width: 100% !important;
 }
 
 body:has(.modal-backdrop-active) main {
   overflow: hidden !important;
+}
+
+.modal-backdrop-active {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 100% !important;
+  min-height: 100% !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  z-index: 99999 !important;
 }
 

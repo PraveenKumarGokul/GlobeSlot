@@ -1,5 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { createPortal } from "react-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
+import authService from "../../../services/authService.js";
 import {
   ShieldCheck,
   Shield,
@@ -331,6 +333,39 @@ export default function RolesPermissionsPage() {
   const [isAddRoleModalOpen, setIsAddRoleModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
 
+  useEffect(() => {
+    async function loadRoles() {
+      try {
+        const res = await authService.getRoles();
+        if (res.data?.roles && Array.isArray(res.data.roles) && res.data.roles.length > 0) {
+          const dbRoles = res.data.roles.map((r) => {
+            const mappedId = `ROLE-${(r.code || r.name).toUpperCase().replace(/[^A-Z0-9]/g, "-")}`;
+            return {
+              id: mappedId,
+              dbId: r.id,
+              name: r.name,
+              code: r.code,
+              category: r.type === "SYSTEM" ? "PLATFORM_ROLE" : "ADMIN_PROFILE",
+              scope: r.accessLevelBadge || "Delegated Role",
+              accessLevel: r.accessLevelBadge || "Custom Tier",
+              accessLevelBadge: r.accessLevelBadge || "Custom",
+              type: r.type || "CUSTOM",
+              description: r.description || "",
+              assignedAdminsCount: r.assignedAdminsCount || 0,
+              badgeColor: r.badgeColor || "bg-indigo-50 text-indigo-700 border-indigo-200/60",
+              isImmutable: Boolean(r.isImmutable),
+              permissions: (r.permissions && typeof r.permissions === "object" && Object.keys(r.permissions).length > 0)
+                ? r.permissions
+                : (INITIAL_ROLES.find((init) => init.id === mappedId)?.permissions || {})
+            };
+          });
+          setRoles(dbRoles);
+        }
+      } catch (_) {}
+    }
+    loadRoles();
+  }, []);
+
   const [newRoleForm, setNewRoleForm] = useState({
     name: "",
     description: "",
@@ -418,7 +453,7 @@ export default function RolesPermissionsPage() {
     showToast(`Toggled ${actionName} across all applicable modules.`);
   };
 
-  const handleCreateRole = (e) => {
+  const handleCreateRole = async (e) => {
     e.preventDefault();
     if (!newRoleForm.name.trim()) {
       showToast("Role name is required.");
@@ -443,6 +478,20 @@ export default function RolesPermissionsPage() {
       permissions: clonedPermissions
     };
 
+    try {
+      const res = await authService.createRole({
+        name: created.name,
+        code: created.id.replace("ROLE-", "").replace(/-/g, "_"),
+        description: created.description,
+        accessLevelBadge: created.accessLevelBadge,
+        badgeColor: created.badgeColor,
+        permissions: created.permissions
+      });
+      if (res.data?.role) {
+        created.dbId = res.data.role.id;
+      }
+    } catch (_) {}
+
     setRoles([...roles, created]);
     setSelectedRoleId(created.id);
     setIsAddRoleModalOpen(false);
@@ -454,10 +503,20 @@ export default function RolesPermissionsPage() {
     showToast(`Custom role ${created.name} created successfully.`);
   };
 
-  const handleDeleteRole = (roleId) => {
+  const handleDeleteRole = async (roleId) => {
     if (roleId === "ROLE-SUPER-ADMIN" || roleId === "ROLE-ADMIN" || roleId === "ROLE-TENANT-ADMIN" || roleId === "ROLE-STAFF" || roleId === "ROLE-CUSTOMER") {
       showToast("System standard roles cannot be deleted.");
       return;
+    }
+
+    const target = roles.find((r) => r.id === roleId);
+    if (target?.dbId) {
+      try {
+        await authService.deleteRole(target.dbId);
+      } catch (err) {
+        showToast(err?.response?.data?.message || "Failed to delete role.");
+        return;
+      }
     }
 
     setRoles((prev) => prev.filter((r) => r.id !== roleId));
@@ -467,7 +526,17 @@ export default function RolesPermissionsPage() {
     showToast("Role profile removed successfully.");
   };
 
-  const handleSaveMatrix = () => {
+  const handleSaveMatrix = async () => {
+    if (selectedRole?.dbId) {
+      try {
+        await authService.updateRole(selectedRole.dbId, {
+          permissions: selectedRole.permissions
+        });
+      } catch (err) {
+        showToast(err?.response?.data?.message || "Failed to save permissions.");
+        return;
+      }
+    }
     showToast(`Permission matrix for ${selectedRole.name} saved successfully.`);
   };
 
@@ -795,7 +864,7 @@ export default function RolesPermissionsPage() {
         </div>
       </div>
 
-      {isAddRoleModalOpen && (
+      {isAddRoleModalOpen && typeof document !== "undefined" && createPortal(
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -872,7 +941,8 @@ export default function RolesPermissionsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

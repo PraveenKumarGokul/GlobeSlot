@@ -49,8 +49,10 @@ export default function SuperAdminLayout({ user, onLogout, items }) {
         if (p.includes('/users') || p.includes('/roles-permissions')) return permissions.some((x) => x.toLowerCase().includes('user'))
         if (p.includes('/subscriptions') || p.includes('/billing')) return permissions.some((x) => x.toLowerCase().includes('billing') || x.toLowerCase().includes('subscription'))
         if (p.includes('/analytics')) return permissions.some((x) => x.toLowerCase().includes('analytic') || x.toLowerCase().includes('report'))
-        if (p.includes('/monitoring') || p.includes('/appointments')) return permissions.some((x) => x.toLowerCase().includes('monitor') || x.toLowerCase().includes('appointment') || x.toLowerCase().includes('service'))
-        if (p.includes('/services')) return permissions.some((x) => x.toLowerCase().includes('service') || x.toLowerCase().includes('tenant'))
+        if (p.includes('/monitoring')) return permissions.some((x) => x.toLowerCase().includes('monitor') || x.toLowerCase().includes('system'))
+        if (p.includes('/appointments')) return permissions.some((x) => x.toLowerCase().includes('appointment') || x.toLowerCase().includes('monitor'))
+        if (p.includes('/services')) return permissions.some((x) => x.toLowerCase().includes('service'))
+        if (p.includes('/announcements')) return permissions.some((x) => x.toLowerCase().includes('announcement') || x.toLowerCase().includes('support'))
         if (p.includes('/audit-logs')) return permissions.some((x) => x.toLowerCase().includes('audit') || x.toLowerCase().includes('log'))
         if (p.includes('/support')) return permissions.some((x) => x.toLowerCase().includes('support'))
         return true

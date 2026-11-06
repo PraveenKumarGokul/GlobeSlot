@@ -89,6 +89,7 @@ model User {
   email        String   @unique @db.VarChar
   role         UserRole @default(CUSTOMER)
   password     String   @map("password") @db.VarChar
+  roleId       String?  @map("role_id") @db.Uuid
 
   superAdmin        SuperAdmin?
   businessMember    BusinessMember?
@@ -99,6 +100,8 @@ model User {
   tenantActivities  TenantActivity[]           @relation("TenantActivityActor")
   adminProfile      AdminProfile?              @relation("UserAdminProfile")
   createdAdmins     AdminProfile[]             @relation("SuperAdminCreatedAdmins")
+  roleRef           Role?                      @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  userRoles         UserRoleAssignment[]
 
   @@map("users")
 }
@@ -130,6 +133,41 @@ model AdminProfile {
   @@map("admin_profiles")
 }
 
+model Role {
+  id               String               @id @default(uuid()) @db.Uuid
+  name             String               @unique @db.VarChar(100)
+  code             String               @unique @db.VarChar(50)
+  description      String?              @db.VarChar(500)
+  type             String               @default("CUSTOM") @db.VarChar(20)
+  accessLevelBadge String?              @map("access_level_badge") @db.VarChar(50)
+  badgeColor       String?              @map("badge_color") @db.VarChar(100)
+  isImmutable      Boolean              @default(false) @map("is_immutable")
+  permissions      Json?                @default("{}") @db.JsonB
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  users            User[]
+  userRoles        UserRoleAssignment[]
+
+  @@map("roles")
+}
+
+model UserRoleAssignment {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  roleId     String   @map("role_id") @db.Uuid
+  assignedBy String?  @map("assigned_by") @db.Uuid
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
 model Business {
   id        String         @id @default(uuid()) @db.Uuid
   name      String         @db.VarChar
@@ -139,6 +177,7 @@ model Business {
   createdAt DateTime       @default(now()) @map("created_at")
   email     String         @db.VarChar
   phone     String         @db.VarChar
+  settings  Json?          @default("{}") @db.JsonB
 
   members          BusinessMember[]
   branches         Branch[]

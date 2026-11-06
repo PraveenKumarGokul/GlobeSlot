@@ -10,6 +10,7 @@ const staffRoutes = require("../modules/staff/staff.routes");
 const customerRoutes = require("../modules/customer/customer.routes");
 const customerController = require("../modules/customer/customer.controller");
 const authController = require("../modules/auth/auth.controller");
+const usersController = require("../modules/super-admin/users/users.controller");
 const firebaseAuthMiddleware = require("../middlewares/firebase-auth.middleware");
 
 const router = Router();
@@ -93,11 +94,11 @@ router.use("/auth", authRoutes);
 router.get("/user/me", firebaseAuthMiddleware, authController.me);
 router.get("/users/me", firebaseAuthMiddleware, authController.me);
 router.get("/profile", firebaseAuthMiddleware, authController.me);
-router.get("/users", firebaseAuthMiddleware, authController.getAdmins);
-router.get("/admin/users", firebaseAuthMiddleware, authController.getAdmins);
-router.post("/admin/users", firebaseAuthMiddleware, authController.createAdmin);
-router.patch("/admin/users/:id/status", firebaseAuthMiddleware, authController.updateAdminStatus);
-router.delete("/admin/users/:id", firebaseAuthMiddleware, authController.deleteAdmin);
+router.get("/users", firebaseAuthMiddleware, usersController.getUsers);
+router.get("/admin/users", firebaseAuthMiddleware, usersController.getUsers);
+router.post("/admin/users", firebaseAuthMiddleware, usersController.createUser);
+router.patch("/admin/users/:id/status", firebaseAuthMiddleware, usersController.updateUserStatus);
+router.delete("/admin/users/:id", firebaseAuthMiddleware, usersController.deleteUser);
 
 router.get("/admin/dashboard-overview", firebaseAuthMiddleware, async (req, res, next) => {
   try {
