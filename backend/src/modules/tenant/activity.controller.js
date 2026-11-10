@@ -40,7 +40,7 @@ async function getActivity(req, res) {
       entityType: "APPOINTMENT",
       entityId: change.appointmentId,
       summary: `Changed ${change.appointment?.customer?.fullName || "a booking"} from ${change.previousStatus || "new"} to ${change.newStatus}.`,
-      details: { previousStatus: change.previousStatus, newStatus: change.newStatus },
+      details: { previousStatus: change.previousStatus, newStatus: change.newStatus, reason: change.reason || null },
       createdAt: change.createdAt,
     })),
   ].sort((left, right) => new Date(right.createdAt || 0) - new Date(left.createdAt || 0)).slice(0, limit);

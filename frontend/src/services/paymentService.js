@@ -3,6 +3,7 @@ import api from './api.js'
 export const paymentService = {
   getPlans: () => api.get('/billing/plans'),
   createCheckout: (data) => api.post('/billing/checkout', data),
+  cancelCheckout: (orderId) => api.post(`/billing/checkout/${encodeURIComponent(orderId)}/cancel`),
   getPaymentHistory: (params) => api.get('/payments/history', { params }),
   verifyPayment: (data) => api.post('/billing/verify', data),
   getSavedPaymentMethods: () => api.get('/customer/payment-methods'),

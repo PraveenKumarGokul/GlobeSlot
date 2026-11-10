@@ -11,7 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import appointmentService from "../../../services/appointmentService.js";
-import { EXAMPLE_APPOINTMENTS } from "../data/exampleData.js";
+import tenantService from "../../../services/tenantService.js";
 import { useAuth } from "../../../hooks/useAuth.js";
 
 const closedStatuses = [
@@ -176,10 +176,11 @@ function groupForChart(appointments, period) {
 
 export default function TenantAdminDashboardPage() {
   const [appointments, setAppointments] = useState([]);
+  const [workspace, setWorkspace] = useState(null);
   const { user } = useAuth();
   const adminName = user?.name || user?.fullName || "Administrator";
   const workspaceTitle =
-    user?.tenantName || user?.tenant?.name || "Tenant Admin Workspace";
+    workspace?.name || user?.tenantName || user?.tenant?.name || "Tenant Admin Workspace";
   const adminEmail = user?.email || "";
   const roleLabel = user?.roleLabel || "Tenant Admin";
   const [loading, setLoading] = useState(true);
@@ -190,19 +191,26 @@ export default function TenantAdminDashboardPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await appointmentService.getAll();
-      const list = getAppointmentList(response.data);
-      if (!list)
+      const [appointmentsResponse, workspaceResponse] = await Promise.all([
+        appointmentService.getAll(),
+        tenantService.getCurrent(),
+      ]);
+      const list = getAppointmentList(appointmentsResponse.data);
+      const business = workspaceResponse.data?.business;
+      if (!list || !business)
         throw new Error(
-          "The appointments API returned an unexpected response.",
+          "The workspace returned an unexpected dashboard response.",
         );
-      if (list.length === 0) {
-        setAppointments(EXAMPLE_APPOINTMENTS);
-      } else {
-        setAppointments(list);
-      }
-    } catch {
-      setAppointments(EXAMPLE_APPOINTMENTS);
+      setAppointments(list);
+      setWorkspace(business);
+    } catch (loadError) {
+      setAppointments([]);
+      setWorkspace(null);
+      setError(
+        loadError.response?.data?.error?.message ||
+          loadError.message ||
+          "Could not load the tenant dashboard.",
+      );
     } finally {
       setLoading(false);
     }
@@ -242,9 +250,6 @@ export default function TenantAdminDashboardPage() {
 
   const completedCount = appointments.filter((appointment) =>
     completedStatuses.includes(getStatus(appointment)),
-  ).length;
-  const cancelledCount = appointments.filter((appointment) =>
-    cancelledStatuses.includes(getStatus(appointment)),
   ).length;
   const activeCount = appointments.filter(
     (appointment) => !cancelledStatuses.includes(getStatus(appointment)),
@@ -357,6 +362,12 @@ export default function TenantAdminDashboardPage() {
           ))}
         </div>
       </section>
+
+      {error && (
+        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Dashboard data could not be loaded. {error}
+        </p>
+      )}
 
       <div className="grid gap-5 2xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,.8fr)]">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">

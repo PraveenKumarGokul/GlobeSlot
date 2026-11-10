@@ -3,6 +3,10 @@ import api from './api.js'
 export const staffService = {
   getAll: (params) => api.get('/staff', { params }),
   getById: (id) => api.get(`/staff/${id}`),
+  create: (data) => api.post('/staff', data),
+  update: (id, data) => api.put(`/staff/${id}`, data),
+  setActive: (id, isActive) => api.patch(`/staff/${id}/status`, { isActive }),
+  remove: (id) => api.delete(`/staff/${id}`),
   updateServices: (id, serviceIds) => api.put(`/staff/${id}/services`, { serviceIds }),
   getAppointments: (params) => api.get('/staff/appointments', { params }),
   getAppointmentById: (id) => api.get(`/staff/appointments/${id}`),

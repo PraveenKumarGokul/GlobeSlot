@@ -28,6 +28,130 @@ async function getBranches(req, res) {
   res.json({ branches });
 }
 
+async function getBranchById(req, res) {
+  const branch = await prisma.branch.findFirst({
+    where: { id: req.params.id, businessId: req.tenant.business.id },
+    include: {
+      operatingHours: { orderBy: { weekday: "asc" } },
+      closures: { orderBy: { closureDate: "asc" } },
+    },
+  });
+  if (!branch) return res.status(404).json({ error: { message: "Branch not found in this workspace." } });
+  return res.json({ branch });
+}
+
+async function createBranch(req, res) {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+  const phone = typeof req.body?.phone === "string" ? req.body.phone.trim() : "";
+  const timezone = typeof req.body?.timezone === "string" ? req.body.timezone.trim() : req.tenant.business.timezone;
+  const addressText = typeof req.body?.address === "string" ? req.body.address.trim() : "";
+  const type = String(req.body?.type || "OTHERS").toUpperCase();
+  if (!name || name.length > 120) {
+    return res.status(400).json({ error: { message: "Branch name must be between 1 and 120 characters." } });
+  }
+  if (phone.length > 40 || !timezone || timezone.length > 80 || !["SALON", "CLINIC", "OTHERS"].includes(type)) {
+    return res.status(400).json({ error: { message: "Enter a valid branch type, phone number, and time zone." } });
+  }
+
+  const branch = await prisma.$transaction(async (transaction) => {
+    const created = await transaction.branch.create({
+      data: {
+        businessId: req.tenant.business.id,
+        name,
+        type,
+        status: "ONBOARDING",
+        timezone,
+        phone: phone || null,
+        address: addressText ? { street: addressText } : undefined,
+      },
+      include: { operatingHours: true, closures: true },
+    });
+    await recordTenantActivity(transaction, req, {
+      action: "CREATED",
+      entityType: "BRANCH",
+      entityId: created.id,
+      summary: `Added the ${created.name} branch to the workspace.`,
+      details: { type: created.type, timezone: created.timezone },
+    });
+    return created;
+  });
+  return res.status(201).json({ branch });
+}
+
+async function updateBranch(req, res) {
+  const branch = await findBranch(req.params.id, req.tenant.business.id);
+  if (!branch) return res.status(404).json({ error: { message: "Branch not found in this workspace." } });
+  const name = req.body?.name === undefined ? branch.name : String(req.body.name).trim();
+  const phone = req.body?.phone === undefined ? branch.phone || "" : String(req.body.phone).trim();
+  const timezone = req.body?.timezone === undefined ? branch.timezone : String(req.body.timezone).trim();
+  const type = req.body?.type === undefined ? branch.type : String(req.body.type).toUpperCase();
+  let address = branch.address;
+  if (req.body?.address !== undefined) {
+    if (typeof req.body.address === "string") {
+      address = req.body.address.trim() ? { street: req.body.address.trim() } : null;
+    } else if (req.body.address === null || (typeof req.body.address === "object" && !Array.isArray(req.body.address))) {
+      address = req.body.address;
+    } else {
+      return res.status(400).json({ error: { message: "Branch address must be text or an address object." } });
+    }
+  }
+  if (!name || name.length > 120 || phone.length > 40 || timezone.length > 80 || !["SALON", "CLINIC", "OTHERS"].includes(type)) {
+    return res.status(400).json({ error: { message: "Enter a valid branch name, type, phone, and time zone." } });
+  }
+  try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }); }
+  catch { return res.status(400).json({ error: { message: "Enter a valid branch time zone." } }); }
+
+  const saved = await prisma.$transaction(async (transaction) => {
+    const updated = await transaction.branch.update({
+      where: { id: branch.id },
+      data: { name, type, phone: phone || null, timezone, address },
+      include: { operatingHours: { orderBy: { weekday: "asc" } }, closures: { orderBy: { closureDate: "asc" } } },
+    });
+    await recordTenantActivity(transaction, req, {
+      action: "UPDATED", entityType: "BRANCH", entityId: branch.id,
+      summary: `Updated the ${name} branch details.`, details: { name, type, phone: phone || null, timezone, address },
+    });
+    return updated;
+  });
+  return res.json({ branch: saved });
+}
+
+async function updateBranchStatus(req, res) {
+  const status = String(req.body?.status || "").toUpperCase();
+  if (!["ONBOARDING", "ACTIVE", "SUSPENDED"].includes(status)) {
+    return res.status(400).json({ error: { message: "Choose a valid branch status." } });
+  }
+  const branch = await findBranch(req.params.id, req.tenant.business.id);
+  if (!branch) return res.status(404).json({ error: { message: "Branch not found in this workspace." } });
+  if (branch.status === status) return res.json({ branch });
+  const updated = await prisma.$transaction(async (transaction) => {
+    const saved = await transaction.branch.update({ where: { id: branch.id }, data: { status } });
+    await recordTenantActivity(transaction, req, {
+      action: status === "SUSPENDED" ? "DEACTIVATED" : "STATUS_CHANGED",
+      entityType: "BRANCH", entityId: branch.id,
+      summary: `${status === "SUSPENDED" ? "Suspended" : "Changed status for"} ${branch.name}${status === "SUSPENDED" ? "." : ` to ${status.toLowerCase()}.`}`,
+      details: { previousStatus: branch.status, status },
+    });
+    return saved;
+  });
+  return res.json({ branch: updated });
+}
+
+async function removeBranch(req, res) {
+  const branch = await findBranch(req.params.id, req.tenant.business.id);
+  if (!branch) return res.status(404).json({ error: { message: "Branch not found in this workspace." } });
+  if (branch.status === "SUSPENDED") return res.json({ branchId: branch.id, status: branch.status, removed: true });
+  const updated = await prisma.$transaction(async (transaction) => {
+    const saved = await transaction.branch.update({ where: { id: branch.id }, data: { status: "SUSPENDED" } });
+    await recordTenantActivity(transaction, req, {
+      action: "DEACTIVATED", entityType: "BRANCH", entityId: branch.id,
+      summary: `Removed ${branch.name} from active locations.`, details: { preservedForBookingHistory: true },
+    });
+    return saved;
+  });
+  return res.json({ branchId: updated.id, status: updated.status, removed: true });
+}
+
 async function saveOperatingHours(req, res) {
   const businessId = req.tenant.business.id;
   const branch = await findBranch(req.params.id, businessId);
@@ -137,4 +261,4 @@ async function deleteClosure(req, res) {
   return res.json({ removed: true });
 }
 
-module.exports = { getBranches, saveOperatingHours, createClosure, deleteClosure };
+module.exports = { getBranches, getBranchById, createBranch, updateBranch, updateBranchStatus, removeBranch, saveOperatingHours, createClosure, deleteClosure };

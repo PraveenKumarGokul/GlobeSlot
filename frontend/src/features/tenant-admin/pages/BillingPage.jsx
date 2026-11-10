@@ -226,6 +226,7 @@ export default function BillingPage() {
       }
 
       await loadRazorpayCheckout();
+      let checkoutFinalized = false;
       const razorpayCheckout = new window.Razorpay({
         key: checkout.keyId,
         amount: checkout.amount,
@@ -237,6 +238,7 @@ export default function BillingPage() {
         handler: async (paymentResponse) => {
           try {
             const verification = await paymentService.verifyPayment(paymentResponse);
+            checkoutFinalized = true;
             setPaymentMessage(`Payment confirmed. ${verification.data.planName} is active for this workspace.`);
             await loadBilling();
           } catch (error) {
@@ -249,14 +251,32 @@ export default function BillingPage() {
             setCheckoutPlanId("");
           }
         },
-        modal: { ondismiss: () => setCheckoutPlanId("") },
+        modal: {
+          ondismiss: async () => {
+            if (checkoutFinalized) return;
+            checkoutFinalized = true;
+            try {
+              const result = await paymentService.cancelCheckout(checkout.orderId);
+              setPaymentMessage(result.data?.status === "FAILED" ? "The payment failed. You can try again." : "Checkout was cancelled. No plan changes were made.");
+            } catch (error) {
+              setPaymentError(error.response?.data?.error?.message || "Checkout status could not be updated. Refresh billing to check it.");
+            } finally {
+              setCheckoutPlanId("");
+              await loadBilling();
+            }
+          },
+        },
       });
 
       razorpayCheckout.on("payment.failed", (event) => {
-        setPaymentError(
-          event.error?.description || "The payment did not complete. You can try again.",
-        );
-        setCheckoutPlanId("");
+        checkoutFinalized = true;
+        paymentService.cancelCheckout(checkout.orderId)
+          .catch(() => null)
+          .finally(() => {
+            setPaymentError(event.error?.description || "The payment did not complete. You can try again.");
+            setCheckoutPlanId("");
+            loadBilling();
+          });
       });
       razorpayCheckout.open();
     } catch (error) {

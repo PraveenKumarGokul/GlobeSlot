@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Search, RotateCw, Download, Users, UserCheck, UserX, Mail, BriefcaseBusiness, X, SlidersHorizontal, ArrowDownUp, Eye } from 'lucide-react'
+import { Search, RotateCw, Download, Users, Mail, BriefcaseBusiness, X, Eye } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import staffService from '../../../services/staffService.js'
 import serviceService from '../../../services/serviceService.js'
-import { EXAMPLE_SERVICES, EXAMPLE_STAFF } from '../data/exampleData.js'
-import { getDemoStaffAssignments, saveDemoStaffAssignments } from '../data/demoAssignments.js'
 
 function getStaff(payload) {
   if (Array.isArray(payload)) return payload
@@ -45,12 +43,10 @@ export default function StaffManagementPage() {
   const [selected, setSelected] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [showingExampleData, setShowingExampleData] = useState(false)
 
   const loadStaff = useCallback(async () => {
     setLoading(true)
     setError('')
-    setShowingExampleData(false)
     try {
       const [staffResponse, serviceResponse] = await Promise.all([
         staffService.getAll(),
@@ -59,30 +55,21 @@ export default function StaffManagementPage() {
       const staffList = getStaff(staffResponse.data)
       const serviceList = getServices(serviceResponse.data)
       if (!staffList || !serviceList) throw new Error('The workspace returned an unexpected staff or services response.')
-
-      const useExamples = staffList.length === 0 || serviceList.length === 0
-      const nextServices = useExamples ? EXAMPLE_SERVICES : serviceList
-      const nextStaff = useExamples ? EXAMPLE_STAFF : staffList
-      const savedAssignments = getDemoStaffAssignments()
-      const displayStaff = useExamples ? nextStaff.map((member) => ({ ...member, services: (savedAssignments[member.id] || []).map((id) => nextServices.find((service) => service.id === id)).filter(Boolean) })) : nextStaff
-      setStaff(displayStaff)
-      setServices(nextServices)
-      setShowingExampleData(useExamples)
+      setStaff(staffList)
+      setServices(serviceList)
       setSelected((current) => staffList.find((member) => member.id === current?.id) || null)
       setServiceDraft([])
     } catch (loadError) {
       setError(loadError.response?.data?.error?.message || loadError.message || 'Could not load live staff and services.')
-      const savedAssignments = getDemoStaffAssignments()
-      setStaff(EXAMPLE_STAFF.map((member) => ({ ...member, services: (savedAssignments[member.id] || []).map((id) => EXAMPLE_SERVICES.find((service) => service.id === id)).filter(Boolean) })))
-      setServices(EXAMPLE_SERVICES)
+      setStaff([])
+      setServices([])
       setSelected(null)
       setServiceDraft([])
-      setShowingExampleData(true)
     } finally {
       setLoading(false)
     }
   }, [])
-  useEffect(() => { loadStaff() }, [loadStaff])
+  useEffect(() => { Promise.resolve().then(loadStaff) }, [loadStaff])
 
   function toggleStaffDetails(member) {
     const closing = selected?.id === member.id
@@ -103,15 +90,6 @@ export default function StaffManagementPage() {
     setSavingAssignments(true)
     setAssignmentMessage('')
     try {
-      if (showingExampleData) {
-        saveDemoStaffAssignments(selected.id, serviceDraft)
-        const savedServices = services.filter((service) => serviceDraft.includes(service.id))
-        const updatedStaff = { ...selected, services: savedServices }
-        setStaff((current) => current.map((member) => member.id === selected.id ? updatedStaff : member))
-        setSelected(updatedStaff)
-        setAssignmentMessage('Demo assignments saved in this browser.')
-        return
-      }
       const response = await staffService.updateServices(selected.id, serviceDraft)
       const savedServices = response.data?.services || services.filter((service) => serviceDraft.includes(service.id))
       const updatedStaff = { ...selected, services: savedServices }
@@ -461,7 +439,7 @@ export default function StaffManagementPage() {
                   return (
                     <label
                       key={service.id}
-                      className={`flex min-w-0 items-start gap-3 rounded-xl border p-3 transition ${checked ? "border-blue-200 bg-blue-50/60" : "border-slate-200 bg-white hover:border-slate-300"} ${showingExampleData ? "cursor-pointer" : "cursor-pointer"}`}
+                      className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${checked ? "border-blue-200 bg-blue-50/60" : "border-slate-200 bg-white hover:border-slate-300"}`}
                     >
                       <input
                         type="checkbox"

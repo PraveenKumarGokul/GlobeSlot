@@ -71,4 +71,8 @@ function fetchPayment(paymentId) {
   return requestRazorpay(`/payments/${encodeURIComponent(paymentId)}`);
 }
 
-module.exports = { createOrder, fetchPayment, getCredentials, verifyCheckoutSignature };
+function fetchOrderPayments(orderId) {
+  return requestRazorpay(`/orders/${encodeURIComponent(orderId)}/payments`);
+}
+
+module.exports = { createOrder, fetchPayment, fetchOrderPayments, getCredentials, verifyCheckoutSignature };

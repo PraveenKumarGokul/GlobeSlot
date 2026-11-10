@@ -12,6 +12,7 @@ import {
   CalendarDays,
   Copy,
   RotateCcw,
+  Plus,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import branchService from "../../../services/branchService.js";
@@ -159,6 +160,9 @@ export default function BranchesPage() {
   const [savingClosure, setSavingClosure] = useState(false);
   const [removingClosureId, setRemovingClosureId] = useState("");
   const [branchMessage, setBranchMessage] = useState("");
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [creatingBranch, setCreatingBranch] = useState(false);
+  const [branchDraft, setBranchDraft] = useState({ name: "", type: "OTHERS", phone: "", timezone: "Asia/Kolkata", address: "" });
 
   const loadBranches = useCallback(async () => {
     setLoading(true);
@@ -253,6 +257,25 @@ export default function BranchesPage() {
     }
   };
 
+  const createBranch = async (event) => {
+    event.preventDefault();
+    setCreatingBranch(true);
+    setBranchMessage("");
+    try {
+      const response = await branchService.create(branchDraft);
+      const branch = response.data?.branch;
+      if (!branch) throw new Error("The new branch could not be confirmed by the workspace.");
+      setBranches((current) => [...current, branch].sort((a, b) => a.name.localeCompare(b.name)));
+      setBranchDraft({ name: "", type: "OTHERS", phone: "", timezone: "Asia/Kolkata", address: "" });
+      setShowCreateForm(false);
+      setBranchMessage(`${branch.name} was added. Set its opening hours to complete setup.`);
+    } catch (error) {
+      setBranchMessage(error.response?.data?.error?.message || error.message || "Could not add the branch.");
+    } finally {
+      setCreatingBranch(false);
+    }
+  };
+
   const copyMondayToWeekdays = () => {
     const monday = hoursDraft[1];
     setHoursDraft((current) => ({
@@ -307,6 +330,7 @@ export default function BranchesPage() {
         description="See your locations, contacts, and operating status in one place."
         className="no-underline"
       >
+        <button type="button" onClick={() => setShowCreateForm((value) => !value)} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-violet-800 cursor-pointer"><Plus className="h-4 w-4" aria-hidden="true" />Add branch</button>
         <button
           type="button"
           onClick={loadBranches}
@@ -317,6 +341,15 @@ export default function BranchesPage() {
           {loading ? "Refreshing..." : "Refresh"}
         </button>
       </PageHeader>
+
+      {showCreateForm && <form onSubmit={createBranch} className="grid gap-4 rounded-2xl border border-violet-200 bg-white p-5 shadow-sm md:grid-cols-2">
+        <label className="text-sm font-medium text-slate-700">Branch name<input required maxLength={120} value={branchDraft.name} onChange={(event) => setBranchDraft((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
+        <label className="text-sm font-medium text-slate-700">Location type<select value={branchDraft.type} onChange={(event) => setBranchDraft((current) => ({ ...current, type: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5"><option value="SALON">Salon</option><option value="CLINIC">Clinic</option><option value="OTHERS">Other</option></select></label>
+        <label className="text-sm font-medium text-slate-700">Phone number<input type="tel" maxLength={40} value={branchDraft.phone} onChange={(event) => setBranchDraft((current) => ({ ...current, phone: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
+        <label className="text-sm font-medium text-slate-700">Address<input value={branchDraft.address} onChange={(event) => setBranchDraft((current) => ({ ...current, address: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
+        <label className="text-sm font-medium text-slate-700">Time zone<select value={branchDraft.timezone} onChange={(event) => setBranchDraft((current) => ({ ...current, timezone: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5"><option value="Asia/Kolkata">India Standard Time</option><option value="America/New_York">Eastern Time</option><option value="America/Chicago">Central Time</option><option value="America/Denver">Mountain Time</option><option value="America/Los_Angeles">Pacific Time</option><option value="UTC">UTC</option></select></label>
+        <div className="flex justify-end gap-2 md:col-span-2"><button type="button" onClick={() => setShowCreateForm(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Cancel</button><button type="submit" disabled={creatingBranch} className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{creatingBranch ? "Saving…" : "Save branch"}</button></div>
+      </form>}
 
       {loadError && (
         <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">

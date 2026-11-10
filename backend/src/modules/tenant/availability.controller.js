@@ -10,6 +10,15 @@ function parseDate(value) {
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date;
 }
 
+function appointmentLocalTime(date, timezone) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  const weekday = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[values.weekday];
+  return { weekday, time: `${values.hour}:${values.minute}` };
+}
+
 async function getAvailability(req, res) {
   const staff = await prisma.staffProfile.findMany({
     where: { businessId: req.tenant.business.id, isActive: true },
@@ -86,6 +95,29 @@ async function saveAvailability(req, res) {
 
   if (staffProfiles.length !== staffIds.length) {
     return res.status(400).json({ error: { message: "One or more staff members are unavailable." } });
+  }
+
+  const upcomingBookings = staffIds.length ? await prisma.appointment.findMany({
+    where: { businessId, staffProfileId: { in: staffIds }, status: { not: "CANCELLED" }, startTime: { gte: new Date() } },
+    select: { staffProfileId: true, startTime: true, endTime: true, branch: { select: { timezone: true } } },
+  }) : [];
+  const proposedSchedule = new Map(schedules.map((entry) => [`${entry.staffProfileId}:${entry.weekday}`, entry]));
+  for (const booking of upcomingBookings) {
+    const timezone = booking.branch?.timezone || req.tenant.business.timezone;
+    let localStart; let localEnd;
+    try {
+      localStart = appointmentLocalTime(booking.startTime, timezone);
+      localEnd = appointmentLocalTime(booking.endTime, timezone);
+    } catch {
+      return res.status(400).json({ error: { message: "A branch has an invalid time zone; update it before changing staff availability." } });
+    }
+    const schedule = proposedSchedule.get(`${booking.staffProfileId}:${localStart.weekday}`);
+    if (
+      !schedule?.isAvailable || localEnd.weekday !== localStart.weekday ||
+      localStart.time < schedule.startTime || localEnd.time > schedule.endTime
+    ) {
+      return res.status(409).json({ error: { message: "The proposed schedule would make an existing booking unavailable. Reschedule or cancel that booking first." } });
+    }
   }
 
   await prisma.$transaction(async (transaction) => {
@@ -165,6 +197,21 @@ async function createTimeOff(req, res) {
   });
   if (!staff) {
     return res.status(400).json({ error: { message: "Choose an active staff member from this workspace." } });
+  }
+
+  const timeOffEndExclusive = new Date(endDate.getTime() + 86400000);
+  const bookingConflict = await prisma.appointment.findFirst({
+    where: {
+      businessId,
+      staffProfileId,
+      status: { not: "CANCELLED" },
+      startTime: { lt: timeOffEndExclusive },
+      endTime: { gt: startDate },
+    },
+    select: { id: true, startTime: true },
+  });
+  if (bookingConflict) {
+    return res.status(409).json({ error: { message: "Time off overlaps a scheduled appointment. Reschedule or cancel the booking first." } });
   }
 
   const overlap = await prisma.staffTimeOff.findFirst({

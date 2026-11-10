@@ -3,7 +3,6 @@ import { CalendarDays, CircleX, Clock3, Plus, RotateCcw, RotateCw, Save, Users }
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import availabilityService from "../../../services/availabilityService.js";
-import { EXAMPLE_STAFF } from "../data/exampleData.js";
 
 const WEEKDAYS = [
   { value: 1, label: "Monday" }, { value: 2, label: "Tuesday" },
@@ -11,8 +10,6 @@ const WEEKDAYS = [
   { value: 5, label: "Friday" }, { value: 6, label: "Saturday" },
   { value: 0, label: "Sunday" },
 ];
-const SCHEDULE_KEY = "tenant-admin-demo-availability-v1";
-const TIME_OFF_KEY = "tenant-admin-demo-time-off-v1";
 
 const TIME_OPTIONS = (() => {
   const options = [];
@@ -35,12 +32,6 @@ function todayForInput() {
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 }
 
-function dateAfter(days) {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
 function formatDate(value) {
   const [year, month, day] = String(value || "").slice(0, 10).split("-").map(Number);
   if (!year || !month || !day) return "Date unavailable";
@@ -57,43 +48,6 @@ function readWeek(entries = []) {
     if (week[entry.weekday]) week[entry.weekday] = { weekday: entry.weekday, isAvailable: Boolean(entry.isAvailable), startTime: entry.startTime || "09:00", endTime: entry.endTime || "17:00" };
   });
   return week;
-}
-
-function defaultDemoWeek(index) {
-  const week = blankWeek();
-  WEEKDAYS.forEach(({ value }) => {
-    const open = index === 0 ? value >= 1 && value <= 6
-      : index === 1 ? value >= 2 && value <= 6
-      : index === 2 ? value >= 1 && value <= 5
-      : value >= 1 && value <= 5;
-    const startTime = index === 1 ? "10:00" : index === 3 ? "08:00" : "09:00";
-    const endTime = index === 2 && value === 3 ? "18:00" : index === 0 && value === 6 ? "13:00" : index === 1 ? "18:00" : index === 3 && value === 5 ? "14:00" : "17:00";
-    week[value] = { weekday: value, isAvailable: open, startTime, endTime };
-  });
-  return week;
-}
-
-function readJson(key, fallback) {
-  try {
-    const stored = window.localStorage.getItem(key);
-    return stored ? JSON.parse(stored) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function getDemoWeeks() {
-  const saved = readJson(SCHEDULE_KEY, {});
-  return Object.fromEntries(EXAMPLE_STAFF.filter((member) => member.isActive).map((member, index) => [member.id, saved[member.id] || defaultDemoWeek(index)]));
-}
-
-function demoTimeOff(staff) {
-  const activeStaff = staff.filter((member) => member.isActive);
-  return [
-    { id: "demo-timeoff-1", staffProfileId: activeStaff[0]?.id, staffName: activeStaff[0]?.displayName || activeStaff[0]?.name, startDate: dateAfter(5), endDate: dateAfter(5), reason: "Personal appointment", isCancelled: false },
-    { id: "demo-timeoff-2", staffProfileId: activeStaff[1]?.id, staffName: activeStaff[1]?.displayName || activeStaff[1]?.name, startDate: dateAfter(12), endDate: dateAfter(13), reason: "Planned leave", isCancelled: false },
-    { id: "demo-timeoff-3", staffProfileId: activeStaff[2]?.id, staffName: activeStaff[2]?.displayName || activeStaff[2]?.name, startDate: dateAfter(22), endDate: dateAfter(22), reason: "Training day", isCancelled: false },
-  ].filter((entry) => entry.staffProfileId);
 }
 
 function staffName(member) {
@@ -117,7 +71,7 @@ export default function AvailabilityPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [usingExamples, setUsingExamples] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [timeOffEntries, setTimeOffEntries] = useState([]);
   const [timeOffReady, setTimeOffReady] = useState(false);
   const [timeOffSaving, setTimeOffSaving] = useState(false);
@@ -127,48 +81,44 @@ export default function AvailabilityPage() {
   const loadAvailability = useCallback(async () => {
     setLoading(true);
     setMessage("");
+    setLoadError("");
     try {
       const response = await availabilityService.getAll();
       const records = response.data?.staff;
-      if (!Array.isArray(records) || !records.length) throw new Error("No staff schedules were returned.");
+      if (!Array.isArray(records)) throw new Error("The workspace returned an unexpected staff schedule response.");
       setStaff(records);
       const loadedWeeks = Object.fromEntries(records.map((member) => [member.id, readWeek(member.availability)]));
       setWeeks(loadedWeeks);
       setSavedWeeks(loadedWeeks);
-      setUsingExamples(false);
       setSelectedStaffId((current) => records.some((member) => member.id === current) ? current : records[0]?.id || "");
       setTimeOffForm((current) => ({ ...current, staffProfileId: records.some((member) => member.id === current.staffProfileId) ? current.staffProfileId : records[0]?.id || "" }));
       try {
         const timeOffResponse = await availabilityService.getTimeOff();
         setTimeOffEntries(Array.isArray(timeOffResponse.data?.timeOff) ? timeOffResponse.data.timeOff : []);
         setTimeOffReady(true);
-      } catch {
+      } catch (timeOffError) {
         setTimeOffEntries([]);
         setTimeOffReady(false);
+        setTimeOffMessage(timeOffError.response?.data?.error?.message || "Time off could not be loaded. Refresh to try again.");
       }
-    } catch {
-      const exampleStaff = EXAMPLE_STAFF.filter((member) => member.isActive).map((member) => ({ ...member, name: staffName(member) }));
-      const demoWeeks = getDemoWeeks();
-      const savedTimeOff = readJson(TIME_OFF_KEY, null);
-      setStaff(exampleStaff);
-      setWeeks(demoWeeks);
-      setSavedWeeks(demoWeeks);
-      setUsingExamples(true);
-      setSelectedStaffId((current) => exampleStaff.some((member) => member.id === current) ? current : exampleStaff[0]?.id || "");
-      setTimeOffForm((current) => ({ ...current, staffProfileId: exampleStaff.some((member) => member.id === current.staffProfileId) ? current.staffProfileId : exampleStaff[0]?.id || "" }));
-      setTimeOffEntries(savedTimeOff || demoTimeOff(exampleStaff));
-      setTimeOffReady(true);
+    } catch (error) {
+      setStaff([]);
+      setWeeks({});
+      setSavedWeeks({});
+      setSelectedStaffId("");
+      setTimeOffEntries([]);
+      setTimeOffReady(false);
+      setLoadError(error.response?.data?.error?.message || error.message || "Availability could not be loaded.");
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { loadAvailability(); }, [loadAvailability]);
+  useEffect(() => { Promise.resolve().then(loadAvailability); }, [loadAvailability]);
 
   const selectedWeek = useMemo(() => weeks[selectedStaffId] || blankWeek(), [weeks, selectedStaffId]);
   const hasUnsavedChanges = useMemo(() => JSON.stringify(weeks) !== JSON.stringify(savedWeeks), [weeks, savedWeeks]);
   const availableDays = Object.values(selectedWeek).filter((day) => day.isAvailable);
-  const weeklyHours = hoursFor(selectedWeek);
   const teamHours = Object.values(weeks).reduce((sum, week) => sum + hoursFor(week), 0);
   const timeOffCount = timeOffEntries.filter((entry) => !entry.isCancelled && String(entry.endDate) >= todayForInput()).length;
   const hasInvalidHours = availableDays.some((day) => day.endTime <= day.startTime);
@@ -179,22 +129,6 @@ export default function AvailabilityPage() {
     setWeeks((current) => ({ ...current, [selectedStaffId]: { ...(current[selectedStaffId] || blankWeek()), [weekday]: { ...(current[selectedStaffId]?.[weekday] || blankWeek()[weekday]), ...changes } } }));
   };
 
-  const applyWeekdayHours = () => {
-    const week = blankWeek();
-    WEEKDAYS.forEach(({ value }) => { week[value] = { weekday: value, isAvailable: value >= 1 && value <= 5, startTime: "09:00", endTime: "17:00" }; });
-    setWeeks((current) => ({ ...current, [selectedStaffId]: week }));
-    setMessage("Weekday hours applied. Save the schedule to keep these changes.");
-  };
-
-  const copyWeekToTeam = () => {
-    setWeeks((current) => {
-      const updated = { ...current };
-      staff.forEach((member) => { updated[member.id] = Object.fromEntries(WEEKDAYS.map(({ value }) => [value, { ...selectedWeek[value] }])); });
-      return updated;
-    });
-    setMessage("This schedule has been copied to the team. Save to keep the changes.");
-  };
-
   const discardScheduleChanges = () => { setWeeks(savedWeeks); setMessage("Unsaved schedule changes were reverted."); };
 
   const saveAvailability = async () => {
@@ -203,15 +137,9 @@ export default function AvailabilityPage() {
     setMessage("");
     const schedules = staff.flatMap((member) => WEEKDAYS.map(({ value }) => ({ staffProfileId: member.id, ...weeks[member.id][value] })));
     try {
-      if (usingExamples) {
-        window.localStorage.setItem(SCHEDULE_KEY, JSON.stringify(weeks));
-        setSavedWeeks(weeks);
-        setMessage("Schedule saved.");
-      } else {
-        await availabilityService.save(schedules);
-        setSavedWeeks(weeks);
-        setMessage("Availability saved for this workspace.");
-      }
+      await availabilityService.save(schedules);
+      setSavedWeeks(weeks);
+      setMessage("Availability saved for this workspace.");
     } catch (saveError) {
       setMessage(saveError.response?.data?.error?.message || "Schedule could not be saved. Check the connection and try again.");
     } finally {
@@ -224,21 +152,12 @@ export default function AvailabilityPage() {
     if (!canAddTimeOff) return;
     setTimeOffSaving(true);
     setTimeOffMessage("");
-    const person = staff.find((member) => member.id === timeOffForm.staffProfileId);
     try {
-      if (usingExamples) {
-        const entry = { ...timeOffForm, id: `demo-timeoff-${Date.now()}`, staffName: staffName(person), isCancelled: false };
-        const updated = [...timeOffEntries, entry].sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
-        window.localStorage.setItem(TIME_OFF_KEY, JSON.stringify(updated));
-        setTimeOffEntries(updated);
-        setTimeOffMessage("Time off added to the schedule.");
-      } else {
-        const response = await availabilityService.addTimeOff(timeOffForm);
-        const entry = response.data?.timeOff;
-        if (!entry) throw new Error("The time-off entry could not be confirmed.");
-        setTimeOffEntries((current) => [...current, entry].sort((a, b) => String(a.startDate).localeCompare(String(b.startDate))));
-        setTimeOffMessage("Time off added to the workspace calendar.");
-      }
+      const response = await availabilityService.addTimeOff(timeOffForm);
+      const entry = response.data?.timeOff;
+      if (!entry) throw new Error("The time-off entry could not be confirmed.");
+      setTimeOffEntries((current) => [...current, entry].sort((a, b) => String(a.startDate).localeCompare(String(b.startDate))));
+      setTimeOffMessage("Time off added to the workspace calendar.");
       setTimeOffForm((current) => ({ ...current, reason: "" }));
     } catch (saveError) {
       setTimeOffMessage(saveError.response?.data?.error?.message || "The time-off entry could not be saved. Try again.");
@@ -250,18 +169,11 @@ export default function AvailabilityPage() {
   const cancelTimeOff = async (entry) => {
     setTimeOffMessage("");
     try {
-      if (usingExamples) {
-        const updated = timeOffEntries.map((item) => item.id === entry.id ? { ...item, isCancelled: true } : item);
-        window.localStorage.setItem(TIME_OFF_KEY, JSON.stringify(updated));
-        setTimeOffEntries(updated);
-        setTimeOffMessage("Time off cancelled.");
-      } else {
-        await availabilityService.cancelTimeOff(entry.id);
-        setTimeOffEntries((current) => current.map((item) => item.id === entry.id ? { ...item, isCancelled: true } : item));
-        setTimeOffMessage("Time-off entry cancelled.");
-      }
-    } catch {
-      setTimeOffMessage("The time-off entry could not be cancelled. Try again.");
+      await availabilityService.cancelTimeOff(entry.id);
+      setTimeOffEntries((current) => current.map((item) => item.id === entry.id ? { ...item, isCancelled: true } : item));
+      setTimeOffMessage("Time-off entry cancelled.");
+    } catch (error) {
+      setTimeOffMessage(error.response?.data?.error?.message || "The time-off entry could not be cancelled. Try again.");
     }
   };
 
@@ -277,7 +189,8 @@ export default function AvailabilityPage() {
       </PageHeader>
 
       {message && <p role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">{message}</p>}
-      {loading ? <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading staff schedules…</p> : <>
+      {loadError && <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">Availability could not be loaded. {loadError}</p>}
+      {loading ? <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading staff schedules…</p> : loadError ? null : staff.length === 0 ? <p className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">Add staff members to this workspace to manage their availability.</p> : <>
         <section className="tenant-admin-hero grid gap-6 rounded-3xl bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15 lg:grid-cols-[1fr_auto] lg:items-end sm:p-8">
           <div><span className="text-xs font-bold uppercase tracking-[0.16em] text-violet-200">Team availability</span><h2 className="mt-3 text-3xl font-bold text-white sm:text-4xl">Schedules that keep work moving.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100">Balance regular opening hours with time off, all in one weekly view.</p></div>
           <div className="grid gap-1.5 text-xs font-semibold text-violet-100 sm:w-56">

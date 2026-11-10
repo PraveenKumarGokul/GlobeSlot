@@ -11,40 +11,6 @@ const PERIODS = [
 ];
 const COMPLETED = new Set(["completed", "complete", "done"]);
 const CANCELLED = new Set(["cancelled", "canceled", "no-show", "no_show"]);
-const REPORT_SERVICES = [
-  { name: "Consultation", pricePaise: 150000 },
-  { name: "Haircut and styling", pricePaise: 120000 },
-  { name: "Skin treatment", pricePaise: 250000 },
-  { name: "Follow-up visit", pricePaise: 80000 },
-  { name: "Wellness package", pricePaise: 320000 },
-];
-const REPORT_STAFF = ["Asha Patel", "Rohan Shah", "Neha Kapoor", "Dev Malhotra", "Meera Rao"];
-const REPORT_BRANCHES = ["Central Care Studio", "Riverside Wellness Clinic", "Northgate Skin Clinic", "Harbor Point Studio"];
-const CLIENTS = ["Aarav Mehta", "Maya Iyer", "Diya Nair", "Kabir Rao", "Ishita Das", "Arjun Menon", "Sara Khan", "Vikram Joshi", "Anaya Shah", "Reyansh Gupta", "Kiara Nair", "Vivaan Reddy"];
-const STATUSES = ["COMPLETED", "CONFIRMED", "COMPLETED", "PENDING", "CANCELLED", "COMPLETED", "CONFIRMED", "COMPLETED"];
-
-function makeReportExamples() {
-  const now = new Date();
-  return Array.from({ length: 120 }, (_, index) => {
-    const daysAgo = Math.floor(index * 365 / 120);
-    const start = new Date(now);
-    start.setDate(start.getDate() - daysAgo);
-    start.setHours(9 + (index % 9), (index % 4) * 15, 0, 0);
-    const service = REPORT_SERVICES[index % REPORT_SERVICES.length];
-    return {
-      id: `report-demo-${String(index + 1).padStart(3, "0")}`,
-      startTime: start.toISOString(),
-      endTime: new Date(start.getTime() + 45 * 60000).toISOString(),
-      customerName: CLIENTS[index % CLIENTS.length],
-      serviceName: service.name,
-      staffName: REPORT_STAFF[(index * 3 + Math.floor(index / 5)) % REPORT_STAFF.length],
-      branchName: REPORT_BRANCHES[(index + Math.floor(index / 7)) % REPORT_BRANCHES.length],
-      status: STATUSES[index % STATUSES.length],
-      amountPaise: service.pricePaise,
-    };
-  });
-}
-
 function appointmentDate(appointment) {
   const value = appointment.startTime || appointment.startAt || appointment.scheduledAt || appointment.date;
   const date = value ? new Date(value) : null;
@@ -112,26 +78,25 @@ export default function ReportsPage() {
   const [appointments, setAppointments] = useState([]);
   const [period, setPeriod] = useState(30);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const loadAppointments = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
-      const response = await appointmentService.getAll();
+      const response = await appointmentService.getReport(period);
       const records = getAppointments(response.data);
-      if (!records?.length) {
-        setAppointments(makeReportExamples());
-      } else {
-        setAppointments(records);
-      }
-    } catch {
-      setAppointments(makeReportExamples());
-      setUsingExamples(true);
+      if (!records) throw new Error("The appointments service returned an unexpected response.");
+      setAppointments(records);
+    } catch (error) {
+      setAppointments([]);
+      setLoadError(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Could not load appointment reports.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [period]);
 
-  useEffect(() => { loadAppointments(); }, [loadAppointments]);
+  useEffect(() => { Promise.resolve().then(loadAppointments); }, [loadAppointments]);
 
   const report = useMemo(() => {
     const end = new Date();
@@ -220,6 +185,7 @@ export default function ReportsPage() {
         </div>
       </section>
 
+      {loadError && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Reports could not be loaded. {loadError}</p>}
       {loading ? <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading reports…</p> : <>
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <Metric label="Bookings" value={report.records.length} detail={PERIODS.find((item) => item.value === period)?.label} icon={CalendarDays} />

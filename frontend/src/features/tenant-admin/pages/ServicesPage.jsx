@@ -1,25 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   Search,
   RotateCw,
   BriefcaseBusiness,
-  CheckCircle2,
-  CircleX,
   IndianRupee,
   Clock3,
-  Sparkles,
-  Users,
+  Plus,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import serviceService from "../../../services/serviceService.js";
-import { EXAMPLE_SERVICES } from "../data/exampleData.js";
-import {
-  getDemoStaffAssignments,
-  staffForService,
-  getDemoServices,
-  saveDemoServiceStatus,
-} from "../data/demoAssignments.js";
 
 function getServices(payload) {
   if (Array.isArray(payload)) return payload;
@@ -47,19 +36,6 @@ function formatPrice(pricePaise) {
   }).format(Number(pricePaise) / 100);
 }
 
-function StatCard({ icon: Icon, label, value, note }) {
-  return (
-    <article className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
-      <Icon className="h-4 w-4 text-blue-100" aria-hidden="true" />
-      <strong className="mt-1 text-xl font-bold text-white sm:text-2xl">
-        {value}
-      </strong>
-      <span className="text-[11px] font-medium text-blue-100">{label}</span>
-      <span className="text-[10px] text-blue-100/80">{note}</span>
-    </article>
-  );
-}
-
 export default function ServicesPage() {
   const [services, setServices] = useState([]);
   const [search, setSearch] = useState("");
@@ -68,31 +44,32 @@ export default function ServicesPage() {
   const [loadError, setLoadError] = useState("");
   const [updatingServiceId, setUpdatingServiceId] = useState("");
   const [actionMessage, setActionMessage] = useState("");
-  const [showingExampleData, setShowingExampleData] = useState(false);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createForm, setCreateForm] = useState({ name: "", description: "", durationMinutes: "30", price: "" });
 
   const loadServices = useCallback(async () => {
     setLoading(true);
     setLoadError("");
-    setShowingExampleData(false);
     try {
       const response = await serviceService.getAll();
       const list = getServices(response.data);
       if (!list) throw new Error("Unexpected services response.");
-      if (list.length) setServices(list);
-      else {
-        setServices(getDemoServices());
-        setShowingExampleData(true);
-      }
-    } catch {
-      setServices(getDemoServices());
-      setShowingExampleData(true);
+      setServices(list);
+    } catch (error) {
+      setServices([]);
+      setLoadError(
+        error.response?.data?.error?.message ||
+          error.message ||
+          "Could not load services from this workspace.",
+      );
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadServices();
+    Promise.resolve().then(loadServices);
   }, [loadServices]);
 
   const toggleServiceStatus = async (service) => {
@@ -100,27 +77,15 @@ export default function ServicesPage() {
     setActionMessage("");
     try {
       const nextIsActive = !isActive(service);
-      if (showingExampleData) {
-        saveDemoServiceStatus(service.id, nextIsActive);
-        setServices((current) =>
-          current.map((item) =>
-            item.id === service.id ? { ...item, isActive: nextIsActive } : item,
-          ),
-        );
-        setActionMessage(
-          `${service.name} is now ${nextIsActive ? "active" : "inactive"}.`,
-        );
-      } else {
-        await serviceService.updateStatus(service.id, nextIsActive);
-        setServices((current) =>
-          current.map((item) =>
-            item.id === service.id ? { ...item, isActive: nextIsActive } : item,
-          ),
-        );
-        setActionMessage(
-          `${service.name} is now ${nextIsActive ? "active" : "inactive"}.`,
-        );
-      }
+      await serviceService.updateStatus(service.id, nextIsActive);
+      setServices((current) =>
+        current.map((item) =>
+          item.id === service.id ? { ...item, isActive: nextIsActive } : item,
+        ),
+      );
+      setActionMessage(
+        `${service.name} is now ${nextIsActive ? "active" : "inactive"}.`,
+      );
     } catch (error) {
       setActionMessage(
         error.response?.data?.error?.message ||
@@ -131,19 +96,32 @@ export default function ServicesPage() {
     }
   };
 
+  const createService = async (event) => {
+    event.preventDefault();
+    setCreating(true);
+    setActionMessage("");
+    try {
+      const response = await serviceService.create({
+        name: createForm.name.trim(),
+        description: createForm.description.trim(),
+        durationMinutes: Number(createForm.durationMinutes),
+        pricePaise: Math.round(Number(createForm.price) * 100),
+      });
+      const service = response.data?.service;
+      if (!service) throw new Error("The service could not be confirmed by the workspace.");
+      setServices((current) => [...current, service].sort((a, b) => a.name.localeCompare(b.name)));
+      setCreateForm({ name: "", description: "", durationMinutes: "30", price: "" });
+      setShowCreateForm(false);
+      setActionMessage(`${service.name} was added to the workspace services.`);
+    } catch (error) {
+      setActionMessage(error.response?.data?.error?.message || error.message || "Could not create the service.");
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const activeCount = services.filter(isActive).length;
   const inactiveCount = services.length - activeCount;
-  const averagePrice = services.length
-    ? formatPrice(
-        Math.round(
-          services.reduce(
-            (total, service) => total + (Number(service.pricePaise) || 0),
-            0,
-          ) / services.length,
-        ),
-      )
-    : "-";
-
   const filtered = useMemo(
     () =>
       services.filter((service) => {
@@ -176,6 +154,7 @@ export default function ServicesPage() {
         description="Shape a clear, consistent service menu for your workspace."
         className="no-underline"
       >
+        <button type="button" onClick={() => setShowCreateForm((value) => !value)} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-violet-800 cursor-pointer"><Plus className="h-4 w-4" aria-hidden="true" />Add service</button>
         <button
           type="button"
           onClick={loadServices}
@@ -186,6 +165,14 @@ export default function ServicesPage() {
           {loading ? "Refreshing..." : "Refresh"}
         </button>
       </PageHeader>
+
+      {showCreateForm && <form onSubmit={createService} className="grid gap-4 rounded-2xl border border-violet-200 bg-white p-5 shadow-sm md:grid-cols-2">
+        <label className="text-sm font-medium text-slate-700">Service name<input required maxLength={120} value={createForm.name} onChange={(event) => setCreateForm((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
+        <label className="text-sm font-medium text-slate-700">Description<input maxLength={1000} value={createForm.description} onChange={(event) => setCreateForm((current) => ({ ...current, description: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
+        <label className="text-sm font-medium text-slate-700">Duration (minutes)<input required type="number" min="5" max="720" step="1" value={createForm.durationMinutes} onChange={(event) => setCreateForm((current) => ({ ...current, durationMinutes: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
+        <label className="text-sm font-medium text-slate-700">Price (INR)<input required type="number" min="0" step="0.01" value={createForm.price} onChange={(event) => setCreateForm((current) => ({ ...current, price: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
+        <div className="flex justify-end gap-2 md:col-span-2"><button type="button" onClick={() => setShowCreateForm(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Cancel</button><button type="submit" disabled={creating} className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{creating ? "Saving…" : "Save service"}</button></div>
+      </form>}
 
       {loadError && (
         <p
@@ -305,11 +292,6 @@ export default function ServicesPage() {
           <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
             {filtered.map((service, index) => {
               const active = isActive(service);
-              const assignedStaff = showingExampleData
-                ? staffForService(service.name, getDemoStaffAssignments())
-                : Array.isArray(service.assignedStaff)
-                  ? service.assignedStaff
-                  : [];
               return (
                 <article
                   key={service.id || index}

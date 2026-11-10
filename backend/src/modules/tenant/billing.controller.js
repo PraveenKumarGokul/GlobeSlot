@@ -1,5 +1,6 @@
 const prisma = require("../../lib/prisma");
 const razorpay = require("./razorpay.service");
+const { recordTenantActivity } = require("./activity-log");
 function requestError(statusCode, message) {
   const error = new Error(message);
   error.statusCode = statusCode;
@@ -110,7 +111,11 @@ async function createCheckout(req, res, next) {
     }
 
     if (plan.pricePaise === 0) {
-      await activatePlan(req.tenant.business.id, plan);
+      const subscription = await activatePlan(req.tenant.business.id, plan);
+      await recordTenantActivity(prisma, req, {
+        action: "ACTIVATED", entityType: "SUBSCRIPTION", entityId: subscription.id,
+        summary: `Activated the ${plan.name} plan.`, details: { planId: plan.id, amountPaise: 0 },
+      });
       return res.json({ status: "ACTIVE", planName: plan.name });
     }
     razorpay.getCredentials();
@@ -138,6 +143,10 @@ async function createCheckout(req, res, next) {
         where: { id: checkout.id },
         data: { providerOrderId: order.id },
       });
+      await recordTenantActivity(prisma, req, {
+        action: "CHECKOUT_STARTED", entityType: "BILLING_CHECKOUT", entityId: checkout.id,
+        summary: `Started checkout for the ${plan.name} plan.`, details: { planId: plan.id, orderId: order.id, amountPaise: checkout.amountPaise },
+      });
 
       return res.status(201).json({
         orderId: order.id,
@@ -150,9 +159,12 @@ async function createCheckout(req, res, next) {
         checkoutMode: "RAZORPAY_TEST",
       });
     } catch (error) {
-      await prisma.planCheckout.update({
-        where: { id: checkout.id },
-        data: { status: "FAILED" },
+      await prisma.$transaction(async (tx) => {
+        await tx.planCheckout.update({ where: { id: checkout.id }, data: { status: "FAILED" } });
+        await recordTenantActivity(tx, req, {
+          action: "CHECKOUT_FAILED", entityType: "BILLING_CHECKOUT", entityId: checkout.id,
+          summary: `Checkout setup failed for the ${plan.name} plan.`, details: { planId: plan.id },
+        });
       });
       throw error;
     }
@@ -204,6 +216,16 @@ async function verifyRazorpayCheckout(req, res, next) {
       payment.currency !== checkout.currency
     ) {
       throw requestError(400, "Razorpay payment details do not match this workspace checkout.");
+    }
+    if (payment.status === "failed") {
+      await prisma.$transaction(async (tx) => {
+        await tx.planCheckout.update({ where: { id: checkout.id }, data: { status: "FAILED" } });
+        await recordTenantActivity(tx, req, {
+          action: "PAYMENT_FAILED", entityType: "BILLING_CHECKOUT", entityId: checkout.id,
+          summary: `Payment failed for the ${checkout.plan.name} plan.`, details: { planId: checkout.planId, orderId, paymentId },
+        });
+      });
+      return res.json({ status: "FAILED", planName: checkout.plan.name });
     }
     if (payment.status !== "captured" || payment.captured !== true) {
       throw requestError(409, "Razorpay has not confirmed a captured payment yet. Refresh billing shortly.");
@@ -288,6 +310,11 @@ async function verifyRazorpayCheckout(req, res, next) {
         where: { id: checkout.id },
         data: { status: "PAID" },
       });
+      await recordTenantActivity(tx, req, {
+        action: "PAYMENT_CONFIRMED", entityType: "SUBSCRIPTION", entityId: subscription.id,
+        summary: `Payment confirmed for the ${checkout.plan.name} plan.`,
+        details: { planId: checkout.planId, orderId, paymentId, amountPaise: checkout.amountPaise, paymentMethod },
+      });
     });
 
     return res.json({
@@ -300,4 +327,51 @@ async function verifyRazorpayCheckout(req, res, next) {
   }
 }
 
-module.exports = { createCheckout, getPlans, verifyRazorpayCheckout };
+async function cancelCheckout(req, res, next) {
+  try {
+    const orderId = req.params.orderId;
+    if (typeof orderId !== "string" || !/^order_[A-Za-z0-9]+$/.test(orderId)) {
+      throw requestError(400, "Choose a valid checkout to cancel.");
+    }
+    const checkout = await prisma.planCheckout.findFirst({
+      where: { providerOrderId: orderId, businessId: req.tenant.business.id },
+      include: { plan: { select: { name: true } } },
+    });
+    if (!checkout) throw requestError(404, "Checkout not found in this workspace.");
+    if (checkout.status === "PAID") throw requestError(409, "A paid checkout cannot be cancelled.");
+    if (checkout.status === "FAILED") return res.json({ status: "FAILED", orderId });
+    if (checkout.cancelledAt) return res.json({ status: "CANCELLED", orderId });
+
+    const paymentsResponse = await razorpay.fetchOrderPayments(orderId);
+    const payments = Array.isArray(paymentsResponse.items) ? paymentsResponse.items : [];
+    if (payments.some((payment) => ["authorized", "captured"].includes(payment.status))) {
+      throw requestError(409, "A payment is in progress for this checkout. Verify its final status before cancelling.");
+    }
+    if (payments.length && payments.every((payment) => payment.status === "failed")) {
+      await prisma.$transaction(async (tx) => {
+        await tx.planCheckout.update({ where: { id: checkout.id }, data: { status: "FAILED" } });
+        await recordTenantActivity(tx, req, {
+          action: "PAYMENT_FAILED", entityType: "BILLING_CHECKOUT", entityId: checkout.id,
+          summary: `Payment failed for the ${checkout.plan.name} plan.`, details: { planId: checkout.planId, orderId },
+        });
+      });
+      return res.json({ status: "FAILED", orderId });
+    }
+    if (payments.some((payment) => !["failed", "refunded"].includes(payment.status))) {
+      throw requestError(409, "Razorpay has a payment in progress. Try again after its status is final.");
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.planCheckout.update({ where: { id: checkout.id }, data: { cancelledAt: new Date() } });
+      await recordTenantActivity(tx, req, {
+        action: "CHECKOUT_CANCELLED", entityType: "BILLING_CHECKOUT", entityId: checkout.id,
+        summary: `Cancelled checkout for the ${checkout.plan.name} plan.`, details: { planId: checkout.planId, orderId },
+      });
+    });
+    return res.json({ status: "CANCELLED", orderId });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = { createCheckout, getPlans, verifyRazorpayCheckout, cancelCheckout };

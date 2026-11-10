@@ -1,9 +1,8 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BadgeCheck,
   Building2,
-  Check,
   Clipboard,
   Clock3,
   RotateCw,
@@ -13,22 +12,7 @@ import {
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import { useAuth } from "../../../hooks/useAuth.js";
 import authService from "../../../services/authService.js";
-
-const PROFILE_DETAILS_KEY = "globeslot_tenant_profile_details";
-
-function readLocalDetails() {
-  try {
-    const saved = localStorage.getItem(PROFILE_DETAILS_KEY);
-    if (!saved) return { phone: "", jobTitle: "" };
-    const details = JSON.parse(saved);
-    return {
-      phone: typeof details?.phone === "string" ? details.phone : "",
-      jobTitle: typeof details?.jobTitle === "string" ? details.jobTitle : "",
-    };
-  } catch {
-    return { phone: "", jobTitle: "" };
-  }
-}
+import tenantService from "../../../services/tenantService.js";
 
 function initialsFor(name) {
   return (name || "")
@@ -67,8 +51,8 @@ function ProfileDetail({ icon: Icon, label, value }) {
 
 export default function TenantAdminProfilePage() {
   const { user, setUser } = useAuth();
-  const [details, setDetails] = useState(readLocalDetails);
   const [loading, setLoading] = useState(false);
+  const [workspace, setWorkspace] = useState(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -77,34 +61,28 @@ export default function TenantAdminProfilePage() {
   const email = user?.email || "Email not provided";
   const role = displayRole(user);
   const accountId = user?.id || user?.uid || user?.firebaseUid;
-  const workspaceName =
-    user?.tenant?.name || user?.tenantName || user?.organizationName || "Tenant workspace";
+  const workspaceName = workspace?.name || user?.tenant?.name || user?.tenantName || "Tenant workspace";
 
   const refreshProfile = useCallback(async () => {
-    const token = (() => {
-      try {
-        return localStorage.getItem("globeslot_token") || "";
-      } catch {
-        return "";
-      }
-    })();
-
-    if (!token) {
-      setError("Sign in to refresh your account details from the server.");
-      return;
-    }
-
     setLoading(true);
     setError("");
     setMessage("");
     try {
-      const response = await authService.me();
+      const [response, workspaceResponse] = await Promise.all([
+        authService.me(),
+        tenantService.getCurrent(),
+      ]);
       const currentUser = response.data?.user || response.data;
+      const currentWorkspace = workspaceResponse.data?.business || workspaceResponse.data?.data?.business;
       if (!currentUser || typeof currentUser !== "object") {
         throw new Error("The account service returned an unexpected response.");
       }
+      if (!currentWorkspace || typeof currentWorkspace !== "object") {
+        throw new Error("The workspace service returned an unexpected response.");
+      }
 
       setUser(currentUser);
+      setWorkspace(currentWorkspace);
       try {
         localStorage.setItem("globeslot_user", JSON.stringify(currentUser));
       } catch {
@@ -123,16 +101,7 @@ export default function TenantAdminProfilePage() {
     }
   }, [setUser]);
 
-  function saveDetails(event) {
-    event.preventDefault();
-    setError("");
-    try {
-      localStorage.setItem(PROFILE_DETAILS_KEY, JSON.stringify(details));
-      setMessage("Contact details saved in this browser.");
-    } catch {
-      setError("Could not save these details in this browser.");
-    }
-  }
+  useEffect(() => { Promise.resolve().then(refreshProfile); }, [refreshProfile]);
 
   async function copyAccountId() {
     if (!accountId) return;
@@ -143,11 +112,6 @@ export default function TenantAdminProfilePage() {
     } catch {
       setError("Could not copy the account ID. You can select and copy it manually.");
     }
-  }
-
-  function updateDetail(field, value) {
-    setDetails((current) => ({ ...current, [field]: value }));
-    setMessage("");
   }
 
   const inputClassName =
@@ -201,10 +165,7 @@ export default function TenantAdminProfilePage() {
       </section>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,.8fr)]">
-        <form
-          onSubmit={saveDetails}
-          className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-        >
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-600">
@@ -212,7 +173,7 @@ export default function TenantAdminProfilePage() {
               </p>
               <h3 className="mt-1 text-lg font-bold text-slate-900">Your details</h3>
               <p className="mt-1 text-sm text-slate-500">
-                Account name and email are read from your sign-in profile.
+              Account name and email are read from your authenticated account.
               </p>
             </div>
             <UserRound className="h-5 w-5 text-slate-400" aria-hidden="true" />
@@ -227,39 +188,11 @@ export default function TenantAdminProfilePage() {
               Email address
               <input className={`${inputClassName} bg-slate-50 text-slate-500`} value={email} readOnly />
             </label>
-            <label className="text-sm font-medium text-slate-700">
-              Phone number
-              <input
-                className={inputClassName}
-                type="tel"
-                autoComplete="tel"
-                value={details.phone}
-                onChange={(event) => updateDetail("phone", event.target.value)}
-                placeholder="Add a contact number"
-              />
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Job title
-              <input
-                className={inputClassName}
-                value={details.jobTitle}
-                onChange={(event) => updateDetail("jobTitle", event.target.value)}
-                placeholder="For example, Operations Manager"
-              />
-            </label>
+            <label className="text-sm font-medium text-slate-700">Workspace contact number<input className={`${inputClassName} bg-slate-50 text-slate-500`} value={workspace?.phone || "Not provided"} readOnly /></label>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-            <p className="text-xs text-slate-400">Phone and job title are saved on this browser only.</p>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 cursor-pointer"
-            >
-              <Check className="h-4 w-4" aria-hidden="true" />
-              Save details
-            </button>
-          </div>
-        </form>
+          <p className="mt-5 border-t border-slate-100 pt-4 text-xs text-slate-400">Personal account details are managed by your sign-in provider. Workspace contact details can be updated in Organization Settings.</p>
+        </section>
 
         <aside className="space-y-5">
           <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -299,7 +232,7 @@ export default function TenantAdminProfilePage() {
             <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3">
               <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
                 <span className={`h-2 w-2 rounded-full ${user ? "bg-emerald-500" : "bg-slate-400"}`} />
-                {user ? "Account details available" : "Using preview account details"}
+                {user ? "Account details available" : "Account details are loading"}
               </div>
               <p className="mt-1 text-xs leading-5 text-slate-500">
                 Password and sign-in security are managed by your authentication provider.

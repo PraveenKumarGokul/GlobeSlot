@@ -8,18 +8,15 @@ import {
   Search,
   UserRound,
   BriefcaseBusiness,
+  Plus,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import appointmentService from "../../../services/appointmentService.js";
 import staffService from "../../../services/staffService.js";
-import { EXAMPLE_APPOINTMENTS, EXAMPLE_STAFF } from "../data/exampleData.js";
-import {
-  getDemoAppointmentAssignments,
-  getDemoStaffAssignments,
-  saveDemoAppointmentAssignment,
-  staffForService,
-} from "../data/demoAssignments.js";
+import serviceService from "../../../services/serviceService.js";
+import tenantService from "../../../services/tenantService.js";
+import branchService from "../../../services/branchService.js";
 
 const filters = ["All", "Upcoming", "Completed", "Cancelled"];
 const completed = ["completed", "complete", "done"];
@@ -35,6 +32,21 @@ function getList(p) {
 function getStaffList(payload) {
   if (Array.isArray(payload?.staff)) return payload.staff;
   if (Array.isArray(payload?.data?.staff)) return payload.data.staff;
+  return [];
+}
+function getServiceList(payload) {
+  if (Array.isArray(payload?.services)) return payload.services;
+  if (Array.isArray(payload?.data?.services)) return payload.data.services;
+  return [];
+}
+function getCustomerList(payload) {
+  if (Array.isArray(payload?.customers)) return payload.customers;
+  if (Array.isArray(payload?.data?.customers)) return payload.data.customers;
+  return [];
+}
+function getBranchList(payload) {
+  if (Array.isArray(payload?.branches)) return payload.branches;
+  if (Array.isArray(payload?.data?.branches)) return payload.data.branches;
   return [];
 }
 function serviceIdOf(appointment) {
@@ -124,64 +136,101 @@ function statusStyle(a) {
 export default function AppointmentsPage() {
   const [items, setItems] = useState([]);
   const [availableStaff, setAvailableStaff] = useState([]);
+  const [availableServices, setAvailableServices] = useState([]);
+  const [availableCustomers, setAvailableCustomers] = useState([]);
+  const [availableBranches, setAvailableBranches] = useState([]);
   const [selected, setSelected] = useState(() => new Date());
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [showingExampleData, setShowingExampleData] = useState(false);
   const [updatingAppointmentId, setUpdatingAppointmentId] = useState("");
   const [assigningAppointmentId, setAssigningAppointmentId] = useState("");
   const [actionMessage, setActionMessage] = useState("");
-  const [demoStaffAssignments] = useState(() => getDemoStaffAssignments());
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [creatingAppointment, setCreatingAppointment] = useState(false);
+  const [newAppointment, setNewAppointment] = useState({ customerId: "", serviceId: "", staffProfileId: "", branchId: "", startTime: "" });
 
-  function withDemoStaff(list) {
-    const appointmentAssignments = getDemoAppointmentAssignments();
-    return list.map((appointment) => {
-      const staffId =
-        appointmentAssignments[appointment.id] || appointment.staffId;
-      const member = EXAMPLE_STAFF.find((person) => person.id === staffId);
-      return {
-        ...appointment,
-        staffId,
-        staffName: member?.displayName || appointment.staffName,
-      };
-    });
-  }
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
-    setShowingExampleData(false);
     try {
-      const [response, staffResponse] = await Promise.all([
+      const [appointmentsResult, staffResult, servicesResult, customersResult, branchesResult] = await Promise.allSettled([
         appointmentService.getAll(),
-        staffService.getAll().catch(() => ({ data: { staff: [] } })),
+        staffService.getAll(),
+        serviceService.getAll(),
+        tenantService.getCustomers(),
+        branchService.getAll(),
       ]);
-      const list = getList(response.data);
+      if (appointmentsResult.status === "rejected") throw appointmentsResult.reason;
+
+      const list = getList(appointmentsResult.value.data);
       if (!list) throw new Error("Unexpected appointments response.");
-      setAvailableStaff(getStaffList(staffResponse.data));
-      if (list.length === 0) {
-        setAvailableStaff(EXAMPLE_STAFF);
-        setItems(withDemoStaff(EXAMPLE_APPOINTMENTS));
-        setShowingExampleData(true);
-      } else {
-        setItems(list);
+      setItems(list);
+      setAvailableStaff(
+        staffResult.status === "fulfilled"
+          ? getStaffList(staffResult.value.data)
+          : [],
+      );
+      setAvailableServices(servicesResult.status === "fulfilled" ? getServiceList(servicesResult.value.data) : []);
+      setAvailableCustomers(customersResult.status === "fulfilled" ? getCustomerList(customersResult.value.data) : []);
+      setAvailableBranches(branchesResult.status === "fulfilled" ? getBranchList(branchesResult.value.data).filter((branch) => String(branch.status).toUpperCase() !== "SUSPENDED") : []);
+      if (staffResult.status === "rejected") {
+        setActionMessage("Staff options could not be loaded. Refresh to try again.");
+      } else if (servicesResult.status === "rejected" || customersResult.status === "rejected" || branchesResult.status === "rejected") {
+        setActionMessage("Booking form options could not be loaded. Refresh to try again.");
       }
-    } catch {
-      setItems(withDemoStaff(EXAMPLE_APPOINTMENTS));
-      setAvailableStaff(EXAMPLE_STAFF);
-      setShowingExampleData(true);
+    } catch (loadError) {
+      setItems([]);
+      setAvailableStaff([]);
+      setAvailableServices([]);
+      setAvailableCustomers([]);
+      setAvailableBranches([]);
+      setError(
+        loadError.response?.data?.error?.message ||
+          loadError.message ||
+          "Appointments could not be loaded. Please refresh and try again.",
+      );
     } finally {
       setLoading(false);
     }
   }, []);
 
+  const qualifiedStaff = availableStaff.filter((member) => staffCanPerform(member, newAppointment.serviceId));
+
+  const createAppointment = async (event) => {
+    event.preventDefault();
+    if (!newAppointment.startTime) return;
+    setCreatingAppointment(true);
+    setActionMessage("");
+    try {
+      const response = await appointmentService.create({
+        customerId: newAppointment.customerId,
+        serviceId: newAppointment.serviceId,
+        staffProfileId: newAppointment.staffProfileId,
+        branchId: newAppointment.branchId || undefined,
+        startTime: new Date(newAppointment.startTime).toISOString(),
+      });
+      const appointment = response.data?.appointment;
+      if (!appointment) throw new Error("The new appointment could not be confirmed by the workspace.");
+      setItems((current) => [...current, appointment].sort((left, right) => dateOf(left) - dateOf(right)));
+      setSelected(dateOf(appointment) || new Date());
+      setNewAppointment({ customerId: "", serviceId: "", staffProfileId: "", branchId: "", startTime: "" });
+      setShowCreateForm(false);
+      setActionMessage("Appointment created and saved to this workspace.");
+    } catch (error) {
+      setActionMessage(error.response?.data?.error?.message || error.message || "Could not create the appointment.");
+    } finally {
+      setCreatingAppointment(false);
+    }
+  };
+
   useEffect(() => {
-    load();
+    Promise.resolve().then(load);
   }, [load]);
 
   const changeAppointmentStaff = async (appointment, staffProfileId) => {
-    if (!appointment.id || showingExampleData || !staffProfileId) return;
+    if (!appointment.id || !staffProfileId) return;
     setAssigningAppointmentId(appointment.id);
     setActionMessage("");
     try {
@@ -218,25 +267,8 @@ export default function AppointmentsPage() {
     }
   };
 
-  function changeDemoAppointmentStaff(appointment, staffId) {
-    saveDemoAppointmentAssignment(appointment.id, staffId);
-    const member = EXAMPLE_STAFF.find((person) => person.id === staffId);
-    setItems((current) =>
-      current.map((item) =>
-        item.id === appointment.id
-          ? {
-              ...item,
-              staffId,
-              staffName: member?.displayName || "Staff not assigned",
-            }
-          : item,
-      ),
-    );
-    setActionMessage("Demo appointment assignment saved in this browser.");
-  }
-
   const changeAppointmentStatus = async (appointment, nextStatus) => {
-    if (!appointment.id || showingExampleData) return;
+    if (!appointment.id) return;
     setUpdatingAppointmentId(appointment.id);
     setActionMessage("");
     try {
@@ -307,6 +339,7 @@ export default function AppointmentsPage() {
         description="Plan the week and follow each day’s booking timeline."
         className="no-underline"
       >
+        <button type="button" onClick={() => setShowCreateForm((value) => !value)} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-violet-800 cursor-pointer"><Plus className="h-4 w-4" aria-hidden="true" />Create booking</button>
         <button
           onClick={load}
           disabled={loading}
@@ -316,6 +349,16 @@ export default function AppointmentsPage() {
           {loading ? "Refreshing…" : "Refresh"}
         </button>
       </PageHeader>
+      {showCreateForm && <form onSubmit={createAppointment} className="grid gap-4 rounded-2xl border border-violet-200 bg-white p-5 shadow-sm sm:grid-cols-2 xl:grid-cols-5">
+        <label className="text-sm font-medium text-slate-700">Customer<select required value={newAppointment.customerId} onChange={(event) => setNewAppointment((current) => ({ ...current, customerId: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"><option value="">Select a customer</option>{availableCustomers.map((customer) => <option key={customer.id} value={customer.id}>{customer.fullName || customer.name}{customer.email ? ` · ${customer.email}` : ""}</option>)}</select></label>
+        <label className="text-sm font-medium text-slate-700">Service<select required value={newAppointment.serviceId} onChange={(event) => setNewAppointment((current) => ({ ...current, serviceId: event.target.value, staffProfileId: "" }))} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"><option value="">Select a service</option>{availableServices.filter((item) => item.isActive).map((item) => <option key={item.id} value={item.id}>{item.name} · {item.durationMinutes} min</option>)}</select></label>
+        <label className="text-sm font-medium text-slate-700">Qualified staff<select required value={newAppointment.staffProfileId} onChange={(event) => setNewAppointment((current) => ({ ...current, staffProfileId: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"><option value="">Select staff</option>{qualifiedStaff.map((member) => <option key={member.id} value={member.id}>{member.displayName || member.name}</option>)}</select></label>
+        {availableBranches.length > 0 && <label className="text-sm font-medium text-slate-700">Branch<select required value={newAppointment.branchId} onChange={(event) => setNewAppointment((current) => ({ ...current, branchId: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5"><option value="">Select a branch</option>{availableBranches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>}
+        <label className="text-sm font-medium text-slate-700">Date and time<input required type="datetime-local" min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} value={newAppointment.startTime} onChange={(event) => setNewAppointment((current) => ({ ...current, startTime: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5" /></label>
+        {(!availableCustomers.length || !availableServices.length || !availableStaff.length) && <p className="text-xs text-slate-500 sm:col-span-2 xl:col-span-4">To create a booking, this workspace needs existing customers, active services, and qualified active staff.</p>}
+        <div className="flex justify-end gap-2 sm:col-span-2 xl:col-span-4"><button type="button" onClick={() => setShowCreateForm(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Cancel</button><button type="submit" disabled={creatingAppointment || !availableCustomers.length || !availableServices.length || !qualifiedStaff.length} className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{creatingAppointment ? "Saving…" : "Save booking"}</button></div>
+      </form>}
+      {actionMessage && <p role="status" className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">{actionMessage}</p>}
       <section className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,.8fr)]">
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="flex flex-col gap-4 border-b p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -474,7 +517,7 @@ export default function AppointmentsPage() {
           </div>
         ) : error ? (
           <div className="p-12 text-center text-sm text-slate-500">
-            Agenda appears when the appointments service is available.
+            {error}
           </div>
         ) : dayItems.length === 0 ? (
           <div className="px-6 py-14 text-center">
@@ -520,37 +563,7 @@ export default function AppointmentsPage() {
                   </p>
                 </div>
                 <div className="flex min-w-0 flex-col items-start gap-2 sm:items-end">
-                  {showingExampleData &&
-                    (() => {
-                      const qualifiedStaff = staffForService(
-                        service(a),
-                        demoStaffAssignments,
-                      );
-                      const options = qualifiedStaff.length
-                        ? qualifiedStaff.map((member) => ({
-                            value: member.id,
-                            label: member.displayName,
-                          }))
-                        : [{ value: "", label: "No qualified staff" }];
-                      return (
-                        <div className="grid w-full gap-1 text-[11px] font-medium text-slate-500 sm:w-52">
-                          <span>Assign qualified staff</span>
-                          <ThemedSelect
-                            value={a.staffId || ""}
-                            onChange={(val) =>
-                              changeDemoAppointmentStaff(a, val)
-                            }
-                            disabled={!qualifiedStaff.length}
-                            options={options}
-                            className="w-full"
-                            buttonClassName="w-full justify-between"
-                            menuClassName="w-full max-w-full"
-                          />
-                        </div>
-                      );
-                    })()}
-                  {!showingExampleData &&
-                    a.id &&
+                  {a.id &&
                     (() => {
                       const appointmentServiceId = serviceIdOf(a);
                       const qualifiedStaff = availableStaff.filter((member) =>
