@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Search, RotateCw, Download, Users, Mail, BriefcaseBusiness, X, Eye } from 'lucide-react'
+import { Search, RotateCw, Download, Users, Mail, BriefcaseBusiness, X, Eye, Plus } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import staffService from '../../../services/staffService.js'
@@ -43,6 +43,11 @@ export default function StaffManagementPage() {
   const [selected, setSelected] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [showCreateForm, setShowCreateForm] = useState(false)
+  const [creatingStaff, setCreatingStaff] = useState(false)
+  const [createMessage, setCreateMessage] = useState('')
+  const [createError, setCreateError] = useState('')
+  const [newStaff, setNewStaff] = useState({ name: '', email: '', password: '', designation: '', serviceIds: [] })
 
   const loadStaff = useCallback(async () => {
     setLoading(true)
@@ -125,6 +130,30 @@ export default function StaffManagementPage() {
     URL.revokeObjectURL(url)
   }
 
+  async function createStaff(event) {
+    event.preventDefault()
+    setCreatingStaff(true)
+    setCreateError('')
+    try {
+      const response = await staffService.create({
+        ...newStaff,
+        name: newStaff.name.trim(),
+        email: newStaff.email.trim().toLowerCase(),
+        designation: newStaff.designation.trim(),
+      })
+      const createdStaff = response.data?.staff
+      if (!createdStaff) throw new Error('The staff account was not returned by the workspace.')
+      setStaff((current) => [...current, createdStaff])
+      setNewStaff({ name: '', email: '', password: '', designation: '', serviceIds: [] })
+      setShowCreateForm(false)
+      setCreateMessage(`${createdStaff.displayName || createdStaff.name} was added to the team.`)
+    } catch (createError) {
+      setCreateError(createError.response?.data?.error?.message || createError.response?.data?.message || createError.message || 'Could not create the staff account.')
+    } finally {
+      setCreatingStaff(false)
+    }
+  }
+
   return (
     <main className="grid gap-6 pb-8 text-slate-900">
       <PageHeader
@@ -133,6 +162,14 @@ export default function StaffManagementPage() {
         className="no-underline"
       >
         <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={() => { setShowCreateForm(true); setCreateError(''); setCreateMessage('') }}
+            className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-violet-800 cursor-pointer transition"
+          >
+            <Plus className="h-4 w-4" />
+            Add staff
+          </button>
           <button
             type="button"
             onClick={exportStaff}
@@ -153,6 +190,64 @@ export default function StaffManagementPage() {
           </button>
         </div>
       </PageHeader>
+
+      {createMessage && (
+        <p role="status" className={`rounded-xl border p-3 text-sm ${createMessage.includes('could not') || createMessage.includes('Could not') || createMessage.includes('not returned') ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+          {createMessage}
+        </p>
+      )}
+
+      {showCreateForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
+          <form onSubmit={createStaff} className="w-full max-w-xl space-y-5 rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="add-staff-heading">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="add-staff-heading" className="text-lg font-bold text-slate-900">Add team member</h2>
+                <p className="mt-1 text-sm text-slate-500">Create a staff sign-in and set their initial service access.</p>
+              </div>
+              <button type="button" onClick={() => setShowCreateForm(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 cursor-pointer" aria-label="Close add staff form">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-medium text-slate-700">Full name
+                <input required maxLength={100} value={newStaff.name} onChange={(event) => setNewStaff((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5" />
+              </label>
+              <label className="text-sm font-medium text-slate-700">Email address
+                <input required type="email" maxLength={254} value={newStaff.email} onChange={(event) => setNewStaff((current) => ({ ...current, email: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5" />
+              </label>
+              <label className="text-sm font-medium text-slate-700">Role / designation
+                <input maxLength={100} placeholder="e.g. Specialist" value={newStaff.designation} onChange={(event) => setNewStaff((current) => ({ ...current, designation: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5" />
+              </label>
+              <label className="text-sm font-medium text-slate-700">Temporary password
+                <input required type="password" minLength={8} maxLength={72} autoComplete="new-password" value={newStaff.password} onChange={(event) => setNewStaff((current) => ({ ...current, password: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5" />
+                <span className="mt-1 block text-xs font-normal text-slate-500">At least 8 characters. Share it securely with the staff member.</span>
+              </label>
+            </div>
+
+            {services.filter(serviceIsActive).length > 0 && (
+              <fieldset>
+                <legend className="text-sm font-semibold text-slate-800">Services they can provide</legend>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {services.filter(serviceIsActive).map((service) => (
+                    <label key={service.id} className="flex items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm text-slate-700 cursor-pointer">
+                      <input type="checkbox" checked={newStaff.serviceIds.includes(service.id)} onChange={(event) => setNewStaff((current) => ({ ...current, serviceIds: event.target.checked ? [...current.serviceIds, service.id] : current.serviceIds.filter((id) => id !== service.id) }))} />
+                      <span>{service.name}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            {createError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{createError}</p>}
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <button type="button" onClick={() => setShowCreateForm(false)} disabled={creatingStaff} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:cursor-not-allowed">Cancel</button>
+              <button type="submit" disabled={creatingStaff} className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-800 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">{creatingStaff ? 'Creating…' : 'Create staff account'}</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {error && (
         <p

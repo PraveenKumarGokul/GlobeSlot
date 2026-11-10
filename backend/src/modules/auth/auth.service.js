@@ -4,6 +4,28 @@ const { getFirebaseAuth } = require("../../config/firebase");
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+async function activateVerifiedOwnerMembership(user, emailVerified) {
+  if (!emailVerified || user?.role !== "BUSINESS" || user.businessMember?.status !== "INVITED") {
+    return user;
+  }
+
+  await prisma.businessMember.update({
+    where: { userId: user.id },
+    data: { status: "ACTIVE", joinedAt: new Date() },
+  });
+
+  return prisma.user.findUnique({
+    where: { id: user.id },
+    include: {
+      superAdmin: true,
+      adminProfile: true,
+      businessMember: { include: { business: true } },
+      staffProfiles: { include: { business: true } },
+      customers: { include: { business: true } },
+    },
+  });
+}
+
 function invalidInput(message) {
   const error = new Error(message);
   error.statusCode = 400;
@@ -326,6 +348,7 @@ async function syncUser(firebaseUser, body = {}) {
 
   const firebaseUuid = firebaseUser.uid.trim();
   const rawEmail = typeof firebaseUser.email === "string" ? firebaseUser.email.trim().toLowerCase() : "";
+  const emailVerified = firebaseUser.email_verified === true || firebaseUser.emailVerified === true;
 
   if (!rawEmail || !emailPattern.test(rawEmail) || rawEmail.length > 254) {
     throw invalidInput("A valid email is required from the authentication provider.");
@@ -375,6 +398,11 @@ async function syncUser(firebaseUser, body = {}) {
       error.statusCode = 403;
       throw error;
     }
+    if (user.role === "BUSINESS" && user.businessMember?.status === "INVITED" && !emailVerified) {
+      const error = new Error("Verify your email address before accessing this tenant workspace.");
+      error.statusCode = 403;
+      throw error;
+    }
     if (!user.fullName && name) {
       user = await prisma.user.update({
         where: { id: user.id },
@@ -388,6 +416,7 @@ async function syncUser(firebaseUser, body = {}) {
         },
       });
     }
+    user = await activateVerifiedOwnerMembership(user, emailVerified);
     const profile = formatUserProfile(user);
     return { ...profile, token: user.id };
   }
@@ -414,6 +443,11 @@ async function syncUser(firebaseUser, body = {}) {
       error.statusCode = 403;
       throw error;
     }
+    if (user.role === "BUSINESS" && user.businessMember?.status === "INVITED" && !emailVerified) {
+      const error = new Error("Verify your email address before accessing this tenant workspace.");
+      error.statusCode = 403;
+      throw error;
+    }
     user = await prisma.user.update({
       where: { id: user.id },
       data: {
@@ -428,6 +462,7 @@ async function syncUser(firebaseUser, body = {}) {
         customers: { include: { business: true } },
       },
     });
+    user = await activateVerifiedOwnerMembership(user, emailVerified);
     const profile = formatUserProfile(user);
     return { ...profile, token: user.id };
   }

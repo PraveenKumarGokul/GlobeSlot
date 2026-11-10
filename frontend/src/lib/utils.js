@@ -6,6 +6,7 @@ import {
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   updateProfile,
   signOut,
 } from 'firebase/auth'
@@ -218,6 +219,11 @@ export async function signupWithEmailPassword(name, email, password, role = 'CUS
         void _profileErr
       }
     }
+    if (String(role).toUpperCase().replace(/[\s-]/g, '_') === 'TENANT_ADMIN' || String(role).toUpperCase() === 'BUSINESS') {
+      await sendEmailVerification(credential.user)
+      await signOut(auth)
+      return { verificationPending: true, email: normalizedEmail }
+    }
     const token = await credential.user.getIdToken()
     const response = await api.auth.sync(
       { name: trimmedName, email: credential.user.email, role, allowCreate: true, isSignUp: true },
@@ -230,6 +236,9 @@ export async function signupWithEmailPassword(name, email, password, role = 'CUS
     return userData
   } catch (error) {
     if (error?.code) {
+      if (String(role).toUpperCase().replace(/[\s-]/g, '_') === 'TENANT_ADMIN' || String(role).toUpperCase() === 'BUSINESS') {
+        throw error
+      }
       try {
         const fallbackRes = await api.auth.register({ name: trimmedName, email: normalizedEmail, password, role })
         const userData = fallbackRes.data?.user || fallbackRes.data

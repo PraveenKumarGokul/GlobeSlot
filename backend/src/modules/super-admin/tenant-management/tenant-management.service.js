@@ -1,3 +1,5 @@
+const crypto = require("node:crypto");
+const bcrypt = require("bcryptjs");
 const prisma = require("../../../lib/prisma");
 
 function mapBusinessToTenant(b) {
@@ -261,7 +263,7 @@ async function createTenant(data, user) {
   const bType = resolveBusinessType(data.category);
   const name = data.name.trim();
   const domainPrefix = name.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const email = data.email?.trim() || `contact@${domainPrefix}.globeslot.io`;
+  const email = data.email?.trim().toLowerCase() || `contact@${domainPrefix}.globeslot.io`;
   const phone = data.phone?.trim() || "+1 (555) 019-2834";
 
   const statusMap = {
@@ -273,6 +275,17 @@ async function createTenant(data, user) {
     SUSPENDED: "SUSPENDED",
   };
   const targetStatus = statusMap[data.status] || "ACTIVE";
+
+  let ownerUser = null;
+
+  if (data.contact && data.email) {
+    ownerUser = await prisma.user.findUnique({ where: { email } });
+    if (ownerUser && (ownerUser.role !== "BUSINESS" || ownerUser.businessMember)) {
+      const error = new Error("This email already belongs to an account or workspace. Use a different owner email.");
+      error.statusCode = 409;
+      throw error;
+    }
+  }
 
   const planName = data.plan || "Pro";
   let targetPlan = await prisma.plan.findFirst({
@@ -294,23 +307,7 @@ async function createTenant(data, user) {
     });
   }
 
-  let ownerUser = null;
-  if (email && data.contact) {
-    ownerUser = await prisma.user.findFirst({ where: { email } });
-    if (!ownerUser) {
-      const defaultPassword = await require("bcryptjs").hash("TenantOwner123!", 10);
-      ownerUser = await prisma.user.create({
-        data: {
-          email,
-          fullName: data.contact.trim(),
-          password: defaultPassword,
-          role: "BUSINESS",
-          isActive: true,
-        },
-      });
-    }
-  }
-
+  const placeholderPassword = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 12);
   const business = await prisma.business.create({
     data: {
       name,
@@ -329,14 +326,28 @@ async function createTenant(data, user) {
       ...(ownerUser
         ? {
             members: {
-              create: {
-                userId: ownerUser.id,
-                role: "OWNER",
-                status: "ACTIVE",
-              },
+              create: { user: { connect: { id: ownerUser.id } }, role: "OWNER", status: "INVITED" },
             },
           }
-        : {}),
+        : data.contact && data.email
+          ? {
+              members: {
+                create: {
+                  role: "OWNER",
+                  status: "INVITED",
+                  user: {
+                    create: {
+                      email,
+                      fullName: data.contact.trim(),
+                      password: placeholderPassword,
+                      role: "BUSINESS",
+                      isActive: true,
+                    },
+                  },
+                },
+              },
+            }
+          : {}),
       subscriptions: {
         create: {
           planId: targetPlan.id,

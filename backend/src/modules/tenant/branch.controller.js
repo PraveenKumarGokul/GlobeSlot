@@ -12,6 +12,21 @@ function parseDate(value) {
     : null;
 }
 
+function localDateParts(date, timezone) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  const weekday = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[values.weekday];
+  return {
+    date: `${values.year}-${values.month}-${values.day}`,
+    weekday,
+    time: `${values.hour}:${values.minute}`,
+  };
+}
+
 async function findBranch(branchId, businessId) {
   return prisma.branch.findFirst({ where: { id: branchId, businessId } });
 }
@@ -176,6 +191,29 @@ async function saveOperatingHours(req, res) {
     }
   }
 
+  const futureBookings = await prisma.appointment.findMany({
+    where: { businessId, branchId: branch.id, status: { not: "CANCELLED" }, startTime: { gte: new Date() } },
+    select: { startTime: true, endTime: true },
+  });
+  const proposedHours = new Map(hours.map((entry) => [entry.weekday, entry]));
+  for (const booking of futureBookings) {
+    let localStart;
+    let localEnd;
+    try {
+      localStart = localDateParts(booking.startTime, branch.timezone);
+      localEnd = localDateParts(booking.endTime, branch.timezone);
+    } catch {
+      return res.status(400).json({ error: { message: "This branch has an invalid time zone. Update it before changing opening hours." } });
+    }
+    const proposed = proposedHours.get(localStart.weekday);
+    if (
+      localStart.date !== localEnd.date || !proposed?.isOpen || !proposed.opensAt || !proposed.closesAt ||
+      localStart.time < proposed.opensAt || localEnd.time > proposed.closesAt
+    ) {
+      return res.status(409).json({ error: { message: "These hours would make an existing future booking fall outside opening hours. Reschedule or cancel that booking first." } });
+    }
+  }
+
   await prisma.$transaction(async (transaction) => {
     for (const entry of hours) {
       await transaction.branchOperatingHour.upsert({
@@ -223,6 +261,30 @@ async function createClosure(req, res) {
     select: { id: true },
   });
   if (exists) return res.status(409).json({ error: { message: "A closure is already listed for this date." } });
+
+  const targetTime = closureDate.getTime();
+  const lowerBound = new Date(Math.max(targetTime - 36 * 60 * 60 * 1000, Date.now()));
+  const upperBound = new Date(targetTime + 60 * 60 * 60 * 1000);
+  if (lowerBound < upperBound) {
+    const futureBookings = await prisma.appointment.findMany({
+      where: {
+        businessId: req.tenant.business.id,
+        branchId: branch.id,
+        status: { not: "CANCELLED" },
+        startTime: { gte: lowerBound, lt: upperBound },
+      },
+      select: { startTime: true },
+    });
+    let hasBookingOnClosureDate = false;
+    try {
+      hasBookingOnClosureDate = futureBookings.some((booking) => localDateParts(booking.startTime, branch.timezone).date === dateInput);
+    } catch {
+      return res.status(400).json({ error: { message: "This branch has an invalid time zone. Update it before adding a closure." } });
+    }
+    if (hasBookingOnClosureDate) {
+      return res.status(409).json({ error: { message: "A future booking already exists on this date. Reschedule or cancel it before adding the closure." } });
+    }
+  }
 
   const closure = await prisma.$transaction(async (transaction) => {
     const created = await transaction.branchClosure.create({

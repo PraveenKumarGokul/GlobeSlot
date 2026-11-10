@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   Building2,
   CalendarDays,
-  Check,
   CircleHelp,
   CreditCard,
   Download,
@@ -424,11 +423,6 @@ export default function BillingPage() {
           <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {plans.map((availablePlan) => {
               const isCurrentPlan = subscription?.planId === availablePlan.id;
-              const features = Array.isArray(availablePlan.features)
-                ? availablePlan.features
-                : Object.entries(availablePlan.features || {})
-                    .filter(([, enabled]) => Boolean(enabled))
-                    .map(([feature]) => feature);
 
               return (
                 <article key={availablePlan.id} className="flex flex-col rounded-2xl border border-slate-200 p-5">
@@ -461,19 +455,16 @@ export default function BillingPage() {
                         ? "No monthly booking limit"
                         : `${availablePlan.monthlyBookingLimit.toLocaleString()} bookings per month`}
                     </li>
-                    {features.slice(0, 4).map((feature) => (
-                      <li key={feature} className="flex items-center gap-2">
-                        <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                        {String(feature).replaceAll("_", " ")}
-                      </li>
-                    ))}
+                    <li className="text-xs leading-5 text-slate-500">
+                      Starter subscription plan for healthcare, wellness, and appointment-driven enterprises.
+                    </li>
                   </ul>
 
                   <button
                     type="button"
                     onClick={() => startCheckout(availablePlan)}
                     disabled={!checkoutReady || Boolean(checkoutPlanId)}
-                    className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                    className="mt-5 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
                   >
                     {checkoutPlanId === availablePlan.id
                       ? "Opening Razorpay checkout…"

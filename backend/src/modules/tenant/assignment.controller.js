@@ -1,6 +1,20 @@
 const prisma = require("../../lib/prisma");
 const { recordTenantActivity } = require("./activity-log");
 
+function localDateParts(date, timezone) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  const weekday = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[values.weekday];
+  return {
+    year: Number(values.year), month: Number(values.month), day: Number(values.day), weekday,
+    time: `${values.hour}:${values.minute}`,
+  };
+}
+
 function badRequest(message) {
   const error = new Error(message);
   error.statusCode = 400;
@@ -88,7 +102,10 @@ async function assignAppointmentStaff(req, res, next) {
     const businessId = req.tenant.business.id;
     const appointment = await prisma.appointment.findFirst({
       where: { id: req.params.id, businessId },
-      include: { service: { select: { id: true, name: true } } },
+      include: {
+        service: { select: { id: true, name: true } },
+        branch: { select: { id: true, name: true, timezone: true } },
+      },
     });
     if (!appointment) throw notFound("Booking not found in this workspace.");
 
@@ -122,6 +139,67 @@ async function assignAppointmentStaff(req, res, next) {
       return res.json({
         appointment: { id: appointment.id, staffProfileId: staff.id, staffId: staff.userId, staffName: staff.displayName },
       });
+    }
+
+    const timezone = appointment.branch?.timezone || req.tenant.business.timezone;
+    let localStart;
+    let localEnd;
+    try {
+      localStart = localDateParts(appointment.startTime, timezone);
+      localEnd = localDateParts(appointment.endTime, timezone);
+    } catch {
+      throw badRequest("The booking location has an invalid time zone.");
+    }
+    if (localStart.year !== localEnd.year || localStart.month !== localEnd.month || localStart.day !== localEnd.day) {
+      throw badRequest("The booking must finish on the same local day it starts.");
+    }
+
+    const dayStart = new Date(Date.UTC(localStart.year, localStart.month - 1, localStart.day));
+    const dayEnd = new Date(Date.UTC(localStart.year, localStart.month - 1, localStart.day + 1));
+    const [staffHours, branchHours, closure, timeOff] = await Promise.all([
+      prisma.staffAvailability.findUnique({
+        where: { staffProfileId_weekday: { staffProfileId: staff.id, weekday: localStart.weekday } },
+      }),
+      appointment.branchId
+        ? prisma.branchOperatingHour.findUnique({
+            where: { branchId_weekday: { branchId: appointment.branchId, weekday: localStart.weekday } },
+          })
+        : null,
+      appointment.branchId
+        ? prisma.branchClosure.findUnique({
+            where: { branchId_closureDate: { branchId: appointment.branchId, closureDate: dayStart } },
+          })
+        : null,
+      prisma.staffTimeOff.findFirst({
+        where: {
+          businessId,
+          staffProfileId: staff.id,
+          isCancelled: false,
+          startDate: { lt: dayEnd },
+          endDate: { gte: dayStart },
+        },
+        select: { id: true },
+      }),
+    ]);
+    if (!staffHours?.isAvailable || !staffHours.startTime || !staffHours.endTime || localStart.time < staffHours.startTime || localEnd.time > staffHours.endTime) {
+      const error = new Error(`${staff.displayName} is not available during this booking time.`);
+      error.statusCode = 409;
+      throw error;
+    }
+    if (appointment.branchId && (!branchHours?.isOpen || !branchHours.opensAt || !branchHours.closesAt || localStart.time < branchHours.opensAt || localEnd.time > branchHours.closesAt)) {
+      const error = new Error(`${appointment.branch?.name || "The branch"} is closed during this booking time.`);
+      error.statusCode = 409;
+      throw error;
+    }
+    if (closure) {
+      const error = new Error(`${appointment.branch?.name || "The branch"} is closed on the booking date.`);
+      error.statusCode = 409;
+      throw error;
+    }
+    if (timeOff) {
+      const error = new Error(`${staff.displayName} is on time off during this booking date.`);
+      error.statusCode = 409;
+      throw error;
     }
 
     const conflict = await prisma.appointment.findFirst({

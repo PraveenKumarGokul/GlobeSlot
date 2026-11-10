@@ -16,6 +16,7 @@ export default function SignupForm() {
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'CUSTOMER' })
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
+  const [successMsg, setSuccessMsg] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [roleOpen, setRoleOpen] = useState(false)
   const roleDropdownRef = useRef(null)
@@ -49,13 +50,18 @@ export default function SignupForm() {
 
     setLoading(true)
     setErrorMsg('')
+    setSuccessMsg('')
     try {
-      await signupWithEmailPassword(
+      const result = await signupWithEmailPassword(
         form.name.trim(),
         form.email.trim().toLowerCase(),
         form.password,
         form.role
       )
+      if (result?.verificationPending) {
+        setSuccessMsg(`A verification email was sent to ${result.email}. Verify the address, then sign in to open your tenant workspace.`)
+        return
+      }
       navigate('/dashboard')
     } catch (err) {
       setErrorMsg(getErrorMessage(err))
@@ -105,6 +111,13 @@ export default function SignupForm() {
           <div className="flex items-center gap-2 p-2.5 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl mb-3">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMsg}</span>
+          </div>
+        )}
+
+        {successMsg && (
+          <div className="flex items-start gap-2 p-2.5 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl mb-3" role="status">
+            <Check className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{successMsg}</span>
           </div>
         )}
 

@@ -258,7 +258,10 @@ export default function TenantsPage() {
         plan: "Pro",
         status: "Active",
       });
-      showToast(`Provisioned new tenant: ${created?.name || newTenantData.name}`, "success");
+      const ownerMessage = newTenantData.email.trim()
+        ? ` The owner can create a Tenant Admin account with ${newTenantData.email.trim()}, verify that email, then sign in.`
+        : " Add a real owner email and contact to enable tenant-owner onboarding.";
+      showToast(`Provisioned new tenant: ${created?.name || newTenantData.name}.${ownerMessage}`, "success");
       await fetchTenants();
     } catch (err) {
       showToast(err?.response?.data?.message || "Failed to create tenant.", "error");
