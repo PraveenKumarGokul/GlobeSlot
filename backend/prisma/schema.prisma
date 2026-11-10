@@ -191,6 +191,7 @@ model Business {
   staffAvailability StaffAvailability[]
   staffTimeOff     StaffTimeOff[]
   tenantActivities TenantActivity[]
+  invoices         Invoice[]
 
   @@map("businesses")
 }
@@ -311,6 +312,7 @@ model Subscription {
   business Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
   plan     Plan                  @relation(fields: [planId], references: [id], onDelete: Restrict)
   payments SubscriptionPayment[]
+  invoices Invoice[]
 
   @@map("subscriptions")
 }
@@ -522,4 +524,33 @@ model NotificationLog {
   appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
 
   @@map("notification_logs")
+}
+
+model Invoice {
+  id             String        @id @default(uuid()) @db.Uuid
+  invoiceNumber  String        @unique @map("invoice_number") @db.VarChar
+  businessId     String        @map("business_id") @db.Uuid
+  subscriptionId String?       @map("subscription_id") @db.Uuid
+  planName       String        @map("plan_name") @db.VarChar
+  billingCycle   String        @default("Monthly") @map("billing_cycle") @db.VarChar
+  amount         Decimal       @db.Decimal(10, 2)
+  tax            Decimal       @default(0) @db.Decimal(10, 2)
+  discount       Decimal       @default(0) @db.Decimal(10, 2)
+  totalAmount    Decimal       @map("total_amount") @db.Decimal(10, 2)
+  currency       String        @default("USD") @db.VarChar
+  paymentStatus  PaymentStatus @default(PENDING) @map("payment_status")
+  paymentMethod  String?       @map("payment_method") @db.VarChar
+  paidAt         DateTime?     @map("paid_at") @db.Timestamptz
+  dueDate        DateTime      @map("due_date") @db.Timestamptz
+  periodStart    DateTime?     @map("period_start") @db.Timestamptz
+  periodEnd      DateTime?     @map("period_end") @db.Timestamptz
+  notes          String?       @db.Text
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, paymentStatus])
+  @@map("invoices")
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronDown, User, LogOut } from 'lucide-react'
+import { ChevronDown, User, LogOut, Settings } from 'lucide-react'
 
 export default function ProfileMenu({ user, onLogout, profilePath = '/customer/profile' }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -13,6 +13,10 @@ export default function ProfileMenu({ user, onLogout, profilePath = '/customer/p
     .join('')
     .slice(0, 2)
     .toUpperCase()
+
+  const userRole = String(user?.role || user?.roleLabel || user?.accountLabel || '').toUpperCase()
+  const isSuperAdmin = userRole.includes('SUPER')
+  const settingsPath = user?.settingsPath || (isSuperAdmin ? '/super-admin/settings' : null)
 
   return (
     <div className="relative">
@@ -47,6 +51,16 @@ export default function ProfileMenu({ user, onLogout, profilePath = '/customer/p
               <User className="w-3.5 h-3.5 text-slate-400" />
               <span>My Profile</span>
             </Link>
+            {settingsPath && (
+              <Link
+                to={settingsPath}
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Settings className="w-3.5 h-3.5 text-slate-400" />
+                <span>Platform Settings</span>
+              </Link>
+            )}
             {onLogout && (
               <button
                 type="button"

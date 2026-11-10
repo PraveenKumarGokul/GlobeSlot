@@ -34,7 +34,6 @@ import NotificationsPage from './pages/NotificationsPage.jsx'
 import ReportsPage from './pages/ReportsPage.jsx'
 import SystemMonitoringPage from './pages/SystemMonitoringPage.jsx'
 import AuditLogsPage from './pages/AuditLogsPage.jsx'
-import IntegrationsPage from './pages/IntegrationsPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
 import HelpSupportPage from './pages/HelpSupportPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
@@ -58,7 +57,6 @@ export const superAdminRoutes = (
       <Route path="analytics" element={<ReportsPage />} />
       <Route path="monitoring" element={<SystemMonitoringPage />} />
       <Route path="audit-logs" element={<AuditLogsPage />} />
-      <Route path="integrations" element={<IntegrationsPage />} />
       <Route path="settings" element={<SettingsPage />} />
       <Route path="support" element={<HelpSupportPage />} />
       <Route path="profile" element={<ProfilePage />} />

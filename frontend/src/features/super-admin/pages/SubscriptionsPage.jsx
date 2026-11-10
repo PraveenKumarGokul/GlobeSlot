@@ -1,8 +1,12 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import ThemedSelect from "../components/ThemedSelect.jsx";
+import { tenantService } from "../../../services/tenantService.js";
+import { useAuth } from "../../../hooks/useAuth.js";
 import {
   AlertCircle,
   AlertTriangle,
+  Archive,
+  ArchiveRestore,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -21,6 +25,7 @@ import {
   SearchX,
   Sliders,
   Sparkles,
+  Trash2,
   TrendingUp,
   X,
   XCircle,
@@ -64,376 +69,6 @@ const PLAN_STATUS_OPTIONS = [
   { value: "Archived", label: "Archived" },
 ];
 
-const initialSubscriptions = [
-  {
-    id: "SUB-9104",
-    tenantId: "TEN-8841",
-    tenantName: "Wellness Health",
-    domain: "wellnesshealth.globeslot.io",
-    contact: "Dr. Evelyn Reed",
-    email: "evelyn@wellnesshealth.com",
-    plan: "Enterprise",
-    billingCycle: "Monthly",
-    amount: 499,
-    paymentStatus: "Paid",
-    subscriptionStatus: "Active",
-    startDate: "Oct 14, 2025",
-    renewalDate: "Nov 14, 2026",
-    seatsUsed: 42,
-    seatsLimit: 100,
-    storageUsedGB: 84,
-    storageLimitGB: 250,
-    paymentMethod: "Visa ending in 4242",
-    autoRenew: true,
-  },
-  {
-    id: "SUB-9088",
-    tenantId: "TEN-8835",
-    tenantName: "Studio North",
-    domain: "studionorth.globeslot.io",
-    contact: "Marcus Vance",
-    email: "marcus@studionorth.design",
-    plan: "Pro",
-    billingCycle: "Monthly",
-    amount: 149,
-    paymentStatus: "Paid",
-    subscriptionStatus: "Active",
-    startDate: "Oct 11, 2025",
-    renewalDate: "Nov 11, 2026",
-    seatsUsed: 19,
-    seatsLimit: 35,
-    storageUsedGB: 38,
-    storageLimitGB: 75,
-    paymentMethod: "Mastercard ending in 8812",
-    autoRenew: true,
-  },
-  {
-    id: "SUB-9072",
-    tenantId: "TEN-8828",
-    tenantName: "Horizon Dental",
-    domain: "horizondental.globeslot.io",
-    contact: "Dr. Clara Thorne",
-    email: "clara@horizondental.org",
-    plan: "Pro",
-    billingCycle: "Annual",
-    amount: 1490,
-    paymentStatus: "Paid",
-    subscriptionStatus: "Expiring Soon",
-    startDate: "Nov 02, 2025",
-    renewalDate: "Nov 02, 2026",
-    seatsUsed: 14,
-    seatsLimit: 35,
-    storageUsedGB: 29,
-    storageLimitGB: 75,
-    paymentMethod: "Amex ending in 1049",
-    autoRenew: false,
-  },
-  {
-    id: "SUB-9065",
-    tenantId: "TEN-8812",
-    tenantName: "Atlas Consulting",
-    domain: "atlasconsulting.globeslot.io",
-    contact: "Julian Drake",
-    email: "julian@atlasconsulting.io",
-    plan: "Enterprise",
-    billingCycle: "Monthly",
-    amount: 499,
-    paymentStatus: "Pending Payment",
-    subscriptionStatus: "Active",
-    startDate: "Sep 29, 2025",
-    renewalDate: "Nov 29, 2026",
-    seatsUsed: 56,
-    seatsLimit: 100,
-    storageUsedGB: 112,
-    storageLimitGB: 250,
-    paymentMethod: "Visa ending in 9931 (Failed)",
-    autoRenew: true,
-  },
-  {
-    id: "SUB-9051",
-    tenantId: "TEN-8804",
-    tenantName: "Bloom Wellness",
-    domain: "bloomwellness.globeslot.io",
-    contact: "Maya Patel",
-    email: "maya@bloomwellness.com",
-    plan: "Starter",
-    billingCycle: "Monthly",
-    amount: 49,
-    paymentStatus: "Paid",
-    subscriptionStatus: "Trial",
-    startDate: "Oct 20, 2026",
-    renewalDate: "Nov 04, 2026",
-    seatsUsed: 5,
-    seatsLimit: 10,
-    storageUsedGB: 6,
-    storageLimitGB: 20,
-    paymentMethod: "Trial Card Auth",
-    autoRenew: true,
-  },
-  {
-    id: "SUB-9040",
-    tenantId: "TEN-8796",
-    tenantName: "Apex Legal Solutions",
-    domain: "apexlegal.globeslot.io",
-    contact: "Robert Sterling",
-    email: "r.sterling@apexlegal.com",
-    plan: "Enterprise",
-    billingCycle: "Annual",
-    amount: 4990,
-    paymentStatus: "Paid",
-    subscriptionStatus: "Active",
-    startDate: "Sep 08, 2025",
-    renewalDate: "Sep 08, 2027",
-    seatsUsed: 38,
-    seatsLimit: 100,
-    storageUsedGB: 96,
-    storageLimitGB: 250,
-    paymentMethod: "Wire Transfer / ACH",
-    autoRenew: true,
-  },
-  {
-    id: "SUB-9033",
-    tenantId: "TEN-8788",
-    tenantName: "Nova Dental Specialists",
-    domain: "novadental.globeslot.io",
-    contact: "Dr. Kevin Zhao",
-    email: "kevin@novadental.com",
-    plan: "Pro",
-    billingCycle: "Monthly",
-    amount: 149,
-    paymentStatus: "Paid",
-    subscriptionStatus: "Expiring Soon",
-    startDate: "Nov 05, 2025",
-    renewalDate: "Nov 05, 2026",
-    seatsUsed: 11,
-    seatsLimit: 35,
-    storageUsedGB: 24,
-    storageLimitGB: 75,
-    paymentMethod: "Mastercard ending in 5541",
-    autoRenew: false,
-  },
-  {
-    id: "SUB-9024",
-    tenantId: "TEN-8774",
-    tenantName: "Beacon Veterinary Care",
-    domain: "beaconvet.globeslot.io",
-    contact: "Sarah Jenkins",
-    email: "s.jenkins@beaconvet.net",
-    plan: "Starter",
-    billingCycle: "Monthly",
-    amount: 49,
-    paymentStatus: "Pending Payment",
-    subscriptionStatus: "Expired",
-    startDate: "Aug 24, 2025",
-    renewalDate: "Oct 24, 2026",
-    seatsUsed: 6,
-    seatsLimit: 10,
-    storageUsedGB: 8,
-    storageLimitGB: 20,
-    paymentMethod: "Visa ending in 1180 (Expired)",
-    autoRenew: false,
-  },
-  {
-    id: "SUB-9015",
-    tenantId: "TEN-8761",
-    tenantName: "Zenith Therapy Collective",
-    domain: "zeniththerapy.globeslot.io",
-    contact: "Amara Finch",
-    email: "amara@zeniththerapy.org",
-    plan: "Pro",
-    billingCycle: "Monthly",
-    amount: 149,
-    paymentStatus: "Paid",
-    subscriptionStatus: "Active",
-    startDate: "Aug 12, 2025",
-    renewalDate: "Nov 12, 2026",
-    seatsUsed: 22,
-    seatsLimit: 35,
-    storageUsedGB: 41,
-    storageLimitGB: 75,
-    paymentMethod: "Visa ending in 7091",
-    autoRenew: true,
-  },
-  {
-    id: "SUB-9008",
-    tenantId: "TEN-8750",
-    tenantName: "Aura Aesthetics Clinic",
-    domain: "auraaesthetics.globeslot.io",
-    contact: "Dr. Liam Thorne",
-    email: "liam@auraaesthetics.io",
-    plan: "Enterprise",
-    billingCycle: "Monthly",
-    amount: 499,
-    paymentStatus: "Paid",
-    subscriptionStatus: "Active",
-    startDate: "Jul 30, 2025",
-    renewalDate: "Nov 30, 2026",
-    seatsUsed: 31,
-    seatsLimit: 100,
-    storageUsedGB: 68,
-    storageLimitGB: 250,
-    paymentMethod: "Amex ending in 4492",
-    autoRenew: true,
-  },
-  {
-    id: "SUB-8992",
-    tenantId: "TEN-8742",
-    tenantName: "Summit Physical Therapy",
-    domain: "summitpt.globeslot.io",
-    contact: "David Miller",
-    email: "david@summitpt.org",
-    plan: "Pro",
-    billingCycle: "Monthly",
-    amount: 149,
-    paymentStatus: "Paid",
-    subscriptionStatus: "Active",
-    startDate: "Oct 27, 2025",
-    renewalDate: "Nov 27, 2026",
-    seatsUsed: 16,
-    seatsLimit: 35,
-    storageUsedGB: 34,
-    storageLimitGB: 75,
-    paymentMethod: "Mastercard ending in 2045",
-    autoRenew: true,
-  },
-  {
-    id: "SUB-8980",
-    tenantId: "TEN-8730",
-    tenantName: "Vanguard Dynamics",
-    domain: "vanguarddynamics.globeslot.io",
-    contact: "Alicia Zhang",
-    email: "alicia@vanguarddynamics.com",
-    plan: "Enterprise",
-    billingCycle: "Annual",
-    amount: 4990,
-    paymentStatus: "Paid",
-    subscriptionStatus: "Active",
-    startDate: "Jun 15, 2025",
-    renewalDate: "Jun 15, 2027",
-    seatsUsed: 64,
-    seatsLimit: 100,
-    storageUsedGB: 154,
-    storageLimitGB: 250,
-    paymentMethod: "Wire Transfer / ACH",
-    autoRenew: true,
-  },
-  {
-    id: "SUB-8965",
-    tenantId: "TEN-8715",
-    tenantName: "Orion BioTech Labs",
-    domain: "orionbiotech.globeslot.io",
-    contact: "Dr. Gregory House",
-    email: "ghouse@orionbiotech.io",
-    plan: "Enterprise",
-    billingCycle: "Monthly",
-    amount: 499,
-    paymentStatus: "Paid",
-    subscriptionStatus: "Cancelled",
-    startDate: "Mar 10, 2025",
-    renewalDate: "Nov 01, 2026",
-    seatsUsed: 12,
-    seatsLimit: 100,
-    storageUsedGB: 45,
-    storageLimitGB: 250,
-    paymentMethod: "Visa ending in 0021",
-    autoRenew: false,
-  },
-  {
-    id: "SUB-8950",
-    tenantId: "TEN-8702",
-    tenantName: "Radiant Dental Studio",
-    domain: "radiantdental.globeslot.io",
-    contact: "Sophia Lin",
-    email: "sophia@radiantdental.com",
-    plan: "Starter",
-    billingCycle: "Monthly",
-    amount: 49,
-    paymentStatus: "Paid",
-    subscriptionStatus: "Trial",
-    startDate: "Oct 24, 2026",
-    renewalDate: "Nov 08, 2026",
-    seatsUsed: 3,
-    seatsLimit: 10,
-    storageUsedGB: 4,
-    storageLimitGB: 20,
-    paymentMethod: "Trial Card Auth",
-    autoRenew: true,
-  },
-];
-
-const initialPlanTiers = [
-  {
-    id: "PLAN-STARTER",
-    name: "Starter",
-    monthlyPrice: 49,
-    annualPrice: 490,
-    billingInterval: "Monthly or Annual",
-    seats: "Up to 10 Seats",
-    storage: "20 GB Cloud",
-    apiQuota: "5,000 requests / day",
-    description:
-      "Essential appointment scheduling and customer booking for solo practitioners and boutique clinics.",
-    features: [
-      "Core Scheduling & Calendar Engine",
-      "Standard Web Booking Portal",
-      "Automated Email Confirmation & Reminders",
-      "Single Location Support",
-      "Standard Community Help Center SLA",
-    ],
-    popular: false,
-    activeCount: 26,
-    badgeColor: "bg-slate-100 text-slate-700 border-slate-200",
-  },
-  {
-    id: "PLAN-PRO",
-    name: "Pro",
-    monthlyPrice: 149,
-    annualPrice: 1490,
-    billingInterval: "Monthly or Annual",
-    seats: "Up to 35 Seats",
-    storage: "75 GB Cloud",
-    apiQuota: "25,000 requests / day",
-    description:
-      "High-performance suite for growing practices requiring custom domains, automated SMS, and team telemetry.",
-    features: [
-      "Multi-Provider Roster & Shift Matrix",
-      "Automated SMS & WhatsApp Reminders",
-      "Custom Vanity Subdomain & Branding",
-      "Two-way Google & Outlook Sync",
-      "Business Hours & Overtime Telemetry",
-      "Priority 8-Hour Business Support SLA",
-    ],
-    popular: true,
-    activeCount: 64,
-    status: "Active",
-    badgeColor: "bg-blue-50 text-blue-700 border-blue-200",
-  },
-  {
-    id: "PLAN-ENTERPRISE",
-    name: "Enterprise",
-    monthlyPrice: 499,
-    annualPrice: 4990,
-    billingInterval: "Monthly or Annual",
-    seats: "Unlimited Seats",
-    storage: "500 GB Cloud",
-    apiQuota: "Unlimited API & Webhooks",
-    description:
-      "Comprehensive compliance and enterprise infrastructure with dedicated compute namespaces and priority SLA.",
-    features: [
-      "Dedicated Database Namespace & Shard",
-      "Custom Webhooks & REST API Integrations",
-      "Enterprise Role-Based Access Control",
-      "HIPAA & GDPR Compliance Audit Export",
-      "Multi-Clinic Unified Billing Control",
-      "24/7 Dedicated Account Manager SLA",
-    ],
-    popular: false,
-    activeCount: 38,
-    status: "Active",
-    badgeColor: "bg-purple-50 text-purple-700 border-purple-200",
-  },
-];
-
 const SUB_PLAN_FILTER_OPTIONS = [
   { value: "ALL", label: "All Plans" },
   { value: "ENTERPRISE", label: "Enterprise" },
@@ -463,9 +98,11 @@ const SUB_PAYMENT_FILTER_OPTIONS = [
 ];
 
 export default function SubscriptionsPage() {
+  const { user } = useAuth();
+  const isSuperAdmin = (user?.role || "").toUpperCase() === "SUPER_ADMIN";
 
-  const [subscriptions, setSubscriptions] = useState(initialSubscriptions);
-  const [planTiers, setPlanTiers] = useState(initialPlanTiers);
+  const [subscriptions, setSubscriptions] = useState([]);
+  const [planTiers, setPlanTiers] = useState([]);
   const [subSearchQuery, setSubSearchQuery] = useState("");
   const [subPlanFilter, setSubPlanFilter] = useState("ALL");
   const [subStatusFilter, setSubStatusFilter] = useState("ALL");
@@ -481,7 +118,10 @@ export default function SubscriptionsPage() {
 
   const [viewingPlan, setViewingPlan] = useState(null);
   const [editingPlan, setEditingPlan] = useState(null);
-  const [managingPlan, setManagingPlan] = useState(null);
+  const [deletePlanTarget, setDeletePlanTarget] = useState(null);
+  const [isDeletingPlan, setIsDeletingPlan] = useState(false);
+  const [archivePlanTarget, setArchivePlanTarget] = useState(null);
+  const [isArchivingPlan, setIsArchivingPlan] = useState(false);
 
   const [isCreatePlanOpen, setIsCreatePlanOpen] = useState(false);
   const [newPlanForm, setNewPlanForm] = useState({
@@ -511,6 +151,34 @@ export default function SubscriptionsPage() {
   const [isSavingPlan, setIsSavingPlan] = useState(false);
   const [isCreatingPlan, setIsCreatingPlan] = useState(false);
   const [isSavingSub, setIsSavingSub] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+  const [isRefreshingData, setIsRefreshingData] = useState(false);
+
+  const fetchData = useCallback(async () => {
+    try {
+      const [plansRes, subsRes] = await Promise.all([
+        tenantService.getSuperAdminPlans(),
+        tenantService.getSuperAdminSubscriptions(),
+      ]);
+
+      if (plansRes?.data?.plans && Array.isArray(plansRes.data.plans)) {
+        setPlanTiers(plansRes.data.plans);
+      }
+      if (subsRes?.data?.subscriptions && Array.isArray(subsRes.data.subscriptions)) {
+        setSubscriptions(subsRes.data.subscriptions);
+      }
+    } catch {
+      void 0;
+    } finally {
+      setIsLoadingData(false);
+      setIsRefreshingData(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
   const triggerSubToast = (message, type = "success") => {
     setSubToast({ message, type });
     setTimeout(() => {
@@ -520,99 +188,214 @@ export default function SubscriptionsPage() {
 
   const handleCreatePlan = async (e) => {
     e.preventDefault();
+    if (!isSuperAdmin) {
+      triggerSubToast("Only Super Admins can create plans. Admin users should submit a request via approval workflow.", "error");
+      return;
+    }
     if (!newPlanForm.name.trim()) return;
 
     setIsCreatingPlan(true);
-    await new Promise((r) => setTimeout(r, 350));
 
-    const newTier = {
-      id: `PLAN-${newPlanForm.name.toUpperCase().replace(/[^A-Z0-9]/g, "") || Date.now()}`,
-      name: newPlanForm.name.trim(),
-      monthlyPrice: Number(newPlanForm.monthlyPrice) || 99,
-      annualPrice:
-        Number(newPlanForm.annualPrice) ||
-        (Number(newPlanForm.monthlyPrice) || 99) * 10,
-      billingInterval: newPlanForm.billingInterval || "Monthly or Annual",
-      status: newPlanForm.status || "Active",
-      seats: newPlanForm.seats.trim() || "20 Seats",
-      storage: newPlanForm.storage.trim() || "50 GB Cloud",
-      apiQuota: newPlanForm.apiQuota.trim() || "15,000 requests / day",
-      description:
-        newPlanForm.description.trim() ||
-        "Custom created subscription tier for specialized organizations.",
-      features: newPlanForm.features
-        ? Array.isArray(newPlanForm.features)
-          ? newPlanForm.features
-          : newPlanForm.features
-              .split(",")
-              .map((f) => f.trim())
-              .filter(Boolean)
-        : [
-            "Custom Quota Allocation",
-            "Standard API Access",
-            "Email & SMS Telemetry",
-          ],
-      popular: false,
-      activeCount: 0,
-      badgeColor: "bg-blue-50 text-blue-700 border-blue-200",
-    };
+    try {
+      const res = await tenantService.createSuperAdminPlan({
+        name: newPlanForm.name.trim(),
+        monthlyPrice: Number(newPlanForm.monthlyPrice) || 99,
+        annualPrice: Number(newPlanForm.annualPrice) || (Number(newPlanForm.monthlyPrice) || 99) * 10,
+        billingInterval: newPlanForm.billingInterval || "Monthly or Annual",
+        status: newPlanForm.status || "Active",
+        seats: newPlanForm.seats.trim() || "20 Seats",
+        storage: newPlanForm.storage.trim() || "50 GB Cloud",
+        apiQuota: newPlanForm.apiQuota.trim() || "15,000 requests / day",
+        description: newPlanForm.description.trim() || "Custom created subscription tier for specialized organizations.",
+        features: newPlanForm.features
+          ? Array.isArray(newPlanForm.features)
+            ? newPlanForm.features
+            : newPlanForm.features.split(",").map((f) => f.trim()).filter(Boolean)
+          : ["Custom Quota Allocation", "Standard API Access", "Email & SMS Telemetry"],
+        popular: false,
+      });
 
-    setPlanTiers((prev) => [...prev, newTier]);
-    setIsCreatingPlan(false);
-    setIsCreatePlanOpen(false);
-    setNewPlanForm({
-      name: "",
-      monthlyPrice: "",
-      annualPrice: "",
-      billingInterval: "Monthly or Annual",
-      status: "Active",
-      seats: "",
-      storage: "",
-      apiQuota: "",
-      description: "",
-      features: "",
-    });
-    triggerSubToast(
-      `Plan tier "${newTier.name}" created successfully (Active session).`,
-    );
+      if (res?.data?.plan) {
+        setPlanTiers((prev) => [...prev, res.data.plan]);
+      } else {
+        await fetchData();
+      }
+      triggerSubToast(`Plan tier "${newPlanForm.name.trim()}" created successfully.`);
+    } catch {
+      triggerSubToast("Failed to create plan tier.", "error");
+    } finally {
+      setIsCreatingPlan(false);
+      setIsCreatePlanOpen(false);
+      setNewPlanForm({
+        name: "",
+        monthlyPrice: "",
+        annualPrice: "",
+        billingInterval: "Monthly or Annual",
+        status: "Active",
+        seats: "",
+        storage: "",
+        apiQuota: "",
+        description: "",
+        features: "",
+      });
+    }
   };
 
   const handleSaveEditPlan = async (e) => {
     e.preventDefault();
     if (!editingPlan) return;
+    if (!isSuperAdmin) {
+      triggerSubToast("Super Admin authorization required to modify plan configurations.", "error");
+      return;
+    }
+
+    if (!editingPlan.name || !editingPlan.name.trim()) {
+      triggerSubToast("Plan name cannot be empty.", "error");
+      return;
+    }
+
+    const monthlyPrice = Number(editingPlan.monthlyPrice);
+    if (isNaN(monthlyPrice) || monthlyPrice < 0) {
+      triggerSubToast("Please enter a valid non-negative monthly price.", "error");
+      return;
+    }
+
+    const annualPrice = Number(editingPlan.annualPrice);
+    if (isNaN(annualPrice) || annualPrice < 0) {
+      triggerSubToast("Please enter a valid non-negative annual price.", "error");
+      return;
+    }
+
+    const featuresArray = Array.isArray(editingPlan.features)
+      ? editingPlan.features
+      : typeof editingPlan.features === "string"
+        ? editingPlan.features.split("\n").map((f) => f.trim()).filter(Boolean)
+        : [];
 
     setIsSavingPlan(true);
-    await new Promise((r) => setTimeout(r, 350));
-
-    setPlanTiers((prev) =>
-      prev.map((tier) =>
-        tier.id === editingPlan.id ? { ...editingPlan } : tier,
-      ),
-    );
-    setIsSavingPlan(false);
-    setEditingPlan(null);
-    triggerSubToast(
-      `Plan tier "${editingPlan.name}" updated successfully (Active session).`,
-    );
+    try {
+      const payload = {
+        ...editingPlan,
+        name: editingPlan.name.trim(),
+        monthlyPrice,
+        annualPrice,
+        features: featuresArray,
+      };
+      const res = await tenantService.updateSuperAdminPlan(editingPlan.id, payload);
+      const updated = res?.data?.plan || payload;
+      setPlanTiers((prev) =>
+        prev.map((tier) => (tier.id === editingPlan.id ? { ...tier, ...updated } : tier)),
+      );
+      triggerSubToast(`Plan tier "${payload.name}" updated successfully.`);
+      setEditingPlan(null);
+    } catch {
+      triggerSubToast(`Failed to update plan tier "${editingPlan.name}".`, "error");
+    } finally {
+      setIsSavingPlan(false);
+    }
   };
 
-  const handleSaveManagePlan = async (e) => {
-    e.preventDefault();
-    if (!managingPlan) return;
+  const handleInitiateArchivePlan = (tier) => {
+    if (!isSuperAdmin) {
+      triggerSubToast("Only Super Admins can archive or unarchive plans.", "error");
+      return;
+    }
+    setArchivePlanTarget(tier);
+  };
 
-    setIsSavingPlan(true);
-    await new Promise((r) => setTimeout(r, 350));
+  const handleConfirmArchiveToggle = async () => {
+    if (!archivePlanTarget) return;
+    if (!isSuperAdmin) {
+      triggerSubToast("Only Super Admins can archive or unarchive plans.", "error");
+      return;
+    }
 
-    setPlanTiers((prev) =>
-      prev.map((tier) =>
-        tier.id === managingPlan.id ? { ...managingPlan } : tier,
-      ),
+    const nextStatus = archivePlanTarget.status === "Archived" ? "Active" : "Archived";
+    setIsArchivingPlan(true);
+    try {
+      const res = await tenantService.updateSuperAdminPlan(archivePlanTarget.id, {
+        ...archivePlanTarget,
+        status: nextStatus,
+      });
+      const updated = res?.data?.plan || { ...archivePlanTarget, status: nextStatus };
+      setPlanTiers((prev) =>
+        prev.map((tier) => (tier.id === archivePlanTarget.id ? { ...tier, ...updated } : tier)),
+      );
+      triggerSubToast(
+        nextStatus === "Archived"
+          ? `Plan "${archivePlanTarget.name}" archived successfully.`
+          : `Plan "${archivePlanTarget.name}" unarchived and activated successfully.`,
+      );
+      setArchivePlanTarget(null);
+    } catch {
+      triggerSubToast("Failed to update plan archive status.", "error");
+    } finally {
+      setIsArchivingPlan(false);
+    }
+  };
+
+  const handleInitiateDeletePlan = (tier) => {
+    if (!isSuperAdmin) {
+      triggerSubToast("Only Super Admins can delete subscription plans.", "error");
+      return;
+    }
+    setDeletePlanTarget(tier);
+  };
+
+  const handleConfirmDeletePlan = async () => {
+    if (!deletePlanTarget) return;
+    if (!isSuperAdmin) {
+      triggerSubToast("Only Super Admins can delete subscription plans.", "error");
+      return;
+    }
+
+    const associatedSubs = subscriptions.filter(
+      (s) =>
+        (s.plan && s.plan.toLowerCase() === deletePlanTarget.name.toLowerCase()) ||
+        (s.planId && s.planId === deletePlanTarget.id),
     );
-    setIsSavingPlan(false);
-    setManagingPlan(null);
-    triggerSubToast(
-      `Management parameters for "${managingPlan.name}" saved (Active session).`,
-    );
+    const activeSubCount = Number(deletePlanTarget.activeCount || 0) + associatedSubs.length;
+
+    if (activeSubCount > 0) {
+      triggerSubToast(
+        `Cannot delete "${deletePlanTarget.name}": has ${activeSubCount} active subscriptions. Deactivate or archive instead.`,
+        "error",
+      );
+      return;
+    }
+
+    setIsDeletingPlan(true);
+    try {
+      await tenantService.deleteSuperAdminPlan(deletePlanTarget.id);
+      setPlanTiers((prev) => prev.filter((p) => p.id !== deletePlanTarget.id));
+      triggerSubToast(`Plan tier "${deletePlanTarget.name}" deleted successfully.`);
+      setDeletePlanTarget(null);
+    } catch {
+      triggerSubToast(`Failed to delete plan "${deletePlanTarget.name}".`, "error");
+    } finally {
+      setIsDeletingPlan(false);
+    }
+  };
+
+  const handleArchivePlanInstead = async () => {
+    if (!deletePlanTarget) return;
+    setIsDeletingPlan(true);
+    try {
+      const res = await tenantService.updateSuperAdminPlan(deletePlanTarget.id, {
+        ...deletePlanTarget,
+        status: "Archived",
+      });
+      const updated = res?.data?.plan || { ...deletePlanTarget, status: "Archived" };
+      setPlanTiers((prev) =>
+        prev.map((tier) => (tier.id === deletePlanTarget.id ? { ...tier, ...updated } : tier)),
+      );
+      triggerSubToast(`Plan "${deletePlanTarget.name}" set to Archived.`);
+      setDeletePlanTarget(null);
+    } catch {
+      triggerSubToast(`Failed to archive plan "${deletePlanTarget.name}".`, "error");
+    } finally {
+      setIsDeletingPlan(false);
+    }
   };
 
   const handleSaveEditSub = async (e) => {
@@ -620,19 +403,22 @@ export default function SubscriptionsPage() {
     if (!editingSub) return;
 
     setIsSavingSub(true);
-    await new Promise((r) => setTimeout(r, 350));
-
-    setSubscriptions((prev) =>
-      prev.map((s) => (s.id === editingSub.id ? { ...editingSub } : s)),
-    );
-    setIsSavingSub(false);
-    if (selectedSub && selectedSub.id === editingSub.id) {
-      setSelectedSub({ ...editingSub });
+    try {
+      const res = await tenantService.updateSuperAdminSubscription(editingSub.id, editingSub);
+      const updated = res?.data?.subscription || editingSub;
+      setSubscriptions((prev) =>
+        prev.map((s) => (s.id === editingSub.id ? updated : s)),
+      );
+      if (selectedSub && selectedSub.id === editingSub.id) {
+        setSelectedSub(updated);
+      }
+      triggerSubToast(`Subscription ${editingSub.id} details saved.`);
+    } catch {
+      triggerSubToast(`Failed to save subscription details.`, "error");
+    } finally {
+      setIsSavingSub(false);
+      setEditingSub(null);
     }
-    setEditingSub(null);
-    triggerSubToast(
-      `Subscription ${editingSub.id} details saved (Active session).`,
-    );
   };
 
   const handleChangePlanTier = (sub) => {
@@ -645,41 +431,28 @@ export default function SubscriptionsPage() {
     if (!changePlanSub) return;
 
     setIsChangingPlan(true);
-    await new Promise((r) => setTimeout(r, 400));
-
-    const planObj = planTiers.find(
-      (p) => p.name.toUpperCase() === selectedTierForChange.toUpperCase(),
-    );
-    const newPrice = planObj ? planObj.monthlyPrice : 149;
-    const calculatedAmount =
-      changePlanSub.billingCycle === "Annual" ? newPrice * 10 : newPrice;
-
-    setSubscriptions((prev) =>
-      prev.map((sub) => {
-        if (sub.id === changePlanSub.id) {
-          return {
-            ...sub,
-            plan: selectedTierForChange,
-            amount: calculatedAmount,
-          };
-        }
-        return sub;
-      }),
-    );
-
-    if (selectedSub && selectedSub.id === changePlanSub.id) {
-      setSelectedSub((prev) => ({
-        ...prev,
+    try {
+      const res = await tenantService.changeSuperAdminSubscriptionPlan(changePlanSub.id, {
         plan: selectedTierForChange,
-        amount: calculatedAmount,
-      }));
+      });
+      const updated = res?.data?.subscription;
+      if (updated) {
+        setSubscriptions((prev) =>
+          prev.map((sub) => (sub.id === changePlanSub.id ? updated : sub)),
+        );
+        if (selectedSub && selectedSub.id === changePlanSub.id) {
+          setSelectedSub(updated);
+        }
+      } else {
+        await fetchData();
+      }
+      triggerSubToast(`Plan tier for ${changePlanSub.tenantName} changed to ${selectedTierForChange}.`);
+    } catch {
+      triggerSubToast(`Failed to change plan tier for ${changePlanSub.tenantName}.`, "error");
+    } finally {
+      setIsChangingPlan(false);
+      setChangePlanSub(null);
     }
-
-    setIsChangingPlan(false);
-    setChangePlanSub(null);
-    triggerSubToast(
-      `Plan tier for ${changePlanSub.tenantName} changed to ${selectedTierForChange} (Simulation mode).`,
-    );
   };
 
   const handleOpenRenewDialog = (sub) => {
@@ -691,36 +464,27 @@ export default function SubscriptionsPage() {
     if (!renewSubTarget) return;
 
     setIsRenewingSub(true);
-    await new Promise((r) => setTimeout(r, 450));
-
-    setSubscriptions((prev) =>
-      prev.map((item) => {
-        if (item.id === renewSubTarget.id) {
-          return {
-            ...item,
-            renewalDate: "Nov 14, 2027",
-            paymentStatus: "Paid",
-            subscriptionStatus: "Active",
-          };
+    try {
+      const res = await tenantService.renewSuperAdminSubscription(renewSubTarget.id, { durationMonths: 12 });
+      const updated = res?.data?.subscription;
+      if (updated) {
+        setSubscriptions((prev) =>
+          prev.map((item) => (item.id === renewSubTarget.id ? updated : item)),
+        );
+        if (selectedSub && selectedSub.id === renewSubTarget.id) {
+          setSelectedSub(updated);
         }
-        return item;
-      }),
-    );
-
-    if (selectedSub && selectedSub.id === renewSubTarget.id) {
-      setSelectedSub((prev) => ({
-        ...prev,
-        renewalDate: "Nov 14, 2027",
-        paymentStatus: "Paid",
-        subscriptionStatus: "Active",
-      }));
+        triggerSubToast(`Subscription for ${renewSubTarget.tenantName} renewed successfully until ${updated.renewalDate}.`);
+      } else {
+        await fetchData();
+        triggerSubToast(`Subscription for ${renewSubTarget.tenantName} renewed successfully.`);
+      }
+    } catch {
+      triggerSubToast(`Failed to renew subscription for ${renewSubTarget.tenantName}.`, "error");
+    } finally {
+      setIsRenewingSub(false);
+      setRenewSubTarget(null);
     }
-
-    setIsRenewingSub(false);
-    setRenewSubTarget(null);
-    triggerSubToast(
-      `Subscription for ${renewSubTarget.tenantName} renewed successfully until Nov 14, 2027 (Simulation mode).`,
-    );
   };
 
   const handleOpenCancelDialog = (sub) => {
@@ -732,53 +496,45 @@ export default function SubscriptionsPage() {
     if (!cancelSubTarget) return;
 
     setIsCancellingSub(true);
-    await new Promise((r) => setTimeout(r, 450));
-
-    setSubscriptions((prev) =>
-      prev.map((item) => {
-        if (item.id === cancelSubTarget.id) {
-          return {
-            ...item,
-            subscriptionStatus: "Cancelled",
-            autoRenew: false,
-          };
+    try {
+      const res = await tenantService.cancelSuperAdminSubscription(cancelSubTarget.id, {
+        reason: cancelReason,
+        notifyTenant: cancelConfirmedNotified,
+      });
+      const updated = res?.data?.subscription;
+      if (updated) {
+        setSubscriptions((prev) =>
+          prev.map((item) => (item.id === cancelSubTarget.id ? updated : item)),
+        );
+        if (selectedSub && selectedSub.id === cancelSubTarget.id) {
+          setSelectedSub(updated);
         }
-        return item;
-      }),
-    );
-
-    if (selectedSub && selectedSub.id === cancelSubTarget.id) {
-      setSelectedSub((prev) => ({
-        ...prev,
-        subscriptionStatus: "Cancelled",
-        autoRenew: false,
-      }));
+      } else {
+        await fetchData();
+      }
+      triggerSubToast(`Cancelled subscription for ${cancelSubTarget.tenantName}.`, "warning");
+    } catch {
+      triggerSubToast(`Failed to cancel subscription for ${cancelSubTarget.tenantName}.`, "error");
+    } finally {
+      setIsCancellingSub(false);
+      setCancelSubTarget(null);
     }
-
-    setIsCancellingSub(false);
-    setCancelSubTarget(null);
-    triggerSubToast(
-      `Cancelled subscription for ${cancelSubTarget.tenantName} (Simulation mode).`,
-      "warning",
-    );
   };
 
-  const handleToggleAutoRenew = (subId) => {
+  const handleToggleAutoRenew = async (subId) => {
+    const sub = subscriptions.find((s) => s.id === subId);
+    const nextState = sub ? !sub.autoRenew : true;
     setSubscriptions((prev) =>
-      prev.map((sub) => {
-        if (sub.id === subId) {
-          const nextState = !sub.autoRenew;
-          triggerSubToast(
-            `Auto-renewal ${nextState ? "enabled" : "disabled"} for ${sub.tenantName}.`,
-          );
-          return { ...sub, autoRenew: nextState };
-        }
-        return sub;
-      }),
+      prev.map((s) => (s.id === subId ? { ...s, autoRenew: nextState } : s)),
     );
-
     if (selectedSub && selectedSub.id === subId) {
-      setSelectedSub((prev) => ({ ...prev, autoRenew: !prev.autoRenew }));
+      setSelectedSub((prev) => ({ ...prev, autoRenew: nextState }));
+    }
+    triggerSubToast(`Auto-renewal ${nextState ? "enabled" : "disabled"}.`);
+    try {
+      await tenantService.toggleSuperAdminAutoRenew(subId, { autoRenew: nextState });
+    } catch {
+      void 0;
     }
   };
 
@@ -1321,7 +1077,7 @@ export default function SubscriptionsPage() {
 
         {editingPlan && (
           <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-4 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
@@ -1331,8 +1087,8 @@ export default function SubscriptionsPage() {
                     <h3 className="font-bold text-slate-900 text-base">
                       Edit {editingPlan.name} Plan
                     </h3>
-                    <p className="text-xs text-slate-400">
-                      Modify pricing models, limits, and parameters
+                    <p className="text-xs text-slate-500">
+                      Update pricing, usage limits, features, and plan status
                     </p>
                   </div>
                 </div>
@@ -1347,79 +1103,25 @@ export default function SubscriptionsPage() {
 
               <form
                 onSubmit={handleSaveEditPlan}
-                className="space-y-3.5 text-xs"
+                className="space-y-4 text-xs"
               >
-                <div>
-                  <label className="font-semibold text-slate-700 block mb-1">
-                    Plan Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editingPlan.name}
-                    onChange={(e) =>
-                      setEditingPlan({ ...editingPlan, name: e.target.value })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className="font-semibold text-slate-700 block mb-1">
-                      Monthly Price ($)
+                      Plan Name *
                     </label>
                     <input
-                      type="number"
+                      type="text"
                       required
-                      min="0"
-                      value={editingPlan.monthlyPrice}
+                      value={editingPlan.name || ""}
                       onChange={(e) =>
-                        setEditingPlan({
-                          ...editingPlan,
-                          monthlyPrice: Number(e.target.value),
-                        })
+                        setEditingPlan({ ...editingPlan, name: e.target.value })
                       }
+                      placeholder="e.g. Enterprise Tier"
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
                     />
                   </div>
-                  <div>
-                    <label className="font-semibold text-slate-700 block mb-1">
-                      Annual Price ($)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={editingPlan.annualPrice}
-                      onChange={(e) =>
-                        setEditingPlan({
-                          ...editingPlan,
-                          annualPrice: Number(e.target.value),
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
-                    />
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="font-semibold text-slate-700 block mb-1">
-                      Billing Interval
-                    </label>
-                    <ThemedSelect
-                      value={editingPlan.billingInterval || "Monthly or Annual"}
-                      onChange={(val) =>
-                        setEditingPlan({
-                          ...editingPlan,
-                          billingInterval: val,
-                        })
-                      }
-                      options={BILLING_INTERVAL_OPTIONS}
-                      buttonClassName="w-full justify-between h-10 px-3 bg-slate-50 focus:bg-white"
-                      menuClassName="w-full"
-                    />
-                  </div>
                   <div>
                     <label className="font-semibold text-slate-700 block mb-1">
                       Plan Status
@@ -1433,20 +1135,80 @@ export default function SubscriptionsPage() {
                         })
                       }
                       options={PLAN_STATUS_OPTIONS}
-                      buttonClassName="w-full justify-between h-10 px-3 bg-slate-50 focus:bg-white"
+                      buttonClassName="w-full justify-between h-9 px-3 bg-slate-50 focus:bg-white"
                       menuClassName="w-full"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">
+                      Monthly Price ($) *
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      step="any"
+                      value={editingPlan.monthlyPrice ?? 0}
+                      onChange={(e) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          monthlyPrice: Number(e.target.value),
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">
+                      Annual Price ($) *
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={editingPlan.annualPrice ?? 0}
+                      onChange={(e) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          annualPrice: Number(e.target.value),
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">
+                      Billing Interval
+                    </label>
+                    <ThemedSelect
+                      value={editingPlan.billingInterval || "Monthly or Annual"}
+                      onChange={(val) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          billingInterval: val,
+                        })
+                      }
+                      options={BILLING_INTERVAL_OPTIONS}
+                      buttonClassName="w-full justify-between h-9 px-3 bg-slate-50 focus:bg-white"
+                      menuClassName="w-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="font-semibold text-slate-700 block mb-1">
                       Seats Quota
                     </label>
                     <input
                       type="text"
-                      value={editingPlan.seats}
+                      placeholder="e.g. 25 Seats"
+                      value={editingPlan.seats || ""}
                       onChange={(e) =>
                         setEditingPlan({
                           ...editingPlan,
@@ -1456,13 +1218,15 @@ export default function SubscriptionsPage() {
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
                     />
                   </div>
+
                   <div>
                     <label className="font-semibold text-slate-700 block mb-1">
                       Storage Quota
                     </label>
                     <input
                       type="text"
-                      value={editingPlan.storage}
+                      placeholder="e.g. 100 GB Cloud"
+                      value={editingPlan.storage || ""}
                       onChange={(e) =>
                         setEditingPlan({
                           ...editingPlan,
@@ -1472,23 +1236,24 @@ export default function SubscriptionsPage() {
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
                     />
                   </div>
-                </div>
 
-                <div>
-                  <label className="font-semibold text-slate-700 block mb-1">
-                    API Quota Limit
-                  </label>
-                  <input
-                    type="text"
-                    value={editingPlan.apiQuota}
-                    onChange={(e) =>
-                      setEditingPlan({
-                        ...editingPlan,
-                        apiQuota: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
-                  />
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">
+                      API Quota Limit
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 25,000 req / day"
+                      value={editingPlan.apiQuota || ""}
+                      onChange={(e) =>
+                        setEditingPlan({
+                          ...editingPlan,
+                          apiQuota: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -1497,18 +1262,71 @@ export default function SubscriptionsPage() {
                   </label>
                   <textarea
                     rows="2"
-                    value={editingPlan.description}
+                    value={editingPlan.description || ""}
                     onChange={(e) =>
                       setEditingPlan({
                         ...editingPlan,
                         description: e.target.value,
                       })
                     }
+                    placeholder="Brief summary of target use case..."
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 resize-none"
                   />
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                <div>
+                  <label className="font-semibold text-slate-700 block mb-1">
+                    Included Features
+                  </label>
+                  <p className="text-[11px] text-slate-500 mb-1.5">
+                    Enter one feature per line (or separated by commas):
+                  </p>
+                  <textarea
+                    rows="3"
+                    value={
+                      Array.isArray(editingPlan.features)
+                        ? editingPlan.features.join("\n")
+                        : editingPlan.features || ""
+                    }
+                    onChange={(e) =>
+                      setEditingPlan({
+                        ...editingPlan,
+                        features: e.target.value.split("\n").filter(Boolean),
+                      })
+                    }
+                    placeholder="Online Patient Self-Scheduling Portal&#10;Automated SMS & Email Reminders&#10;Multi-Branch Resource Coordination"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 resize-none leading-relaxed"
+                  />
+                </div>
+
+                <div className="p-3 rounded-xl border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <span className="font-semibold text-slate-800 block text-xs">
+                      Featured / Highlighted Tier
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      Displays a &quot;Most Popular&quot; badge in checkout and upgrade flows
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingPlan({
+                        ...editingPlan,
+                        popular: !editingPlan.popular,
+                      })
+                    }
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                      editingPlan.popular
+                        ? "bg-blue-600 text-white shadow-2xs"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {editingPlan.popular ? "Highlighted" : "Standard"}
+                  </button>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={() => setEditingPlan(null)}
@@ -1539,109 +1357,250 @@ export default function SubscriptionsPage() {
           </div>
         )}
 
-        {managingPlan && (
+        {archivePlanTarget && (
           <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
-                    <Sliders className="w-4.5 h-4.5" />
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                      archivePlanTarget.status === "Archived"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-amber-100 text-amber-700"
+                    }`}
+                  >
+                    {archivePlanTarget.status === "Archived" ? (
+                      <ArchiveRestore className="w-5 h-5 text-emerald-600 stroke-[2.2]" />
+                    ) : (
+                      <Archive className="w-5 h-5" />
+                    )}
                   </div>
                   <div>
                     <h3 className="font-bold text-slate-900 text-base">
-                      Manage {managingPlan.name} Tier
+                      {archivePlanTarget.status === "Archived"
+                        ? "Unarchive Subscription Plan"
+                        : "Archive Subscription Plan"}
                     </h3>
-                    <p className="text-xs text-slate-400">
-                      Control lifecycle policies, SLA priority, and visibility
+                    <p className="text-xs text-slate-500">
+                      {archivePlanTarget.name} Tier
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setManagingPlan(null)}
+                  onClick={() => setArchivePlanTarget(null)}
                   className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <form
-                onSubmit={handleSaveManagePlan}
-                className="space-y-4 text-xs"
-              >
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-800">
-                      Tier Status & Visibility
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      {managingPlan.status || "Active"}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500">
-                    Active plans appear in the signup funnel and tenant
-                    self-service portal.
+              <div className="space-y-3">
+                <div
+                  className={`p-3.5 rounded-xl border text-xs leading-relaxed space-y-1.5 ${
+                    archivePlanTarget.status === "Archived"
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                      : "bg-amber-50 border-amber-200 text-amber-900"
+                  }`}
+                >
+                  <p className="font-semibold">
+                    {archivePlanTarget.status === "Archived"
+                      ? "Reactivate Plan for New Signups"
+                      : "Retain Subscriptions & Hide from Catalog"}
+                  </p>
+                  <p>
+                    {archivePlanTarget.status === "Archived"
+                      ? `Unarchiving "${archivePlanTarget.name}" will make it public and active again for tenant onboarding and plan changes.`
+                      : `Archiving "${archivePlanTarget.name}" hides it from new customer signups while keeping all ${archivePlanTarget.activeCount || subscriptions.filter((s) => s.plan && s.plan.toLowerCase() === archivePlanTarget.name.toLowerCase()).length} existing tenant subscriptions active and uninterrupted.`}
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-xl border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-800">
-                      Featured Tier Flag
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setManagingPlan({
-                          ...managingPlan,
-                          popular: !managingPlan.popular,
-                        })
-                      }
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                        managingPlan.popular
-                          ? "bg-blue-600 text-white"
-                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                    >
-                      {managingPlan.popular ? "Highlighted" : "Standard"}
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    Highlighted tiers display a &quot;Most Popular&quot; badge
-                    in customer upgrade flows.
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-2.5 pt-2">
                   <button
                     type="button"
-                    onClick={() => setManagingPlan(null)}
-                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer"
+                    onClick={() => setArchivePlanTarget(null)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
-                    type="submit"
-                    disabled={isSavingPlan}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold shadow-2xs cursor-pointer"
+                    type="button"
+                    disabled={isArchivingPlan}
+                    onClick={handleConfirmArchiveToggle}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-semibold shadow-2xs cursor-pointer disabled:opacity-60 ${
+                      archivePlanTarget.status === "Archived"
+                        ? "bg-emerald-600 hover:bg-emerald-700"
+                        : "bg-amber-600 hover:bg-amber-700"
+                    }`}
                   >
-                    {isSavingPlan ? (
+                    {isArchivingPlan ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Saving...</span>
+                        <span>Processing...</span>
+                      </>
+                    ) : archivePlanTarget.status === "Archived" ? (
+                      <>
+                        <ArchiveRestore className="w-3.5 h-3.5" />
+                        <span>Confirm Unarchive</span>
                       </>
                     ) : (
                       <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Save Tier Policies</span>
+                        <Archive className="w-3.5 h-3.5" />
+                        <span>Confirm Archive</span>
                       </>
                     )}
                   </button>
                 </div>
-              </form>
+              </div>
             </div>
           </div>
         )}
+
+        {deletePlanTarget && (
+          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                      Number(deletePlanTarget.activeCount || 0) > 0 ||
+                      subscriptions.some(
+                        (s) =>
+                          s.plan &&
+                          s.plan.toLowerCase() === deletePlanTarget.name.toLowerCase(),
+                      )
+                        ? "bg-amber-100 text-amber-700"
+                        : "bg-rose-100 text-rose-700"
+                    }`}
+                  >
+                    {Number(deletePlanTarget.activeCount || 0) > 0 ||
+                    subscriptions.some(
+                      (s) =>
+                        s.plan &&
+                        s.plan.toLowerCase() === deletePlanTarget.name.toLowerCase(),
+                    ) ? (
+                      <AlertTriangle className="w-5 h-5" />
+                    ) : (
+                      <Trash2 className="w-5 h-5" />
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-base">
+                      {Number(deletePlanTarget.activeCount || 0) > 0 ||
+                      subscriptions.some(
+                        (s) =>
+                          s.plan &&
+                          s.plan.toLowerCase() === deletePlanTarget.name.toLowerCase(),
+                      )
+                        ? "Active Subscriptions Enrolled"
+                        : "Delete Subscription Plan"}
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      {deletePlanTarget.name} Tier
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDeletePlanTarget(null)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {Number(deletePlanTarget.activeCount || 0) > 0 ||
+              subscriptions.some(
+                (s) =>
+                  s.plan &&
+                  s.plan.toLowerCase() === deletePlanTarget.name.toLowerCase(),
+              ) ? (
+                <div className="space-y-3">
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed space-y-1.5">
+                    <p className="font-semibold">Unsafe deletion prevented</p>
+                    <p>
+                      The <strong>&quot;{deletePlanTarget.name}&quot;</strong> plan currently has{" "}
+                      {Number(deletePlanTarget.activeCount || 0) ||
+                        subscriptions.filter(
+                          (s) =>
+                            s.plan &&
+                            s.plan.toLowerCase() === deletePlanTarget.name.toLowerCase(),
+                        ).length}{" "}
+                      active tenant subscription(s) enrolled. Deleting this tier directly would break existing tenant accounts and automated renewals.
+                    </p>
+                    <p className="text-amber-800">
+                      We recommend setting this plan&apos;s status to <strong>&quot;Archived&quot;</strong> instead. This hides it from new customer signups while safely maintaining ongoing tenant services.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setDeletePlanTarget(null)}
+                      className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeletingPlan}
+                      onClick={handleArchivePlanInstead}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-2xs cursor-pointer disabled:opacity-60"
+                    >
+                      {isDeletingPlan ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Archiving...</span>
+                        </>
+                      ) : (
+                        <span>Archive Plan Instead</span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs leading-relaxed space-y-1.5">
+                    <p className="font-semibold">Permanent Deletion Warning</p>
+                    <p>
+                      Are you sure you want to permanently delete the <strong>&quot;{deletePlanTarget.name}&quot;</strong> plan tier? This action cannot be undone and will permanently remove this tier from the database.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setDeletePlanTarget(null)}
+                      className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeletingPlan}
+                      onClick={handleConfirmDeletePlan}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-2xs cursor-pointer disabled:opacity-60"
+                    >
+                      {isDeletingPlan ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Deleting...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Yes, Delete Plan</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        
 
         {editingSub && (
           <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
@@ -2340,15 +2299,29 @@ export default function SubscriptionsPage() {
           </div>
         )}
 
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            Subscription & Plan Management
-          </h2>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-            Configure recurring tier pricing, oversee tenant subscription
-            lifecycles, track renewal deadlines, and monitor platform
-            recurring billing.
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              Subscription & Plan Management
+            </h2>
+            <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+              Configure recurring tier pricing, oversee tenant subscription
+              lifecycles, track renewal deadlines, and monitor platform
+              recurring billing.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setIsRefreshingData(true);
+              fetchData();
+            }}
+            disabled={isRefreshingData}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-auto"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingData ? "animate-spin text-blue-600" : "text-slate-500"}`} />
+            <span>Refresh</span>
+          </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -2407,8 +2380,16 @@ export default function SubscriptionsPage() {
 
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {planTiers.map((tier) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {isLoadingData ? (
+              <div className="col-span-full py-12 flex flex-col items-center justify-center bg-white rounded-2xl border border-slate-200/80">
+                <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-2" />
+                <span className="text-xs font-semibold text-slate-700">Loading subscription plan tiers...</span>
+                <span className="text-[11px] text-slate-400 mt-0.5">Fetching tier configurations from database</span>
+              </div>
+            ) : (
+              <>
+                {planTiers.map((tier) => (
               <div
                 key={tier.id}
                 onClick={() => setEditingPlan(tier)}
@@ -2485,33 +2466,22 @@ export default function SubscriptionsPage() {
                 </div>
 
                 <div className="mt-5 pt-3.5 border-t border-slate-100 space-y-3">
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center text-xs">
                     <span className="text-slate-500 font-medium">
                       {tier.activeCount} Active Subscriptions
                     </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSubPlanFilter(tier.name.toUpperCase());
-                        setSubCurrentPage(1);
-                      }}
-                      className="text-blue-600 hover:text-blue-700 font-semibold cursor-pointer text-[11px]"
-                    >
-                      Filter &rarr;
-                    </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-1.5 pt-1">
+                  <div className="grid grid-cols-3 gap-2 pt-1">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         setViewingPlan(tier);
                       }}
-                      className="px-2 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      className="px-2 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
-                      <Eye className="w-3 h-3 text-slate-500" />
+                      <Eye className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                       <span>View</span>
                     </button>
                     <button
@@ -2520,29 +2490,69 @@ export default function SubscriptionsPage() {
                         e.stopPropagation();
                         setEditingPlan(tier);
                       }}
-                      className="px-2 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      className="px-2 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
-                      <Pencil className="w-3 h-3 text-slate-500" />
+                      <Pencil className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                       <span>Edit</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setManagingPlan(tier);
-                      }}
-                      className="px-2 py-1.5 rounded-lg border border-blue-200 bg-blue-50/70 hover:bg-blue-100/70 text-blue-700 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer"
-                    >
-                      <Sliders className="w-3 h-3 text-blue-600" />
-                      <span>Manage</span>
-                    </button>
+                    {tier.status === "Archived" ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleInitiateArchivePlan(tier);
+                        }}
+                        className="px-2 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        title="Unarchive Plan"
+                      >
+                        <ArchiveRestore className="w-3.5 h-3.5 text-emerald-600 stroke-[2.2] shrink-0" />
+                        <span>Unarchive</span>
+                      </button>
+                    ) : Number(tier.activeCount || 0) > 0 ||
+                    subscriptions.some(
+                      (s) =>
+                        (s.plan && s.plan.toLowerCase() === tier.name.toLowerCase()) ||
+                        (s.planId && s.planId === tier.id),
+                    ) ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleInitiateArchivePlan(tier);
+                        }}
+                        className="px-2 py-1.5 rounded-lg border border-amber-200 bg-amber-50/80 hover:bg-amber-100 text-amber-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        title="Archive Plan"
+                      >
+                        <Archive className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        <span>Archive</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleInitiateDeletePlan(tier);
+                        }}
+                        className="px-2 py-1.5 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        title="Delete Plan"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                        <span>Delete</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
             ))}
 
             <div
-              onClick={() => setIsCreatePlanOpen(true)}
+              onClick={() => {
+                if (!isSuperAdmin) {
+                  triggerSubToast("Only Super Admins can create plans. Admin users should submit a request via approval workflow.", "error");
+                  return;
+                }
+                setIsCreatePlanOpen(true);
+              }}
               className="p-5 bg-gradient-to-br from-blue-50/40 via-white to-indigo-50/40 rounded-2xl border-2 border-dashed border-blue-200 hover:border-blue-500 hover:bg-blue-50/60 transition-all flex flex-col justify-between shadow-2xs cursor-pointer group"
             >
               <div className="space-y-3">
@@ -2560,6 +2570,8 @@ export default function SubscriptionsPage() {
                 </div>
               </div>
             </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -2784,7 +2796,21 @@ export default function SubscriptionsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {paginatedSubscriptions.length === 0 ? (
+                  {isLoadingData ? (
+                    <tr>
+                      <td colSpan="9" className="px-5 py-14 text-center">
+                        <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
+                          <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-3" />
+                          <h4 className="text-sm font-bold text-slate-900">
+                            Loading tenant subscriptions...
+                          </h4>
+                          <p className="text-xs text-slate-500 mt-1 text-center">
+                            Retrieving live subscription records from database.
+                          </p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : paginatedSubscriptions.length === 0 ? (
                     <tr>
                       <td colSpan="9" className="px-5 py-14 text-center">
                         <div className="flex flex-col items-center justify-center max-w-sm mx-auto">

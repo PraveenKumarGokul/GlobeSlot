@@ -14,6 +14,7 @@ import {
   Paperclip,
   Eye,
   Archive,
+  ArchiveRestore,
   Trash2,
   ChevronLeft,
   ChevronRight,
@@ -25,6 +26,7 @@ import {
   Briefcase,
   Pill,
   Download,
+  ArchiveRestoreIcon,
 } from "lucide-react";
 
 const INITIAL_ANNOUNCEMENTS = [
@@ -797,7 +799,7 @@ export default function AdminAnnouncementsPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          <div className="overflow-x-auto no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50/80 border-b border-slate-200/80 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
                 <tr>
@@ -989,7 +991,11 @@ export default function AdminAnnouncementsPage() {
                                   : "Archive"
                               }
                             >
-                              <Archive className="w-3.5 h-3.5" />
+                              {item.status === "Archived" ? (
+                                <ArchiveRestoreIcon className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Archive className="w-3.5 h-3.5" />
+                              )}
                             </button>
                             <button
                               type="button"
@@ -1054,7 +1060,7 @@ export default function AdminAnnouncementsPage() {
       </div>
 
       {showCreateModal && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 space-y-4 my-8 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -1300,7 +1306,7 @@ export default function AdminAnnouncementsPage() {
       )}
 
       {previewAnnouncement && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full p-6 space-y-4 my-8 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
@@ -1442,7 +1448,11 @@ export default function AdminAnnouncementsPage() {
                 onClick={() => handleToggleArchive(previewAnnouncement.id)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
               >
-                <Archive className="w-3.5 h-3.5 text-slate-400" />
+                {previewAnnouncement.status === "Archived" ? (
+                  <ArchiveRestore className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <Archive className="w-3.5 h-3.5 text-slate-400" />
+                )}
                 <span>
                   {previewAnnouncement.status === "Archived"
                     ? "Restore to Active"

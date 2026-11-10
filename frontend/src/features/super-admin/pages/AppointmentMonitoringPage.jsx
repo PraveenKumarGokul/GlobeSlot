@@ -1,129 +1,108 @@
-import { useState, useMemo } from "react";
+/* eslint-disable react-hooks/set-state-in-effect */
+import { useState, useMemo, useEffect, useCallback } from "react";
 import ThemedSelect from "../components/ThemedSelect.jsx";
+import { tenantService } from "../../../services/tenantService.js";
+import { useAuth } from "../../../hooks/useAuth.js";
 import {
   CalendarDays,
   Search,
-  Filter,
   CheckCircle2,
   Clock,
-  AlertTriangle,
   XCircle,
   Building2,
-  Users,
-  Eye,
   X,
   ChevronLeft,
   ChevronRight,
-  Download
+  Download,
+  RefreshCw,
+  Loader2,
 } from "lucide-react";
 
-const INITIAL_APPOINTMENTS = [
-  {
-    id: "APT-8821",
-    tenantName: "Shnoor Workspace",
-    tenantCategory: "Service Desks",
-    customerName: "Alex Rivera",
-    customerEmail: "alex.rivera@example.com",
-    staffName: "Praveen Kumar",
-    serviceName: "Consultation & Onboarding Review",
-    time: "Today, 10:30 AM",
-    duration: "45 mins",
-    amount: "$75.00",
-    status: "Confirmed"
-  },
-  {
-    id: "APT-8822",
-    tenantName: "Wellness Health Clinic",
-    tenantCategory: "Clinics",
-    customerName: "Eleanor Vance",
-    customerEmail: "e.vance@example.org",
-    staffName: "Dr. Evelyn Reed",
-    serviceName: "Comprehensive Cardiac Follow-up",
-    time: "Today, 11:15 AM",
-    duration: "30 mins",
-    amount: "$150.00",
-    status: "In Progress"
-  },
-  {
-    id: "APT-8823",
-    tenantName: "Horizon Dental Specialists",
-    tenantCategory: "Clinics",
-    customerName: "Jordan Hayes",
-    customerEmail: "j.hayes@example.com",
-    staffName: "Dr. Clara Thorne",
-    serviceName: "Advanced Dental Prophylaxis",
-    time: "Today, 01:00 PM",
-    duration: "60 mins",
-    amount: "$220.00",
-    status: "Confirmed"
-  },
-  {
-    id: "APT-8824",
-    tenantName: "Studio North Architecture",
-    tenantCategory: "Shops",
-    customerName: "Liam Chen",
-    customerEmail: "liam.chen@studio.com",
-    staffName: "Marcus Vance",
-    serviceName: "Interior Spatial Planning Review",
-    time: "Today, 02:45 PM",
-    duration: "90 mins",
-    amount: "$300.00",
-    status: "Confirmed"
-  },
-  {
-    id: "APT-8825",
-    tenantName: "Shnoor Workspace",
-    tenantCategory: "Service Desks",
-    customerName: "Sophia Martinez",
-    customerEmail: "sophia.m@example.com",
-    staffName: "Praveen Kumar",
-    serviceName: "Technical Account Integration Audit",
-    time: "Yesterday, 04:00 PM",
-    duration: "30 mins",
-    amount: "$50.00",
-    status: "Completed"
-  },
-  {
-    id: "APT-8826",
-    tenantName: "Apex Legal Solutions",
-    tenantCategory: "Service Desks",
-    customerName: "Lucas Wright",
-    customerEmail: "lucas@apexpartner.com",
-    staffName: "Robert Sterling",
-    serviceName: "Corporate Compliance Consultation",
-    time: "Oct 30, 2026",
-    duration: "60 mins",
-    amount: "$450.00",
-    status: "Cancelled"
-  }
+const STATUS_OPTIONS = [
+  { value: "ALL", label: "All Statuses" },
+  { value: "CONFIRMED", label: "Confirmed" },
+  { value: "IN PROGRESS", label: "In Progress" },
+  { value: "COMPLETED", label: "Completed" },
+  { value: "CANCELLED", label: "Cancelled" }
 ];
 
 export default function AppointmentMonitoringPage() {
-  const [appointments] = useState(INITIAL_APPOINTMENTS);
+  const { user } = useAuth();
+  const isSuperAdmin = (user?.role || "").toUpperCase() === "SUPER_ADMIN";
+
+  const [appointments, setAppointments] = useState([]);
+  const [summaryData, setSummaryData] = useState(null);
+  const [tenants, setTenants] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [tenantFilter, setTenantFilter] = useState("ALL");
   const [pageSize] = useState(6);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(""), 3500);
+  };
+
+  const fetchAppointments = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const res = await tenantService.getSuperAdminAppointments();
+      const data = res?.data || {};
+      setAppointments(Array.isArray(data.appointments) ? data.appointments : []);
+      if (data.summary) {
+        setSummaryData(data.summary);
+      }
+      if (Array.isArray(data.tenants)) {
+        setTenants(data.tenants);
+      }
+    } catch (err) {
+      showToast(
+        err?.response?.data?.error ||
+          err?.response?.data?.message ||
+          "Failed to load appointment records."
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAppointments();
+  }, [fetchAppointments]);
+
+  const tenantOptions = useMemo(() => {
+    const base = [{ value: "ALL", label: "All Workspaces" }];
+    if (tenants && tenants.length > 0) {
+      tenants.forEach((t) => {
+        base.push({ value: t.name, label: t.name });
+      });
+    }
+    return base;
+  }, [tenants]);
 
   const filteredAppointments = useMemo(() => {
     return appointments.filter((apt) => {
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !q ||
-        apt.customerName.toLowerCase().includes(q) ||
-        apt.tenantName.toLowerCase().includes(q) ||
-        apt.staffName.toLowerCase().includes(q) ||
-        apt.serviceName.toLowerCase().includes(q) ||
-        apt.id.toLowerCase().includes(q);
+        (apt.customerName && apt.customerName.toLowerCase().includes(q)) ||
+        (apt.tenantName && apt.tenantName.toLowerCase().includes(q)) ||
+        (apt.staffName && apt.staffName.toLowerCase().includes(q)) ||
+        (apt.serviceName && apt.serviceName.toLowerCase().includes(q)) ||
+        (apt.id && apt.id.toLowerCase().includes(q));
 
       const matchesStatus =
-        statusFilter === "ALL" || apt.status.toUpperCase() === statusFilter.toUpperCase();
+        statusFilter === "ALL" ||
+        (apt.status && apt.status.toUpperCase() === statusFilter.toUpperCase());
 
       const matchesTenant =
         tenantFilter === "ALL" ||
-        apt.tenantName.toLowerCase().includes(tenantFilter.toLowerCase());
+        (apt.tenantName && apt.tenantName.toLowerCase().includes(tenantFilter.toLowerCase()));
 
       return matchesSearch && matchesStatus && matchesTenant;
     });
@@ -135,14 +114,152 @@ export default function AppointmentMonitoringPage() {
     return filteredAppointments.slice(startIndex, startIndex + pageSize);
   }, [filteredAppointments, currentPage, pageSize]);
 
+  const totalBookingsCount = useMemo(() => {
+    if (summaryData?.totalBookings !== undefined && searchQuery === "" && statusFilter === "ALL" && tenantFilter === "ALL") {
+      return summaryData.totalBookings;
+    }
+    return appointments.length;
+  }, [summaryData, appointments, searchQuery, statusFilter, tenantFilter]);
+
+  const confirmedTodayCount = useMemo(() => {
+    if (summaryData?.confirmedToday !== undefined && searchQuery === "" && statusFilter === "ALL" && tenantFilter === "ALL") {
+      return summaryData.confirmedToday;
+    }
+    return appointments.filter((a) => a.status === "Confirmed" || a.status === "In Progress").length;
+  }, [summaryData, appointments, searchQuery, statusFilter, tenantFilter]);
+
+  const completedSessionsCount = useMemo(() => {
+    if (summaryData?.completedSessions !== undefined && searchQuery === "" && statusFilter === "ALL" && tenantFilter === "ALL") {
+      return summaryData.completedSessions;
+    }
+    return appointments.filter((a) => a.status === "Completed").length;
+  }, [summaryData, appointments, searchQuery, statusFilter, tenantFilter]);
+
+  const cancellationsCount = useMemo(() => {
+    if (summaryData?.cancellations !== undefined && searchQuery === "" && statusFilter === "ALL" && tenantFilter === "ALL") {
+      return summaryData.cancellations;
+    }
+    return appointments.filter((a) => a.status === "Cancelled").length;
+  }, [summaryData, appointments, searchQuery, statusFilter, tenantFilter]);
+
+  const handleUpdateStatus = async (targetId, newStatus) => {
+    if (!isSuperAdmin) {
+      showToast("Access Denied: Super Admin authorization required.");
+      return;
+    }
+    setIsUpdatingStatus(true);
+    try {
+      const res = await tenantService.updateSuperAdminAppointmentStatus(targetId, {
+        status: newStatus
+      });
+      const updated = res?.data?.appointment;
+      setAppointments((prev) =>
+        prev.map((a) => (a.uuid === targetId || a.id === targetId ? { ...a, ...updated } : a))
+      );
+      if (selectedAppointment && (selectedAppointment.uuid === targetId || selectedAppointment.id === targetId)) {
+        setSelectedAppointment((prev) => ({ ...prev, ...updated }));
+      }
+      showToast(res?.data?.message || `Appointment status updated to ${newStatus}`);
+    } catch (err) {
+      showToast(
+        err?.response?.data?.error ||
+          err?.response?.data?.message ||
+          "Failed to update appointment status."
+      );
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  const handleCancelAppointment = async (targetId) => {
+    if (!isSuperAdmin) {
+      showToast("Access Denied: Super Admin authorization required.");
+      return;
+    }
+    setIsUpdatingStatus(true);
+    try {
+      const res = await tenantService.cancelSuperAdminAppointment(targetId, {
+        reason: "Cancelled by Super Admin from Monitoring Console"
+      });
+      const updated = res?.data?.appointment;
+      setAppointments((prev) =>
+        prev.map((a) => (a.uuid === targetId || a.id === targetId ? { ...a, ...updated } : a))
+      );
+      if (selectedAppointment && (selectedAppointment.uuid === targetId || selectedAppointment.id === targetId)) {
+        setSelectedAppointment((prev) => ({ ...prev, ...updated }));
+      }
+      showToast(res?.data?.message || "Appointment cancelled successfully.");
+    } catch (err) {
+      showToast(
+        err?.response?.data?.error ||
+          err?.response?.data?.message ||
+          "Failed to cancel appointment."
+      );
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  const handleExportCSV = () => {
+    if (!filteredAppointments || filteredAppointments.length === 0) {
+      showToast("No appointment records to export.");
+      return;
+    }
+    const header = "Booking ID,Tenant Workspace,Customer,Customer Email,Staff,Service,Schedule,Fee,Status\n";
+    const rows = filteredAppointments
+      .map(
+        (a) =>
+          `"${a.id}","${a.tenantName}","${a.customerName}","${a.customerEmail}","${a.staffName}","${a.serviceName}","${a.time}","${a.amount}","${a.status}"`
+      )
+      .join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `appointments-monitoring-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast("Appointment telemetry exported to CSV.");
+  };
+
   return (
     <div className="space-y-6">
+      {toastMessage && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl animate-in fade-in slide-in-from-bottom-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">Appointment Monitoring</h1>
           <p className="text-xs text-slate-500 mt-1">
             Real-time global monitoring and telemetry of scheduled client sessions across all registered workspaces.
           </p>
+        </div>
+
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={fetchAppointments}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer shadow-2xs transition-all disabled:opacity-50"
+            title="Refresh Live Telemetry"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isLoading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer shadow-2xs transition-all"
+          >
+            <Download className="w-3.5 h-3.5 text-slate-500" />
+            <span>Export CSV</span>
+          </button>
         </div>
       </div>
 
@@ -155,7 +272,7 @@ export default function AppointmentMonitoringPage() {
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">{appointments.length}</span>
+            <span className="text-2xl font-bold text-slate-900">{totalBookingsCount}</span>
             <span className="text-[11px] font-semibold text-emerald-600">Cross-Tenant</span>
           </div>
           <p className="text-[11px] text-slate-400 mt-1">Across all active workspaces</p>
@@ -169,9 +286,7 @@ export default function AppointmentMonitoringPage() {
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">
-              {appointments.filter((a) => a.status === "Confirmed" || a.status === "In Progress").length}
-            </span>
+            <span className="text-2xl font-bold text-slate-900">{confirmedTodayCount}</span>
             <span className="text-[11px] font-semibold text-blue-600">Active</span>
           </div>
           <p className="text-[11px] text-slate-400 mt-1">Ready for fulfillment</p>
@@ -185,9 +300,7 @@ export default function AppointmentMonitoringPage() {
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">
-              {appointments.filter((a) => a.status === "Completed").length}
-            </span>
+            <span className="text-2xl font-bold text-slate-900">{completedSessionsCount}</span>
             <span className="text-[11px] font-semibold text-emerald-600">Fulfilled</span>
           </div>
           <p className="text-[11px] text-slate-400 mt-1">Successfully concluded</p>
@@ -201,9 +314,7 @@ export default function AppointmentMonitoringPage() {
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">
-              {appointments.filter((a) => a.status === "Cancelled").length}
-            </span>
+            <span className="text-2xl font-bold text-slate-900">{cancellationsCount}</span>
             <span className="text-[11px] font-semibold text-rose-600">Archived</span>
           </div>
           <p className="text-[11px] text-slate-400 mt-1">No-shows or cancelled</p>
@@ -233,13 +344,7 @@ export default function AppointmentMonitoringPage() {
                 setStatusFilter(val);
                 setCurrentPage(1);
               }}
-              options={[
-                { value: "ALL", label: "All Statuses" },
-                { value: "CONFIRMED", label: "Confirmed" },
-                { value: "IN PROGRESS", label: "In Progress" },
-                { value: "COMPLETED", label: "Completed" },
-                { value: "CANCELLED", label: "Cancelled" }
-              ]}
+              options={STATUS_OPTIONS}
             />
 
             <ThemedSelect
@@ -248,14 +353,7 @@ export default function AppointmentMonitoringPage() {
                 setTenantFilter(val);
                 setCurrentPage(1);
               }}
-              options={[
-                { value: "ALL", label: "All Workspaces" },
-                { value: "Shnoor", label: "Shnoor Workspace" },
-                { value: "Wellness", label: "Wellness Health" },
-                { value: "Studio North", label: "Studio North" },
-                { value: "Horizon", label: "Horizon Dental" },
-                { value: "Apex", label: "Apex Legal" }
-              ]}
+              options={tenantOptions}
             />
           </div>
         </div>
@@ -267,14 +365,23 @@ export default function AppointmentMonitoringPage() {
                 <th className="px-5 py-3.5">Booking ID</th>
                 <th className="px-5 py-3.5">Tenant Workspace</th>
                 <th className="px-5 py-3.5">Customer</th>
-                <th className="px-5 py-3.5">Staff & Service</th>
+                <th className="px-5 py-3.5">Staff &amp; Service</th>
                 <th className="px-5 py-3.5">Schedule</th>
                 <th className="px-5 py-3.5 text-center">Status</th>
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paginatedAppointments.length === 0 ? (
+              {isLoading ? (
+                <tr>
+                  <td colSpan="7" className="px-5 py-14 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 text-xs text-slate-400">
+                      <Loader2 className="w-6 h-6 text-brand-600 animate-spin" />
+                      <span>Loading real-time appointment records...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : paginatedAppointments.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="px-5 py-14 text-center">
                     <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
@@ -286,7 +393,7 @@ export default function AppointmentMonitoringPage() {
                 </tr>
               ) : (
                 paginatedAppointments.map((apt) => (
-                  <tr key={apt.id} className="hover:bg-slate-50/60 transition-colors">
+                  <tr key={apt.uuid || apt.id} className="hover:bg-slate-50/60 transition-colors">
                     <td className="px-5 py-3.5 font-semibold text-slate-800">{apt.id}</td>
 
                     <td className="px-5 py-3.5">
@@ -304,7 +411,9 @@ export default function AppointmentMonitoringPage() {
 
                     <td className="px-5 py-3.5">
                       <div className="font-medium text-slate-800">{apt.serviceName}</div>
-                      <div className="text-[11px] text-slate-400">Provider: {apt.staffName} ({apt.duration})</div>
+                      <div className="text-[11px] text-slate-400">
+                        Provider: {apt.staffName} ({apt.duration})
+                      </div>
                     </td>
 
                     <td className="px-5 py-3.5">
@@ -413,8 +522,16 @@ export default function AppointmentMonitoringPage() {
                   <span className="font-semibold text-slate-800">{selectedAppointment.time}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Duration & Fee:</span>
-                  <span className="font-semibold text-slate-800">{selectedAppointment.duration} • {selectedAppointment.amount}</span>
+                  <span className="text-slate-400">Duration &amp; Fee:</span>
+                  <span className="font-semibold text-slate-800">
+                    {selectedAppointment.duration} &bull; {selectedAppointment.amount}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Payment Status:</span>
+                  <span className="font-semibold text-emerald-700">
+                    {selectedAppointment.paymentStatus || "Paid"}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Status:</span>
@@ -423,11 +540,56 @@ export default function AppointmentMonitoringPage() {
               </div>
             </div>
 
-            <div className="pt-2 flex justify-end">
+            <div className="pt-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {selectedAppointment.status !== "Completed" && (
+                  <button
+                    type="button"
+                    disabled={isUpdatingStatus}
+                    onClick={() =>
+                      handleUpdateStatus(
+                        selectedAppointment.uuid || selectedAppointment.id,
+                        "COMPLETED"
+                      )
+                    }
+                    className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Complete
+                  </button>
+                )}
+                {selectedAppointment.status === "In Progress" && (
+                  <button
+                    type="button"
+                    disabled={isUpdatingStatus}
+                    onClick={() =>
+                      handleUpdateStatus(
+                        selectedAppointment.uuid || selectedAppointment.id,
+                        "CONFIRMED"
+                      )
+                    }
+                    className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Confirm
+                  </button>
+                )}
+                {selectedAppointment.status !== "Cancelled" && (
+                  <button
+                    type="button"
+                    disabled={isUpdatingStatus}
+                    onClick={() =>
+                      handleCancelAppointment(selectedAppointment.uuid || selectedAppointment.id)
+                    }
+                    className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={() => setSelectedAppointment(null)}
-                className="px-4 py-2 rounded-xl bg-brand-700 text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold cursor-pointer"
               >
                 Close
               </button>
@@ -438,4 +600,3 @@ export default function AppointmentMonitoringPage() {
     </div>
   );
 }
-

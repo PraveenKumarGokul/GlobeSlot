@@ -57,6 +57,7 @@ async function getDashboardData(query = {}) {
         adminProfile: true,
         superAdmin: true,
       },
+      orderBy: { createdAt: "desc" },
     }),
     prisma.appointment.findMany({
       select: {

@@ -30,12 +30,9 @@ export const superAdminNavigation = [
   { label: 'Appointment Monitoring', path: '/super-admin/appointments', icon: CalendarDays },
   { label: 'Service Management', path: '/super-admin/services', icon: Briefcase },
   { label: 'Announcements', path: '/super-admin/announcements', icon: Megaphone },
-  { label: 'Notifications', path: '/super-admin/notifications', icon: Bell, badge: 5 },
   { label: 'Reports & Analytics', path: '/super-admin/analytics', icon: BarChart3 },
   { label: 'System Monitoring', path: '/super-admin/monitoring', icon: Activity },
   { label: 'Audit Logs', path: '/super-admin/audit-logs', icon: FileText },
-  { label: 'Integrations & API Management', path: '/super-admin/integrations', icon: Layers },
-  { label: 'Platform Settings', path: '/super-admin/settings', icon: Settings },
   { label: 'Help & Support', path: '/super-admin/support', icon: LifeBuoy, badge: 3 }
 ]
 

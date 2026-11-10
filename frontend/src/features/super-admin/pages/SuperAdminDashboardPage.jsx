@@ -822,14 +822,6 @@ export default function SuperAdminDashboardPage() {
         <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
           <div>
             <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-20">
-              <div className="shrink-0">
-                <h3 className="font-bold text-slate-900 text-base">
-                  Tenant Management
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Directory of registered organizations, plan tiers, and lifecycle controls
-                </p>
-              </div>
 
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                 <div className="relative shrink-0">
@@ -872,9 +864,6 @@ export default function SuperAdminDashboardPage() {
               <table className="w-full text-left text-xs text-slate-600">
                 <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                   <tr>
-                    <th className="px-5 py-3.5 text-center whitespace-nowrap">
-                      Tenant ID
-                    </th>
                     <th className="px-5 py-3.5">Business Name</th>
                     <th className="px-5 py-3.5 text-center whitespace-nowrap">
                       Registration Date
@@ -891,7 +880,7 @@ export default function SuperAdminDashboardPage() {
                   {paginatedTenants.length === 0 ? (
                     <tr>
                       <td
-                        colSpan="6"
+                        colSpan="4"
                         className="px-5 py-8 text-center text-slate-400"
                       >
                         No tenants matched the search and filter criteria.
@@ -903,11 +892,6 @@ export default function SuperAdminDashboardPage() {
                         key={tenant.id}
                         className="hover:bg-slate-50/70 transition-colors"
                       >
-                        <td className="px-5 py-3.5 text-center font-mono text-slate-700 text-xs whitespace-nowrap">
-                          <span className="inline-flex items-center justify-center px-2.5 py-1 rounded bg-slate-100 text-slate-600 font-medium whitespace-pre-wrap">
-                            {tenant.id}
-                          </span>
-                        </td>
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-100">

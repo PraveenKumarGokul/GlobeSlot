@@ -25,6 +25,7 @@ import {
   History,
   Loader2,
   Lock,
+  ChevronDown,
 } from "lucide-react";
 
 const AVAILABLE_PERMISSIONS = [
@@ -72,6 +73,7 @@ export default function AdminManagementPage() {
   const [resetPasswordAdmin, setResetPasswordAdmin] = useState(null);
   const [resetPasswordValue, setResetPasswordValue] = useState("");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [openActionId, setOpenActionId] = useState(null);
   const [confirmationAction, setConfirmationAction] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -82,13 +84,8 @@ export default function AdminManagementPage() {
     title: "",
     password: "",
     status: "Active",
-    assignedTenants: ["Shnoor"],
-    permissions: [
-      "Dashboard",
-      "Tenant Management",
-      "Appointment Monitoring",
-      "Support & Helpdesk"
-    ]
+    assignedTenants: [],
+    permissions: []
   });
 
   const showToast = (message, isError = false) => {
@@ -240,8 +237,8 @@ export default function AdminManagementPage() {
         phone: newAdminForm.phone.trim() || "+1 (555) 019-2834",
         title: newAdminForm.title.trim() || "Operations Administrator",
         status: newAdminForm.status,
-        assignedTenants: newAdminForm.assignedTenants.length > 0 ? newAdminForm.assignedTenants : ["Shnoor"],
-        permissions: newAdminForm.permissions.length > 0 ? newAdminForm.permissions : ["Dashboard", "Tenant Management"],
+        assignedTenants: newAdminForm.assignedTenants,
+        permissions: newAdminForm.permissions,
         password: password || "TempAdminPass123!"
       });
 
@@ -260,13 +257,8 @@ export default function AdminManagementPage() {
         title: "",
         password: "",
         status: "Active",
-        assignedTenants: availableTenants.length > 0 ? [availableTenants[0].name] : ["Shnoor"],
-        permissions: [
-          "Dashboard",
-          "Tenant Management",
-          "Appointment Monitoring",
-          "Support & Helpdesk"
-        ]
+        assignedTenants: [],
+        permissions: []
       });
       showToast(`Admin account provisioned successfully for ${name}`);
     } catch (err) {
@@ -571,7 +563,7 @@ export default function AdminManagementPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
         <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-sm">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -613,7 +605,7 @@ export default function AdminManagementPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto no-scrollbar">
+        <div className="overflow-x-auto no-scrollbar min-h-[380px] pb-16">
           <table className="w-full text-left text-xs text-slate-600">
             <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
               <tr>
@@ -723,116 +715,156 @@ export default function AdminManagementPage() {
 
                     <td className="px-5 py-3.5 text-slate-500 whitespace-nowrap">{admin.createdDate || "Recently"}</td>
 
-                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                      <div className="inline-flex justify-end">
-                        <ThemedSelect
-                          value=""
-                          placeholder="Actions"
-                          buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-brand-500 hover:text-brand-700 bg-white"
-                          menuClassName={`right-0 left-auto w-48 ${
-                            idx >= 3 && idx >= paginatedAdmins.length - 2
-                              ? "bottom-full top-auto mb-1.5"
-                              : "top-full mt-1.5"
+                    <td className={`px-5 py-3.5 text-right whitespace-nowrap ${openActionId === admin.id ? "relative z-30" : ""}`}>
+                      <div className={`relative inline-block text-left ${openActionId === admin.id ? "z-30" : ""}`}>
+                        <button
+                          type="button"
+                          onClick={() => setOpenActionId(openActionId === admin.id ? null : admin.id)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
+                            openActionId === admin.id
+                              ? "border-blue-400 bg-blue-50/70 text-blue-700 shadow-xs ring-2 ring-blue-100"
+                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs"
                           }`}
-                          onChange={(val) => {
-                            if (val === "view") {
-                              handleOpenDetails(admin);
-                            } else if (val === "edit") {
-                              setEditingAdmin({ ...admin });
-                            } else if (val === "reassign") {
-                              setTenantReassignAdmin({
-                                ...admin,
-                                assignedTenants: Array.isArray(admin.assignedTenants) ? [...admin.assignedTenants] : []
-                              });
-                            } else if (val === "permissions") {
-                              setPermissionManageAdmin({
-                                ...admin,
-                                permissions: Array.isArray(admin.permissions) ? [...admin.permissions] : []
-                              });
-                            } else if (val === "reset_password") {
-                              setResetPasswordAdmin(admin);
-                              setResetPasswordValue("");
-                            } else if (val === "suspend") {
-                              setConfirmationAction({ type: "SUSPEND", admin });
-                            } else if (val === "activate") {
-                              setConfirmationAction({ type: "ACTIVATE", admin });
-                            } else if (val === "deactivate") {
-                              handleSetStatus(admin.id, "Inactive");
-                            } else if (val === "delete") {
-                              setConfirmationAction({ type: "DELETE", admin });
-                            }
-                          }}
-                          options={[
-                            {
-                              value: "view",
-                              label: "View Profile",
-                              icon: Eye,
-                              className: "text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium",
-                              iconClassName: "text-slate-400"
-                            },
-                            {
-                              value: "edit",
-                              label: "Edit Profile",
-                              icon: Pencil,
-                              className: "text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium",
-                              iconClassName: "text-slate-400"
-                            },
-                            {
-                              value: "reassign",
-                              label: "Reassign Tenants",
-                              icon: Building2,
-                              className: "text-blue-700 hover:bg-blue-50 font-medium",
-                              iconClassName: "text-blue-600"
-                            },
-                            {
-                              value: "permissions",
-                              label: "Manage Permissions",
-                              icon: KeyRound,
-                              className: "text-purple-700 hover:bg-purple-50 font-medium",
-                              iconClassName: "text-purple-600"
-                            },
-                            {
-                              value: "reset_password",
-                              label: "Reset Password",
-                              icon: Lock,
-                              className: "text-amber-700 hover:bg-amber-50 font-medium",
-                              iconClassName: "text-amber-600"
-                            },
-                            admin.status === "Active"
-                              ? {
-                                  value: "suspend",
-                                  label: "Suspend Account",
-                                  icon: AlertTriangle,
-                                  className: "text-amber-700 hover:bg-amber-50 font-medium",
-                                  iconClassName: "text-amber-600"
-                                }
-                              : {
-                                  value: "activate",
-                                  label: "Activate Account",
-                                  icon: RotateCcw,
-                                  className: "text-emerald-700 hover:bg-emerald-50 font-medium",
-                                  iconClassName: "text-emerald-600"
-                                },
-                            ...(admin.status === "Active"
-                              ? [
-                                  {
-                                    value: "deactivate",
-                                    label: "Deactivate Account",
-                                    icon: UserX,
-                                    className: "text-slate-600 hover:bg-slate-100 font-medium",
-                                    iconClassName: "text-slate-500"
-                                  }
-                                ]
-                              : []),
-                            {
-                              value: "delete",
-                              label: "Delete Account",
-                              icon: Trash2,
-                              className: "text-rose-600 hover:bg-rose-50 font-medium",
-                              iconClassName: "text-rose-500"
-                            }
-                          ]}
-                        />
+                          aria-label={`Actions for ${admin.name}`}
+                        >
+                          <span>Actions</span>
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${
+                              openActionId === admin.id ? "rotate-180 text-blue-600" : ""
+                            }`}
+                          />
+                        </button>
+
+                        {openActionId === admin.id && (
+                          <>
+                            <div
+                              className="fixed inset-0 z-30"
+                              onClick={() => setOpenActionId(null)}
+                            />
+                            <div
+                              className={`absolute right-0 w-48 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 text-xs ${
+                                idx >= 3 && idx >= paginatedAdmins.length - 2
+                                  ? "bottom-full mb-1.5"
+                                  : "top-full mt-1.5"
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenActionId(null);
+                                  handleOpenDetails(admin);
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors font-medium cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5 text-slate-400" />
+                                <span>View Profile</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenActionId(null);
+                                  setEditingAdmin({ ...admin });
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors font-medium cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5 text-slate-400" />
+                                <span>Edit Profile</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenActionId(null);
+                                  setTenantReassignAdmin({
+                                    ...admin,
+                                    assignedTenants: Array.isArray(admin.assignedTenants) ? [...admin.assignedTenants] : []
+                                  });
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 transition-colors font-medium cursor-pointer"
+                              >
+                                <Building2 className="w-3.5 h-3.5 text-blue-600" />
+                                <span>Reassign Tenants</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenActionId(null);
+                                  setPermissionManageAdmin({
+                                    ...admin,
+                                    permissions: Array.isArray(admin.permissions) ? [...admin.permissions] : []
+                                  });
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-purple-700 hover:bg-purple-50 transition-colors font-medium cursor-pointer"
+                              >
+                                <KeyRound className="w-3.5 h-3.5 text-purple-600" />
+                                <span>Manage Permissions</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenActionId(null);
+                                  setResetPasswordAdmin(admin);
+                                  setResetPasswordValue("");
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-amber-700 hover:bg-amber-50 transition-colors font-medium cursor-pointer"
+                              >
+                                <Lock className="w-3.5 h-3.5 text-amber-600" />
+                                <span>Reset Password</span>
+                              </button>
+
+                              {admin.status === "Active" ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionId(null);
+                                    setConfirmationAction({ type: "SUSPEND", admin });
+                                  }}
+                                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-amber-700 hover:bg-amber-50 transition-colors font-medium cursor-pointer"
+                                >
+                                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                                  <span>Suspend Account</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionId(null);
+                                    setConfirmationAction({ type: "ACTIVATE", admin });
+                                  }}
+                                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-emerald-700 hover:bg-emerald-50 transition-colors font-medium cursor-pointer"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
+                                  <span>Activate Account</span>
+                                </button>
+                              )}
+
+                              {admin.status === "Active" && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionId(null);
+                                    handleSetStatus(admin.id, "Inactive");
+                                  }}
+                                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-slate-600 hover:bg-slate-100 transition-colors font-medium cursor-pointer"
+                                >
+                                  <UserX className="w-3.5 h-3.5 text-slate-500" />
+                                  <span>Deactivate Account</span>
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenActionId(null);
+                                  setConfirmationAction({ type: "DELETE", admin });
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 transition-colors font-medium cursor-pointer border-t border-slate-100 mt-1 pt-1.5"
+                              >
+                                <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                                <span>Delete Account</span>
+                              </button>
+                            </div>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
