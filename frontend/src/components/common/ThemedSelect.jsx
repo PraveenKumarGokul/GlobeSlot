@@ -19,12 +19,12 @@ export default function ThemedSelect({
   const hasCustomWidth = menuClassName.split(" ").some((cls) => cls.startsWith("w-"));
 
   return (
-    <div className={`relative ${isOpen ? "z-50" : ""} ${className}`}>
+    <div className={`relative min-w-0 ${isOpen ? "z-50" : ""} ${className}`}>
       <button
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setIsOpen(!isOpen)}
-        className={`h-8.5 px-3 text-xs rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2 text-slate-700 transition-all shadow-2xs select-none whitespace-nowrap ${
+        className={`h-8.5 px-3 text-xs rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2 text-slate-700 transition-all shadow-2xs select-none min-w-0 ${
           disabled
             ? "opacity-60 cursor-not-allowed bg-slate-50"
             : isOpen
@@ -32,12 +32,12 @@ export default function ThemedSelect({
             : "hover:border-slate-300 hover:bg-slate-50/50 cursor-pointer"
         } ${buttonClassName}`}
       >
-        <span className="flex items-center gap-1.5 truncate">
+        <span className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
           {Icon && <Icon className="w-3.5 h-3.5 opacity-70 shrink-0" />}
-          <span className="font-semibold truncate">{label}</span>
+          <span className="font-semibold truncate text-left">{label}</span>
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 opacity-70 transition-transform duration-200 shrink-0 ${
+          className={`w-3.5 h-3.5 opacity-70 transition-transform duration-200 shrink-0 ml-1 ${
             isOpen ? "rotate-180" : ""
           }`}
         />

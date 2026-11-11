@@ -142,7 +142,7 @@ export async function setupMockApiRoutes(context) {
       })
     }
 
-    if (url.includes('/super-admin/support-tickets')) {
+    if (url.includes('/super-admin/support-tickets') || url.includes('/super-admin/support')) {
       return route.fulfill({
         status: 200,
         contentType: 'application/json',

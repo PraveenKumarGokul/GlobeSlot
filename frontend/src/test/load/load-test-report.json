@@ -1,45 +1,63 @@
 {
-  "durationSec": 41.75,
-  "totalActions": 17,
-  "totalErrors": 2,
-  "errorRate": 10.53,
-  "throughputRps": 0.41,
+  "durationSec": 230.28,
+  "totalActions": 57,
+  "totalErrors": 44,
+  "errorRate": 43.56,
+  "throughputRps": 0.25,
   "errorDetails": [
     {
-      "timestamp": 1794394418536,
-      "role": "SUPER_ADMIN",
-      "userIndex": 1,
-      "error": "page.goto: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:4173/super-admin/support\", waiting until \"domcontentloaded\"\u001b[22m\n"
+      "timestamp": 1794398397818,
+      "role": "ADMIN",
+      "userIndex": 3,
+      "error": "page.goto: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:4173/admin/users\", waiting until \"domcontentloaded\"\u001b[22m\n"
     },
     {
-      "timestamp": 1794394421597,
+      "timestamp": 1794398398232,
       "role": "TENANT_ADMIN",
-      "userIndex": 3,
-      "error": "page.goto: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:4173/tenant-admin/services\", waiting until \"domcontentloaded\"\u001b[22m\n"
+      "userIndex": 8,
+      "error": "page.goto: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:4173/tenant-admin\", waiting until \"domcontentloaded\"\u001b[22m\n"
+    },
+    {
+      "timestamp": 1794398398488,
+      "role": "TENANT_ADMIN",
+      "userIndex": 9,
+      "error": "page.goto: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:4173/tenant-admin\", waiting until \"domcontentloaded\"\u001b[22m\n"
+    },
+    {
+      "timestamp": 1794398398799,
+      "role": "TENANT_ADMIN",
+      "userIndex": 10,
+      "error": "page.goto: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:4173/tenant-admin\", waiting until \"domcontentloaded\"\u001b[22m\n"
+    },
+    {
+      "timestamp": 1794398399011,
+      "role": "ADMIN",
+      "userIndex": 4,
+      "error": "page.goto: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:4173/admin/users\", waiting until \"domcontentloaded\"\u001b[22m\n"
     }
   ],
   "pageLoad": {
-    "avg": 3046.59,
-    "p50": 1703,
-    "p90": 3582,
-    "p95": 26350,
-    "p99": 26350,
-    "min": 156,
-    "max": 26350
+    "avg": 7932.91,
+    "p50": 6105,
+    "p90": 20123,
+    "p95": 24885,
+    "p99": 29070,
+    "min": 201,
+    "max": 29070
   },
   "responseTime": {
-    "avg": 3046.59,
-    "p50": 1703,
-    "p90": 3582,
-    "p95": 26350
+    "avg": 7932.91,
+    "p50": 6105,
+    "p90": 20123,
+    "p95": 24885
   },
   "domContentLoaded": {
-    "avg": 2698.65,
-    "p50": 1582.1,
-    "p95": 22478.1
+    "avg": 4910.26,
+    "p50": 5154.7,
+    "p95": 12798.8
   },
   "coreWebVitals": {
-    "fcpAvg": 5346,
+    "fcpAvg": 6536.19,
     "lcpAvg": 0,
     "clsAvg": 0
   },
@@ -48,52 +66,92 @@
     "maxMb": 9.54
   },
   "roleBreakdown": {
-    "ADMIN": {
-      "count": 3,
-      "loadTimes": [
-        272,
-        1711,
-        3313
-      ],
-      "errors": 0
-    },
     "SUPER_ADMIN": {
-      "count": 3,
-      "loadTimes": [
-        252,
-        1737,
-        3388
-      ],
-      "errors": 1
-    },
-    "TENANT_ADMIN": {
-      "count": 3,
-      "loadTimes": [
-        303,
-        1703,
-        3352
-      ],
-      "errors": 1
-    },
-    "STAFF": {
-      "count": 3,
-      "loadTimes": [
-        433,
-        438,
-        3582
-      ],
-      "errors": 0
-    },
-    "CUSTOMER": {
       "count": 5,
       "loadTimes": [
-        330,
-        1180,
-        3292,
-        26350,
-        156
+        201,
+        206,
+        1822,
+        4809,
+        21044
       ],
-      "errors": 0
+      "errors": 2
+    },
+    "ADMIN": {
+      "count": 9,
+      "loadTimes": [
+        251,
+        278,
+        583,
+        3471,
+        29070,
+        18436,
+        19082,
+        1200,
+        1512
+      ],
+      "errors": 3
+    },
+    "TENANT_ADMIN": {
+      "count": 4,
+      "loadTimes": [
+        24885,
+        25380,
+        11336,
+        428
+      ],
+      "errors": 9
+    },
+    "STAFF": {
+      "count": 19,
+      "loadTimes": [
+        6098,
+        10187,
+        4893,
+        5744,
+        22281,
+        5858,
+        17157,
+        6105,
+        6402,
+        6164,
+        6223,
+        6269,
+        6068,
+        19295,
+        20123,
+        16931,
+        1412,
+        1476,
+        1221
+      ],
+      "errors": 10
+    },
+    "CUSTOMER": {
+      "count": 20,
+      "loadTimes": [
+        4550,
+        5065,
+        5544,
+        5686,
+        5963,
+        5712,
+        5923,
+        5687,
+        6199,
+        6092,
+        6213,
+        6219,
+        6111,
+        6129,
+        6165,
+        6204,
+        6197,
+        6203,
+        6120,
+        6293
+      ],
+      "errors": 20
     }
   }
 }

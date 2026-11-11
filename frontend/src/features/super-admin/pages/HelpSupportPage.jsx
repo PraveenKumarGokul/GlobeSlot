@@ -515,40 +515,40 @@ export default function HelpSupportPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="space-y-1.5">
+                <div className="grid grid-cols-2 gap-2.5 min-w-0">
+                  <div className="space-y-1.5 min-w-0">
                     <label className="block text-xs font-semibold text-slate-700">Category</label>
                     <ThemedSelect
                       value={newTicketForm.category}
                       onChange={(val) => setNewTicketForm({ ...newTicketForm, category: val })}
                       options={TICKET_CATEGORY_OPTIONS.filter((c) => c.value !== "ALL")}
-                      className="w-full"
+                      className="w-full min-w-0"
                       menuClassName="w-full min-w-full"
                       buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
                     />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="space-y-1.5 min-w-0">
                     <label className="block text-xs font-semibold text-slate-700">Priority Level</label>
                     <ThemedSelect
                       value={newTicketForm.priority}
                       onChange={(val) => setNewTicketForm({ ...newTicketForm, priority: val })}
                       options={TICKET_PRIORITY_OPTIONS.filter((p) => p.value !== "ALL")}
-                      className="w-full"
+                      className="w-full min-w-0"
                       menuClassName="w-full min-w-full"
                       buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 min-w-0">
                   <label className="block text-xs font-semibold text-slate-700">Assigned Operator</label>
                   <ThemedSelect
                     value={newTicketForm.assignedAgent}
                     onChange={(val) => setNewTicketForm({ ...newTicketForm, assignedAgent: val })}
                     options={operatorOptions}
                     align="right"
-                    className="w-full"
-                    menuClassName="w-full min-w-full"
+                    className="w-full min-w-0"
+                    menuClassName="min-w-full w-max max-w-sm sm:max-w-md"
                     buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
                   />
                 </div>
@@ -651,13 +651,14 @@ export default function HelpSupportPage() {
                 <span className="font-medium">Assigned Operator:</span>
                 <strong className="text-slate-800">{selectedTicket.assignedAgent || "Unassigned"}</strong>
               </div>
-              <div className="w-full sm:w-64">
+              <div className="w-full sm:w-64 min-w-0">
                 <ThemedSelect
                   value={selectedTicket.assignedAgent || "Unassigned"}
                   onChange={(val) => handleUpdateAssignment(selectedTicket.realId || selectedTicket.id, val)}
                   options={operatorOptions}
                   align="right"
-                  className="w-full"
+                  className="w-full min-w-0"
+                  menuClassName="min-w-full w-max max-w-sm sm:max-w-md"
                   buttonClassName="w-full h-8 px-2.5 text-xs font-medium justify-between bg-white"
                 />
               </div>
