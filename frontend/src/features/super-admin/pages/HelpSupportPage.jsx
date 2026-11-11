@@ -463,7 +463,7 @@ export default function HelpSupportPage() {
 
       {isCreateModalOpen && (
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto overflow-x-hidden">
             <div className="flex items-start justify-between pb-3.5 border-b border-slate-100">
               <div>
                 <h3 className="font-bold text-slate-900 text-base">Register Support Ticket</h3>
@@ -514,38 +514,41 @@ export default function HelpSupportPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
-                <div className="sm:col-span-3 space-y-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
                   <label className="block text-xs font-semibold text-slate-700">Category</label>
                   <ThemedSelect
                     value={newTicketForm.category}
                     onChange={(val) => setNewTicketForm({ ...newTicketForm, category: val })}
                     options={TICKET_CATEGORY_OPTIONS.filter((c) => c.value !== "ALL")}
                     className="w-full"
+                    menuClassName="w-full"
                     buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
                   />
                 </div>
-                <div className="sm:col-span-3 space-y-1.5">
+                <div className="space-y-1.5">
                   <label className="block text-xs font-semibold text-slate-700">Priority Level</label>
                   <ThemedSelect
                     value={newTicketForm.priority}
                     onChange={(val) => setNewTicketForm({ ...newTicketForm, priority: val })}
                     options={TICKET_PRIORITY_OPTIONS.filter((p) => p.value !== "ALL")}
                     className="w-full"
+                    menuClassName="w-full"
                     buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
                   />
                 </div>
-                <div className="sm:col-span-6 space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">Assigned Operator</label>
-                  <ThemedSelect
-                    value={newTicketForm.assignedAgent}
-                    onChange={(val) => setNewTicketForm({ ...newTicketForm, assignedAgent: val })}
-                    options={operatorOptions}
-                    align="right"
-                    className="w-full"
-                    buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
-                  />
-                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700">Assigned Operator</label>
+                <ThemedSelect
+                  value={newTicketForm.assignedAgent}
+                  onChange={(val) => setNewTicketForm({ ...newTicketForm, assignedAgent: val })}
+                  options={operatorOptions}
+                  className="w-full"
+                  menuClassName="w-full"
+                  buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -584,7 +587,7 @@ export default function HelpSupportPage() {
 
       {selectedTicket && (
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 space-y-4 animate-in fade-in zoom-in-95 max-h-[92vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 space-y-4 animate-in fade-in zoom-in-95 max-h-[92vh] overflow-y-auto overflow-x-hidden">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
                 <div className="flex items-center gap-2">

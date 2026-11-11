@@ -16,6 +16,7 @@ export default function ThemedSelect({
   const [isOpen, setIsOpen] = useState(false);
   const currentOption = options.find((opt) => String(opt.value) === String(value));
   const label = currentOption ? currentOption.label : placeholder || value;
+  const hasCustomWidth = menuClassName.split(" ").some((cls) => cls.startsWith("w-"));
 
   return (
     <div className={`relative ${isOpen ? "z-50" : ""} ${className}`}>
@@ -49,7 +50,9 @@ export default function ThemedSelect({
             onClick={() => setIsOpen(false)}
           />
           <div
-            className={`absolute z-50 ${align === "right" ? "right-0" : "left-0"} top-full mt-1.5 min-w-full w-max max-w-md bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
+            className={`absolute z-50 ${align === "right" ? "right-0" : "left-0"} top-full mt-1.5 min-w-full ${
+              hasCustomWidth ? "" : "w-max max-w-md"
+            } max-h-60 overflow-y-auto bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
           >
             {options.map((option) => {
               const isSelected = String(option.value) === String(value);
@@ -70,7 +73,7 @@ export default function ThemedSelect({
                       : "text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium"
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
                     {OptionIcon && (
                       <OptionIcon
                         className={`w-3.5 h-3.5 shrink-0 ${
@@ -78,10 +81,10 @@ export default function ThemedSelect({
                         }`}
                       />
                     )}
-                    <span className="whitespace-nowrap">{option.label}</span>
+                    <span className="truncate">{option.label}</span>
                   </div>
                   {isSelected && (
-                    <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-blue-600 shrink-0 ml-2" />
                   )}
                 </button>
               );
