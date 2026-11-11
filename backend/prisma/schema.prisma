@@ -102,6 +102,8 @@ model User {
   createdAdmins     AdminProfile[]             @relation("SuperAdminCreatedAdmins")
   roleRef           Role?                      @relation(fields: [roleId], references: [id], onDelete: SetNull)
   userRoles         UserRoleAssignment[]
+  announcements     Announcement[]             @relation("UserAnnouncements")
+  supportTickets    SupportTicket[]            @relation("UserSupportTickets")
 
   @@map("users")
 }
@@ -192,6 +194,7 @@ model Business {
   staffTimeOff     StaffTimeOff[]
   tenantActivities TenantActivity[]
   invoices         Invoice[]
+  supportTickets   SupportTicket[]
 
   @@map("businesses")
 }
@@ -553,4 +556,62 @@ model Invoice {
 
   @@index([businessId, paymentStatus])
   @@map("invoices")
+}
+
+model Announcement {
+  id                String    @id @default(uuid()) @db.Uuid
+  announcementCode  String?   @unique @map("announcement_code") @db.VarChar(50)
+  title             String    @db.VarChar(255)
+  description       String?   @db.VarChar(500)
+  content           String    @db.Text
+  announcementType  String    @default("OPERATIONAL") @map("announcement_type") @db.VarChar(50)
+  target            String    @default("All Workspaces") @db.VarChar(100)
+  recipientRoles    Json?     @default("[]") @map("recipient_roles") @db.JsonB
+  tenantTargeting   String    @default("ALL") @map("tenant_targeting") @db.VarChar(50)
+  selectedTenantIds Json?     @default("[]") @map("selected_tenant_ids") @db.JsonB
+  priority          String    @default("Normal") @db.VarChar(20)
+  status            String    @default("Published") @db.VarChar(20)
+  scheduledAt       DateTime? @map("scheduled_at") @db.Timestamptz
+  expiresAt         DateTime? @map("expires_at") @db.Timestamptz
+  publishedAt       DateTime? @default(now()) @map("published_at") @db.Timestamptz
+  authorId          String?   @map("author_id") @db.Uuid
+  authorName        String    @default("Super Administrator") @map("author_name") @db.VarChar(255)
+  reach             String?   @db.VarChar(100)
+  metadata          Json?     @default("{}") @db.JsonB
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  author User? @relation("UserAnnouncements", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@map("announcements")
+}
+
+model SupportTicket {
+  id               String    @id @default(uuid()) @db.Uuid
+  ticketCode       String    @unique @map("ticket_code") @db.VarChar(50)
+  subject          String    @db.VarChar(255)
+  category         String    @default("Technical") @db.VarChar(100)
+  priority         String    @default("Medium") @db.VarChar(20)
+  status           String    @default("Open") @db.VarChar(20)
+  message          String    @db.Text
+  tenantName       String    @default("Platform Organization") @map("tenant_name") @db.VarChar(255)
+  requesterName    String    @default("Client Requester") @map("requester_name") @db.VarChar(255)
+  requesterEmail   String?   @map("requester_email") @db.VarChar(255)
+  assignedAgent    String?   @map("assigned_agent") @db.VarChar(255)
+  assignedAgentId  String?   @map("assigned_agent_id") @db.Uuid
+  responses        Json?     @default("[]") @db.JsonB
+  attachments      Json?     @default("[]") @db.JsonB
+  metadata         Json?     @default("{}") @db.JsonB
+  resolvedAt       DateTime? @map("resolved_at") @db.Timestamptz
+  businessId       String?   @map("business_id") @db.Uuid
+  userId           String?   @map("user_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  business  Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  requester User?     @relation("UserSupportTickets", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, priority])
+  @@index([businessId, status])
+  @@map("support_tickets")
 }

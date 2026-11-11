@@ -40,7 +40,32 @@ export const tenantService = {
   getSuperAdminAppointmentById: (id) => api.get(`/super-admin/appointments/${id}`),
   updateSuperAdminAppointmentStatus: (id, data) => api.patch(`/super-admin/appointments/${id}/status`, data),
   cancelSuperAdminAppointment: (id, data) => api.post(`/super-admin/appointments/${id}/cancel`, data),
-  getSuperAdminAppointmentStats: () => api.get('/super-admin/appointments/stats')
+  getSuperAdminAppointmentStats: () => api.get('/super-admin/appointments/stats'),
+  getSuperAdminAnnouncements: (params) => api.get('/super-admin/announcements', { params }),
+  getSuperAdminAnnouncementById: (id) => api.get(`/super-admin/announcements/${id}`),
+  createSuperAdminAnnouncement: (data) => api.post('/super-admin/announcements', data),
+  updateSuperAdminAnnouncement: (id, data) => api.put(`/super-admin/announcements/${id}`, data),
+  publishSuperAdminAnnouncement: (id) => api.patch(`/super-admin/announcements/${id}/publish`),
+  deactivateSuperAdminAnnouncement: (id) => api.patch(`/super-admin/announcements/${id}/deactivate`),
+  deleteSuperAdminAnnouncement: (id) => api.delete(`/super-admin/announcements/${id}`),
+  getSuperAdminAnnouncementStats: () => api.get('/super-admin/announcements/stats'),
+  getSuperAdminAnnouncementTenants: () => api.get('/super-admin/announcements/tenants'),
+  getSuperAdminAnalytics: (params) => api.get('/super-admin/reports/analytics', { params }),
+  exportSuperAdminAnalytics: (params) => api.get('/super-admin/reports/export', { params, responseType: 'blob' }),
+  getSuperAdminMonitoringTelemetry: () => api.get('/super-admin/monitoring/telemetry'),
+  getSuperAdminMonitoringAppointments: (params) => api.get('/super-admin/monitoring/appointments', { params }),
+  getSuperAdminAuditLogs: (params) => api.get('/super-admin/audit-logs', { params }),
+  getSuperAdminAuditLogById: (id) => api.get(`/super-admin/audit-logs/${id}`),
+  getSuperAdminAuditStats: () => api.get('/super-admin/audit-logs/stats'),
+  exportSuperAdminAuditLogs: (params) => api.get('/super-admin/audit-logs/export', { params, responseType: 'blob' }),
+  getSuperAdminSupportTickets: (params) => api.get('/super-admin/support/tickets', { params }),
+  getSuperAdminSupportTicketById: (id) => api.get(`/super-admin/support/tickets/${id}`),
+  updateSuperAdminSupportTicketStatus: (id, status) => api.patch(`/super-admin/support/tickets/${id}/status`, { status }),
+  updateSuperAdminSupportTicket: (id, data) => api.patch(`/super-admin/support/tickets/${id}`, data),
+  respondToSuperAdminSupportTicket: (id, data) => api.post(`/super-admin/support/tickets/${id}/respond`, data),
+  createSuperAdminSupportTicket: (data) => api.post('/super-admin/support/tickets', data),
+  getSuperAdminSupportOperators: () => api.get('/super-admin/support/operators'),
+  getSuperAdminOperationalNotifications: () => api.get('/super-admin/notifications/operational')
 }
 
 export default tenantService

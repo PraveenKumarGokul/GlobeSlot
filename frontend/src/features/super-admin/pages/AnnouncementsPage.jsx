@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import {
   Megaphone,
@@ -6,80 +6,57 @@ import {
   Plus,
   CheckCircle2,
   Clock,
-  AlertTriangle,
   Building2,
-  Users,
-  Eye,
   Trash2,
   X,
   Send,
-  Calendar,
+  RotateCw,
+  AlertCircle,
+  Archive,
   ChevronLeft,
   ChevronRight,
-  Sparkles
+  Edit2,
 } from "lucide-react";
-
-const INITIAL_ANNOUNCEMENTS = [
-  {
-    id: "ANN-501",
-    title: "GlobeSlot Platform Infrastructure Maintenance (Oct 2026)",
-    target: "All Workspaces",
-    priority: "High",
-    status: "Published",
-    publishedAt: "Oct 28, 2026, 09:00 AM",
-    author: "Super Admin (Alex Morgan)",
-    reach: "100% of tenants",
-    content: "Scheduled core database optimizations and network load balancer maintenance will occur on Sunday at 02:00 AM UTC. No downtime expected."
-  },
-  {
-    id: "ANN-502",
-    title: "New Automated Appointment Reminders & SMS Routing Enabled",
-    target: "Clinics",
-    priority: "Normal",
-    status: "Published",
-    publishedAt: "Oct 24, 2026, 02:30 PM",
-    author: "Super Admin (Alex Morgan)",
-    reach: "Clinics & Medical Tenants",
-    content: "Healthcare and dental tenants can now configure automated patient SMS appointment confirmations and real-time intake telemetry."
-  },
-  {
-    id: "ANN-503",
-    title: "Q4 Tax Invoicing & Stripe Payout Settlement Updates",
-    target: "All Workspaces",
-    priority: "Normal",
-    status: "Published",
-    publishedAt: "Oct 18, 2026, 11:00 AM",
-    author: "Billing Operations",
-    reach: "All Paid Tenants",
-    content: "Standardized merchant payout schedules and revised automated tax invoice statements for the fourth quarter are now operational."
-  },
-  {
-    id: "ANN-504",
-    title: "Upcoming Holiday Appointment Scheduling Policies",
-    target: "Shops",
-    priority: "Low",
-    status: "Draft",
-    publishedAt: "Scheduled for Nov 10",
-    author: "Super Admin (Alex Morgan)",
-    reach: "Retail & Shops",
-    content: "Reminder for retail and salon workspaces to update their branch holiday operating hours and staff shift schedules."
-  }
-];
+import tenantService from "../../../services/tenantService.js";
 
 export default function AnnouncementsPage() {
-  const [announcements, setAnnouncements] = useState(INITIAL_ANNOUNCEMENTS);
+  const [announcements, setAnnouncements] = useState([]);
+  const [availableTenants, setAvailableTenants] = useState([]);
+  const [stats, setStats] = useState({
+    totalBulletins: 0,
+    activePublished: 0,
+    platformReach: "100%",
+    draftsQueued: 0,
+    totalTenants: 0,
+  });
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 1,
+  });
+
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [priorityFilter, setPriorityFilter] = useState("ALL");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [editingAnnouncement, setEditingAnnouncement] = useState(null);
   const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const [newForm, setNewForm] = useState({
+  const [formState, setFormState] = useState({
     title: "",
     target: "All Workspaces",
     priority: "Normal",
-    content: ""
+    status: "Published",
+    scheduledAt: "",
+    expiresAt: "",
+    content: "",
+    recipientRoles: ["ADMIN", "BUSINESS", "STAFF", "CUSTOMER"],
+    selectedTenantId: "",
   });
 
   const showToast = (msg) => {
@@ -87,59 +64,215 @@ export default function AnnouncementsPage() {
     setTimeout(() => setToastMessage(""), 3500);
   };
 
-  const filteredAnnouncements = useMemo(() => {
-    return announcements.filter((ann) => {
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !q ||
-        ann.title.toLowerCase().includes(q) ||
-        ann.target.toLowerCase().includes(q) ||
-        ann.content.toLowerCase().includes(q);
+  const fetchAnnouncements = useCallback(async (page = 1) => {
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      const params = {
+        page,
+        limit: 10,
+      };
+      if (searchQuery.trim()) params.q = searchQuery.trim();
+      if (statusFilter !== "ALL") params.status = statusFilter;
+      if (priorityFilter !== "ALL") params.priority = priorityFilter;
 
-      const matchesStatus =
-        statusFilter === "ALL" || ann.status.toUpperCase() === statusFilter.toUpperCase();
+      const res = await tenantService.getSuperAdminAnnouncements(params);
+      const items = res?.data?.announcements || res?.data?.data || [];
+      const paginationData = res?.data?.pagination || {
+        page,
+        limit: 10,
+        total: items.length,
+        totalPages: 1,
+      };
+      const statsData = res?.data?.stats;
 
-      const matchesPriority =
-        priorityFilter === "ALL" || ann.priority.toUpperCase() === priorityFilter.toUpperCase();
-
-      return matchesSearch && matchesStatus && matchesPriority;
-    });
-  }, [announcements, searchQuery, statusFilter, priorityFilter]);
-
-  const handleCreateAnnouncement = (e) => {
-    e.preventDefault();
-    if (!newForm.title.trim() || !newForm.content.trim()) {
-      showToast("Title and content are required.");
-      return;
+      setAnnouncements(items);
+      setPagination(paginationData);
+      if (statsData) {
+        setStats(statsData);
+      }
+    } catch (err) {
+      setErrorMessage(err?.response?.data?.message || err?.message || "Failed to load announcements.");
+    } finally {
+      setIsLoading(false);
     }
+  }, [searchQuery, statusFilter, priorityFilter]);
 
-    const created = {
-      id: `ANN-${Math.floor(500 + Math.random() * 90)}`,
-      title: newForm.title.trim(),
-      target: newForm.target,
-      priority: newForm.priority,
-      status: "Published",
-      publishedAt: "Just now",
-      author: "Super Admin (Alex Morgan)",
-      reach: newForm.target === "All Workspaces" ? "100% of tenants" : `${newForm.target} tenants`,
-      content: newForm.content.trim()
+  useEffect(() => {
+    let isCurrent = true;
+    const runFetch = async () => {
+      try {
+        const params = {
+          page: 1,
+          limit: 10,
+        };
+        if (searchQuery.trim()) params.q = searchQuery.trim();
+        if (statusFilter !== "ALL") params.status = statusFilter;
+        if (priorityFilter !== "ALL") params.priority = priorityFilter;
+
+        const [announcementsRes, tenantsRes] = await Promise.all([
+          tenantService.getSuperAdminAnnouncements(params),
+          tenantService.getSuperAdminAnnouncementTenants().catch(() => null),
+        ]);
+
+        if (isCurrent) {
+          const items = announcementsRes?.data?.announcements || announcementsRes?.data?.data || [];
+          const paginationData = announcementsRes?.data?.pagination || {
+            page: 1,
+            limit: 10,
+            total: items.length,
+            totalPages: 1,
+          };
+          const statsData = announcementsRes?.data?.stats;
+          const tenantList = tenantsRes?.data?.tenants || tenantsRes?.data?.data || [];
+
+          setAnnouncements(items);
+          setPagination(paginationData);
+          setAvailableTenants(tenantList);
+          if (statsData) {
+            setStats(statsData);
+          }
+        }
+      } catch (err) {
+        if (isCurrent) {
+          setErrorMessage(err?.response?.data?.message || err?.message || "Failed to load announcements.");
+        }
+      }
     };
+    runFetch();
+    return () => {
+      isCurrent = false;
+    };
+  }, [searchQuery, statusFilter, priorityFilter]);
 
-    setAnnouncements([created, ...announcements]);
-    setIsCreateModalOpen(false);
-    setNewForm({
+  const openCreateModal = () => {
+    setEditingAnnouncement(null);
+    setFormState({
       title: "",
       target: "All Workspaces",
       priority: "Normal",
-      content: ""
+      status: "Published",
+      scheduledAt: "",
+      expiresAt: "",
+      content: "",
+      recipientRoles: ["ADMIN", "BUSINESS", "STAFF", "CUSTOMER"],
+      selectedTenantId: "",
     });
-    showToast("Announcement broadcasted successfully.");
+    setIsCreateModalOpen(true);
   };
 
-  const handleDeleteAnnouncement = (id) => {
-    setAnnouncements((prev) => prev.filter((a) => a.id !== id));
-    if (selectedAnnouncement?.id === id) setSelectedAnnouncement(null);
-    showToast("Announcement removed.");
+  const openEditModal = (ann) => {
+    setEditingAnnouncement(ann);
+    setFormState({
+      title: ann.title || "",
+      target: ann.target || "All Workspaces",
+      priority: ann.priority || "Normal",
+      status: ann.status || "Published",
+      scheduledAt: ann.scheduledAt ? new Date(ann.scheduledAt).toISOString().slice(0, 16) : "",
+      expiresAt: ann.expiresAt ? new Date(ann.expiresAt).toISOString().slice(0, 16) : "",
+      content: ann.content || "",
+      recipientRoles: Array.isArray(ann.recipientRoles) && ann.recipientRoles.length > 0
+        ? ann.recipientRoles
+        : ["ADMIN", "BUSINESS", "STAFF", "CUSTOMER"],
+      selectedTenantId: Array.isArray(ann.selectedTenantIds) && ann.selectedTenantIds[0] ? ann.selectedTenantIds[0] : "",
+    });
+    setIsCreateModalOpen(true);
+  };
+
+  const handleFormSubmit = async (e) => {
+    e.preventDefault();
+    if (!formState.title.trim() || !formState.content.trim()) {
+      showToast("Headline and content are required.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const selectedTenantIds = formState.target === "Specific Tenant" && formState.selectedTenantId
+        ? [formState.selectedTenantId]
+        : [];
+
+      const payload = {
+        title: formState.title.trim(),
+        target: formState.target === "Specific Tenant"
+          ? (availableTenants.find((t) => t.id === formState.selectedTenantId)?.name || "Specific Tenant")
+          : formState.target,
+        priority: formState.priority,
+        status: formState.status,
+        content: formState.content.trim(),
+        scheduledAt: formState.scheduledAt || null,
+        expiresAt: formState.expiresAt || null,
+        recipientRoles: formState.recipientRoles,
+        tenantTargeting: selectedTenantIds.length > 0 ? "SELECTED" : "ALL",
+        selectedTenantIds,
+      };
+
+      if (editingAnnouncement) {
+        await tenantService.updateSuperAdminAnnouncement(
+          editingAnnouncement.dbId || editingAnnouncement.id,
+          payload
+        );
+        showToast("Announcement updated successfully.");
+      } else {
+        await tenantService.createSuperAdminAnnouncement(payload);
+        showToast("Announcement broadcasted successfully.");
+      }
+
+      setIsCreateModalOpen(false);
+      setEditingAnnouncement(null);
+      fetchAnnouncements(pagination.page);
+    } catch (err) {
+      showToast(err?.response?.data?.message || err?.message || "Failed to save announcement.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteAnnouncement = async (id) => {
+    try {
+      await tenantService.deleteSuperAdminAnnouncement(id);
+      setAnnouncements((prev) => prev.filter((a) => a.id !== id && a.dbId !== id));
+      if (selectedAnnouncement?.id === id || selectedAnnouncement?.dbId === id) {
+        setSelectedAnnouncement(null);
+      }
+      showToast("Announcement removed.");
+      fetchAnnouncements(pagination.page);
+    } catch (err) {
+      showToast(err?.response?.data?.message || err?.message || "Failed to remove announcement.");
+    }
+  };
+
+  const handlePublishAnnouncement = async (id) => {
+    try {
+      await tenantService.publishSuperAdminAnnouncement(id);
+      showToast("Announcement published successfully.");
+      fetchAnnouncements(pagination.page);
+    } catch (err) {
+      showToast(err?.response?.data?.message || err?.message || "Failed to publish announcement.");
+    }
+  };
+
+  const handleDeactivateAnnouncement = async (id) => {
+    try {
+      await tenantService.deactivateSuperAdminAnnouncement(id);
+      showToast("Announcement archived successfully.");
+      fetchAnnouncements(pagination.page);
+    } catch (err) {
+      showToast(err?.response?.data?.message || err?.message || "Failed to archive announcement.");
+    }
+  };
+
+  const toggleRole = (role) => {
+    setFormState((prev) => {
+      const exists = prev.recipientRoles.includes(role);
+      const updated = exists
+        ? prev.recipientRoles.filter((r) => r !== role)
+        : [...prev.recipientRoles, role];
+      return {
+        ...prev,
+        recipientRoles: updated.length > 0 ? updated : [role],
+      };
+    });
   };
 
   return (
@@ -151,6 +284,13 @@ export default function AnnouncementsPage() {
         </div>
       )}
 
+      {errorMessage && (
+        <div className="flex items-center gap-2.5 px-4 py-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">Announcements</h1>
@@ -158,13 +298,25 @@ export default function AnnouncementsPage() {
             Broadcast platform-wide notices, operational bulletins, and targeted tenant communications.
           </p>
         </div>
-        <button
-          onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Broadcast</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => fetchAnnouncements(pagination.page)}
+            disabled={isLoading}
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-all active:scale-98 shrink-0 cursor-pointer disabled:opacity-60"
+          >
+            <RotateCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-brand-700" : "text-slate-500"}`} />
+            <span>Sync</span>
+          </button>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 shrink-0 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Broadcast</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -176,10 +328,10 @@ export default function AnnouncementsPage() {
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">{announcements.length}</span>
+            <span className="text-2xl font-bold text-slate-900">{stats.totalBulletins}</span>
             <span className="text-[11px] font-semibold text-emerald-600">Broadcasts</span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Created this year</p>
+          <p className="text-[11px] text-slate-400 mt-1">Created platform-wide</p>
         </div>
 
         <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-2xs">
@@ -190,9 +342,7 @@ export default function AnnouncementsPage() {
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">
-              {announcements.filter((a) => a.status === "Published").length}
-            </span>
+            <span className="text-2xl font-bold text-slate-900">{stats.activePublished}</span>
             <span className="text-[11px] font-semibold text-emerald-600">Live</span>
           </div>
           <p className="text-[11px] text-slate-400 mt-1">Visible in tenant feeds</p>
@@ -206,10 +356,10 @@ export default function AnnouncementsPage() {
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">100%</span>
+            <span className="text-2xl font-bold text-slate-900">{stats.platformReach || "100%"}</span>
             <span className="text-[11px] font-semibold text-blue-600">Coverage</span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">All subscribed organizations</p>
+          <p className="text-[11px] text-slate-400 mt-1">{stats.totalTenants || "All"} registered workspaces</p>
         </div>
 
         <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-2xs">
@@ -220,9 +370,7 @@ export default function AnnouncementsPage() {
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">
-              {announcements.filter((a) => a.status === "Draft").length}
-            </span>
+            <span className="text-2xl font-bold text-slate-900">{stats.draftsQueued}</span>
             <span className="text-[11px] font-semibold text-amber-600">Scheduled</span>
           </div>
           <p className="text-[11px] text-slate-400 mt-1">Pending publication</p>
@@ -249,7 +397,9 @@ export default function AnnouncementsPage() {
               options={[
                 { value: "ALL", label: "All Statuses" },
                 { value: "PUBLISHED", label: "Published" },
-                { value: "DRAFT", label: "Draft" }
+                { value: "DRAFT", label: "Draft" },
+                { value: "SCHEDULED", label: "Scheduled" },
+                { value: "ARCHIVED", label: "Archived" },
               ]}
             />
 
@@ -260,22 +410,28 @@ export default function AnnouncementsPage() {
                 { value: "ALL", label: "All Priorities" },
                 { value: "HIGH", label: "High Priority" },
                 { value: "NORMAL", label: "Normal Priority" },
-                { value: "LOW", label: "Low Priority" }
+                { value: "LOW", label: "Low Priority" },
               ]}
             />
           </div>
         </div>
 
         <div className="divide-y divide-slate-100 min-h-[300px]">
-          {filteredAnnouncements.length === 0 ? (
+          {isLoading ? (
+            <div className="p-14 text-center">
+              <RotateCw className="w-8 h-8 text-slate-400 animate-spin mx-auto mb-2" />
+              <h4 className="text-sm font-bold text-slate-800">Loading announcements...</h4>
+              <p className="text-xs text-slate-500 mt-1">Synchronizing live records from database.</p>
+            </div>
+          ) : announcements.length === 0 ? (
             <div className="p-14 text-center">
               <Megaphone className="w-8 h-8 text-slate-300 mx-auto mb-2" />
               <h4 className="text-sm font-bold text-slate-800">No announcements match</h4>
-              <p className="text-xs text-slate-500 mt-1">Try resetting search filters.</p>
+              <p className="text-xs text-slate-500 mt-1">Try resetting search filters or create a new bulletin.</p>
             </div>
           ) : (
-            filteredAnnouncements.map((ann) => (
-              <div key={ann.id} className="p-5 hover:bg-slate-50/50 transition-colors">
+            announcements.map((ann) => (
+              <div key={ann.id || ann.dbId} className="p-5 hover:bg-slate-50/50 transition-colors">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="space-y-1.5 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -294,20 +450,67 @@ export default function AnnouncementsPage() {
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-purple-50 text-purple-700 border border-purple-200/40">
                         {ann.target}
                       </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          ann.status === "Published"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
+                            : ann.status === "Draft"
+                            ? "bg-amber-50 text-amber-700 border border-amber-200/50"
+                            : ann.status === "Scheduled"
+                            ? "bg-indigo-50 text-indigo-700 border border-indigo-200/50"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {ann.status}
+                      </span>
                     </div>
 
                     <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">{ann.content}</p>
 
-                    <div className="flex items-center gap-4 text-[11px] text-slate-400 pt-1">
+                    <div className="flex items-center gap-4 text-[11px] text-slate-400 pt-1 flex-wrap">
                       <span>By {ann.author}</span>
                       <span>•</span>
                       <span>{ann.publishedAt}</span>
                       <span>•</span>
                       <span>Reach: {ann.reach}</span>
+                      {ann.expiresAt && (
+                        <>
+                          <span>•</span>
+                          <span>Expires: {new Date(ann.expiresAt).toLocaleDateString()}</span>
+                        </>
+                      )}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
+                    {(ann.status === "Draft" || ann.status === "Scheduled") && (
+                      <button
+                        type="button"
+                        onClick={() => handlePublishAnnouncement(ann.id || ann.dbId)}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 text-xs font-semibold cursor-pointer"
+                        title="Publish this bulletin immediately"
+                      >
+                        Publish
+                      </button>
+                    )}
+                    {ann.status === "Published" && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeactivateAnnouncement(ann.id || ann.dbId)}
+                        className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 text-xs cursor-pointer"
+                        title="Archive bulletin"
+                      >
+                        <Archive className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(ann)}
+                      className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs cursor-pointer"
+                      title="Edit bulletin"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => setSelectedAnnouncement(ann)}
@@ -317,8 +520,9 @@ export default function AnnouncementsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteAnnouncement(ann.id)}
+                      onClick={() => handleDeleteAnnouncement(ann.id || ann.dbId)}
                       className="p-1.5 rounded-lg border border-slate-200 text-rose-600 hover:bg-rose-50 text-xs cursor-pointer"
+                      title="Delete bulletin"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -328,19 +532,51 @@ export default function AnnouncementsPage() {
             ))
           )}
         </div>
+
+        {pagination.totalPages > 1 && (
+          <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>
+              Showing {announcements.length} of {pagination.total} bulletins
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={pagination.page <= 1 || isLoading}
+                onClick={() => fetchAnnouncements(pagination.page - 1)}
+                className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="px-2 font-semibold text-slate-800">
+                Page {pagination.page} of {pagination.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={pagination.page >= pagination.totalPages || isLoading}
+                onClick={() => fetchAnnouncements(pagination.page + 1)}
+                className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {isCreateModalOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
+        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150 overflow-y-auto">
+          <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4 my-8">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <h3 className="font-bold text-slate-900 text-base">New Platform Announcement</h3>
+                <h3 className="font-bold text-slate-900 text-base">
+                  {editingAnnouncement ? "Edit Platform Announcement" : "New Platform Announcement"}
+                </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Publish a bulletin to all or selected tenant workspace accounts.
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setIsCreateModalOpen(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
               >
@@ -348,15 +584,15 @@ export default function AnnouncementsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateAnnouncement} className="space-y-4">
+            <form onSubmit={handleFormSubmit} className="space-y-4">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Announcement Headline</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Scheduled Maintenance Notice"
-                  value={newForm.title}
-                  onChange={(e) => setNewForm({ ...newForm, title: e.target.value })}
+                  value={formState.title}
+                  onChange={(e) => setFormState({ ...formState, title: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               </div>
@@ -365,13 +601,14 @@ export default function AnnouncementsPage() {
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Target Audience</label>
                   <ThemedSelect
-                    value={newForm.target}
-                    onChange={(val) => setNewForm({ ...newForm, target: val })}
+                    value={formState.target}
+                    onChange={(val) => setFormState({ ...formState, target: val })}
                     options={[
                       { value: "All Workspaces", label: "All Workspaces" },
                       { value: "Clinics", label: "Clinics & Healthcare" },
                       { value: "Shops", label: "Shops & Salons" },
-                      { value: "Service Desks", label: "Service Desks" }
+                      { value: "Service Desks", label: "Service Desks" },
+                      { value: "Specific Tenant", label: "Specific Workspace..." },
                     ]}
                     className="w-full"
                     buttonClassName="w-full justify-between"
@@ -380,15 +617,85 @@ export default function AnnouncementsPage() {
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">Priority Level</label>
                   <ThemedSelect
-                    value={newForm.priority}
-                    onChange={(val) => setNewForm({ ...newForm, priority: val })}
+                    value={formState.priority}
+                    onChange={(val) => setFormState({ ...formState, priority: val })}
                     options={[
                       { value: "High", label: "High (Urgent Banner)" },
                       { value: "Normal", label: "Normal (Standard Feed)" },
-                      { value: "Low", label: "Low (General Notice)" }
+                      { value: "Low", label: "Low (General Notice)" },
                     ]}
                     className="w-full"
                     buttonClassName="w-full justify-between"
+                  />
+                </div>
+              </div>
+
+              {formState.target === "Specific Tenant" && (
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Select Specific Workspace</label>
+                  <ThemedSelect
+                    value={formState.selectedTenantId}
+                    onChange={(val) => setFormState({ ...formState, selectedTenantId: val })}
+                    options={[
+                      { value: "", label: "Choose Workspace..." },
+                      ...availableTenants.map((t) => ({
+                        value: t.id,
+                        label: `${t.name} (${t.type})`,
+                      })),
+                    ]}
+                    className="w-full"
+                    buttonClassName="w-full justify-between"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Recipient Roles</label>
+                <div className="flex flex-wrap gap-2 pt-0.5">
+                  {[
+                    { id: "ADMIN", label: "Platform Admins" },
+                    { id: "BUSINESS", label: "Tenant Owners" },
+                    { id: "STAFF", label: "Workspace Staff" },
+                    { id: "CUSTOMER", label: "Customers" },
+                  ].map((role) => (
+                    <button
+                      key={role.id}
+                      type="button"
+                      onClick={() => toggleRole(role.id)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                        formState.recipientRoles.includes(role.id)
+                          ? "bg-brand-50 border-brand-300 text-brand-700 font-semibold"
+                          : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      {role.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Publication Mode</label>
+                  <ThemedSelect
+                    value={formState.status}
+                    onChange={(val) => setFormState({ ...formState, status: val })}
+                    options={[
+                      { value: "Published", label: "Publish Immediately" },
+                      { value: "Draft", label: "Save as Draft" },
+                      { value: "Scheduled", label: "Schedule Broadcast" },
+                    ]}
+                    className="w-full"
+                    buttonClassName="w-full justify-between"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Scheduled Date (Optional)</label>
+                  <input
+                    type="datetime-local"
+                    value={formState.scheduledAt}
+                    onChange={(e) => setFormState({ ...formState, scheduledAt: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
               </div>
@@ -399,8 +706,8 @@ export default function AnnouncementsPage() {
                   rows={4}
                   required
                   placeholder="Draft your operational or system communication here..."
-                  value={newForm.content}
-                  onChange={(e) => setNewForm({ ...newForm, content: e.target.value })}
+                  value={formState.content}
+                  onChange={(e) => setFormState({ ...formState, content: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
                 />
               </div>
@@ -408,17 +715,25 @@ export default function AnnouncementsPage() {
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer disabled:opacity-60"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Publish Broadcast</span>
+                  <span>
+                    {isSubmitting
+                      ? "Saving..."
+                      : editingAnnouncement
+                      ? "Update Announcement"
+                      : "Publish Broadcast"}
+                  </span>
                 </button>
               </div>
             </form>
@@ -435,6 +750,7 @@ export default function AnnouncementsPage() {
                 <p className="text-xs text-slate-400">{selectedAnnouncement.publishedAt}</p>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedAnnouncement(null)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
               >
@@ -444,6 +760,10 @@ export default function AnnouncementsPage() {
 
             <div className="p-3 rounded-xl bg-slate-50 space-y-2 text-xs">
               <div className="flex justify-between">
+                <span className="text-slate-400">Bulletin Code:</span>
+                <span className="font-semibold text-slate-800">{selectedAnnouncement.id || selectedAnnouncement.announcementCode}</span>
+              </div>
+              <div className="flex justify-between">
                 <span className="text-slate-400">Target Audience:</span>
                 <span className="font-semibold text-slate-800">{selectedAnnouncement.target}</span>
               </div>
@@ -452,12 +772,26 @@ export default function AnnouncementsPage() {
                 <span className="font-semibold text-brand-700">{selectedAnnouncement.priority}</span>
               </div>
               <div className="flex justify-between">
+                <span className="text-slate-400">Publication Status:</span>
+                <span className="font-semibold text-emerald-700">{selectedAnnouncement.status}</span>
+              </div>
+              <div className="flex justify-between">
                 <span className="text-slate-400">Author:</span>
                 <span className="font-semibold text-slate-800">{selectedAnnouncement.author}</span>
               </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Reach:</span>
+                <span className="font-semibold text-slate-800">{selectedAnnouncement.reach}</span>
+              </div>
+              {Array.isArray(selectedAnnouncement.recipientRoles) && selectedAnnouncement.recipientRoles.length > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Recipient Roles:</span>
+                  <span className="font-semibold text-slate-800">{selectedAnnouncement.recipientRoles.join(", ")}</span>
+                </div>
+              )}
             </div>
 
-            <div className="p-4 rounded-xl border border-slate-100 text-xs text-slate-700 leading-relaxed">
+            <div className="p-4 rounded-xl border border-slate-100 text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
               {selectedAnnouncement.content}
             </div>
 
@@ -476,4 +810,3 @@ export default function AnnouncementsPage() {
     </div>
   );
 }
-

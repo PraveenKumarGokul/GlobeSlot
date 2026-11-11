@@ -11,6 +11,7 @@ export default function ThemedSelect({
   className = "",
   buttonClassName = "",
   menuClassName = "",
+  align = "left",
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const currentOption = options.find((opt) => String(opt.value) === String(value));
@@ -48,7 +49,7 @@ export default function ThemedSelect({
             onClick={() => setIsOpen(false)}
           />
           <div
-            className={`absolute z-50 left-0 top-full mt-1.5 min-w-full w-max max-w-xs bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
+            className={`absolute z-50 ${align === "right" ? "right-0" : "left-0"} top-full mt-1.5 min-w-full w-max max-w-md bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
           >
             {options.map((option) => {
               const isSelected = String(option.value) === String(value);
@@ -77,7 +78,7 @@ export default function ThemedSelect({
                         }`}
                       />
                     )}
-                    <span className="whitespace-nowrap truncate">{option.label}</span>
+                    <span className="whitespace-nowrap">{option.label}</span>
                   </div>
                   {isSelected && (
                     <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />

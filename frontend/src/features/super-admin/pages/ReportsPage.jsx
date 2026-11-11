@@ -10,21 +10,17 @@ import {
   CreditCard,
   TrendingUp,
   RotateCcw,
-  BarChart3,
   Loader2,
   ChevronLeft,
   ChevronRight,
   X,
   Activity,
-  Clock,
   AlertTriangle,
   Printer,
   SearchX,
 } from "lucide-react";
 import {
   tenantService,
-  appointmentService,
-  paymentService,
 } from "../../../services/index.js";
 
 const ANALYTICS_TENANT_OPTIONS = [
@@ -349,8 +345,13 @@ export default function ReportsPage() {
   const [analyticsTablePage, setAnalyticsTablePage] = useState(1);
   const [analyticsSortField, setAnalyticsSortField] = useState("appointments");
   const [analyticsSortDirection, setAnalyticsSortDirection] = useState("desc");
-  const [isAnalyticsLoading, setIsAnalyticsLoading] = useState(false);
+  const [isAnalyticsLoading, setIsAnalyticsLoading] = useState(true);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const [backendTenants, setBackendTenants] = useState(ANALYTICS_TENANTS_DATA);
+  const [backendMonths, setBackendMonths] = useState(ANALYTICS_MONTHS);
+  const [backendTenantOptions, setBackendTenantOptions] = useState(ANALYTICS_TENANT_OPTIONS);
+  const [backendCategoryOptions, setBackendCategoryOptions] = useState(ANALYTICS_CATEGORY_OPTIONS);
+  const [backendMetrics, setBackendMetrics] = useState(null);
 
   const triggerAnalyticsToast = (message, type = "success") => {
     setAnalyticsToast({ message, type });
@@ -362,18 +363,31 @@ export default function ReportsPage() {
   useEffect(() => {
     let isMounted = true;
 
-    Promise.allSettled([
-      tenantService.getAll ? tenantService.getAll() : Promise.resolve(null),
-      appointmentService.getAll
-        ? appointmentService.getAll()
-        : Promise.resolve(null),
-      paymentService.getPaymentHistory
-        ? paymentService.getPaymentHistory()
-        : Promise.resolve(null),
-    ])
-      .then(([tenantRes]) => {
+    const fetchAnalytics = tenantService.getSuperAdminAnalytics
+      ? tenantService.getSuperAdminAnalytics({ period: analyticsPeriod })
+      : Promise.resolve(null);
+
+    Promise.allSettled([fetchAnalytics])
+      .then(([res]) => {
         if (!isMounted) return;
-        tenantRes.status === "fulfilled" && tenantRes.value?.data;
+        if (res.status === "fulfilled" && res.value?.data) {
+          const d = res.value.data;
+          if (Array.isArray(d.tenants) && d.tenants.length > 0) {
+            setBackendTenants(d.tenants);
+          }
+          if (Array.isArray(d.months) && d.months.length > 0) {
+            setBackendMonths(d.months);
+          }
+          if (Array.isArray(d.tenantOptions) && d.tenantOptions.length > 0) {
+            setBackendTenantOptions(d.tenantOptions);
+          }
+          if (Array.isArray(d.categoryOptions) && d.categoryOptions.length > 0) {
+            setBackendCategoryOptions(d.categoryOptions);
+          }
+          if (d.metrics) {
+            setBackendMetrics(d.metrics);
+          }
+        }
         setIsAnalyticsLoading(false);
       })
       .catch(() => {
@@ -387,7 +401,7 @@ export default function ReportsPage() {
     };
   }, [analyticsPeriod]);
 
-  const handleExportAnalyticsReport = (format = "csv") => {
+  const handleExportAnalyticsReport = async (format = "csv") => {
     setIsExportMenuOpen(false);
     if (format === "pdf") {
       triggerAnalyticsToast("Preparing printable PDF report...");
@@ -395,6 +409,31 @@ export default function ReportsPage() {
         window.print();
       }, 300);
       return;
+    }
+
+    try {
+      if (tenantService.exportSuperAdminAnalytics) {
+        const res = await tenantService.exportSuperAdminAnalytics({
+          period: analyticsPeriod,
+          format: "csv",
+        });
+        const blob = new Blob([res.data], { type: "text/csv;charset=utf-8;" });
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute(
+          "download",
+          `platform-analytics-${analyticsPeriod}-${new Date().toISOString().slice(0, 10)}.csv`
+        );
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+        triggerAnalyticsToast("Analytics report exported successfully as CSV!");
+        return;
+      }
+    } catch {
+      triggerAnalyticsToast("Export failed, falling back to client-side data.", "warning");
     }
 
     const headers = [
@@ -407,7 +446,7 @@ export default function ReportsPage() {
       "Monthly Revenue ($)",
       "Status",
     ];
-    const rows = ANALYTICS_TENANTS_DATA.map((t) => [
+    const rows = filteredTenants.map((t) => [
       t.name,
       t.domain,
       t.category,
@@ -448,7 +487,7 @@ export default function ReportsPage() {
             ? 8.6
             : 10.0;
 
-  const filteredTenants = ANALYTICS_TENANTS_DATA.filter((item) => {
+  const filteredTenants = backendTenants.filter((item) => {
     const q = analyticsSearchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
@@ -547,7 +586,9 @@ export default function ReportsPage() {
         ? "1"
         : analyticsCategoryFilter !== "ALL"
           ? filteredTenants.length.toString()
-          : "142",
+          : backendMetrics?.registeredTenants != null
+            ? backendMetrics.registeredTenants.toString()
+            : "142",
       trend: "+12.5%",
       trendType: "positive",
       period: "vs previous period",
@@ -565,7 +606,9 @@ export default function ReportsPage() {
           : "0"
         : analyticsCategoryFilter !== "ALL"
           ? activeTenantsCount.toString()
-          : "126",
+          : backendMetrics?.activeTenants != null
+            ? backendMetrics.activeTenants.toString()
+            : "126",
       trend: "+8.4%",
       trendType: "positive",
       period: isSingleTenant ? "Operational status" : "88.7% operational rate",
@@ -593,36 +636,12 @@ export default function ReportsPage() {
       iconBg: "bg-purple-50 text-purple-600",
       description: "Platform subscription billing",
     },
-    {
-      label: "Pending Approvals",
-      value: isSingleTenant
-        ? filteredTenants[0]?.status === "Pending"
-          ? "1"
-          : "0"
-        : "7",
-      trend: "-22.2%",
-      trendType: "warning",
-      period: "Requires review",
-      icon: Clock,
-      iconBg: "bg-amber-50 text-amber-600",
-      description: "Awaiting platform audit",
-    },
-    {
-      label: "Platform Growth",
-      value: "26.4%",
-      trend: "+4.2% MoM",
-      trendType: "positive",
-      period: "Net growth rate",
-      icon: TrendingUp,
-      iconBg: "bg-sky-50 text-sky-600",
-      description: "Quarter-over-quarter expansion",
-    },
   ];
 
   const appointmentsMax = 32000;
   const revenueMax = 145000;
 
-  const dynamicChartData = ANALYTICS_MONTHS.map((m) => {
+  const dynamicChartData = backendMonths.map((m) => {
     const ratio =
       totalFilteredAppointments > 0 ? totalFilteredAppointments / 28490 : 1;
     const revRatio =
@@ -788,7 +807,7 @@ export default function ReportsPage() {
                 setAnalyticsTablePage(1);
                 triggerAnalyticsToast(`Tenant filter: ${val}`);
               }}
-              options={ANALYTICS_TENANT_OPTIONS}
+              options={backendTenantOptions}
             />
 
             <ThemedSelect
@@ -808,7 +827,7 @@ export default function ReportsPage() {
                 setAnalyticsTablePage(1);
                 triggerAnalyticsToast(`Category: ${val}`);
               }}
-              options={ANALYTICS_CATEGORY_OPTIONS}
+              options={backendCategoryOptions}
             />
           </div>
 
@@ -850,7 +869,7 @@ export default function ReportsPage() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {summaryMetrics.map((card, idx) => {
               const IconComponent = card.icon;
               return (

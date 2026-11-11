@@ -1,38 +1,18 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import {
   CheckCircle2,
   RefreshCw,
   Search,
-  Calendar,
-  Clock,
-  Building2,
-  User,
   X,
   Eye,
-  Activity,
-  Check,
-  AlertCircle
+  Loader2,
+  AlertTriangle,
+  Server,
+  Calendar,
 } from "lucide-react";
-
-const INITIAL_NODES = [
-  { service: "Authentication & Identity Provider", latency: "28ms", status: "Operational", region: "us-east-1", uptime: "99.99%", requests: "1.2M/day" },
-  { service: "Appointment Scheduling Engine", latency: "34ms", status: "Operational", region: "us-east-1", uptime: "99.98%", requests: "840K/day" },
-  { service: "Payment Processing & Webhook Worker", latency: "52ms", status: "Operational", region: "us-west-2", uptime: "99.95%", requests: "120K/day" },
-  { service: "Email & Notification Dispatcher", latency: "45ms", status: "Operational", region: "us-east-1", uptime: "99.99%", requests: "320K/day" },
-  { service: "Audit Log Streaming Aggregator", latency: "19ms", status: "Operational", region: "us-east-1", uptime: "100%", requests: "4.5M/day" }
-];
-
-const INITIAL_APPOINTMENTS = [
-  { id: "APT-9104", patient: "Alex Morgan", email: "alex.morgan@example.com", service: "General Clinical Consultation", category: "Clinics", tenant: "Apex Health Care - Downtown Main", staff: "Dr. Evelyn Reed", date: "Nov 03, 2026", time: "10:00 AM - 10:30 AM", mode: "In-Person", price: "$50", status: "In Progress" },
-  { id: "APT-9103", patient: "Sarah Jenkins", email: "s.jenkins@example.com", service: "Diagnostic Ultrasound & Radiology", category: "Hospitals", tenant: "Metro Imaging Hospital", staff: "Dr. Clara Thorne", date: "Nov 03, 2026", time: "11:15 AM - 12:00 PM", mode: "In-Person", price: "$95", status: "Confirmed" },
-  { id: "APT-9102", patient: "David Miller", email: "david.m@example.com", service: "Personal Stylist & Fitting Slot", category: "Shops & Salons", tenant: "GlobeSlot Metro Flagship Store", staff: "Elena Rostova", date: "Nov 03, 2026", time: "01:30 PM - 02:15 PM", mode: "In-Person", price: "$40", status: "Confirmed" },
-  { id: "APT-9101", patient: "Maya Patel", email: "maya.patel@example.com", service: "IT Technical Helpdesk Onboarding", category: "Service Desks", tenant: "Central Municipal & IT Service Desk", staff: "Marcus Vance", date: "Nov 03, 2026", time: "02:00 PM - 02:30 PM", mode: "Telehealth / Remote", price: "$30", status: "Confirmed" },
-  { id: "APT-9100", patient: "Robert Sterling", email: "r.sterling@example.com", service: "Prescription Medication Therapy Review", category: "Pharmacies & Labs", tenant: "CarePlus Wellness Pharmacy", staff: "Julian Drake", date: "Nov 03, 2026", time: "09:00 AM - 09:30 AM", mode: "In-Person", price: "$20", status: "Completed" },
-  { id: "APT-9099", patient: "Alicia Zhang", email: "alicia.z@example.com", service: "Cardiovascular Hospital Screening", category: "Hospitals", tenant: "St. Jude Memorial Hospital", staff: "Dr. Kevin Zhao", date: "Nov 03, 2026", time: "03:45 PM - 04:30 PM", mode: "In-Person", price: "$110", status: "Confirmed" },
-  { id: "APT-9098", patient: "Amara Finch", email: "amara.f@example.com", service: "Post-Op Physical Therapy & Rehab", category: "Clinics", tenant: "NovaCare Sports Pavilion", staff: "Sarah Jenkins", date: "Nov 03, 2026", time: "08:30 AM - 09:15 AM", mode: "In-Person", price: "$85", status: "Cancelled" }
-];
+import { tenantService } from "../../../services/index.js";
 
 export default function SystemMonitoringPage() {
   const location = useLocation();
@@ -40,17 +20,105 @@ export default function SystemMonitoringPage() {
   const isSubAdmin = location.pathname.startsWith("/admin");
   const activeTab = location.pathname.includes("/appointments") ? "appointments" : "monitoring";
 
-  const [monitoringNodes] = useState(INITIAL_NODES);
-  const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
+  const [monitoringNodes, setMonitoringNodes] = useState([]);
+  const [appointments, setAppointments] = useState([]);
+  const [telemetry, setTelemetry] = useState(null);
+  const [appointmentStats, setAppointmentStats] = useState(null);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [toastMessage, setToastMessage] = useState("");
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(""), 3500);
   };
+
+  const loadData = useCallback(async (isManual = false) => {
+    if (isManual) setIsRefreshing(true);
+    else setIsLoading(true);
+
+    try {
+      if (activeTab === "monitoring") {
+        if (tenantService.getSuperAdminMonitoringTelemetry) {
+          const res = await tenantService.getSuperAdminMonitoringTelemetry();
+          if (res?.data) {
+            setTelemetry(res.data);
+            if (Array.isArray(res.data.nodes)) {
+              setMonitoringNodes(res.data.nodes);
+            }
+          }
+        }
+      } else {
+        if (tenantService.getSuperAdminMonitoringAppointments) {
+          const res = await tenantService.getSuperAdminMonitoringAppointments({
+            status: statusFilter,
+            search: searchQuery,
+          });
+          if (res?.data) {
+            if (Array.isArray(res.data.appointments)) {
+              setAppointments(res.data.appointments);
+            }
+            if (res.data.stats) {
+              setAppointmentStats(res.data.stats);
+            }
+          }
+        }
+      }
+      if (isManual) showToast("Telemetry refreshed successfully.");
+    } catch {
+      if (isManual) showToast("Failed to refresh telemetry.");
+    } finally {
+      setIsRefreshing(false);
+      setIsLoading(false);
+    }
+  }, [activeTab, statusFilter, searchQuery]);
+
+  useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      try {
+        if (activeTab === "monitoring") {
+          if (tenantService.getSuperAdminMonitoringTelemetry) {
+            const res = await tenantService.getSuperAdminMonitoringTelemetry();
+            if (!isMounted) return;
+            if (res?.data) {
+              setTelemetry(res.data);
+              if (Array.isArray(res.data.nodes)) {
+                setMonitoringNodes(res.data.nodes);
+              }
+            }
+          }
+        } else {
+          if (tenantService.getSuperAdminMonitoringAppointments) {
+            const res = await tenantService.getSuperAdminMonitoringAppointments({
+              status: statusFilter,
+              search: searchQuery,
+            });
+            if (!isMounted) return;
+            if (res?.data) {
+              if (Array.isArray(res.data.appointments)) {
+                setAppointments(res.data.appointments);
+              }
+              if (res.data.stats) {
+                setAppointmentStats(res.data.stats);
+              }
+            }
+          }
+        }
+      } catch {
+        return;
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    })();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeTab, statusFilter, searchQuery]);
 
   const filteredAppointments = useMemo(() => {
     return appointments.filter((apt) => {
@@ -173,28 +241,45 @@ export default function SystemMonitoringPage() {
                 Real-time booking telemetry across all assigned healthcare, retail, and municipal facilities.
               </p>
             </div>
+            <button
+              type="button"
+              disabled={isRefreshing}
+              onClick={() => loadData(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer shadow-2xs transition-all disabled:opacity-50 self-start sm:self-auto"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+              <span>{isRefreshing ? "Refreshing..." : "Refresh Data"}</span>
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-xs font-medium text-slate-500">Today's Appointments</span>
-              <div className="text-2xl font-bold text-slate-900 mt-1">148</div>
-              <span className="text-xs text-emerald-600 font-semibold mt-1 inline-block">+14% vs yesterday</span>
+              <div className="text-2xl font-bold text-slate-900 mt-1">
+                {appointmentStats?.todayAppointments ?? appointments.length}
+              </div>
+              <span className="text-xs text-emerald-600 font-semibold mt-1 inline-block">Active platform bookings</span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-xs font-medium text-slate-500">Currently In Progress</span>
-              <div className="text-2xl font-bold text-amber-600 mt-1">12</div>
+              <div className="text-2xl font-bold text-amber-600 mt-1">
+                {appointmentStats?.inProgress ?? 0}
+              </div>
               <span className="text-xs text-slate-400 mt-1 inline-block">Active sessions in clinics</span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-xs font-medium text-slate-500">Completed Sessions</span>
-              <div className="text-2xl font-bold text-emerald-600 mt-1">118</div>
+              <div className="text-2xl font-bold text-emerald-600 mt-1">
+                {appointmentStats?.completed ?? 0}
+              </div>
               <span className="text-xs text-slate-400 mt-1 inline-block">Successfully fulfilled</span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-xs font-medium text-slate-500">Cancelled / No-Shows</span>
-              <div className="text-2xl font-bold text-rose-600 mt-1">2</div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">1.3% cancellation rate</span>
+              <div className="text-2xl font-bold text-rose-600 mt-1">
+                {appointmentStats?.cancelled ?? 0}
+              </div>
+              <span className="text-xs text-slate-400 mt-1 inline-block">{appointmentStats?.cancellationRate || "0.0%"} cancellation rate</span>
             </div>
           </div>
 
@@ -237,49 +322,70 @@ export default function SystemMonitoringPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredAppointments.map((apt) => (
-                    <tr key={apt.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-4 py-3 font-semibold text-slate-900">
-                        <div>{apt.service}</div>
-                        <div className="text-[11px] text-slate-400 font-mono font-normal">{apt.id} &bull; {apt.category} &bull; {apt.price}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="text-slate-800 font-medium">{apt.patient}</div>
-                        <div className="text-[11px] text-slate-400">{apt.email}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="text-slate-800 font-medium">{apt.staff}</div>
-                        <div className="text-[11px] text-slate-400">{apt.tenant}</div>
-                      </td>
-                      <td className="px-4 py-3 text-slate-600">
-                        <div>{apt.time}</div>
-                        <div className="text-[11px] text-slate-400">{apt.date} &bull; {apt.mode}</div>
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          apt.status === "In Progress"
-                            ? "bg-amber-50 text-amber-700 border border-amber-200/50"
-                            : apt.status === "Confirmed"
-                            ? "bg-blue-50 text-blue-700 border border-blue-200/50"
-                            : apt.status === "Completed"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
-                            : "bg-rose-50 text-rose-700 border border-rose-200/50"
-                        }`}>
-                          {apt.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedAppointment(apt)}
-                          className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs cursor-pointer inline-flex items-center gap-1"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>View</span>
-                        </button>
+                  {isLoading ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-12 text-center text-slate-400">
+                        <div className="inline-flex items-center gap-2">
+                          <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                          <span>Loading appointment telemetry...</span>
+                        </div>
                       </td>
                     </tr>
-                  ))}
+                  ) : filteredAppointments.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-12 text-center text-slate-400">
+                        <div className="flex flex-col items-center justify-center gap-2">
+                          <Calendar className="w-8 h-8 text-slate-300" />
+                          <p className="font-semibold text-slate-600">No appointment telemetry found</p>
+                          <p className="text-[11px] text-slate-400">Try adjusting your search criteria or status filter.</p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredAppointments.map((apt) => (
+                      <tr key={apt.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="px-4 py-3 font-semibold text-slate-900">
+                          <div>{apt.service}</div>
+                          <div className="text-[11px] text-slate-400 font-mono font-normal">{apt.id} &bull; {apt.category} &bull; {apt.price}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="text-slate-800 font-medium">{apt.patient}</div>
+                          <div className="text-[11px] text-slate-400">{apt.email || "No email provided"}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="text-slate-800 font-medium">{apt.staff}</div>
+                          <div className="text-[11px] text-slate-400">{apt.tenant}</div>
+                        </td>
+                        <td className="px-4 py-3 text-slate-600">
+                          <div>{apt.time}</div>
+                          <div className="text-[11px] text-slate-400">{apt.date} &bull; {apt.mode}</div>
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            apt.status === "In Progress"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200/50"
+                              : apt.status === "Confirmed"
+                              ? "bg-blue-50 text-blue-700 border border-blue-200/50"
+                              : apt.status === "Completed"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
+                              : "bg-rose-50 text-rose-700 border border-rose-200/50"
+                          }`}>
+                            {apt.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAppointment(apt)}
+                            className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -300,11 +406,12 @@ export default function SystemMonitoringPage() {
             </div>
             <button
               type="button"
-              onClick={() => showToast("Health telemetry refreshed.")}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer shadow-2xs transition-all"
+              disabled={isRefreshing}
+              onClick={() => loadData(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer shadow-2xs transition-all disabled:opacity-50"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Refresh Telemetry</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+              <span>{isRefreshing ? "Refreshing..." : "Refresh Telemetry"}</span>
             </button>
           </div>
 
@@ -312,46 +419,76 @@ export default function SystemMonitoringPage() {
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-xs font-medium text-slate-500">System Status</span>
               <div className="text-xl font-bold text-emerald-600 mt-1 flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                All Systems Operational
+                <span className={`w-2.5 h-2.5 rounded-full ${telemetry?.isHealthy === false ? "bg-amber-500" : "bg-emerald-500"} animate-pulse`} />
+                {telemetry?.systemStatus || (isLoading ? "Checking systems..." : "Operational")}
               </div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">99.98% 30-day uptime</span>
+              <span className="text-xs text-slate-400 mt-1 inline-block">{telemetry?.uptime30Day || "Realtime status"}</span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-xs font-medium text-slate-500">API Response Time</span>
-              <div className="text-2xl font-bold text-slate-900 mt-1">42 ms</div>
-              <span className="text-xs text-emerald-600 font-semibold mt-1 inline-block">-4ms vs last week</span>
+              <div className="text-2xl font-bold text-slate-900 mt-1">{telemetry?.apiResponseTime || (isLoading ? "..." : "N/A")}</div>
+              <span className="text-xs text-emerald-600 font-semibold mt-1 inline-block">{telemetry?.apiResponseDelta || "Realtime latency"}</span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-xs font-medium text-slate-500">Database Load</span>
-              <div className="text-2xl font-bold text-slate-900 mt-1">18%</div>
-              <span className="text-xs text-slate-500 mt-1 inline-block">PostgreSQL cluster normal</span>
+              <div className="text-2xl font-bold text-slate-900 mt-1">{telemetry?.databaseLoad || (isLoading ? "..." : "0%")}</div>
+              <span className="text-xs text-slate-500 mt-1 inline-block">{telemetry?.databaseLoadLabel || "PostgreSQL cluster"}</span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-xs font-medium text-slate-500">Active Tenant Sessions</span>
-              <div className="text-2xl font-bold text-blue-600 mt-1">1,482</div>
-              <span className="text-xs text-slate-500 mt-1 inline-block">Peak concurrent users</span>
+              <div className="text-2xl font-bold text-blue-600 mt-1">{telemetry?.activeSessions || (isLoading ? "..." : "0")}</div>
+              <span className="text-xs text-slate-500 mt-1 inline-block">Active users</span>
             </div>
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-4">
             <h3 className="font-bold text-slate-900 text-sm">Cluster Service Mesh Status</h3>
             <div className="space-y-3">
-              {monitoringNodes.map((node, i) => (
-                <div key={i} className="flex items-center justify-between p-3.5 rounded-xl border border-slate-100 hover:border-slate-200 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                    <div>
-                      <div className="font-semibold text-slate-900 text-xs">{node.service}</div>
-                      <div className="text-[11px] text-slate-400 font-mono mt-0.5">{node.region} &bull; {node.requests}</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4 text-xs">
-                    <span className="font-mono text-slate-500">{node.latency}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">{node.status}</span>
+              {isLoading && monitoringNodes.length === 0 ? (
+                <div className="p-8 text-center text-slate-400 text-xs">
+                  <div className="inline-flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                    <span>Querying cluster service mesh...</span>
                   </div>
                 </div>
-              ))}
+              ) : monitoringNodes.length === 0 ? (
+                <div className="p-8 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
+                  <Server className="w-8 h-8 text-slate-300" />
+                  <p className="font-semibold text-slate-600">No active services detected</p>
+                  <p className="text-[11px] text-slate-400">Cluster services will appear once running.</p>
+                </div>
+              ) : (
+                monitoringNodes.map((node, i) => {
+                  const isOp = node.status === "Operational";
+                  const isDegraded = node.status === "Degraded";
+                  return (
+                    <div key={i} className="flex items-center justify-between p-3.5 rounded-xl border border-slate-100 hover:border-slate-200 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-2.5 h-2.5 rounded-full ${isOp ? "bg-emerald-500" : isDegraded ? "bg-amber-500" : "bg-slate-400"}`} />
+                        <div>
+                          <div className="font-semibold text-slate-900 text-xs flex items-center gap-1.5">
+                            <span>{node.service}</span>
+                            {isDegraded && <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />}
+                          </div>
+                          <div className="text-[11px] text-slate-400 font-mono mt-0.5">{node.region} &bull; {node.requests}</div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4 text-xs">
+                        <span className="font-mono text-slate-500">{node.latency}</span>
+                        <span className={`px-2 py-0.5 rounded-full font-semibold text-[11px] ${
+                          isOp
+                            ? "bg-emerald-50 text-emerald-700"
+                            : isDegraded
+                            ? "bg-amber-50 text-amber-700"
+                            : "bg-slate-100 text-slate-600"
+                        }`}>
+                          {node.status}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
