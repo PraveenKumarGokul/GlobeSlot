@@ -61,6 +61,10 @@ export default function AdminLayout({ user, onLogout, items }) {
     ? 'Admin Dashboard'
     : location.pathname === '/admin/profile'
     ? 'Admin Profile'
+    : location.pathname === '/admin/settings'
+    ? 'Platform Settings'
+    : location.pathname === '/admin/notifications'
+    ? 'Notifications'
     : (currentItem?.label || 'Admin Dashboard')
 
   return (

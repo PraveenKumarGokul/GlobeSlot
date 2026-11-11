@@ -497,22 +497,16 @@ export default function SubscriptionsPage() {
 
     setIsCancellingSub(true);
     try {
-      const res = await tenantService.cancelSuperAdminSubscription(cancelSubTarget.id, {
+      await tenantService.cancelSuperAdminSubscription(cancelSubTarget.id, {
         reason: cancelReason,
         notifyTenant: cancelConfirmedNotified,
       });
-      const updated = res?.data?.subscription;
-      if (updated) {
-        setSubscriptions((prev) =>
-          prev.map((item) => (item.id === cancelSubTarget.id ? updated : item)),
-        );
-        if (selectedSub && selectedSub.id === cancelSubTarget.id) {
-          setSelectedSub(updated);
-        }
-      } else {
-        await fetchData();
+
+      setSubscriptions((prev) => prev.filter((item) => item.id !== cancelSubTarget.id));
+      if (selectedSub && selectedSub.id === cancelSubTarget.id) {
+        setSelectedSub(null);
       }
-      triggerSubToast(`Cancelled subscription for ${cancelSubTarget.tenantName}.`, "warning");
+      triggerSubToast(`Subscription for ${cancelSubTarget.tenantName} cancelled and removed.`, "warning");
     } catch {
       triggerSubToast(`Failed to cancel subscription for ${cancelSubTarget.tenantName}.`, "error");
     } finally {

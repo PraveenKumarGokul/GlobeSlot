@@ -27,7 +27,10 @@ export const authService = {
   getRoles: () => api.get('/super-admin/users/roles'),
   createRole: (payload) => api.post('/super-admin/users/roles', payload),
   updateRole: (id, payload) => api.put(`/super-admin/users/roles/${id}`, payload),
-  deleteRole: (id) => api.delete(`/super-admin/users/roles/${id}`)
+  deleteRole: (id) => api.delete(`/super-admin/users/roles/${id}`),
+  getProfile: () => api.get('/super-admin/profile'),
+  updateProfile: (payload) => api.put('/super-admin/profile', payload),
+  changePassword: (payload) => api.post('/super-admin/profile/change-password', payload)
 }
 
 export const addressService = {

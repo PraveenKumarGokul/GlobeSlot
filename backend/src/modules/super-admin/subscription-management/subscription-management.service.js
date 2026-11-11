@@ -456,6 +456,10 @@ async function cancelSubscription(id, { reason = "Client requested termination" 
         { providerSubscriptionId: id },
       ],
     },
+    include: {
+      business: true,
+      plan: true,
+    },
   });
 
   if (!existing) {
@@ -464,28 +468,15 @@ async function cancelSubscription(id, { reason = "Client requested termination" 
     throw error;
   }
 
-  const updated = await prisma.subscription.update({
+  await prisma.subscription.delete({
     where: { id: existing.id },
-    data: {
-      status: "CANCELLED",
-      cancelAtPeriodEnd: true,
-    },
-    include: {
-      business: {
-        include: {
-          members: { include: { user: true } },
-          branches: true,
-          staffProfiles: true,
-        },
-      },
-      plan: true,
-      payments: { orderBy: { paidAt: "desc" } },
-    },
   });
 
   return {
     success: true,
-    subscription: formatSubscription(updated, updated.business),
+    deletedId: existing.id,
+    businessId: existing.businessId,
+    message: `Subscription for ${existing.business?.name || "tenant"} deleted successfully.`,
   };
 }
 

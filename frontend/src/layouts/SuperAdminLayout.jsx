@@ -51,7 +51,6 @@ export default function SuperAdminLayout({ user, onLogout, items }) {
         if (p.includes('/analytics')) return permissions.some((x) => x.toLowerCase().includes('analytic') || x.toLowerCase().includes('report'))
         if (p.includes('/monitoring')) return permissions.some((x) => x.toLowerCase().includes('monitor') || x.toLowerCase().includes('system'))
         if (p.includes('/appointments')) return permissions.some((x) => x.toLowerCase().includes('appointment') || x.toLowerCase().includes('monitor'))
-        if (p.includes('/services')) return permissions.some((x) => x.toLowerCase().includes('service'))
         if (p.includes('/announcements')) return permissions.some((x) => x.toLowerCase().includes('announcement') || x.toLowerCase().includes('support'))
         if (p.includes('/audit-logs')) return permissions.some((x) => x.toLowerCase().includes('audit') || x.toLowerCase().includes('log'))
         if (p.includes('/support')) return permissions.some((x) => x.toLowerCase().includes('support'))
@@ -65,6 +64,10 @@ export default function SuperAdminLayout({ user, onLogout, items }) {
     ? (isSubAdmin ? 'Admin Dashboard' : 'Super Admin Dashboard')
     : (location.pathname === '/super-admin/profile' || location.pathname === '/admin/profile')
     ? (isSubAdmin ? 'Admin Profile' : 'Super Admin Profile')
+    : (location.pathname === '/super-admin/settings' || location.pathname === '/admin/settings')
+    ? 'Platform Settings'
+    : (location.pathname === '/super-admin/notifications' || location.pathname === '/admin/notifications')
+    ? 'Notifications'
     : (currentItem?.label || (isSubAdmin ? 'Admin Dashboard' : 'Super Admin Dashboard'))
 
   return (

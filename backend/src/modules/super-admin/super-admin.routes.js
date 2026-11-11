@@ -7,7 +7,7 @@ const subscriptionPlansRoutes = require("./subscription-plans/subscription-plans
 const subscriptionManagementRoutes = require("./subscription-management/subscription-management.routes");
 const billingInvoicesRoutes = require("./billing-invoices/billing-invoices.routes");
 const appointmentsRoutes = require("./appointments/appointments.routes");
-const servicesRoutes = require("./services/services.routes");
+const profileRoutes = require("./profile/profile.routes");
 
 const router = express.Router();
 
@@ -30,7 +30,6 @@ router.use("/billing", billingInvoicesRoutes);
 router.use("/payments", billingInvoicesRoutes);
 router.use("/appointments", appointmentsRoutes);
 router.use("/appointment-monitoring", appointmentsRoutes);
-router.use("/services", servicesRoutes);
-router.use("/service-management", servicesRoutes);
+router.use("/profile", profileRoutes);
 
 module.exports = router;

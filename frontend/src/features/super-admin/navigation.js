@@ -28,7 +28,6 @@ export const superAdminNavigation = [
   { label: 'Subscription & Plans', path: '/super-admin/subscriptions', icon: CreditCard },
   { label: 'Billing & Invoices', path: '/super-admin/billing', icon: Receipt },
   { label: 'Appointment Monitoring', path: '/super-admin/appointments', icon: CalendarDays },
-  { label: 'Service Management', path: '/super-admin/services', icon: Briefcase },
   { label: 'Announcements', path: '/super-admin/announcements', icon: Megaphone },
   { label: 'Reports & Analytics', path: '/super-admin/analytics', icon: BarChart3 },
   { label: 'System Monitoring', path: '/super-admin/monitoring', icon: Activity },

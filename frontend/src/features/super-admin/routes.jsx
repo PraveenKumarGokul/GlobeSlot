@@ -28,7 +28,6 @@ import PlatformUsersPage from './pages/PlatformUsersPage.jsx'
 import SubscriptionsPage from './pages/SubscriptionsPage.jsx'
 import BillingInvoicesPage from './pages/BillingInvoicesPage.jsx'
 import AppointmentMonitoringPage from './pages/AppointmentMonitoringPage.jsx'
-import ServiceManagementPage from './pages/ServiceManagementPage.jsx'
 import AnnouncementsPage from './pages/AnnouncementsPage.jsx'
 import NotificationsPage from './pages/NotificationsPage.jsx'
 import ReportsPage from './pages/ReportsPage.jsx'
@@ -51,7 +50,6 @@ export const superAdminRoutes = (
       <Route path="subscriptions" element={<SubscriptionsPage />} />
       <Route path="billing" element={<BillingInvoicesPage />} />
       <Route path="appointments" element={<AppointmentMonitoringPage />} />
-      <Route path="services" element={<ServiceManagementPage />} />
       <Route path="announcements" element={<AnnouncementsPage />} />
       <Route path="notifications" element={<NotificationsPage />} />
       <Route path="analytics" element={<ReportsPage />} />

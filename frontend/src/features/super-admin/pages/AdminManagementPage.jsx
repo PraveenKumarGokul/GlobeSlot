@@ -35,7 +35,6 @@ const AVAILABLE_PERMISSIONS = [
   { id: "perm_users", label: "User Management", desc: "Manage platform users, customer identities and credentials" },
   { id: "perm_roles", label: "Roles & Permissions", desc: "Review assigned roles, authority levels and permission policies" },
   { id: "perm_appointments", label: "Appointment Monitoring", desc: "Monitor multi-tenant client bookings and session telemetry" },
-  { id: "perm_services", label: "Service Management", desc: "Govern tenant service catalogs, pricing and durations" },
   { id: "perm_subscriptions", label: "Subscription Monitoring", desc: "Oversee recurring billing tiers, renewals and plan upgrades" },
   { id: "perm_payments", label: "Payment & Transactions", desc: "Inspect multi-tenant transactions, payouts and refunds" },
   { id: "perm_reports", label: "Reports & Analytics", desc: "Generate and export business intelligence and utilization reports" },

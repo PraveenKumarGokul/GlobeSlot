@@ -40,14 +40,7 @@ export const tenantService = {
   getSuperAdminAppointmentById: (id) => api.get(`/super-admin/appointments/${id}`),
   updateSuperAdminAppointmentStatus: (id, data) => api.patch(`/super-admin/appointments/${id}/status`, data),
   cancelSuperAdminAppointment: (id, data) => api.post(`/super-admin/appointments/${id}/cancel`, data),
-  getSuperAdminAppointmentStats: () => api.get('/super-admin/appointments/stats'),
-  getSuperAdminServices: (params) => api.get('/super-admin/services', { params }),
-  getSuperAdminServiceById: (id) => api.get(`/super-admin/services/${id}`),
-  createSuperAdminService: (data) => api.post('/super-admin/services', data),
-  updateSuperAdminService: (id, data) => api.put(`/super-admin/services/${id}`, data),
-  updateSuperAdminServiceStatus: (id, data) => api.patch(`/super-admin/services/${id}/status`, data),
-  deleteSuperAdminService: (id) => api.delete(`/super-admin/services/${id}`),
-  getSuperAdminServiceStats: () => api.get('/super-admin/services/stats')
+  getSuperAdminAppointmentStats: () => api.get('/super-admin/appointments/stats')
 }
 
 export default tenantService
