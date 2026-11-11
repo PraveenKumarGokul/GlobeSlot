@@ -202,8 +202,8 @@ export default function ActivityHistoryPage() {
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex flex-wrap gap-2" aria-label="Filter activity category">
               {CATEGORIES.map(({ id, label }) => (
-                <button className="cursor-pointer" key={id} type="button" onClick={() => setFilter(id)} aria-pressed={filter === id}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${filter === id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
+                <button key={id} type="button" onClick={() => setFilter(id)} aria-pressed={filter === id}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer transition ${filter === id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
                   {label} <span className={filter === id ? 'ml-1 text-blue-100' : 'ml-1 text-slate-400'}>{counts[id]}</span>
                 </button>
               ))}
@@ -238,7 +238,7 @@ export default function ActivityHistoryPage() {
             </ol>
             {visibleCount < filteredItems.length && (
               <div className="border-t border-slate-100 p-4 text-center">
-                <button className="cursor-pointer" type="button" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                <button type="button" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)} className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                   Show more activity
                 </button>
               </div>

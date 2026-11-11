@@ -2,7 +2,7 @@ import { Route, Navigate, Outlet } from 'react-router-dom'
 import CustomerLayout from '../../layouts/CustomerLayout.jsx'
 import { useAuth } from '../../hooks/useAuth.js'
 
-function CustomerGuard() {
+export function CustomerGuard() {
   const { user, loading } = useAuth()
   if (loading) return null
   if (!user) return <Navigate to="/login" replace />

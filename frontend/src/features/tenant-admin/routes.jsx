@@ -2,7 +2,7 @@ import { Route, Navigate, Outlet } from 'react-router-dom'
 import TenantAdminLayout from '../../layouts/TenantAdminLayout.jsx'
 import { useAuth } from '../../hooks/useAuth.js'
 
-function TenantAdminGuard() {
+export function TenantAdminGuard() {
   const { user, loading } = useAuth()
   if (loading) return null
   if (!user) return <Navigate to="/login" replace />

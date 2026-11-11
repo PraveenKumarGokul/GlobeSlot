@@ -2,7 +2,7 @@ import { Route, Navigate, Outlet } from 'react-router-dom'
 import SuperAdminLayout from '../../layouts/SuperAdminLayout.jsx'
 import { useAuth } from '../../hooks/useAuth.js'
 
-function SuperAdminGuard() {
+export function SuperAdminGuard() {
   const { user, loading } = useAuth()
   if (loading) return null
   if (!user) return <Navigate to="/login" replace />

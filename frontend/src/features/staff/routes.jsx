@@ -2,7 +2,7 @@ import { Route, Navigate, Outlet } from 'react-router-dom'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
 import { useAuth } from '../../hooks/useAuth.js'
 
-function StaffGuard() {
+export function StaffGuard() {
   const { user, loading } = useAuth()
   if (loading) return null
   if (!user) return <Navigate to="/login" replace />

@@ -422,7 +422,6 @@ export default function StaffManagementPage() {
                   </div>
 
                   <button
-                    className="cursor-pointer"
                     type="button"
                     onClick={() => toggleStaffDetails(member)}
                     aria-expanded={selectedMember}
@@ -453,7 +452,6 @@ export default function StaffManagementPage() {
               </h2>
             </div>
             <button
-              className="cursor-pointer"
               type="button"
               onClick={() => setSelected(null)}
               aria-label="Close staff details"
