@@ -1,0 +1,99 @@
+{
+  "durationSec": 41.75,
+  "totalActions": 17,
+  "totalErrors": 2,
+  "errorRate": 10.53,
+  "throughputRps": 0.41,
+  "errorDetails": [
+    {
+      "timestamp": 1794394418536,
+      "role": "SUPER_ADMIN",
+      "userIndex": 1,
+      "error": "page.goto: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:4173/super-admin/support\", waiting until \"domcontentloaded\"\u001b[22m\n"
+    },
+    {
+      "timestamp": 1794394421597,
+      "role": "TENANT_ADMIN",
+      "userIndex": 3,
+      "error": "page.goto: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:4173/tenant-admin/services\", waiting until \"domcontentloaded\"\u001b[22m\n"
+    }
+  ],
+  "pageLoad": {
+    "avg": 3046.59,
+    "p50": 1703,
+    "p90": 3582,
+    "p95": 26350,
+    "p99": 26350,
+    "min": 156,
+    "max": 26350
+  },
+  "responseTime": {
+    "avg": 3046.59,
+    "p50": 1703,
+    "p90": 3582,
+    "p95": 26350
+  },
+  "domContentLoaded": {
+    "avg": 2698.65,
+    "p50": 1582.1,
+    "p95": 22478.1
+  },
+  "coreWebVitals": {
+    "fcpAvg": 5346,
+    "lcpAvg": 0,
+    "clsAvg": 0
+  },
+  "memory": {
+    "avgMb": 9.54,
+    "maxMb": 9.54
+  },
+  "roleBreakdown": {
+    "ADMIN": {
+      "count": 3,
+      "loadTimes": [
+        272,
+        1711,
+        3313
+      ],
+      "errors": 0
+    },
+    "SUPER_ADMIN": {
+      "count": 3,
+      "loadTimes": [
+        252,
+        1737,
+        3388
+      ],
+      "errors": 1
+    },
+    "TENANT_ADMIN": {
+      "count": 3,
+      "loadTimes": [
+        303,
+        1703,
+        3352
+      ],
+      "errors": 1
+    },
+    "STAFF": {
+      "count": 3,
+      "loadTimes": [
+        433,
+        438,
+        3582
+      ],
+      "errors": 0
+    },
+    "CUSTOMER": {
+      "count": 5,
+      "loadTimes": [
+        330,
+        1180,
+        3292,
+        26350,
+        156
+      ],
+      "errors": 0
+    }
+  }
+}

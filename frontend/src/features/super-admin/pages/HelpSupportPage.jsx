@@ -23,7 +23,7 @@ import {
 import tenantService from "../../../services/tenantService.js";
 
 const INITIAL_TICKETS = [
-  { id: "TICK-4091", realId: "TICK-4091", subject: "Custom domain SSL certificate renewal delay", tenant: "Atlas Consulting", priority: "High", status: "Open", time: "25m ago", requester: "Julian Drake", requesterEmail: "j.drake@atlasconsulting.com", category: "Technical", assignedAgent: "Alex Morgan (Super Admin)", message: "Our apex domain certificates are reporting pending DNS verification.", responses: [] },
+  { id: "TICK-4091", realId: "TICK-4091", subject: "Custom domain SSL certificate renewal delay", tenant: "Atlas Consulting", priority: "High", status: "Open", time: "25m ago", requester: "Julian Drake", requesterEmail: "j.drake@atlasconsulting.com", category: "Technical", assignedAgent: "David Chen (Technical Lead)", message: "Our apex domain certificates are reporting pending DNS verification.", responses: [] },
   { id: "TICK-4088", realId: "TICK-4088", subject: "Assistance with bulk staff CSV roster import", tenant: "Wellness Health Clinic", priority: "Medium", status: "In Progress", time: "2h ago", requester: "Dr. Evelyn Reed", requesterEmail: "evelyn@wellnesshealth.com", category: "Onboarding", assignedAgent: "Sarah Connor (Platform Ops)", message: "Need confirmation on required column formats for 40+ practitioner schedules.", responses: [] },
   { id: "TICK-4082", realId: "TICK-4082", subject: "Webhook delivery failure investigation", tenant: "Studio North", priority: "High", status: "Open", time: "4h ago", requester: "Marcus Vance", requesterEmail: "m.vance@studionorth.io", category: "Billing", assignedAgent: "David Chen (Tech Lead)", message: "Stripe invoice event delivery endpoint returned 502 gateway error.", responses: [] },
   { id: "TICK-4075", realId: "TICK-4075", subject: "Upgrade tier inquiry for additional branches", tenant: "Horizon Dental", priority: "Low", status: "Resolved", time: "1d ago", requester: "Dr. Clara Thorne", requesterEmail: "clara@horizondental.org", category: "Billing", assignedAgent: "Elena Rostova (Billing Ops)", message: "Inquiry on volume discounts when adding a third regional clinic.", responses: [] }
@@ -463,7 +463,7 @@ export default function HelpSupportPage() {
 
       {isCreateModalOpen && (
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto overflow-x-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto overflow-x-hidden no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             <div className="flex items-start justify-between pb-3.5 border-b border-slate-100">
               <div>
                 <h3 className="font-bold text-slate-900 text-base">Register Support Ticket</h3>
@@ -515,40 +515,43 @@ export default function HelpSupportPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">Category</label>
-                  <ThemedSelect
-                    value={newTicketForm.category}
-                    onChange={(val) => setNewTicketForm({ ...newTicketForm, category: val })}
-                    options={TICKET_CATEGORY_OPTIONS.filter((c) => c.value !== "ALL")}
-                    className="w-full"
-                    menuClassName="w-full"
-                    buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
-                  />
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-700">Category</label>
+                    <ThemedSelect
+                      value={newTicketForm.category}
+                      onChange={(val) => setNewTicketForm({ ...newTicketForm, category: val })}
+                      options={TICKET_CATEGORY_OPTIONS.filter((c) => c.value !== "ALL")}
+                      className="w-full"
+                      menuClassName="w-full min-w-full"
+                      buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-700">Priority Level</label>
+                    <ThemedSelect
+                      value={newTicketForm.priority}
+                      onChange={(val) => setNewTicketForm({ ...newTicketForm, priority: val })}
+                      options={TICKET_PRIORITY_OPTIONS.filter((p) => p.value !== "ALL")}
+                      className="w-full"
+                      menuClassName="w-full min-w-full"
+                      buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
+                    />
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">Priority Level</label>
-                  <ThemedSelect
-                    value={newTicketForm.priority}
-                    onChange={(val) => setNewTicketForm({ ...newTicketForm, priority: val })}
-                    options={TICKET_PRIORITY_OPTIONS.filter((p) => p.value !== "ALL")}
-                    className="w-full"
-                    menuClassName="w-full"
-                    buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
-                  />
-                </div>
-              </div>
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">Assigned Operator</label>
-                <ThemedSelect
-                  value={newTicketForm.assignedAgent}
-                  onChange={(val) => setNewTicketForm({ ...newTicketForm, assignedAgent: val })}
-                  options={operatorOptions}
-                  className="w-full"
-                  menuClassName="w-full"
-                  buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
-                />
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-700">Assigned Operator</label>
+                  <ThemedSelect
+                    value={newTicketForm.assignedAgent}
+                    onChange={(val) => setNewTicketForm({ ...newTicketForm, assignedAgent: val })}
+                    options={operatorOptions}
+                    align="right"
+                    className="w-full"
+                    menuClassName="w-full min-w-full"
+                    buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1.5">

@@ -138,14 +138,13 @@ async function ensureSeedTickets() {
 }
 
 async function getAdminOperators() {
-  const superAdmin = await prisma.user.findFirst({
-    where: { role: "SUPER_ADMIN" },
-  });
-
   const admins = await prisma.user.findMany({
     where: {
       role: "ADMIN",
       isActive: true,
+      adminProfile: {
+        superAdminId: { not: null },
+      },
     },
     include: {
       adminProfile: true,
@@ -156,17 +155,6 @@ async function getAdminOperators() {
   const operators = [
     { value: "Unassigned", label: "Unassigned", id: null, role: "NONE" },
   ];
-
-  if (superAdmin) {
-    const sName = superAdmin.fullName || superAdmin.name || "Super Admin";
-    operators.push({
-      value: `${sName} (Super Admin)`,
-      label: `${sName} (Super Admin)`,
-      id: superAdmin.id,
-      name: sName,
-      role: "SUPER_ADMIN",
-    });
-  }
 
   for (const admin of admins) {
     const aName = admin.fullName || admin.name || admin.email;

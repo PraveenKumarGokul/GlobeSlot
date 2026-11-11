@@ -1,0 +1,68 @@
+import process from 'process'
+
+export const LOAD_TEST_CONFIG = {
+  baseUrl: process.env.LOAD_TEST_URL || 'http://127.0.0.1:4173',
+  port: 4173,
+  totalUsers: 50,
+  rampUpDurationMs: 10000,
+  actionTimeoutMs: 15000,
+  navigationTimeoutMs: 30000,
+  thinkTimeMinMs: 250,
+  thinkTimeMaxMs: 750,
+  distribution: {
+    superAdmin: 2,
+    admin: 5,
+    tenantAdmin: 10,
+    staff: 13,
+    customer: 20,
+  },
+  mockAuthUsers: {
+    superAdmin: {
+      id: 'usr-super-admin-1',
+      name: 'Alex Morgan',
+      email: 'alex.morgan@globeslot.com',
+      role: 'SUPER_ADMIN',
+      token: 'mock-super-admin-token-50',
+    },
+    admin: {
+      id: 'usr-admin-1',
+      name: 'Sarah Connor',
+      email: 'sarah.connor@globeslot.com',
+      role: 'ADMIN',
+      department: 'Platform Operations',
+      permissions: [
+        'Manage Tenants',
+        'Platform Analytics',
+        'System Monitoring',
+        'Audit Logs Access',
+        'Billing & Subscriptions',
+        'Customer Support',
+        'Manage Platform Users',
+      ],
+      token: 'mock-admin-token-50',
+    },
+    tenantAdmin: {
+      id: 'usr-tenant-1',
+      name: 'Dr. Clara Thorne',
+      email: 'clara@wellnesshealth.com',
+      role: 'TENANT_ADMIN',
+      businessName: 'Wellness Health Center',
+      token: 'mock-tenant-admin-token-50',
+    },
+    staff: {
+      id: 'usr-staff-1',
+      name: 'Sophie Martin',
+      email: 'sophie.martin@globeslot.com',
+      role: 'STAFF',
+      designation: 'Clinical Specialist',
+      token: 'mock-staff-token-50',
+    },
+    customer: {
+      id: 'usr-cust-1',
+      name: 'Rachel Green',
+      email: 'rachel.green@example.com',
+      role: 'CUSTOMER',
+      token: 'mock-customer-token-50',
+    },
+  },
+}
