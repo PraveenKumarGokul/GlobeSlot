@@ -354,6 +354,8 @@ export default function AppointmentMonitoringPage() {
                 setCurrentPage(1);
               }}
               options={tenantOptions}
+              align="right"
+              menuClassName="min-w-64 max-w-sm"
             />
           </div>
         </div>
@@ -366,7 +368,7 @@ export default function AppointmentMonitoringPage() {
                 <th className="px-5 py-3.5">Tenant Workspace</th>
                 <th className="px-5 py-3.5">Customer</th>
                 <th className="px-5 py-3.5">Staff &amp; Service</th>
-                <th className="px-5 py-3.5">Schedule</th>
+                <th className="px-5 py-3.5 whitespace-nowrap">Schedule</th>
                 <th className="px-5 py-3.5 text-center">Status</th>
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
@@ -416,9 +418,19 @@ export default function AppointmentMonitoringPage() {
                       </div>
                     </td>
 
-                    <td className="px-5 py-3.5">
-                      <div className="font-medium text-slate-800">{apt.time}</div>
-                      <div className="text-[11px] text-slate-400">{apt.amount}</div>
+                    <td className="px-5 py-3.5 whitespace-nowrap">
+                      {(() => {
+                        const idx = apt.time ? apt.time.lastIndexOf(",") : -1;
+                        const dayText = idx !== -1 ? apt.time.slice(0, idx).trim() : apt.time;
+                        const timeText = idx !== -1 ? apt.time.slice(idx + 1).trim() : "";
+                        return (
+                          <div className="flex flex-col">
+                            <span className="font-medium text-slate-800 whitespace-nowrap">{dayText}</span>
+                            {timeText && <span className="text-xs text-slate-500 font-medium whitespace-nowrap">{timeText}</span>}
+                            <span className="text-[11px] text-slate-400 whitespace-nowrap">{apt.amount}</span>
+                          </div>
+                        );
+                      })()}
                     </td>
 
                     <td className="px-5 py-3.5 text-center">

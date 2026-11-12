@@ -10,7 +10,6 @@ import {
   Briefcase,
   Megaphone,
   BarChart3,
-  Activity,
   FileText,
   LifeBuoy,
   UserCheck
@@ -24,10 +23,9 @@ export const superAdminNavigation = [
   { label: 'User Management', path: '/super-admin/users', icon: Users },
   { label: 'Subscription & Plans', path: '/super-admin/subscriptions', icon: CreditCard },
   { label: 'Billing & Invoices', path: '/super-admin/billing', icon: Receipt },
-  { label: 'Appointment Monitoring', path: '/super-admin/appointments', icon: CalendarDays },
+  { label: 'Appointments', path: '/super-admin/appointments', icon: CalendarDays },
   { label: 'Announcements', path: '/super-admin/announcements', icon: Megaphone },
   { label: 'Reports & Analytics', path: '/super-admin/analytics', icon: BarChart3 },
-  { label: 'System Monitoring', path: '/super-admin/monitoring', icon: Activity },
   { label: 'Audit Logs', path: '/super-admin/audit-logs', icon: FileText },
   { label: 'Help & Support', path: '/super-admin/support', icon: LifeBuoy, badge: 3 }
 ]

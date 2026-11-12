@@ -2426,20 +2426,20 @@ export default function SubscriptionsPage() {
 
                   <div className="mt-4 pt-3.5 border-t border-slate-100 space-y-2">
                     <div className="flex items-center justify-between text-xs text-slate-600 font-medium">
-                      <span>Staff Limit:</span>
-                      <span className="font-semibold text-slate-900">
+                      <span className="shrink-0">Staff Limit:</span>
+                      <span className="font-semibold text-slate-900 text-right">
                         {tier.seats}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-slate-600 font-medium">
-                      <span>Cloud Storage:</span>
-                      <span className="font-semibold text-slate-900">
+                      <span className="shrink-0">Cloud Storage:</span>
+                      <span className="font-semibold text-slate-900 text-right">
                         {tier.storage}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-slate-600 font-medium">
-                      <span>API Quota:</span>
-                      <span className="font-semibold text-slate-900 truncate max-w-30">
+                      <span className="shrink-0">API Quota:</span>
+                      <span className="font-semibold text-slate-900 text-right">
                         {tier.apiQuota}
                       </span>
                     </div>
@@ -2465,28 +2465,17 @@ export default function SubscriptionsPage() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-1">
+                  <div className="grid grid-cols-2 gap-2 pt-1">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         setViewingPlan(tier);
                       }}
-                      className="px-2 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <Eye className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                       <span>View</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingPlan(tier);
-                      }}
-                      className="px-2 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                    >
-                      <Pencil className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                      <span>Edit</span>
                     </button>
                     {tier.status === "Archived" ? (
                       <button
@@ -2495,7 +2484,7 @@ export default function SubscriptionsPage() {
                           e.stopPropagation();
                           handleInitiateArchivePlan(tier);
                         }}
-                        className="px-2 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                         title="Unarchive Plan"
                       >
                         <ArchiveRestore className="w-3.5 h-3.5 text-emerald-600 stroke-[2.2] shrink-0" />
@@ -2513,7 +2502,7 @@ export default function SubscriptionsPage() {
                           e.stopPropagation();
                           handleInitiateArchivePlan(tier);
                         }}
-                        className="px-2 py-1.5 rounded-lg border border-amber-200 bg-amber-50/80 hover:bg-amber-100 text-amber-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50/80 hover:bg-amber-100 text-amber-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                         title="Archive Plan"
                       >
                         <Archive className="w-3.5 h-3.5 text-amber-600 shrink-0" />
@@ -2526,7 +2515,7 @@ export default function SubscriptionsPage() {
                           e.stopPropagation();
                           handleInitiateDeletePlan(tier);
                         }}
-                        className="px-2 py-1.5 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                         title="Delete Plan"
                       >
                         <Trash2 className="w-3.5 h-3.5 text-rose-600 shrink-0" />

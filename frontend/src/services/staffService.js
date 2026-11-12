@@ -13,7 +13,10 @@ export const staffService = {
   updateAppointment: (id, data) => api.put(`/staff/appointments/${id}`, data),
   updateAppointmentStatus: (id, status, extra = {}) => api.patch(`/staff/appointments/${id}/status`, { status, ...extra }),
   rescheduleAppointment: (id, data) => api.post(`/staff/appointments/${id}/reschedule`, data),
-  cancelAppointment: (id, reason) => api.post(`/staff/appointments/${id}/cancel`, { reason })
+  cancelAppointment: (id, reason) => api.post(`/staff/appointments/${id}/cancel`, { reason }),
+  getSchedule: (params) => api.get('/staff/schedule', { params }),
+  updateSchedule: (schedules) => api.put('/staff/schedule', { schedules }),
+  blockTime: (data) => api.post('/staff/schedule/block', data)
 }
 
 export default staffService

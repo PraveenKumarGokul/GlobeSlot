@@ -5,17 +5,14 @@ import tenantService from "../../../services/tenantService.js";
 import {
   Activity,
   AlertCircle,
-  ArrowUpRight,
   Building2,
   Calendar,
-  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
   CreditCard,
-  Download,
   ExternalLink,
+  PieChart,
   Search,
   Shield,
   TrendingUp,
@@ -26,29 +23,50 @@ import {
 import PlatformStats from "../components/PlatformStats.jsx";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 
-function buildSmoothLinePath(points) {
-  if (!points || points.length === 0) return "";
-  let d = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[i === 0 ? 0 : i - 1];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[i + 2] || p2;
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x} ${p2.y}`;
+function normalizeGrowthPoints(points) {
+  if (!points || points.length === 0) return [];
+  const n = points.length;
+  const paddingX = 4;
+  const availWidth = 100 - paddingX * 2;
+  const step = n > 1 ? availWidth / (n - 1) : 0;
+
+  const rawValues = points.map((p) => Number(p.value) || 0);
+  const minVal = Math.min(...rawValues);
+  const maxVal = Math.max(...rawValues);
+  const valRange = maxVal - minVal;
+
+  return points.map((pt, idx) => {
+    const pctX = paddingX + idx * step;
+    let normRatio = 0.5;
+    if (valRange > 0) {
+      normRatio = ((Number(pt.value) || 0) - minVal) / valRange;
+    }
+    const pctY = 90 - normRatio * 65;
+    return {
+      ...pt,
+      pctX,
+      pctY,
+    };
+  });
+}
+
+function buildSmoothLinePath(normalizedPoints) {
+  if (!normalizedPoints || normalizedPoints.length === 0) return "";
+  let d = `M ${normalizedPoints[0].pctX} ${normalizedPoints[0].pctY}`;
+  for (let i = 0; i < normalizedPoints.length - 1; i++) {
+    const p0 = normalizedPoints[i === 0 ? 0 : i - 1];
+    const p1 = normalizedPoints[i];
+    const p2 = normalizedPoints[i + 1];
+    const p3 = normalizedPoints[i + 2] || p2;
+    const cp1x = p1.pctX + (p2.pctX - p0.pctX) / 6;
+    const cp1y = p1.pctY + (p2.pctY - p0.pctY) / 6;
+    const cp2x = p2.pctX - (p3.pctX - p1.pctX) / 6;
+    const cp2y = p2.pctY - (p3.pctY - p1.pctY) / 6;
+    d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2.pctX.toFixed(2)} ${p2.pctY.toFixed(2)}`;
   }
   return d;
 }
 
-const DATE_RANGE_OPTIONS = [
-  { value: "7d", label: "Last 7 Days" },
-  { value: "30d", label: "Last 30 Days" },
-  { value: "90d", label: "Last 90 Days" },
-  { value: "ytd", label: "Year to Date" },
-];
 
 const STATUS_FILTER_OPTIONS = [
   { value: "ALL", label: "All Statuses" },
@@ -66,12 +84,8 @@ const PLAN_FILTER_OPTIONS = [
 
 export default function SuperAdminDashboardPage() {
   const { user: authUser } = useAuth();
-  const adminName = authUser?.name || authUser?.fullName || "Administrator";
-  const adminEmail = authUser?.email || "admin@globeslot.com";
   const adminRoleLabel = authUser?.roleLabel || "Super Admin";
-  const accountId = authUser?.id || authUser?.uid || "";
 
-  const [dateRange, setDateRange] = useState("30d");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [planFilter, setPlanFilter] = useState("ALL");
@@ -82,7 +96,7 @@ export default function SuperAdminDashboardPage() {
   const [dashboardGrowth, setDashboardGrowth] = useState([]);
   const [dashboardAppointmentBars, setDashboardAppointmentBars] = useState([]);
   const [dashboardUsers, setDashboardUsers] = useState([]);
-  const [dashboardPlatformUsage, setDashboardPlatformUsage] = useState(null);
+  const [dashboardSubscriptionPlans, setDashboardSubscriptionPlans] = useState([]);
   const [dashboardSummary, setDashboardSummary] = useState(null);
   const [selectedTenant, setSelectedTenant] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
@@ -95,7 +109,7 @@ export default function SuperAdminDashboardPage() {
     let isMounted = true;
     (async () => {
       try {
-        const res = await tenantService.getSuperAdminDashboard({ dateRange });
+        const res = await tenantService.getSuperAdminDashboard();
         if (!isMounted) return;
         const d = res.data?.data || res.data;
         if (d) {
@@ -114,11 +128,11 @@ export default function SuperAdminDashboardPage() {
           if (Array.isArray(d.users)) {
             setDashboardUsers(d.users);
           }
+          if (Array.isArray(d.subscriptionPlans)) {
+            setDashboardSubscriptionPlans(d.subscriptionPlans);
+          }
           if (Array.isArray(d.stats)) {
             setDashboardStats(d.stats);
-          }
-          if (d.platformUsage) {
-            setDashboardPlatformUsage(d.platformUsage);
           }
           if (d.summary) {
             setDashboardSummary(d.summary);
@@ -131,7 +145,7 @@ export default function SuperAdminDashboardPage() {
     return () => {
       isMounted = false;
     };
-  }, [dateRange]);
+  }, []);
 
   const stats = useMemo(() => {
     if (dashboardStats && Array.isArray(dashboardStats)) {
@@ -180,14 +194,6 @@ export default function SuperAdminDashboardPage() {
         icon: CreditCard,
         iconBg: "bg-sky-50 text-sky-600",
       },
-      {
-        label: "System Uptime",
-        value: "99.98%",
-        change: "Optimal",
-        description: "30-day SLA",
-        icon: Activity,
-        iconBg: "bg-teal-50 text-teal-600",
-      },
     ];
   }, [dashboardStats]);
 
@@ -198,28 +204,6 @@ export default function SuperAdminDashboardPage() {
     }, 3200);
   };
 
-  const handleExportReport = () => {
-    const csvHeader =
-      "Tenant ID,Business Name,Contact,Email,Plan,Status,Users,Registration Date\n";
-    const csvRows = tenants
-      .map(
-        (t) =>
-          `"${t.id}","${t.name}","${t.contact}","${t.email}","${t.plan}","${t.status}",${t.usersCount},"${t.registrationDate}"`,
-      )
-      .join("\n");
-    const blob = new Blob([csvHeader + csvRows], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `reports-analytics-${dateRange}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    showToast("Report exported successfully as CSV");
-  };
 
   const handleUpdateTenantStatus = async (id, newStatus) => {
     try {
@@ -233,55 +217,6 @@ export default function SuperAdminDashboardPage() {
     } catch (err) {
       showToast(
         err.response?.data?.message || "Failed to update tenant status.",
-      );
-    }
-  };
-
-  const handleApproveRequest = async (request) => {
-    try {
-      await tenantService.approveDashboardTenant(request.id);
-      setApprovals((prev) => prev.filter((item) => item.id !== request.id));
-      setTenants((prev) => {
-        const exists = prev.some((t) => t.id === request.id);
-        if (exists) {
-          return prev.map((t) =>
-            t.id === request.id ? { ...t, status: "Active" } : t,
-          );
-        }
-        return [
-          {
-            id: request.id,
-            name: request.businessName,
-            domain: `${request.businessName.toLowerCase().replace(/[^a-z0-9]/g, "")}.globeslot.io`,
-            contact: request.contactName,
-            email: request.email,
-            plan: request.plan.includes("Enterprise") ? "Enterprise" : "Pro",
-            status: "Active",
-            usersCount: 1,
-            registrationDate: "Just now",
-          },
-          ...prev,
-        ];
-      });
-      showToast(`Approved registration for ${request.businessName}`);
-    } catch (err) {
-      showToast(
-        err.response?.data?.message ||
-          "Failed to approve registration request.",
-      );
-    }
-  };
-
-  const handleRejectRequest = async (request) => {
-    try {
-      await tenantService.rejectDashboardTenant(request.id, {
-        reason: "Criteria not met",
-      });
-      setApprovals((prev) => prev.filter((item) => item.id !== request.id));
-      showToast(`Rejected registration request for ${request.businessName}`);
-    } catch (err) {
-      showToast(
-        err.response?.data?.message || "Failed to reject registration request.",
       );
     }
   };
@@ -311,14 +246,21 @@ export default function SuperAdminDashboardPage() {
     return filteredTenants.slice(startIndex, startIndex + itemsPerPage);
   }, [filteredTenants, currentPage]);
 
-  const linePath = useMemo(
-    () => buildSmoothLinePath(dashboardGrowth),
+  const normalizedGrowthPoints = useMemo(
+    () => normalizeGrowthPoints(dashboardGrowth),
     [dashboardGrowth],
   );
+
+  const linePath = useMemo(
+    () => buildSmoothLinePath(normalizedGrowthPoints),
+    [normalizedGrowthPoints],
+  );
   const areaPath = useMemo(() => {
-    if (!dashboardGrowth.length) return "";
-    return `${linePath} L ${dashboardGrowth[dashboardGrowth.length - 1].x} 135 L ${dashboardGrowth[0].x} 135 Z`;
-  }, [linePath, dashboardGrowth]);
+    if (!normalizedGrowthPoints.length) return "";
+    const lastX = normalizedGrowthPoints[normalizedGrowthPoints.length - 1].pctX;
+    const firstX = normalizedGrowthPoints[0].pctX;
+    return `${linePath} L ${lastX} 100 L ${firstX} 100 Z`;
+  }, [linePath, normalizedGrowthPoints]);
 
   return (
     <div className="space-y-6">
@@ -440,43 +382,19 @@ export default function SuperAdminDashboardPage() {
         </div>
       )}
 
-      <div className="bg-[#6D28D9] rounded-2xl p-6 sm:p-7 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-medium border border-white/20">
-              {adminRoleLabel}
-            </span>
-            <span className="text-xs text-[#EDE9FE] font-mono">
-              {adminEmail}
-            </span>
-            {accountId && (
-              <span className="text-[10px] text-[#C4B5FD] font-mono bg-white/10 px-2 py-0.5 rounded">
-                ID: {accountId.slice(0, 8)}
-              </span>
-            )}
-          </div>
+      <div className="bg-[#6D28D9] rounded-2xl p-6 sm:p-8 text-white shadow-sm">
+        <div className="space-y-2">
           <h2
-            className="text-xl sm:text-2xl font-bold tracking-tight text-white"
+            className="text-2xl sm:text-3xl font-bold tracking-tight text-white"
             style={{ color: "#ffffff" }}
           >
-            Welcome back, {adminName}
+            Welcome, {adminRoleLabel}
           </h2>
-          <p className="text-sm text-[#EDE9FE] max-w-2xl">
+          <p className="text-sm sm:text-base text-[#EDE9FE] leading-relaxed">
             Monitor multi-tenant infrastructure, evaluate pending tenant
             onboarding requests, and audit real-time system metrics across all
             clusters.
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            to="/super-admin/tenants"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#6D28D9] text-sm font-semibold hover:bg-[#F5F3FF] transition-all shadow-sm"
-          >
-            <span>Review Pending Approvals</span>
-            <span className="px-2 py-0.5 rounded-full bg-[#EDE9FE] text-[#6D28D9] text-xs font-bold">
-              {approvals.length}
-            </span>
-          </Link>
         </div>
       </div>
 
@@ -523,24 +441,9 @@ export default function SuperAdminDashboardPage() {
             telemetry
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <ThemedSelect
-            icon={Calendar}
-            value={dateRange}
-            onChange={(val) => setDateRange(val)}
-            options={DATE_RANGE_OPTIONS}
-          />
-          <button
-            onClick={handleExportReport}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all active:scale-98 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
-            <span>Export Report</span>
-          </button>
-        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-80">
           <div>
             <div className="flex items-center justify-between">
@@ -554,7 +457,9 @@ export default function SuperAdminDashboardPage() {
               </div>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/50">
                 <TrendingUp className="w-3 h-3" />
-                {dashboardSummary?.totalTenants ? `+${dashboardSummary.totalTenants}` : "0"}
+                {dashboardSummary?.totalTenants
+                  ? `+${dashboardSummary.totalTenants}`
+                  : "0"}
               </span>
             </div>
 
@@ -571,7 +476,7 @@ export default function SuperAdminDashboardPage() {
           <div className="relative w-full h-35 mt-2">
             <svg
               className="w-full h-full overflow-visible"
-              viewBox="0 0 388 140"
+              viewBox="0 0 100 100"
               preserveAspectRatio="none"
             >
               <defs>
@@ -582,37 +487,40 @@ export default function SuperAdminDashboardPage() {
                   x2="0"
                   y2="1"
                 >
-                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.28" />
+                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.25" />
                   <stop offset="100%" stopColor="#2563eb" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
 
               <line
-                x1="20"
+                x1="0"
                 y1="25"
-                x2="368"
+                x2="100"
                 y2="25"
                 stroke="#f1f5f9"
                 strokeWidth="1"
-                strokeDasharray="3 3"
+                strokeDasharray="2 2"
+                vectorEffect="non-scaling-stroke"
               />
               <line
-                x1="20"
-                y1="65"
-                x2="368"
-                y2="65"
+                x1="0"
+                y1="55"
+                x2="100"
+                y2="55"
                 stroke="#f1f5f9"
                 strokeWidth="1"
-                strokeDasharray="3 3"
+                strokeDasharray="2 2"
+                vectorEffect="non-scaling-stroke"
               />
               <line
-                x1="20"
-                y1="105"
-                x2="368"
-                y2="105"
+                x1="0"
+                y1="85"
+                x2="100"
+                y2="85"
                 stroke="#f1f5f9"
                 strokeWidth="1"
-                strokeDasharray="3 3"
+                strokeDasharray="2 2"
+                vectorEffect="non-scaling-stroke"
               />
 
               <path d={areaPath} fill="url(#tenantGrowthGrad)" />
@@ -623,20 +531,34 @@ export default function SuperAdminDashboardPage() {
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
               />
 
-              {dashboardGrowth.map((pt, idx) => (
+              {normalizedGrowthPoints.map((pt, idx) => (
                 <g key={idx}>
-                  <circle
-                    cx={pt.x}
-                    cy={pt.y}
-                    r={activeGrowthPoint?.month === pt.month ? 5 : 3.5}
-                    fill="#ffffff"
+                  <line
+                    x1={pt.pctX}
+                    y1={pt.pctY}
+                    x2={pt.pctX}
+                    y2={pt.pctY}
                     stroke="#2563eb"
-                    strokeWidth="2.5"
+                    strokeWidth={activeGrowthPoint?.month === pt.month ? 10 : 8}
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
                     className="cursor-pointer transition-all"
                     onMouseEnter={() => setActiveGrowthPoint(pt)}
                     onMouseLeave={() => setActiveGrowthPoint(null)}
+                  />
+                  <line
+                    x1={pt.pctX}
+                    y1={pt.pctY}
+                    x2={pt.pctX}
+                    y2={pt.pctY}
+                    stroke="#ffffff"
+                    strokeWidth={activeGrowthPoint?.month === pt.month ? 5 : 4}
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                    className="cursor-pointer transition-all pointer-events-none"
                   />
                 </g>
               ))}
@@ -644,8 +566,8 @@ export default function SuperAdminDashboardPage() {
 
             {activeGrowthPoint && (
               <div
-                className="absolute -top-3 z-10 px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold shadow-md pointer-events-none transform -translate-x-1/2"
-                style={{ left: `${(activeGrowthPoint.x / 388) * 100}%` }}
+                className="absolute -top-3 z-10 px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold shadow-md pointer-events-none transform -translate-x-1/2 whitespace-nowrap"
+                style={{ left: `${activeGrowthPoint.pctX}%` }}
               >
                 {activeGrowthPoint.month}: {activeGrowthPoint.value} tenants
               </div>
@@ -671,7 +593,9 @@ export default function SuperAdminDashboardPage() {
                 </p>
               </div>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/50">
-                {dashboardSummary?.totalAppointments ? `${dashboardSummary.totalAppointments} logged` : "0"}
+                {dashboardSummary?.totalAppointments
+                  ? `${dashboardSummary.totalAppointments} logged`
+                  : "0"}
               </span>
             </div>
 
@@ -727,101 +651,21 @@ export default function SuperAdminDashboardPage() {
             ))}
           </div>
         </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-80">
-          <div>
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm">
-                  Platform Usage
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Engagement & module adoption
-                </p>
-              </div>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/50">
-                {dashboardPlatformUsage?.overallEngagement > 0 ? "Active" : "Optimal"}
-              </span>
-            </div>
-
-            <div className="mt-2.5 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight text-slate-900">
-                {dashboardPlatformUsage ? `${dashboardPlatformUsage.overallEngagement}%` : "0%"}
-              </span>
-              <span className="text-xs text-slate-400 font-medium">
-                overall engagement
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-3.5 my-auto">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-800">Scheduling</span>
-                <span className="font-bold text-blue-600">
-                  {dashboardPlatformUsage ? `${dashboardPlatformUsage.scheduling}%` : "0%"}
-                </span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div
-                  className="bg-blue-600 h-2 rounded-full transition-all duration-500"
-                  style={{
-                    width: `${dashboardPlatformUsage?.scheduling || 0}%`,
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-800">
-                  Team Management
-                </span>
-                <span className="font-bold text-indigo-600">
-                  {dashboardPlatformUsage ? `${dashboardPlatformUsage.teamManagement}%` : "0%"}
-                </span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div
-                  className="bg-indigo-600 h-2 rounded-full transition-all duration-500"
-                  style={{
-                    width: `${dashboardPlatformUsage?.teamManagement || 0}%`,
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-800">
-                  Integrations
-                </span>
-                <span className="font-bold text-emerald-600">
-                  {dashboardPlatformUsage ? `${dashboardPlatformUsage.integrations}%` : "0%"}
-                </span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div
-                  className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
-                  style={{
-                    width: `${dashboardPlatformUsage?.integrations || 0}%`,
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
-            <span>Active tenant telemetry</span>
-            <span className="font-semibold text-slate-600">3 Core Modules</span>
-          </div>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
           <div>
-            <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-20">
+            <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 relative">
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">
+                  Tenant Management
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Inspect registered business organizations, plans, and
+                  operational statuses
+                </p>
+              </div>
 
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                 <div className="relative shrink-0">
@@ -1018,99 +862,118 @@ export default function SuperAdminDashboardPage() {
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-slate-900 text-sm">
-                  Pending Approvals
-                </h3>
-                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
-                  {approvals.length}
-                </span>
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                  <PieChart className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">
+                    Subscription Overview
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Tiers, renewals, and plan allocations
+                  </p>
+                </div>
               </div>
-              <Link
-                to="/super-admin/tenants"
-                className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1"
-              >
-                <span>Review All</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                {dashboardSummary?.activeTenants || 0} Active
+              </span>
             </div>
 
-            <div className="divide-y divide-slate-100">
-              {approvals.length === 0 ? (
-                <div className="py-8 text-center text-slate-400 text-xs">
-                  All tenant onboarding requests have been reviewed.
-                </div>
-              ) : (
-                approvals.map((req) => (
-                  <div key={req.id} className="py-3.5 space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h4 className="font-semibold text-slate-900 text-xs">
-                          {req.businessName}
-                        </h4>
-                        <div className="text-[11px] text-slate-400 font-mono mt-0.5">
-                          {req.id}
+            <div className="space-y-4 py-4 flex-1 flex flex-col justify-between">
+              <div className="space-y-3">
+                {dashboardSubscriptionPlans.length > 0 ? (
+                  dashboardSubscriptionPlans.map((plan) => (
+                    <div key={plan.name} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`w-2.5 h-2.5 rounded-full ${
+                              plan.bgClass || "bg-blue-500"
+                            }`}
+                          />
+                          <span className="font-semibold text-slate-800">
+                            {plan.name}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-slate-900">
+                            {plan.count}
+                          </span>
+                          <span className="text-slate-400 text-[11px]">
+                            ({plan.percent}%)
+                          </span>
                         </div>
                       </div>
-                      <span className="text-[10px] text-slate-400 flex items-center gap-1 shrink-0 font-medium">
-                        <Clock className="w-3 h-3 text-slate-400" />
-                        {req.submittedAt}
-                      </span>
+                      <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                        <div
+                          className="h-2 rounded-full transition-all duration-500"
+                          style={{
+                            width: `${plan.percent || 0}%`,
+                            backgroundColor: plan.color || "#3b82f6",
+                          }}
+                        />
+                      </div>
                     </div>
-
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-600 font-medium">
-                        {req.plan}
-                      </span>
-                      {req.emailVerified ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-semibold text-[10px] border border-emerald-200/60">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          Email Verified
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full font-semibold text-[10px] border border-amber-200/60">
-                          <AlertCircle className="w-3 h-3 text-amber-600" />
-                          Unverified
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 bg-slate-50 p-2 rounded-lg">
-                      <span className="text-slate-600">{req.contactName}</span>
-                      <span className="text-slate-400 truncate max-w-35">
-                        {req.email}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                      <button
-                        onClick={() => handleApproveRequest(req)}
-                        className="flex-1 py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs transition-colors flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Approve</span>
-                      </button>
-                      <button
-                        onClick={() => handleRejectRequest(req)}
-                        className="py-1.5 px-3 rounded-lg border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                        <span>Reject</span>
-                      </button>
-                    </div>
+                  ))
+                ) : (
+                  <div className="py-4 text-center text-slate-400 text-xs">
+                    No active subscription plans data.
                   </div>
-                ))
-              )}
+                )}
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <span className="text-slate-600 block text-[10px] uppercase font-bold">
+                      Upcoming Renewals
+                    </span>
+                    <span className="text-slate-500 font-medium text-[11px]">
+                      Scheduled within current cycle
+                    </span>
+                  </div>
+                  <strong className="text-slate-900 font-bold text-sm">
+                    {dashboardSummary?.upcomingRenewalsCount || 0} Accounts ($
+                    {dashboardSummary?.upcomingRenewalsValue
+                      ? dashboardSummary.upcomingRenewalsValue.toLocaleString()
+                      : "0"}
+                    )
+                  </strong>
+                </div>
+
+                <div className="p-3 rounded-xl bg-violet-50/70 border border-violet-100 flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <span className="text-violet-700 block text-[10px] uppercase font-bold">
+                      Monthly Run Rate
+                    </span>
+                    <span className="text-violet-600/80 text-[11px] font-medium">
+                      Gross recurring volume
+                    </span>
+                  </div>
+                  <strong className="text-violet-950 font-bold text-base">
+                    $
+                    {dashboardSummary?.monthlyRevenueDollars
+                      ? dashboardSummary.monthlyRevenueDollars.toLocaleString()
+                      : "0"}
+                  </strong>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
             <Link
-              to="/super-admin/tenants"
-              className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/70 hover:border-blue-200 text-xs font-semibold text-slate-700 hover:text-blue-700 transition-all"
+              to="/super-admin/billing"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors"
             >
-              <span>Review All Requests</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              Billing Invoices
+            </Link>
+            <Link
+              to="/super-admin/subscriptions"
+              className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors"
+            >
+              Manage Plans
             </Link>
           </div>
         </div>
@@ -1133,7 +996,8 @@ export default function SuperAdminDashboardPage() {
               </div>
             </div>
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-violet-50 text-violet-700 border border-violet-200/60">
-              {dashboardSummary?.totalUsers || dashboardUsers.length || 0} Registered
+              {dashboardSummary?.totalUsers || dashboardUsers.length || 0}{" "}
+              Registered
             </span>
           </div>
 
@@ -1168,12 +1032,12 @@ export default function SuperAdminDashboardPage() {
                         u.rawRole === "SUPER_ADMIN"
                           ? "bg-rose-50 text-rose-700 border-rose-200/60"
                           : u.rawRole === "ADMIN"
-                          ? "bg-amber-50 text-amber-700 border-amber-200/60"
-                          : u.rawRole === "BUSINESS"
-                          ? "bg-blue-50 text-blue-700 border-blue-200/60"
-                          : u.rawRole === "STAFF"
-                          ? "bg-purple-50 text-purple-700 border-purple-200/60"
-                          : "bg-slate-50 text-slate-700 border-slate-200/60"
+                            ? "bg-amber-50 text-amber-700 border-amber-200/60"
+                            : u.rawRole === "BUSINESS"
+                              ? "bg-blue-50 text-blue-700 border-blue-200/60"
+                              : u.rawRole === "STAFF"
+                                ? "bg-purple-50 text-purple-700 border-purple-200/60"
+                                : "bg-slate-50 text-slate-700 border-slate-200/60"
                       }`}
                     >
                       {u.role}
@@ -1197,14 +1061,14 @@ export default function SuperAdminDashboardPage() {
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
           <Link
             to="/super-admin/users"
-            className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors flex items-center gap-1.5"
           >
             <Shield className="w-3.5 h-3.5 text-slate-500" />
             <span>Manage Roles</span>
           </Link>
           <Link
             to="/super-admin/users"
-            className="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-2xs transition-colors flex items-center gap-1.5"
+            className="px-3.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-2xs transition-colors flex items-center gap-1.5"
           >
             <UserCheck className="w-3.5 h-3.5" />
             <span>View All Users</span>

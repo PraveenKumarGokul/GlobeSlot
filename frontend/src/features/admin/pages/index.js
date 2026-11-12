@@ -4,7 +4,7 @@ export { default as AdminUsersPage } from '../../super-admin/pages/PlatformUsers
 export { default as AdminSubscriptionsPage } from './AdminSubscriptionsPage.jsx'
 export { default as AdminBillingPage } from './AdminBillingPage.jsx'
 export { default as AdminReportsPage } from '../../super-admin/pages/ReportsPage.jsx'
-export { default as AdminMonitoringPage } from '../../super-admin/pages/SystemMonitoringPage.jsx'
+export { default as AdminMonitoringPage } from './AdminMonitoringPage.jsx'
 export { default as AdminAuditLogsPage } from '../../super-admin/pages/AuditLogsPage.jsx'
 export { default as AdminSupportPage } from '../../super-admin/pages/HelpSupportPage.jsx'
 export { default as AdminAnnouncementsPage } from './AdminAnnouncementsPage.jsx'

@@ -18,23 +18,127 @@ import {
   User,
   Clock,
   Building2,
-  Tag
+  Tag,
 } from "lucide-react";
 import tenantService from "../../../services/tenantService.js";
 
 const INITIAL_TICKETS = [
-  { id: "TICK-4091", realId: "TICK-4091", subject: "Custom domain SSL certificate renewal delay", tenant: "Atlas Consulting", priority: "High", status: "Open", time: "25m ago", requester: "Julian Drake", requesterEmail: "j.drake@atlasconsulting.com", category: "Technical", assignedAgent: "David Chen (Technical Lead)", message: "Our apex domain certificates are reporting pending DNS verification.", responses: [] },
-  { id: "TICK-4088", realId: "TICK-4088", subject: "Assistance with bulk staff CSV roster import", tenant: "Wellness Health Clinic", priority: "Medium", status: "In Progress", time: "2h ago", requester: "Dr. Evelyn Reed", requesterEmail: "evelyn@wellnesshealth.com", category: "Onboarding", assignedAgent: "Sarah Connor (Platform Ops)", message: "Need confirmation on required column formats for 40+ practitioner schedules.", responses: [] },
-  { id: "TICK-4082", realId: "TICK-4082", subject: "Webhook delivery failure investigation", tenant: "Studio North", priority: "High", status: "Open", time: "4h ago", requester: "Marcus Vance", requesterEmail: "m.vance@studionorth.io", category: "Billing", assignedAgent: "David Chen (Tech Lead)", message: "Stripe invoice event delivery endpoint returned 502 gateway error.", responses: [] },
-  { id: "TICK-4075", realId: "TICK-4075", subject: "Upgrade tier inquiry for additional branches", tenant: "Horizon Dental", priority: "Low", status: "Resolved", time: "1d ago", requester: "Dr. Clara Thorne", requesterEmail: "clara@horizondental.org", category: "Billing", assignedAgent: "Elena Rostova (Billing Ops)", message: "Inquiry on volume discounts when adding a third regional clinic.", responses: [] }
+  {
+    id: "TICK-4091",
+    realId: "TICK-4091",
+    subject: "Custom domain SSL certificate renewal delay",
+    tenant: "Atlas Consulting",
+    priority: "High",
+    status: "Open",
+    time: "25m ago",
+    requester: "Julian Drake",
+    requesterEmail: "j.drake@atlasconsulting.com",
+    category: "Technical",
+    assignedAgent: "David Chen (Technical Lead)",
+    message:
+      "Our apex domain certificates are reporting pending DNS verification.",
+    responses: [],
+  },
+  {
+    id: "TICK-4088",
+    realId: "TICK-4088",
+    subject: "Assistance with bulk staff CSV roster import",
+    tenant: "Wellness Health Clinic",
+    priority: "Medium",
+    status: "In Progress",
+    time: "2h ago",
+    requester: "Dr. Evelyn Reed",
+    requesterEmail: "evelyn@wellnesshealth.com",
+    category: "Onboarding",
+    assignedAgent: "Sarah Connor (Platform Ops)",
+    message:
+      "Need confirmation on required column formats for 40+ practitioner schedules.",
+    responses: [],
+  },
+  {
+    id: "TICK-4082",
+    realId: "TICK-4082",
+    subject: "Webhook delivery failure investigation",
+    tenant: "Studio North",
+    priority: "High",
+    status: "Open",
+    time: "4h ago",
+    requester: "Marcus Vance",
+    requesterEmail: "m.vance@studionorth.io",
+    category: "Billing",
+    assignedAgent: "David Chen (Tech Lead)",
+    message:
+      "Stripe invoice event delivery endpoint returned 502 gateway error.",
+    responses: [],
+  },
+  {
+    id: "TICK-4075",
+    realId: "TICK-4075",
+    subject: "Upgrade tier inquiry for additional branches",
+    tenant: "Horizon Dental",
+    priority: "Low",
+    status: "Resolved",
+    time: "1d ago",
+    requester: "Dr. Clara Thorne",
+    requesterEmail: "clara@horizondental.org",
+    category: "Billing",
+    assignedAgent: "Elena Rostova (Billing Ops)",
+    message: "Inquiry on volume discounts when adding a third regional clinic.",
+    responses: [],
+  },
 ];
 
 const INITIAL_NOTIFICATIONS = [
-  { id: "NOTIF-101", title: "Tenant Registration Request Submitted", message: "Dr. Clara Thorne submitted verification documents for Horizon Dental Specialists.", time: "18 mins ago", unread: true, category: "Tenants", priority: "High" },
-  { id: "NOTIF-102", title: "Daily Appointment Target Achieved", message: "Apex Health Care recorded over 250 outpatient bookings in the last 24 hours.", time: "1 hour ago", unread: true, category: "Appointments", priority: "Medium" },
-  { id: "NOTIF-103", title: "Subscription Auto-Renew Executed", message: "Wellness Health Enterprise Plan ($499.00) renewed successfully for November 2026.", time: "3 hours ago", unread: false, category: "Billing", priority: "Low" },
-  { id: "NOTIF-104", title: "System Health Telemetry Optimal", message: "All API clusters reporting sub-45ms latency with 99.98% 30-day uptime.", time: "5 hours ago", unread: false, category: "Monitoring", priority: "Low" },
-  { id: "NOTIF-105", title: "New Platform Administrator Added", message: "Sarah Connor provisioned under Global Platform Operations by Super Admin.", time: "1 day ago", unread: false, category: "Security", priority: "Medium" }
+  {
+    id: "NOTIF-101",
+    title: "Tenant Registration Request Submitted",
+    message:
+      "Dr. Clara Thorne submitted verification documents for Horizon Dental Specialists.",
+    time: "18 mins ago",
+    unread: true,
+    category: "Tenants",
+    priority: "High",
+  },
+  {
+    id: "NOTIF-102",
+    title: "Daily Appointment Target Achieved",
+    message:
+      "Apex Health Care recorded over 250 outpatient bookings in the last 24 hours.",
+    time: "1 hour ago",
+    unread: true,
+    category: "Appointments",
+    priority: "Medium",
+  },
+  {
+    id: "NOTIF-103",
+    title: "Subscription Auto-Renew Executed",
+    message:
+      "Wellness Health Enterprise Plan ($499.00) renewed successfully for November 2026.",
+    time: "3 hours ago",
+    unread: false,
+    category: "Billing",
+    priority: "Low",
+  },
+  {
+    id: "NOTIF-104",
+    title: "System Health Telemetry Optimal",
+    message:
+      "All API clusters reporting sub-45ms latency with 99.98% 30-day uptime.",
+    time: "5 hours ago",
+    unread: false,
+    category: "Monitoring",
+    priority: "Low",
+  },
+  {
+    id: "NOTIF-105",
+    title: "New Platform Administrator Added",
+    message:
+      "Sarah Connor provisioned under Global Platform Operations by Super Admin.",
+    time: "1 day ago",
+    unread: false,
+    category: "Security",
+    priority: "Medium",
+  },
 ];
 
 const INITIAL_ANNOUNCEMENTS = [
@@ -45,7 +149,8 @@ const INITIAL_ANNOUNCEMENTS = [
     date: "Nov 02, 2026",
     audience: "All Platform Administrators & Operators",
     tag: "Product Update",
-    content: "GlobeSlot v2.4 brings dedicated operational roles for platform administrators, granular permission-based route protection, and optimized multi-tenant appointment routing."
+    content:
+      "GlobeSlot v2.4 brings dedicated operational roles for platform administrators, granular permission-based route protection, and optimized multi-tenant appointment routing.",
   },
   {
     id: "ANN-102",
@@ -54,7 +159,8 @@ const INITIAL_ANNOUNCEMENTS = [
     date: "Oct 28, 2026",
     audience: "Technical Operations",
     tag: "Maintenance",
-    content: "Planned database cluster indexing will take place on Sunday, Nov 08 at 02:00 AM UTC. Estimated duration is 15 minutes with zero expected data disruption."
+    content:
+      "Planned database cluster indexing will take place on Sunday, Nov 08 at 02:00 AM UTC. Estimated duration is 15 minutes with zero expected data disruption.",
   },
   {
     id: "ANN-103",
@@ -63,8 +169,9 @@ const INITIAL_ANNOUNCEMENTS = [
     date: "Oct 20, 2026",
     audience: "All Administrative Staff",
     tag: "Security",
-    content: "All administrative accounts operating under Global Platform Operations are required to maintain active multi-factor authentication (MFA) credentials."
-  }
+    content:
+      "All administrative accounts operating under Global Platform Operations are required to maintain active multi-factor authentication (MFA) credentials.",
+  },
 ];
 
 const TICKET_PRIORITY_OPTIONS = [
@@ -109,10 +216,22 @@ const SORT_OPTIONS = [
 
 const DEFAULT_OPERATOR_OPTIONS = [
   { value: "Unassigned", label: "Unassigned" },
-  { value: "Dharun Kumar S H (Global Platform Operations)", label: "Dharun Kumar S H (Global Platform Operations)" },
-  { value: "Sarah Connor (Platform Operations)", label: "Sarah Connor (Platform Operations)" },
-  { value: "David Chen (Technical Lead)", label: "David Chen (Technical Lead)" },
-  { value: "Elena Rostova (Billing Operations)", label: "Elena Rostova (Billing Operations)" },
+  {
+    value: "Dharun Kumar S H (Global Platform Operations)",
+    label: "Dharun Kumar S H (Global Platform Operations)",
+  },
+  {
+    value: "Sarah Connor (Platform Operations)",
+    label: "Sarah Connor (Platform Operations)",
+  },
+  {
+    value: "David Chen (Technical Lead)",
+    label: "David Chen (Technical Lead)",
+  },
+  {
+    value: "Elena Rostova (Billing Operations)",
+    label: "Elena Rostova (Billing Operations)",
+  },
 ];
 
 export default function HelpSupportPage() {
@@ -120,14 +239,17 @@ export default function HelpSupportPage() {
   const activeTab = location.pathname.includes("/notifications")
     ? "notifications"
     : location.pathname.includes("/announcements")
-    ? "announcements"
-    : "support";
+      ? "announcements"
+      : "support";
 
   const [tickets, setTickets] = useState(INITIAL_TICKETS);
   const [totalTickets, setTotalTickets] = useState(INITIAL_TICKETS.length);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalPages, setTotalPages] = useState(1);
   const [ticketStats, setTicketStats] = useState(null);
-  const [tenantFilterOptions, setTenantFilterOptions] = useState([{ value: "ALL", label: "All Tenants" }]);
-  const [operatorOptions, setOperatorOptions] = useState(DEFAULT_OPERATOR_OPTIONS);
+  const [operatorOptions, setOperatorOptions] = useState(
+    DEFAULT_OPERATOR_OPTIONS,
+  );
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [announcements, setAnnouncements] = useState(INITIAL_ANNOUNCEMENTS);
   const [selectedTicket, setSelectedTicket] = useState(null);
@@ -135,11 +257,9 @@ export default function HelpSupportPage() {
   const [ticketPriorityFilter, setTicketPriorityFilter] = useState("ALL");
   const [ticketStatusFilter, setTicketStatusFilter] = useState("ALL");
   const [ticketCategoryFilter, setTicketCategoryFilter] = useState("ALL");
-  const [ticketTenantFilter, setTicketTenantFilter] = useState("ALL");
   const [ticketDateFilter, setTicketDateFilter] = useState("ALL");
   const [ticketSort, setTicketSort] = useState("createdAt-desc");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
   const [toastMessage, setToastMessage] = useState("");
   const [toastType, setToastType] = useState("success");
   const [isLoadingTickets, setIsLoadingTickets] = useState(true);
@@ -173,25 +293,26 @@ export default function HelpSupportPage() {
         priority: ticketPriorityFilter,
         status: ticketStatusFilter,
         category: ticketCategoryFilter,
-        tenant: ticketTenantFilter,
         dateRange: ticketDateFilter,
         search: ticketSearch,
         sortBy,
         sortOrder,
         page,
-        pageSize,
       });
       if (res?.data?.tickets && Array.isArray(res.data.tickets)) {
         setTickets(res.data.tickets);
         setTotalTickets(res.data.total ?? res.data.tickets.length);
+        if (res.data.pageSize) setPageSize(res.data.pageSize);
+        if (res.data.totalPages) setTotalPages(res.data.totalPages);
       }
       if (res?.data?.stats) {
         setTicketStats(res.data.stats);
       }
-      if (Array.isArray(res?.data?.tenantOptions) && res.data.tenantOptions.length > 0) {
-        setTenantFilterOptions(res.data.tenantOptions);
-      }
-      if (Array.isArray(res?.data?.operatorOptions) && res.data.operatorOptions.length > 0) {
+
+      if (
+        Array.isArray(res?.data?.operatorOptions) &&
+        res.data.operatorOptions.length > 0
+      ) {
         setOperatorOptions(res.data.operatorOptions);
       }
     } catch {
@@ -209,9 +330,15 @@ export default function HelpSupportPage() {
         if (!isMounted) return;
         if (Array.isArray(res?.data?.data) && res.data.data.length > 0) {
           setOperatorOptions(res.data.data);
-          const defaultAdmin = res.data.data.find((o) => o.role === "ADMIN") || res.data.data[1] || res.data.data[0];
+          const defaultAdmin =
+            res.data.data.find((o) => o.role === "ADMIN") ||
+            res.data.data[1] ||
+            res.data.data[0];
           if (defaultAdmin) {
-            setNewTicketForm((prev) => ({ ...prev, assignedAgent: defaultAdmin.value }));
+            setNewTicketForm((prev) => ({
+              ...prev,
+              assignedAgent: defaultAdmin.value,
+            }));
           }
         }
       } catch {
@@ -233,26 +360,26 @@ export default function HelpSupportPage() {
           priority: ticketPriorityFilter,
           status: ticketStatusFilter,
           category: ticketCategoryFilter,
-          tenant: ticketTenantFilter,
           dateRange: ticketDateFilter,
           search: ticketSearch,
           sortBy,
           sortOrder,
           page,
-          pageSize,
         });
         if (!isMounted) return;
         if (res?.data?.tickets && Array.isArray(res.data.tickets)) {
           setTickets(res.data.tickets);
           setTotalTickets(res.data.total ?? res.data.tickets.length);
+          if (res.data.pageSize) setPageSize(res.data.pageSize);
+          if (res.data.totalPages) setTotalPages(res.data.totalPages);
         }
         if (res?.data?.stats) {
           setTicketStats(res.data.stats);
         }
-        if (Array.isArray(res?.data?.tenantOptions) && res.data.tenantOptions.length > 0) {
-          setTenantFilterOptions(res.data.tenantOptions);
-        }
-        if (Array.isArray(res?.data?.operatorOptions) && res.data.operatorOptions.length > 0) {
+        if (
+          Array.isArray(res?.data?.operatorOptions) &&
+          res.data.operatorOptions.length > 0
+        ) {
           setOperatorOptions(res.data.operatorOptions);
         }
       } catch {
@@ -267,7 +394,15 @@ export default function HelpSupportPage() {
     return () => {
       isMounted = false;
     };
-  }, [ticketPriorityFilter, ticketStatusFilter, ticketCategoryFilter, ticketTenantFilter, ticketDateFilter, ticketSort, ticketSearch, page, pageSize]);
+  }, [
+    ticketPriorityFilter,
+    ticketStatusFilter,
+    ticketCategoryFilter,
+    ticketDateFilter,
+    ticketSort,
+    ticketSearch,
+    page,
+  ]);
 
   useEffect(() => {
     if (activeTab !== "notifications") return;
@@ -301,8 +436,19 @@ export default function HelpSupportPage() {
             id: a.id,
             title: a.title,
             author: a.author || "Super Admin",
-            date: a.date || (a.createdAt ? new Date(a.createdAt).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) : "Recent"),
-            audience: a.targetAudience === "ALL" ? "All Platform Administrators & Operators" : a.targetAudience,
+            date:
+              a.date ||
+              (a.createdAt
+                ? new Date(a.createdAt).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "2-digit",
+                    year: "numeric",
+                  })
+                : "Recent"),
+            audience:
+              a.targetAudience === "ALL"
+                ? "All Platform Administrators & Operators"
+                : a.targetAudience,
             tag: a.tag || "Product Update",
             content: a.content,
           }));
@@ -321,13 +467,25 @@ export default function HelpSupportPage() {
   const handleUpdateTicketStatus = async (ticketId, nextStatus) => {
     setIsUpdatingStatus(true);
     try {
-      const res = await tenantService.updateSuperAdminSupportTicketStatus(ticketId, nextStatus);
+      const res = await tenantService.updateSuperAdminSupportTicketStatus(
+        ticketId,
+        nextStatus,
+      );
       const updatedData = res?.data?.data;
       setTickets((prev) =>
-        prev.map((t) => (t.id === ticketId || t.realId === ticketId ? { ...t, status: nextStatus, ...(updatedData || {}) } : t))
+        prev.map((t) =>
+          t.id === ticketId || t.realId === ticketId
+            ? { ...t, status: nextStatus, ...(updatedData || {}) }
+            : t,
+        ),
       );
-      if (selectedTicket?.id === ticketId || selectedTicket?.realId === ticketId) {
-        setSelectedTicket((prev) => (prev ? { ...prev, status: nextStatus, ...(updatedData || {}) } : null));
+      if (
+        selectedTicket?.id === ticketId ||
+        selectedTicket?.realId === ticketId
+      ) {
+        setSelectedTicket((prev) =>
+          prev ? { ...prev, status: nextStatus, ...(updatedData || {}) } : null,
+        );
       }
       showToast(`Ticket status updated to ${nextStatus}.`);
       fetchTickets();
@@ -340,13 +498,26 @@ export default function HelpSupportPage() {
 
   const handleUpdateAssignment = async (ticketId, nextAgent) => {
     try {
-      const res = await tenantService.updateSuperAdminSupportTicket(ticketId, { assignedAgent: nextAgent });
+      const res = await tenantService.updateSuperAdminSupportTicket(ticketId, {
+        assignedAgent: nextAgent,
+      });
       const updatedData = res?.data?.data;
       setTickets((prev) =>
-        prev.map((t) => (t.id === ticketId || t.realId === ticketId ? { ...t, assignedAgent: nextAgent, ...(updatedData || {}) } : t))
+        prev.map((t) =>
+          t.id === ticketId || t.realId === ticketId
+            ? { ...t, assignedAgent: nextAgent, ...(updatedData || {}) }
+            : t,
+        ),
       );
-      if (selectedTicket?.id === ticketId || selectedTicket?.realId === ticketId) {
-        setSelectedTicket((prev) => (prev ? { ...prev, assignedAgent: nextAgent, ...(updatedData || {}) } : null));
+      if (
+        selectedTicket?.id === ticketId ||
+        selectedTicket?.realId === ticketId
+      ) {
+        setSelectedTicket((prev) =>
+          prev
+            ? { ...prev, assignedAgent: nextAgent, ...(updatedData || {}) }
+            : null,
+        );
       }
       showToast(`Ticket assigned to ${nextAgent}.`);
     } catch {
@@ -356,13 +527,26 @@ export default function HelpSupportPage() {
 
   const handleUpdatePriority = async (ticketId, nextPriority) => {
     try {
-      const res = await tenantService.updateSuperAdminSupportTicket(ticketId, { priority: nextPriority });
+      const res = await tenantService.updateSuperAdminSupportTicket(ticketId, {
+        priority: nextPriority,
+      });
       const updatedData = res?.data?.data;
       setTickets((prev) =>
-        prev.map((t) => (t.id === ticketId || t.realId === ticketId ? { ...t, priority: nextPriority, ...(updatedData || {}) } : t))
+        prev.map((t) =>
+          t.id === ticketId || t.realId === ticketId
+            ? { ...t, priority: nextPriority, ...(updatedData || {}) }
+            : t,
+        ),
       );
-      if (selectedTicket?.id === ticketId || selectedTicket?.realId === ticketId) {
-        setSelectedTicket((prev) => (prev ? { ...prev, priority: nextPriority, ...(updatedData || {}) } : null));
+      if (
+        selectedTicket?.id === ticketId ||
+        selectedTicket?.realId === ticketId
+      ) {
+        setSelectedTicket((prev) =>
+          prev
+            ? { ...prev, priority: nextPriority, ...(updatedData || {}) }
+            : null,
+        );
       }
       showToast(`Priority adjusted to ${nextPriority}.`);
     } catch {
@@ -376,7 +560,7 @@ export default function HelpSupportPage() {
     try {
       const res = await tenantService.respondToSuperAdminSupportTicket(
         selectedTicket.realId || selectedTicket.id,
-        { message: replyText.trim(), isInternal: isInternalNote }
+        { message: replyText.trim(), isInternal: isInternalNote },
       );
       if (res?.data?.data) {
         const updated = res.data.data;
@@ -388,14 +572,22 @@ export default function HelpSupportPage() {
         setTickets((prev) =>
           prev.map((t) =>
             t.id === selectedTicket.id || t.realId === selectedTicket.realId
-              ? { ...t, responses: updated.responses || t.responses, status: updated.status || t.status }
-              : t
-          )
+              ? {
+                  ...t,
+                  responses: updated.responses || t.responses,
+                  status: updated.status || t.status,
+                }
+              : t,
+          ),
         );
       }
       setReplyText("");
       setIsInternalNote(false);
-      showToast(isInternalNote ? "Internal operator note added." : "Public reply dispatched to tenant.");
+      showToast(
+        isInternalNote
+          ? "Internal operator note added."
+          : "Public reply dispatched to tenant.",
+      );
       fetchTickets();
     } catch {
       showToast("Failed to post response.", "error");
@@ -412,7 +604,8 @@ export default function HelpSupportPage() {
     }
     setIsSubmittingTicket(true);
     try {
-      const res = await tenantService.createSuperAdminSupportTicket(newTicketForm);
+      const res =
+        await tenantService.createSuperAdminSupportTicket(newTicketForm);
       if (res?.data?.data) {
         const created = res.data.data;
         setTickets((prev) => [created, ...prev]);
@@ -426,7 +619,10 @@ export default function HelpSupportPage() {
         requesterEmail: "",
         priority: "Medium",
         category: "Technical",
-        assignedAgent: operatorOptions.find((o) => o.role === "ADMIN")?.value || operatorOptions[1]?.value || "Unassigned",
+        assignedAgent:
+          operatorOptions.find((o) => o.role === "ADMIN")?.value ||
+          operatorOptions[1]?.value ||
+          "Unassigned",
         message: "",
       });
       showToast("Support ticket created successfully.");
@@ -443,7 +639,6 @@ export default function HelpSupportPage() {
     showToast("All operational notifications marked as read.");
   };
 
-  const totalPages = Math.max(1, Math.ceil(totalTickets / pageSize));
 
   return (
     <div className="space-y-6">
@@ -455,7 +650,11 @@ export default function HelpSupportPage() {
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           )}
           <span>{toastMessage}</span>
-          <button type="button" onClick={() => setToastMessage("")} className="ml-2 text-slate-400 hover:text-white cursor-pointer">
+          <button
+            type="button"
+            onClick={() => setToastMessage("")}
+            className="ml-2 text-slate-400 hover:text-white cursor-pointer"
+          >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -466,8 +665,12 @@ export default function HelpSupportPage() {
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto overflow-x-hidden no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             <div className="flex items-start justify-between pb-3.5 border-b border-slate-100">
               <div>
-                <h3 className="font-bold text-slate-900 text-base">Register Support Ticket</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Submit an operational support inquiry or incident report.</p>
+                <h3 className="font-bold text-slate-900 text-base">
+                  Register Support Ticket
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Submit an operational support inquiry or incident report.
+                </p>
               </div>
               <button
                 type="button"
@@ -478,37 +681,61 @@ export default function HelpSupportPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateTicketSubmit} className="space-y-4 text-xs">
+            <form
+              onSubmit={handleCreateTicketSubmit}
+              className="space-y-4 text-xs"
+            >
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">Ticket Subject *</label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Ticket Subject *
+                </label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Apex DNS verification pending"
                   value={newTicketForm.subject}
-                  onChange={(e) => setNewTicketForm({ ...newTicketForm, subject: e.target.value })}
+                  onChange={(e) =>
+                    setNewTicketForm({
+                      ...newTicketForm,
+                      subject: e.target.value,
+                    })
+                  }
                   className="w-full h-10 px-3.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 transition-colors"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">Tenant Business</label>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Tenant Business
+                  </label>
                   <input
                     type="text"
                     placeholder="e.g. Atlas Consulting"
                     value={newTicketForm.tenant}
-                    onChange={(e) => setNewTicketForm({ ...newTicketForm, tenant: e.target.value })}
+                    onChange={(e) =>
+                      setNewTicketForm({
+                        ...newTicketForm,
+                        tenant: e.target.value,
+                      })
+                    }
                     className="w-full h-10 px-3.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 transition-colors"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">Requester Name</label>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Requester Name
+                  </label>
                   <input
                     type="text"
                     placeholder="e.g. Julian Drake"
                     value={newTicketForm.requesterName}
-                    onChange={(e) => setNewTicketForm({ ...newTicketForm, requesterName: e.target.value })}
+                    onChange={(e) =>
+                      setNewTicketForm({
+                        ...newTicketForm,
+                        requesterName: e.target.value,
+                      })
+                    }
                     className="w-full h-10 px-3.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 transition-colors"
                   />
                 </div>
@@ -517,22 +744,34 @@ export default function HelpSupportPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="grid grid-cols-2 gap-2.5 min-w-0">
                   <div className="space-y-1.5 min-w-0">
-                    <label className="block text-xs font-semibold text-slate-700">Category</label>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Category
+                    </label>
                     <ThemedSelect
                       value={newTicketForm.category}
-                      onChange={(val) => setNewTicketForm({ ...newTicketForm, category: val })}
-                      options={TICKET_CATEGORY_OPTIONS.filter((c) => c.value !== "ALL")}
+                      onChange={(val) =>
+                        setNewTicketForm({ ...newTicketForm, category: val })
+                      }
+                      options={TICKET_CATEGORY_OPTIONS.filter(
+                        (c) => c.value !== "ALL",
+                      )}
                       className="w-full min-w-0"
                       menuClassName="w-full min-w-full"
                       buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
                     />
                   </div>
                   <div className="space-y-1.5 min-w-0">
-                    <label className="block text-xs font-semibold text-slate-700">Priority Level</label>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Priority Level
+                    </label>
                     <ThemedSelect
                       value={newTicketForm.priority}
-                      onChange={(val) => setNewTicketForm({ ...newTicketForm, priority: val })}
-                      options={TICKET_PRIORITY_OPTIONS.filter((p) => p.value !== "ALL")}
+                      onChange={(val) =>
+                        setNewTicketForm({ ...newTicketForm, priority: val })
+                      }
+                      options={TICKET_PRIORITY_OPTIONS.filter(
+                        (p) => p.value !== "ALL",
+                      )}
                       className="w-full min-w-0"
                       menuClassName="w-full min-w-full"
                       buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
@@ -541,10 +780,14 @@ export default function HelpSupportPage() {
                 </div>
 
                 <div className="space-y-1.5 min-w-0">
-                  <label className="block text-xs font-semibold text-slate-700">Assigned Operator</label>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Assigned Operator
+                  </label>
                   <ThemedSelect
                     value={newTicketForm.assignedAgent}
-                    onChange={(val) => setNewTicketForm({ ...newTicketForm, assignedAgent: val })}
+                    onChange={(val) =>
+                      setNewTicketForm({ ...newTicketForm, assignedAgent: val })
+                    }
                     options={operatorOptions}
                     align="right"
                     className="w-full min-w-0"
@@ -555,13 +798,20 @@ export default function HelpSupportPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">Inquiry Description *</label>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Inquiry Description *
+                </label>
                 <textarea
                   rows={4}
                   required
                   placeholder="Provide comprehensive details regarding the technical inquiry, integration block, or operational request..."
                   value={newTicketForm.message}
-                  onChange={(e) => setNewTicketForm({ ...newTicketForm, message: e.target.value })}
+                  onChange={(e) =>
+                    setNewTicketForm({
+                      ...newTicketForm,
+                      message: e.target.value,
+                    })
+                  }
                   className="w-full p-3.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 resize-none leading-relaxed transition-colors"
                 />
               </div>
@@ -579,7 +829,11 @@ export default function HelpSupportPage() {
                   disabled={isSubmittingTicket}
                   className="px-5 py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-700 font-semibold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
                 >
-                  {isSubmittingTicket ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                  {isSubmittingTicket ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Plus className="w-3.5 h-3.5" />
+                  )}
                   <span>Create Ticket</span>
                 </button>
               </div>
@@ -590,26 +844,47 @@ export default function HelpSupportPage() {
 
       {selectedTicket && (
         <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 space-y-4 animate-in fade-in zoom-in-95 max-h-[92vh] overflow-y-auto overflow-x-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 space-y-4 animate-in fade-in zoom-in-95 max-h-[92vh] overflow-y-auto overflow-x-hidden no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    selectedTicket.priority === "High" ? "bg-rose-50 text-rose-700 border border-rose-200/50" : selectedTicket.priority === "Medium" ? "bg-amber-50 text-amber-700 border border-amber-200/50" : "bg-blue-50 text-blue-700 border border-blue-200/50"
-                  }`}>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      selectedTicket.priority === "High"
+                        ? "bg-rose-50 text-rose-700 border border-rose-200/50"
+                        : selectedTicket.priority === "Medium"
+                          ? "bg-amber-50 text-amber-700 border border-amber-200/50"
+                          : "bg-blue-50 text-blue-700 border border-blue-200/50"
+                    }`}
+                  >
                     {selectedTicket.priority} Priority
                   </span>
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    selectedTicket.status === "Open" ? "bg-blue-50 text-blue-700 border border-blue-200/50" : selectedTicket.status === "In Progress" ? "bg-amber-50 text-amber-700 border border-amber-200/50" : selectedTicket.status === "Resolved" ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50" : "bg-slate-100 text-slate-700 border border-slate-200/50"
-                  }`}>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      selectedTicket.status === "Open"
+                        ? "bg-blue-50 text-blue-700 border border-blue-200/50"
+                        : selectedTicket.status === "In Progress"
+                          ? "bg-amber-50 text-amber-700 border border-amber-200/50"
+                          : selectedTicket.status === "Resolved"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
+                            : "bg-slate-100 text-slate-700 border border-slate-200/50"
+                    }`}
+                  >
                     {selectedTicket.status}
                   </span>
-                  <span className="text-[11px] font-mono text-slate-400">{selectedTicket.id}</span>
+                  <span className="text-[11px] font-mono text-slate-400">
+                    {selectedTicket.id}
+                  </span>
                 </div>
-                <h3 className="font-bold text-slate-900 text-base mt-1.5">{selectedTicket.subject}</h3>
+                <h3 className="font-bold text-slate-900 text-base mt-1.5">
+                  {selectedTicket.subject}
+                </h3>
                 <p className="text-xs text-slate-400">{selectedTicket.time}</p>
               </div>
-              <button onClick={() => setSelectedTicket(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+              <button
+                onClick={() => setSelectedTicket(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -619,19 +894,25 @@ export default function HelpSupportPage() {
                 <span className="text-slate-400 flex items-center gap-1">
                   <Building2 className="w-3 h-3" /> Tenant
                 </span>
-                <p className="font-semibold text-slate-800 truncate">{selectedTicket.tenant}</p>
+                <p className="font-semibold text-slate-800 truncate">
+                  {selectedTicket.tenant}
+                </p>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                 <span className="text-slate-400 flex items-center gap-1">
                   <User className="w-3 h-3" /> Requester
                 </span>
-                <p className="font-semibold text-slate-800 truncate">{selectedTicket.requester}</p>
+                <p className="font-semibold text-slate-800 truncate">
+                  {selectedTicket.requester}
+                </p>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                 <span className="text-slate-400 flex items-center gap-1">
                   <Tag className="w-3 h-3" /> Category
                 </span>
-                <p className="font-semibold text-slate-800 truncate">{selectedTicket.category || "General"}</p>
+                <p className="font-semibold text-slate-800 truncate">
+                  {selectedTicket.category || "General"}
+                </p>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                 <span className="text-slate-400 flex items-center gap-1">
@@ -639,8 +920,15 @@ export default function HelpSupportPage() {
                 </span>
                 <ThemedSelect
                   value={selectedTicket.priority}
-                  onChange={(val) => handleUpdatePriority(selectedTicket.realId || selectedTicket.id, val)}
-                  options={TICKET_PRIORITY_OPTIONS.filter((p) => p.value !== "ALL")}
+                  onChange={(val) =>
+                    handleUpdatePriority(
+                      selectedTicket.realId || selectedTicket.id,
+                      val,
+                    )
+                  }
+                  options={TICKET_PRIORITY_OPTIONS.filter(
+                    (p) => p.value !== "ALL",
+                  )}
                 />
               </div>
             </div>
@@ -649,12 +937,19 @@ export default function HelpSupportPage() {
               <div className="flex items-center gap-1.5 text-slate-600">
                 <User className="w-3.5 h-3.5 text-slate-400" />
                 <span className="font-medium">Assigned Operator:</span>
-                <strong className="text-slate-800">{selectedTicket.assignedAgent || "Unassigned"}</strong>
+                <strong className="text-slate-800">
+                  {selectedTicket.assignedAgent || "Unassigned"}
+                </strong>
               </div>
               <div className="w-full sm:w-64 min-w-0">
                 <ThemedSelect
                   value={selectedTicket.assignedAgent || "Unassigned"}
-                  onChange={(val) => handleUpdateAssignment(selectedTicket.realId || selectedTicket.id, val)}
+                  onChange={(val) =>
+                    handleUpdateAssignment(
+                      selectedTicket.realId || selectedTicket.id,
+                      val,
+                    )
+                  }
                   options={operatorOptions}
                   align="right"
                   className="w-full min-w-0"
@@ -665,19 +960,27 @@ export default function HelpSupportPage() {
             </div>
 
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1.5">
-              <span className="text-slate-400 font-medium">Original Inquiry</span>
-              <p className="text-slate-800 leading-relaxed">{selectedTicket.message}</p>
+              <span className="text-slate-400 font-medium">
+                Original Inquiry
+              </span>
+              <p className="text-slate-800 leading-relaxed">
+                {selectedTicket.message}
+              </p>
             </div>
 
             <div className="space-y-2 pt-2 border-t border-slate-100">
               <span className="text-xs font-semibold text-slate-700 flex items-center justify-between">
                 <span>Communication &amp; Event History</span>
                 <span className="text-[11px] font-normal text-slate-400">
-                  {Array.isArray(selectedTicket.responses) ? selectedTicket.responses.length : 0} interactions
+                  {Array.isArray(selectedTicket.responses)
+                    ? selectedTicket.responses.length
+                    : 0}{" "}
+                  interactions
                 </span>
               </span>
-              <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
-                {Array.isArray(selectedTicket.responses) && selectedTicket.responses.length > 0 ? (
+              <div className="space-y-2 max-h-44 overflow-y-auto pr-1 no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                {Array.isArray(selectedTicket.responses) &&
+                selectedTicket.responses.length > 0 ? (
                   selectedTicket.responses.map((resp, rIdx) => (
                     <div
                       key={rIdx}
@@ -685,8 +988,8 @@ export default function HelpSupportPage() {
                         resp.isInternal
                           ? "bg-amber-50/70 border border-amber-200/60"
                           : resp.isStatusUpdate
-                          ? "bg-slate-100/70 border border-slate-200/50"
-                          : "bg-slate-50 border border-slate-100"
+                            ? "bg-slate-100/70 border border-slate-200/50"
+                            : "bg-slate-50 border border-slate-100"
                       }`}
                     >
                       <div className="flex items-center justify-between text-[11px]">
@@ -704,25 +1007,40 @@ export default function HelpSupportPage() {
                               Public Reply
                             </span>
                           )}
-                          <strong className="text-slate-800">{resp.sender || "Staff"}</strong>
-                          <span className="text-slate-400 font-normal">({resp.role || "Operator"})</span>
+                          <strong className="text-slate-800">
+                            {resp.sender || "Staff"}
+                          </strong>
+                          <span className="text-slate-400 font-normal">
+                            ({resp.role || "Operator"})
+                          </span>
                         </div>
                         <span className="text-[10px] text-slate-400">
-                          {resp.timestamp ? new Date(resp.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ""}
+                          {resp.timestamp
+                            ? new Date(resp.timestamp).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })
+                            : ""}
                         </span>
                       </div>
-                      <p className="text-slate-800 leading-relaxed">{resp.message}</p>
+                      <p className="text-slate-800 leading-relaxed">
+                        {resp.message}
+                      </p>
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-slate-400 italic">No responses recorded yet.</p>
+                  <p className="text-xs text-slate-400 italic">
+                    No responses recorded yet.
+                  </p>
                 )}
               </div>
             </div>
 
             <div className="space-y-2 pt-2 border-t border-slate-100">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-700">Dispatch Response or Note</span>
+                <span className="text-xs font-semibold text-slate-700">
+                  Dispatch Response or Note
+                </span>
                 <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
                   <input
                     type="checkbox"
@@ -739,7 +1057,11 @@ export default function HelpSupportPage() {
               <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder={isInternalNote ? "Post confidential internal note for administrators..." : "Type response to be dispatched to tenant..."}
+                  placeholder={
+                    isInternalNote
+                      ? "Post confidential internal note for administrators..."
+                      : "Type response to be dispatched to tenant..."
+                  }
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   onKeyDown={(e) => {
@@ -756,7 +1078,11 @@ export default function HelpSupportPage() {
                   onClick={handleSendResponse}
                   className="px-3.5 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 font-semibold text-xs disabled:opacity-50 flex items-center gap-1 cursor-pointer shrink-0"
                 >
-                  {isSendingReply ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                  {isSendingReply ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Send className="w-3.5 h-3.5" />
+                  )}
                   <span>{isInternalNote ? "Log Note" : "Send Reply"}</span>
                 </button>
               </div>
@@ -764,31 +1090,49 @@ export default function HelpSupportPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 text-xs">
               <div className="flex items-center gap-1.5 flex-wrap">
-                {selectedTicket.status !== "In Progress" && selectedTicket.status !== "Resolved" && selectedTicket.status !== "Closed" && (
-                  <button
-                    type="button"
-                    disabled={isUpdatingStatus}
-                    onClick={() => handleUpdateTicketStatus(selectedTicket.realId || selectedTicket.id, "In Progress")}
-                    className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
-                  >
-                    Mark In Progress
-                  </button>
-                )}
+                {selectedTicket.status !== "In Progress" &&
+                  selectedTicket.status !== "Resolved" &&
+                  selectedTicket.status !== "Closed" && (
+                    <button
+                      type="button"
+                      disabled={isUpdatingStatus}
+                      onClick={() =>
+                        handleUpdateTicketStatus(
+                          selectedTicket.realId || selectedTicket.id,
+                          "In Progress",
+                        )
+                      }
+                      className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      Mark In Progress
+                    </button>
+                  )}
                 {selectedTicket.status !== "Resolved" && (
                   <button
                     type="button"
                     disabled={isUpdatingStatus}
-                    onClick={() => handleUpdateTicketStatus(selectedTicket.realId || selectedTicket.id, "Resolved")}
+                    onClick={() =>
+                      handleUpdateTicketStatus(
+                        selectedTicket.realId || selectedTicket.id,
+                        "Resolved",
+                      )
+                    }
                     className="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
                   >
                     Resolve Ticket
                   </button>
                 )}
-                {(selectedTicket.status === "Resolved" || selectedTicket.status === "Closed") && (
+                {(selectedTicket.status === "Resolved" ||
+                  selectedTicket.status === "Closed") && (
                   <button
                     type="button"
                     disabled={isUpdatingStatus}
-                    onClick={() => handleUpdateTicketStatus(selectedTicket.realId || selectedTicket.id, "Open")}
+                    onClick={() =>
+                      handleUpdateTicketStatus(
+                        selectedTicket.realId || selectedTicket.id,
+                        "Open",
+                      )
+                    }
                     className="px-2.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold cursor-pointer disabled:opacity-50"
                   >
                     Reopen Ticket
@@ -798,7 +1142,12 @@ export default function HelpSupportPage() {
                   <button
                     type="button"
                     disabled={isUpdatingStatus}
-                    onClick={() => handleUpdateTicketStatus(selectedTicket.realId || selectedTicket.id, "Closed")}
+                    onClick={() =>
+                      handleUpdateTicketStatus(
+                        selectedTicket.realId || selectedTicket.id,
+                        "Closed",
+                      )
+                    }
                     className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
                   >
                     Close
@@ -825,7 +1174,8 @@ export default function HelpSupportPage() {
                 Operational Notifications
               </h2>
               <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Real-time activity dispatches, tenant verification alerts, and appointment event notifications.
+                Real-time activity dispatches, tenant verification alerts, and
+                appointment event notifications.
               </p>
             </div>
             <button
@@ -846,33 +1196,45 @@ export default function HelpSupportPage() {
                   notif.unread ? "bg-blue-50/20" : "hover:bg-slate-50/50"
                 }`}
               >
-                <div className={`p-2.5 rounded-xl shrink-0 ${
-                  notif.priority === "High"
-                    ? "bg-amber-50 text-amber-600"
-                    : notif.priority === "Medium"
-                    ? "bg-blue-50 text-blue-600"
-                    : "bg-slate-100 text-slate-600"
-                }`}>
+                <div
+                  className={`p-2.5 rounded-xl shrink-0 ${
+                    notif.priority === "High"
+                      ? "bg-amber-50 text-amber-600"
+                      : notif.priority === "Medium"
+                        ? "bg-blue-50 text-blue-600"
+                        : "bg-slate-100 text-slate-600"
+                  }`}
+                >
                   <Bell className="w-4.5 h-4.5" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <h4 className="font-bold text-slate-900 text-sm">{notif.title}</h4>
+                      <h4 className="font-bold text-slate-900 text-sm">
+                        {notif.title}
+                      </h4>
                       {notif.unread && (
                         <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
                       )}
                     </div>
-                    <span className="text-xs text-slate-400 font-medium shrink-0">{notif.time}</span>
+                    <span className="text-xs text-slate-400 font-medium shrink-0">
+                      {notif.time}
+                    </span>
                   </div>
-                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">{notif.message}</p>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                    {notif.message}
+                  </p>
                   <div className="mt-2.5 flex items-center gap-2">
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">
                       {notif.category}
                     </span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      notif.priority === "High" ? "bg-amber-50 text-amber-700" : "bg-blue-50 text-blue-700"
-                    }`}>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        notif.priority === "High"
+                          ? "bg-amber-50 text-amber-700"
+                          : "bg-blue-50 text-blue-700"
+                      }`}
+                    >
                       {notif.priority} Urgency
                     </span>
                   </div>
@@ -891,21 +1253,27 @@ export default function HelpSupportPage() {
                 Platform Announcements
               </h2>
               <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Super Admin system broadcasts, maintenance advisories, and architecture release notes.
+                Super Admin system broadcasts, maintenance advisories, and
+                architecture release notes.
               </p>
             </div>
           </div>
 
           <div className="space-y-4">
             {announcements.map((item) => (
-              <div key={item.id} className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-3">
+              <div
+                key={item.id}
+                className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-3"
+              >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span className="p-2 rounded-xl bg-brand-50 text-brand-700">
                       <Megaphone className="w-4.5 h-4.5" />
                     </span>
                     <div>
-                      <h3 className="font-bold text-slate-900 text-base">{item.title}</h3>
+                      <h3 className="font-bold text-slate-900 text-base">
+                        {item.title}
+                      </h3>
                       <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
                         <span>{item.author}</span>
                         <span>&bull;</span>
@@ -917,10 +1285,14 @@ export default function HelpSupportPage() {
                     {item.tag}
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">{item.content}</p>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {item.content}
+                </p>
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
                   <span>Target: {item.audience}</span>
-                  <span className="font-semibold text-emerald-600">Broadcast Active</span>
+                  <span className="font-semibold text-emerald-600">
+                    Broadcast Active
+                  </span>
                 </div>
               </div>
             ))}
@@ -936,7 +1308,8 @@ export default function HelpSupportPage() {
                 Help &amp; Support Operations
               </h2>
               <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Platform-wide support desk across all tenant clusters, operational dispatches, and ticket resolutions.
+                Platform-wide support desk across all tenant clusters,
+                operational dispatches, and ticket resolutions.
               </p>
             </div>
             <button
@@ -951,38 +1324,57 @@ export default function HelpSupportPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-medium text-slate-500">Open Tickets</span>
+              <span className="text-xs font-medium text-slate-500">
+                Open Tickets
+              </span>
               <div className="text-2xl font-bold text-slate-900 mt-1">
-                {ticketStats?.openCount ?? tickets.filter((t) => t.status === "Open").length}
+                {ticketStats?.openCount ??
+                  tickets.filter((t) => t.status === "Open").length}
               </div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">Requires active response</span>
+              <span className="text-xs text-slate-400 mt-1 inline-block">
+                Requires active response
+              </span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-medium text-slate-500">In Progress</span>
+              <span className="text-xs font-medium text-slate-500">
+                In Progress
+              </span>
               <div className="text-2xl font-bold text-amber-600 mt-1">
-                {ticketStats?.inProgressCount ?? tickets.filter((t) => t.status === "In Progress").length}
+                {ticketStats?.inProgressCount ??
+                  tickets.filter((t) => t.status === "In Progress").length}
               </div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">Investigating issue</span>
+              <span className="text-xs text-slate-400 mt-1 inline-block">
+                Investigating issue
+              </span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-medium text-slate-500">Resolved Today</span>
+              <span className="text-xs font-medium text-slate-500">
+                Resolved Today
+              </span>
               <div className="text-2xl font-bold text-emerald-600 mt-1">
-                {ticketStats?.resolvedCount ?? tickets.filter((t) => t.status === "Resolved").length}
+                {ticketStats?.resolvedCount ??
+                  tickets.filter((t) => t.status === "Resolved").length}
               </div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">Closed tickets</span>
+              <span className="text-xs text-slate-400 mt-1 inline-block">
+                Closed tickets
+              </span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-medium text-slate-500">Avg Resolution Time</span>
+              <span className="text-xs font-medium text-slate-500">
+                Avg Resolution Time
+              </span>
               <div className="text-2xl font-bold text-blue-600 mt-1">
                 {ticketStats?.avgResolutionTime ?? "1.8 hrs"}
               </div>
-              <span className="text-xs text-emerald-600 font-semibold mt-1 inline-block">Within SLA limit</span>
+              <span className="text-xs text-emerald-600 font-semibold mt-1 inline-block">
+                Within SLA limit
+              </span>
             </div>
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-4">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div className="relative w-full lg:w-72">
+              <div className="relative w-full lg:w-90">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -997,14 +1389,6 @@ export default function HelpSupportPage() {
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
-                <ThemedSelect
-                  value={ticketTenantFilter}
-                  onChange={(val) => {
-                    setTicketTenantFilter(val);
-                    setPage(1);
-                  }}
-                  options={tenantFilterOptions}
-                />
                 <ThemedSelect
                   value={ticketCategoryFilter}
                   onChange={(val) => {
@@ -1059,8 +1443,13 @@ export default function HelpSupportPage() {
               </div>
             ) : tickets.length === 0 ? (
               <div className="p-12 text-center text-xs text-slate-500 space-y-1">
-                <p className="font-semibold text-slate-700">No support tickets match the selected filters.</p>
-                <p className="text-slate-400">Try adjusting your search criteria, tenant scope, or priority filter.</p>
+                <p className="font-semibold text-slate-700">
+                  No support tickets match the selected filters.
+                </p>
+                <p className="text-slate-400">
+                  Try adjusting your search criteria, tenant scope, or priority
+                  filter.
+                </p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -1079,14 +1468,23 @@ export default function HelpSupportPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {tickets.map((ticket) => (
-                      <tr key={ticket.id} className="hover:bg-slate-50/70 transition-colors">
+                      <tr
+                        key={ticket.id}
+                        className="hover:bg-slate-50/70 transition-colors"
+                      >
                         <td className="px-4 py-3 font-semibold text-slate-900">
                           <div>{ticket.subject}</div>
-                          <div className="text-[11px] text-slate-400 font-mono font-normal">{ticket.id}</div>
+                          <div className="text-[11px] text-slate-400 font-mono font-normal">
+                            {ticket.id}
+                          </div>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="text-slate-800 font-medium">{ticket.tenant}</div>
-                          <div className="text-[11px] text-slate-400">{ticket.requester}</div>
+                          <div className="text-slate-800 font-medium">
+                            {ticket.tenant}
+                          </div>
+                          <div className="text-[11px] text-slate-400">
+                            {ticket.requester}
+                          </div>
                         </td>
                         <td className="px-4 py-3">
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-700">
@@ -1094,30 +1492,38 @@ export default function HelpSupportPage() {
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            ticket.priority === "High"
-                              ? "bg-rose-50 text-rose-700 border border-rose-200/50"
-                              : ticket.priority === "Medium"
-                              ? "bg-amber-50 text-amber-700 border border-amber-200/50"
-                              : "bg-blue-50 text-blue-700 border border-blue-200/50"
-                          }`}>
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              ticket.priority === "High"
+                                ? "bg-rose-50 text-rose-700 border border-rose-200/50"
+                                : ticket.priority === "Medium"
+                                  ? "bg-amber-50 text-amber-700 border border-amber-200/50"
+                                  : "bg-blue-50 text-blue-700 border border-blue-200/50"
+                            }`}
+                          >
                             {ticket.priority}
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="text-slate-800 text-[11px] font-medium">{ticket.assignedAgent || "Unassigned"}</div>
+                          <div className="text-slate-800 text-[11px] font-medium">
+                            {ticket.assignedAgent || "Unassigned"}
+                          </div>
                         </td>
-                        <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{ticket.time}</td>
+                        <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
+                          {ticket.time}
+                        </td>
                         <td className="px-4 py-3 text-center">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            ticket.status === "Open"
-                              ? "bg-blue-50 text-blue-700 border border-blue-200/50"
-                              : ticket.status === "In Progress"
-                              ? "bg-amber-50 text-amber-700 border border-amber-200/50"
-                              : ticket.status === "Resolved"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
-                              : "bg-slate-100 text-slate-700 border border-slate-200/50"
-                          }`}>
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              ticket.status === "Open"
+                                ? "bg-blue-50 text-blue-700 border border-blue-200/50"
+                                : ticket.status === "In Progress"
+                                  ? "bg-amber-50 text-amber-700 border border-amber-200/50"
+                                  : ticket.status === "Resolved"
+                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
+                                    : "bg-slate-100 text-slate-700 border border-slate-200/50"
+                            }`}
+                          >
                             {ticket.status}
                           </span>
                         </td>
@@ -1140,23 +1546,17 @@ export default function HelpSupportPage() {
             <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
               <div className="flex items-center gap-3">
                 <span>
-                  Showing <strong className="text-slate-700">{totalTickets === 0 ? 0 : (page - 1) * pageSize + 1}</strong> to <strong className="text-slate-700">{Math.min(page * pageSize, totalTickets)}</strong> of <strong className="text-slate-700">{totalTickets}</strong> tickets
+                  Showing{" "}
+                  <strong className="text-slate-700">
+                    {totalTickets === 0 ? 0 : (page - 1) * pageSize + 1}
+                  </strong>{" "}
+                  to{" "}
+                  <strong className="text-slate-700">
+                    {Math.min(page * pageSize, totalTickets)}
+                  </strong>{" "}
+                  of <strong className="text-slate-700">{totalTickets}</strong>{" "}
+                  tickets
                 </span>
-                <div className="flex items-center gap-1.5 pl-3 border-l border-slate-200">
-                  <span>Per page:</span>
-                  <select
-                    value={pageSize}
-                    onChange={(e) => {
-                      setPageSize(Number(e.target.value));
-                      setPage(1);
-                    }}
-                    className="px-2 py-0.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-medium cursor-pointer"
-                  >
-                    <option value={5}>5</option>
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                  </select>
-                </div>
               </div>
 
               <div className="flex items-center gap-1.5 self-end sm:self-auto">
@@ -1169,9 +1569,7 @@ export default function HelpSupportPage() {
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>Prev</span>
                 </button>
-                <span className="px-2 text-slate-600 font-medium">
-                  Page {page} of {totalPages}
-                </span>
+                
                 <button
                   type="button"
                   disabled={page >= totalPages}

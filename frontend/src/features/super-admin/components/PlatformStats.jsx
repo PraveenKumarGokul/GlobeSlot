@@ -1,6 +1,13 @@
 export default function PlatformStats({ stats = [] }) {
+  const gridColsClass =
+    stats.length === 4
+      ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+      : stats.length === 3
+      ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+      : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-5">
+    <div className={`grid ${gridColsClass} gap-4 sm:gap-5`}>
       {stats.map((stat, idx) => {
         const Icon = stat.icon
         return (

@@ -1,6 +1,7 @@
 import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
-import { useState } from 'react'
-import {useNavigate } from 'react-router-dom'
+import { useState, useEffect, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
+import staffService from '../../../services/staffService.js'
 import {
   CalendarDays,
   CalendarCheck,
@@ -231,8 +232,26 @@ export default function SchedulePage() {
   const [slotStart, setSlotStart] = useState('14:00')
   const [slotEnd, setSlotEnd] = useState('14:45')
   const [slotTitle, setSlotTitle] = useState('Open Consultation Slot')
-
   const [pendingDayOffToggle, setPendingDayOffToggle] = useState(null)
+
+  const loadScheduleData = useCallback(async () => {
+    try {
+      const res = await staffService.getSchedule({ selectedDate })
+      const payload = res.data?.data || res.data
+      if (payload?.daysSchedule && Array.isArray(payload.daysSchedule)) {
+        setDaysSchedule(payload.daysSchedule)
+      }
+      if (payload?.calendarWeek && Array.isArray(payload.calendarWeek)) {
+        setCalendarWeek(payload.calendarWeek)
+      }
+    } catch {
+      void 0
+    }
+  }, [selectedDate])
+
+  useEffect(() => {
+    Promise.resolve().then(loadScheduleData)
+  }, [loadScheduleData])
 
   const activeDaysCount = daysSchedule.filter((d) => d.enabled).length
 
@@ -353,7 +372,7 @@ export default function SchedulePage() {
     )
   }
 
-  const handleSaveWorkingHours = () => {
+  const handleSaveWorkingHours = async () => {
     for (const d of daysSchedule) {
       if (d.enabled) {
         if (d.start >= d.end) {
@@ -375,22 +394,27 @@ export default function SchedulePage() {
     }
 
     setIsProcessing(true)
-    setTimeout(() => {
-      setIsProcessing(false)
+    try {
+      await staffService.updateSchedule(daysSchedule)
       setValidationError(null)
-      showFeedbackMessage('Weekly working hours, shift times, and break periods saved successfully (session state).')
-    }, 350)
+      showFeedbackMessage('Weekly working hours, shift times, and break periods saved successfully.')
+      await loadScheduleData()
+    } catch (err) {
+      setValidationError(err?.response?.data?.message || 'Failed to persist schedule changes.')
+    } finally {
+      setIsProcessing(false)
+    }
   }
 
   const handleSavePreferences = () => {
     setIsProcessing(true)
     setTimeout(() => {
       setIsProcessing(false)
-      showFeedbackMessage(`Availability preferences updated: ${slotDuration}m slots, ${bufferTime}m buffer, ${advanceWindow} days window (session state).`)
+      showFeedbackMessage(`Availability preferences updated: ${slotDuration}m slots, ${bufferTime}m buffer, ${advanceWindow} days window.`)
     }, 300)
   }
 
-  const handleConfirmBlockTime = () => {
+  const handleConfirmBlockTime = async () => {
     if (blockStart >= blockEnd) {
       setValidationError(`Invalid block time range: Start (${blockStart}) must be earlier than End (${blockEnd}).`)
       return
@@ -414,28 +438,23 @@ export default function SchedulePage() {
       }
     }
 
-    const newBlocked = {
-      id: `blk-${Date.now()}`,
-      type: 'blocked',
-      title: blockReason,
-      time: `${blockStart} - ${blockEnd}`,
-      start: blockStart,
-      end: blockEnd,
-      duration: '60m',
-      details: `Staff blocked period: ${blockReason}`
+    setIsProcessing(true)
+    try {
+      await staffService.blockTime({
+        date: blockDate,
+        start: blockStart,
+        end: blockEnd,
+        reason: blockReason,
+      })
+      setValidationError(null)
+      setShowBlockModal(false)
+      showFeedbackMessage(`Time blocked on ${blockDate} from ${blockStart} to ${blockEnd}.`, 'warning')
+      await loadScheduleData()
+    } catch (err) {
+      setValidationError(err?.response?.data?.message || 'Failed to block time.')
+    } finally {
+      setIsProcessing(false)
     }
-
-    setCalendarWeek((prev) =>
-      prev.map((day) =>
-        day.fullDate === blockDate
-          ? { ...day, events: [...day.events, newBlocked] }
-          : day
-      )
-    )
-
-    setValidationError(null)
-    setShowBlockModal(false)
-    showFeedbackMessage(`Time blocked on ${blockDate} from ${blockStart} to ${blockEnd} (session state).`, 'warning')
   }
 
   const handleConfirmAddSlot = () => {

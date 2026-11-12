@@ -37,6 +37,7 @@ export default function CustomerLayout({
       showLogout={false}
       activePath={location.pathname}
       breadcrumb={null}
+      title="Customer Dashboard"
       roleLabel="Customer Account"
       user={user}
       onLogout={onLogout}

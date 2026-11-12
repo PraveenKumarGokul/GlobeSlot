@@ -55,25 +55,13 @@ export default function AdminLayout({ user, onLogout, items }) {
     return true
   })
 
-  const flattenedItems = navItems.flatMap((item) => (item.items ? item.items : [item]))
-  const currentItem = flattenedItems.find((item) => item.path === location.pathname)
-  const resolvedTitle = location.pathname === '/admin'
-    ? 'Admin Dashboard'
-    : location.pathname === '/admin/profile'
-    ? 'Admin Profile'
-    : location.pathname === '/admin/settings'
-    ? 'Platform Settings'
-    : location.pathname === '/admin/notifications'
-    ? 'Notifications'
-    : (currentItem?.label || 'Admin Dashboard')
-
   return (
     <DashboardLayout
       items={navItems}
       bottomItems={[]}
       workspaceLabel="WORKSPACE"
       activePath={location.pathname}
-      title={resolvedTitle}
+      title="Admin Dashboard"
       breadcrumb={null}
       searchPlaceholder="Search assigned tenants, accounts, and logs..."
       roleLabel="Admin"

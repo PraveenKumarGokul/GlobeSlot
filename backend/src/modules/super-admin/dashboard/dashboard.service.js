@@ -321,14 +321,6 @@ async function getDashboardData(query = {}) {
       iconKey: "CreditCard",
       iconBg: "bg-sky-50 text-sky-600",
     },
-    {
-      label: "System Uptime",
-      value: "99.98%",
-      change: "Optimal",
-      description: "30-day SLA",
-      iconKey: "Activity",
-      iconBg: "bg-teal-50 text-teal-600",
-    },
   ];
 
   const recentAdminActivities = recentActivities.map((act) => ({

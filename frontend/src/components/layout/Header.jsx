@@ -5,8 +5,6 @@ import ProfileMenu from '../common/ProfileMenu.jsx'
 export default function Header({
   title = 'Dashboard',
   breadcrumb = null,
-  showSearch = false,
-  searchPlaceholder = 'Search appointments, services...',
   user,
   onLogout,
   onToggleSidebar,
@@ -14,7 +12,7 @@ export default function Header({
   tenantNotifications = false
 }) {
   return (
-    <header className="sticky top-0 z-20 h-18 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between shrink-0 select-none">
+    <header className="sticky top-0 z-40 h-18 bg-slate-100 border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between shrink-0 select-none">
       <div className="flex items-center gap-3">
         {onToggleSidebar && (
           <button

@@ -42,11 +42,40 @@ async function tenantContextMiddleware(req, res, next) {
   }
 
   const membership = user.businessMember;
-  if (
+  let business = membership?.business;
+  let staffProfile = null;
+
+  if (user.role === "STAFF") {
+    staffProfile = await prisma.staffProfile.findFirst({
+      where: { userId: user.id, isActive: true },
+      include: {
+        business: {
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            status: true,
+            email: true,
+            phone: true,
+            timezone: true,
+            createdAt: true,
+          },
+        },
+      },
+    });
+
+    if (!staffProfile || !staffProfile.business) {
+      const error = new Error("This staff account is not assigned to an active workspace.");
+      error.statusCode = 403;
+      return next(error);
+    }
+
+    business = staffProfile.business;
+  } else if (
     user.role !== "BUSINESS" ||
     membership?.role !== "OWNER" ||
     membership?.status !== "ACTIVE" ||
-    !membership.business
+    !business
   ) {
     const error = new Error(
       "This account is not an active tenant owner in a workspace.",
@@ -55,7 +84,6 @@ async function tenantContextMiddleware(req, res, next) {
     return next(error);
   }
 
-  const business = membership.business;
   if (business.status === "SUSPENDED") {
     const error = new Error("This workspace is suspended. Contact your administrator.");
     error.statusCode = 403;
@@ -65,7 +93,7 @@ async function tenantContextMiddleware(req, res, next) {
   req.tenant = {
     user,
     membership,
-    staffProfile: null,
+    staffProfile,
     business,
   };
   return next();

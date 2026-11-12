@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import HelpSupportPage from '../../features/super-admin/pages/HelpSupportPage.jsx'
-import SystemMonitoringPage from '../../features/super-admin/pages/SystemMonitoringPage.jsx'
 import AuditLogsPage from '../../features/super-admin/pages/AuditLogsPage.jsx'
 import tenantService from '../../services/tenantService.js'
 
@@ -162,53 +161,6 @@ describe('Super Admin Module', () => {
       await waitFor(() => {
         expect(tenantService.updateSuperAdminSupportTicketStatus).toHaveBeenCalledWith('TICK-901', 'In Progress')
       })
-    })
-  })
-
-  describe('SystemMonitoringPage', () => {
-    const mockTelemetry = {
-      systemHealth: 'HEALTHY',
-      uptime: '99.98%',
-      apiLatency: 42,
-      databaseStatus: 'CONNECTED',
-      errorRate: '0.04%',
-      services: [
-        { name: 'Auth Gateway', status: 'HEALTHY', latency: 28 },
-        { name: 'PostgreSQL Main Cluster', status: 'HEALTHY', latency: 15 },
-        { name: 'Audit Log Ingest', status: 'HEALTHY', latency: 34 },
-      ],
-      recentAlerts: [],
-    }
-
-    const mockAppointments = {
-      totalMonitored: 342,
-      activeToday: 48,
-      completedToday: 42,
-      cancelledToday: 6,
-    }
-
-    beforeEach(() => {
-      vi.spyOn(tenantService, 'getSuperAdminMonitoringTelemetry').mockResolvedValue({
-        success: true,
-        data: mockTelemetry,
-      })
-      vi.spyOn(tenantService, 'getSuperAdminMonitoringAppointments').mockResolvedValue({
-        success: true,
-        data: mockAppointments,
-      })
-    })
-
-    it('renders system health metrics and telemetry', async () => {
-      render(
-        <MemoryRouter>
-          <SystemMonitoringPage />
-        </MemoryRouter>
-      )
-
-      await waitFor(() => {
-        expect(screen.getByText('System Monitoring')).toBeInTheDocument()
-      })
-      expect(tenantService.getSuperAdminMonitoringTelemetry).toHaveBeenCalled()
     })
   })
 

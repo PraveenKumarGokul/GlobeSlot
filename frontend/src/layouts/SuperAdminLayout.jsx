@@ -58,17 +58,7 @@ export default function SuperAdminLayout({ user, onLogout, items }) {
       })
     : (items || superAdminNavigation)
 
-  const flattenedItems = navItems.flatMap((item) => (item.items ? item.items : [item]))
-  const currentItem = flattenedItems.find((item) => item.path === location.pathname)
-  const resolvedTitle = (location.pathname === '/super-admin' || location.pathname === '/admin')
-    ? (isSubAdmin ? 'Admin Dashboard' : 'Super Admin Dashboard')
-    : (location.pathname === '/super-admin/profile' || location.pathname === '/admin/profile')
-    ? (isSubAdmin ? 'Admin Profile' : 'Super Admin Profile')
-    : (location.pathname === '/super-admin/settings' || location.pathname === '/admin/settings')
-    ? 'Platform Settings'
-    : (location.pathname === '/super-admin/notifications' || location.pathname === '/admin/notifications')
-    ? 'Notifications'
-    : (currentItem?.label || (isSubAdmin ? 'Admin Dashboard' : 'Super Admin Dashboard'))
+  const roleDashboardTitle = isSubAdmin ? 'Admin Dashboard' : 'Super Admin Dashboard'
 
   return (
     <DashboardLayout
@@ -76,7 +66,7 @@ export default function SuperAdminLayout({ user, onLogout, items }) {
       bottomItems={[]}
       workspaceLabel="WORKSPACE"
       activePath={location.pathname}
-      title={resolvedTitle}
+      title={roleDashboardTitle}
       breadcrumb={null}
       showSearch={false}
       roleLabel={currentRoleLabel}

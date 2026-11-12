@@ -35,7 +35,7 @@ export default function TenantAdminLayout({ user, onLogout, items = tenantAdminN
       bottomItems={[]}
       showLogout={false}
       activePath={location.pathname}
-      title={location.pathname === '/tenant-admin/profile' ? 'My Profile' : undefined}
+      title="Tenant Admin Dashboard"
       roleLabel="Tenant Admin"
       user={user}
       onLogout={onLogout}

@@ -33,6 +33,7 @@ export default function StaffLayout({ user, onLogout, items = staffNavigation })
       bottomItems={[]}
       showLogout={false}
       activePath={location.pathname}
+      title="Staff Dashboard"
       roleLabel="Staff"
       user={user}
       onLogout={onLogout}
