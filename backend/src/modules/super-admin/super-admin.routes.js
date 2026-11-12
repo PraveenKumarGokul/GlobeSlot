@@ -13,6 +13,7 @@ const reportsRoutes = require("./reports/reports.routes");
 const systemMonitoringRoutes = require("./system-monitoring/system-monitoring.routes");
 const auditLogsRoutes = require("./audit-logs/audit-logs.routes");
 const notificationsRoutes = require("./notifications/notifications.routes");
+const platformSettingsRoutes = require("./platform-settings/platform-settings.routes");
 
 const router = express.Router();
 
@@ -46,5 +47,7 @@ router.use("/audit", auditLogsRoutes);
 router.use("/notifications", notificationsRoutes);
 router.use("/support", notificationsRoutes);
 router.use("/help-support", notificationsRoutes);
+router.use("/settings", platformSettingsRoutes);
+router.use("/platform-settings", platformSettingsRoutes);
 
 module.exports = router;

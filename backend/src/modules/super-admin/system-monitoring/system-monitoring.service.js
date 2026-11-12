@@ -1,5 +1,6 @@
 const os = require("os");
 const prisma = require("../../../lib/prisma");
+const { getPlatformSettings } = require("../platform-settings/platform-settings.service");
 
 async function getSystemTelemetry() {
   const t0 = Date.now();
@@ -20,6 +21,7 @@ async function getSystemTelemetry() {
     paymentsCount,
     notificationLogsCount,
     activityLogsCount,
+    platformSettings,
   ] = await Promise.all([
     prisma.business.count({ where: { status: "ACTIVE" } }).catch(() => 0),
     prisma.appointment.count().catch(() => 0),
@@ -27,6 +29,7 @@ async function getSystemTelemetry() {
     prisma.appointmentPayment.count().catch(() => 0),
     prisma.notificationLog.count().catch(() => 0),
     prisma.tenantActivity.count().catch(() => 0),
+    getPlatformSettings().catch(() => null),
   ]);
 
   const totalMem = os.totalmem();
@@ -82,9 +85,19 @@ async function getSystemTelemetry() {
     },
   ];
 
+  const maintenanceModeActive = Boolean(platformSettings?.maintenance?.maintenanceMode);
+  const availabilityStatus = platformSettings?.maintenance?.platformAvailability;
+  let overallSystemStatus = dbStatus === "Operational" ? "All Systems Operational" : "System Degraded";
+
+  if (maintenanceModeActive || availabilityStatus === "maintenance") {
+    overallSystemStatus = "Maintenance Mode Active";
+  } else if (availabilityStatus === "degraded") {
+    overallSystemStatus = "System Degraded";
+  }
+
   return {
-    systemStatus: dbStatus === "Operational" ? "All Systems Operational" : "System Degraded",
-    isHealthy: dbStatus === "Operational",
+    systemStatus: overallSystemStatus,
+    isHealthy: dbStatus === "Operational" && !maintenanceModeActive,
     uptime30Day: `${uptimeString} server uptime`,
     apiResponseTime: `${dbLatencyMs} ms`,
     apiResponseDelta: "Realtime DB ping",
@@ -95,6 +108,7 @@ async function getSystemTelemetry() {
     activeTenantsCount,
     totalAppointmentsCount,
     nodes,
+    platformSettings: platformSettings || undefined,
   };
 }
 

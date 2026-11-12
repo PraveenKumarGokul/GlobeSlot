@@ -65,7 +65,11 @@ export const tenantService = {
   respondToSuperAdminSupportTicket: (id, data) => api.post(`/super-admin/support/tickets/${id}/respond`, data),
   createSuperAdminSupportTicket: (data) => api.post('/super-admin/support/tickets', data),
   getSuperAdminSupportOperators: () => api.get('/super-admin/support/operators'),
-  getSuperAdminOperationalNotifications: () => api.get('/super-admin/notifications/operational')
+  getSuperAdminOperationalNotifications: () => api.get('/super-admin/notifications/operational'),
+  getSuperAdminPlatformSettings: () => api.get('/super-admin/settings'),
+  updateSuperAdminPlatformSettings: (data) => api.put('/super-admin/settings', data),
+  resetSuperAdminPlatformSettings: () => api.post('/super-admin/settings/reset'),
+  purgeSuperAdminCache: () => api.post('/super-admin/settings/purge-cache')
 }
 
 export default tenantService

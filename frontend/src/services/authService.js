@@ -30,7 +30,11 @@ export const authService = {
   deleteRole: (id) => api.delete(`/super-admin/users/roles/${id}`),
   getProfile: () => api.get('/super-admin/profile'),
   updateProfile: (payload) => api.put('/super-admin/profile', payload),
-  changePassword: (payload) => api.post('/super-admin/profile/change-password', payload)
+  changePassword: (payload) => api.post('/super-admin/profile/change-password', payload),
+  getPlatformSettings: () => api.get('/super-admin/settings'),
+  updatePlatformSettings: (payload) => api.put('/super-admin/settings', payload),
+  resetPlatformSettings: () => api.post('/super-admin/settings/reset'),
+  purgeCache: () => api.post('/super-admin/settings/purge-cache')
 }
 
 export const addressService = {

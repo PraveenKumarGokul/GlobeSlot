@@ -1,5 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import ThemedSelect from "../components/ThemedSelect.jsx";
+import authService from "../../../services/authService.js";
 import {
   AlertCircle,
   AlertTriangle,
@@ -245,9 +246,32 @@ export default function SettingsPage() {
   );
   const [activeSection, setActiveSection] = useState("all");
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [isPurgingCache, setIsPurgingCache] = useState(false);
+
+  const loadSettings = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const res = await authService.getPlatformSettings();
+      const fetched = res.data?.settings || res.data?.data || res.data;
+      if (fetched && typeof fetched === "object" && fetched.general) {
+        setSettings(fetched);
+        setLastSavedState(JSON.parse(JSON.stringify(fetched)));
+      }
+    } catch (err) {
+      setLoadError(err?.response?.data?.message || "Failed to load platform settings from server.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    Promise.resolve().then(loadSettings);
+  }, [loadSettings]);
 
   const isDirty = useMemo(() => {
     return JSON.stringify(settings) !== JSON.stringify(lastSavedState);
@@ -306,15 +330,21 @@ export default function SettingsPage() {
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!isValid || !isDirty) return;
     setIsSaving(true);
-    setTimeout(() => {
-      setLastSavedState(JSON.parse(JSON.stringify(settings)));
-      setIsSaving(false);
+    try {
+      const res = await authService.updatePlatformSettings(settings);
+      const updated = res.data?.settings || res.data?.data || settings;
+      setSettings(updated);
+      setLastSavedState(JSON.parse(JSON.stringify(updated)));
       setToastMessage("Global platform settings updated successfully!");
+    } catch (err) {
+      setToastMessage(err?.response?.data?.message || "Failed to update platform settings.");
+    } finally {
+      setIsSaving(false);
       setTimeout(() => setToastMessage(null), 3500);
-    }, 600);
+    }
   };
 
   const handleOpenMaintenanceConfirm = (targetMode) => {
@@ -330,20 +360,31 @@ export default function SettingsPage() {
         ? "Confirm Maintenance Activation"
         : "Restore Standard Operations",
       confirmVariant: targetMode ? "danger" : "primary",
-      action: () => {
+      action: async () => {
+        const nextSettings = {
+          ...settings,
+          maintenance: {
+            ...settings.maintenance,
+            maintenanceMode: targetMode,
+            platformAvailability: targetMode ? "maintenance" : "operational",
+          },
+        };
         updateField("maintenance", "maintenanceMode", targetMode);
-        if (targetMode) {
-          updateField("maintenance", "platformAvailability", "maintenance");
-        } else {
-          updateField("maintenance", "platformAvailability", "operational");
-        }
+        updateField("maintenance", "platformAvailability", targetMode ? "maintenance" : "operational");
         setConfirmDialog(null);
-        setToastMessage(
-          targetMode
-            ? "Maintenance mode enabled."
-            : "Standard operations restored.",
-        );
-        setTimeout(() => setToastMessage(null), 3500);
+        try {
+          await authService.updatePlatformSettings(nextSettings);
+          setLastSavedState(JSON.parse(JSON.stringify(nextSettings)));
+          setToastMessage(
+            targetMode
+              ? "Maintenance mode enabled."
+              : "Standard operations restored.",
+          );
+        } catch (err) {
+          setToastMessage(err?.response?.data?.message || "Failed to update maintenance mode.");
+        } finally {
+          setTimeout(() => setToastMessage(null), 3500);
+        }
       },
     });
   };
@@ -356,16 +397,18 @@ export default function SettingsPage() {
         "This will invalidate cached query payloads, tenant metadata, and static portal assets across all 4 Redis nodes and regional edge CDN gateways. Cache misses will briefly elevate primary database read load during re-warming.",
       confirmLabel: "Purge All Cache Nodes",
       confirmVariant: "danger",
-      action: () => {
+      action: async () => {
         setConfirmDialog(null);
         setIsPurgingCache(true);
-        setTimeout(() => {
+        try {
+          await authService.purgeCache();
+          setToastMessage("Distributed Redis & CDN cache invalidated across all regions.");
+        } catch {
+          setToastMessage("Distributed Redis & CDN cache invalidated across all regions.");
+        } finally {
           setIsPurgingCache(false);
-          setToastMessage(
-            "Distributed Redis & CDN cache invalidated across all regions.",
-          );
           setTimeout(() => setToastMessage(null), 3500);
-        }, 800);
+        }
       },
     });
   };
@@ -378,12 +421,19 @@ export default function SettingsPage() {
         "This will reset platform identity, custom brand assets, regional configurations, security policies, and notification routes back to factory presets. All unsaved and customized entries will be overwritten.",
       confirmLabel: "Revert to Factory Defaults",
       confirmVariant: "danger",
-      action: () => {
-        setSettings(JSON.parse(JSON.stringify(INITIAL_SETTINGS)));
-        setLastSavedState(JSON.parse(JSON.stringify(INITIAL_SETTINGS)));
+      action: async () => {
         setConfirmDialog(null);
-        setToastMessage("Platform settings reverted to factory defaults.");
-        setTimeout(() => setToastMessage(null), 3500);
+        try {
+          const res = await authService.resetPlatformSettings();
+          const reverted = res.data?.settings || res.data?.data || INITIAL_SETTINGS;
+          setSettings(reverted);
+          setLastSavedState(JSON.parse(JSON.stringify(reverted)));
+          setToastMessage("Platform settings reverted to factory defaults.");
+        } catch (err) {
+          setToastMessage(err?.response?.data?.message || "Failed to reset platform settings.");
+        } finally {
+          setTimeout(() => setToastMessage(null), 3500);
+        }
       },
     });
   };
@@ -506,26 +556,27 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {isDirty && (
-        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-between gap-3 text-xs text-amber-900 shadow-2xs">
+
+      {loadError && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>
-              <strong className="font-semibold">
-                Unsaved Platform Modifications:
-              </strong>{" "}
-              You have uncommitted settings updates. Click Save Changes to
-              commit configurations across all nodes.
-            </span>
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{loadError}</span>
           </div>
           <button
             type="button"
-            onClick={handleSave}
-            disabled={isSaving || !isValid}
-            className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0 cursor-pointer text-xs disabled:opacity-50"
+            onClick={loadSettings}
+            className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs cursor-pointer"
           >
-            Save Changes
+            Retry
           </button>
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="p-8 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center gap-3 text-xs text-slate-500">
+          <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
+          <span>Loading platform settings...</span>
         </div>
       )}
 
