@@ -10,7 +10,8 @@ export default function Header({
   user,
   onLogout,
   onToggleSidebar,
-  profilePath
+  profilePath,
+  tenantNotifications = false
 }) {
   return (
     <header className="sticky top-0 z-20 h-18 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between shrink-0 select-none">
@@ -33,7 +34,7 @@ export default function Header({
 
       <div className="flex items-center gap-3 sm:gap-5">
 
-        <NotificationBell count={1} />
+        <NotificationBell count={1} tenantMode={tenantNotifications} />
         <div className="h-8 w-px bg-slate-200/80 hidden sm:block" />
         <ProfileMenu user={user} onLogout={onLogout} profilePath={profilePath} />
       </div>

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Search, RotateCw, Download, Users, Mail, BriefcaseBusiness, X, Eye, Plus } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Search, RotateCw, Download, Users, Mail, BriefcaseBusiness, X, Eye, Plus, Check, CheckCheck, CircleAlert } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import staffService from '../../../services/staffService.js'
@@ -34,6 +35,7 @@ export default function StaffManagementPage() {
   const [staff, setStaff] = useState([])
   const [services, setServices] = useState([])
   const [serviceDraft, setServiceDraft] = useState([])
+  const [assignmentSearch, setAssignmentSearch] = useState('')
   const [savingAssignments, setSavingAssignments] = useState(false)
   const [assignmentMessage, setAssignmentMessage] = useState('')
   const [search, setSearch] = useState('')
@@ -41,6 +43,7 @@ export default function StaffManagementPage() {
   const [role, setRole] = useState('All roles')
   const [sort, setSort] = useState('name')
   const [selected, setSelected] = useState(null)
+  const assignmentEditorRef = useRef(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [showCreateForm, setShowCreateForm] = useState(false)
@@ -81,12 +84,39 @@ export default function StaffManagementPage() {
     setSelected(closing ? null : member)
     setServiceDraft(closing ? [] : serviceIdsFor(member))
     setAssignmentMessage('')
+
+    if (!closing) {
+      requestAnimationFrame(() => {
+        assignmentEditorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      })
+    }
   }
 
   function toggleService(serviceId) {
     setServiceDraft((current) => current.includes(serviceId)
       ? current.filter((id) => id !== serviceId)
       : [...current, serviceId])
+    setAssignmentMessage('')
+  }
+
+  const availableAssignmentServices = useMemo(
+    () => services.filter((service) => serviceIsActive(service) || serviceDraft.includes(service.id)),
+    [services, serviceDraft],
+  )
+  const visibleAssignmentServices = useMemo(() => {
+    const query = assignmentSearch.trim().toLowerCase()
+    if (!query) return availableAssignmentServices
+    return availableAssignmentServices.filter((service) =>
+      `${service.name || ''} ${service.description || ''}`.toLowerCase().includes(query),
+    )
+  }, [availableAssignmentServices, assignmentSearch])
+  const assignmentHasChanges = JSON.stringify([...serviceDraft].sort()) !== JSON.stringify([...serviceIdsFor(selected)].sort())
+
+  function toggleVisibleServices(select) {
+    const visibleIds = visibleAssignmentServices.filter(serviceIsActive).map((service) => service.id)
+    setServiceDraft((current) => select
+      ? [...new Set([...current, ...visibleIds])]
+      : current.filter((id) => !visibleIds.includes(id)))
     setAssignmentMessage('')
   }
 
@@ -417,7 +447,7 @@ export default function StaffManagementPage() {
                         </span>
                       </>
                     ) : (
-                      <span>No service assignments listed</span>
+                      <span className="text-amber-700">No services assigned yet</span>
                     )}
                   </div>
 
@@ -428,7 +458,11 @@ export default function StaffManagementPage() {
                     className="mt-2 inline-flex items-center gap-1.5 py-1 text-xs font-bold text-blue-600 hover:text-blue-800 cursor-pointer transition"
                   >
                     <Eye className="h-3.5 w-3.5" />
-                    {selectedMember ? "Hide details" : "Manage services"}
+                    {selectedMember
+                      ? "Hide details"
+                      : assignments.length
+                        ? "Manage services"
+                        : "Assign services"}
                   </button>
                 </article>
               );
@@ -491,79 +525,123 @@ export default function StaffManagementPage() {
                 Services
               </span>
               <strong className="mt-1 block text-sm font-semibold text-slate-900 break-words">
-                {listOfServices(selected).join(", ") || "No assignments listed"}
+                {listOfServices(selected).join(", ") || "Not assigned yet"}
               </strong>
             </div>
           </div>
-          <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div
+            ref={assignmentEditorRef}
+            className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+          >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h3 className="font-semibold text-slate-900">
-                  Services this person can provide
-                </h3>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">Service qualifications</span>
+                <h3 className="mt-1 font-semibold text-slate-900">Choose what {nameOf(selected).split(' ')[0]} can provide</h3>
                 <p className="mt-1 text-sm text-slate-500">
-                  Choose the services that should be available when assigning
-                  bookings.
+                  Only selected services will be available when this team member is assigned to a booking.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={saveServiceAssignments}
-                disabled={
-                  savingAssignments ||
-                  JSON.stringify([...serviceDraft].sort()) ===
-                    JSON.stringify([...serviceIdsFor(selected)].sort())
-                }
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={savingAssignments || !assignmentHasChanges}
+                className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />
-                {savingAssignments ? "Saving assignments…" : "Save assignments"}
+                {savingAssignments ? 'Saving…' : 'Save changes'}
               </button>
             </div>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {services
-                .filter(
-                  (service) =>
-                    serviceIsActive(service) ||
-                    serviceDraft.includes(service.id),
-                )
-                .map((service) => {
-                  const checked = serviceDraft.includes(service.id);
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-violet-50 p-3">
+                <span className="block text-xs font-medium text-violet-700">Selected now</span>
+                <strong className="mt-1 block text-xl text-slate-900">{serviceDraft.length}</strong>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3">
+                <span className="block text-xs font-medium text-slate-500">Saved assignments</span>
+                <strong className="mt-1 block text-xl text-slate-900">{serviceIdsFor(selected).length}</strong>
+              </div>
+              <div className={`rounded-xl p-3 ${assignmentHasChanges ? 'bg-amber-50' : 'bg-emerald-50'}`}>
+                <span className={`block text-xs font-medium ${assignmentHasChanges ? 'text-amber-800' : 'text-emerald-800'}`}>Status</span>
+                <strong className="mt-1 block text-sm text-slate-900">{assignmentHasChanges ? 'Unsaved changes' : 'Up to date'}</strong>
+              </div>
+            </div>
+            {services.length > 0 && (
+              <div className="mt-4 flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <label className="relative block w-full sm:max-w-sm">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <span className="sr-only">Search services</span>
+                  <input
+                    value={assignmentSearch}
+                    onChange={(event) => setAssignmentSearch(event.target.value)}
+                    placeholder="Find a service…"
+                    className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                  />
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-xs text-slate-500">{visibleAssignmentServices.length} shown</span>
+                  <button type="button" onClick={() => toggleVisibleServices(true)} disabled={savingAssignments || !visibleAssignmentServices.some(serviceIsActive)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-violet-200 hover:text-violet-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer">
+                    <CheckCheck className="h-3.5 w-3.5" /> Select shown
+                  </button>
+                  <button type="button" onClick={() => toggleVisibleServices(false)} disabled={savingAssignments || !visibleAssignmentServices.some((service) => serviceIsActive(service) && serviceDraft.includes(service.id))} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-violet-200 hover:text-violet-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer">
+                    Clear shown
+                  </button>
+                </div>
+              </div>
+            )}
+            {services.length === 0 ? (
+              <div className="mt-4 rounded-xl border border-dashed border-violet-200 bg-violet-50/40 px-4 py-8 text-center">
+                <BriefcaseBusiness className="mx-auto h-7 w-7 text-slate-400" />
+                <h4 className="mt-2 font-semibold text-slate-900">Add your tenant’s services first</h4>
+                <p className="mx-auto mt-1 max-w-lg text-sm text-slate-600">The service catalog is empty for this workspace. Add the services your business provides; they will appear here so you can assign them to this team member.</p>
+                <Link to="/tenant-admin/services" className="mt-4 inline-flex items-center justify-center rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 cursor-pointer transition-colors">Open tenant services</Link>
+              </div>
+            ) : visibleAssignmentServices.length === 0 ? (
+              <p className="mt-4 rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">No services match “{assignmentSearch}”. Try another search.</p>
+            ) : (
+              <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                {visibleAssignmentServices.map((service) => {
+                  const checked = serviceDraft.includes(service.id)
+                  const saved = serviceIdsFor(selected).includes(service.id)
                   return (
                     <label
                       key={service.id}
-                      className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${checked ? "border-blue-200 bg-blue-50/60" : "border-slate-200 bg-white hover:border-slate-300"}`}
+                      className={`group flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${checked ? 'border-violet-300 bg-violet-50/70 shadow-sm' : 'border-slate-200 bg-white hover:border-violet-200 hover:bg-violet-50/30'}`}
                     >
+                      <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border ${checked ? 'border-violet-700 bg-violet-700 text-white' : 'border-slate-300 bg-white text-transparent group-hover:border-violet-400'}`}>
+                        {checked && <Check className="h-3.5 w-3.5" />}
+                      </span>
                       <input
                         type="checkbox"
                         checked={checked}
-                        disabled={
-                          savingAssignments ||
-                          (!serviceIsActive(service) && !checked)
-                        }
+                        disabled={savingAssignments || (!serviceIsActive(service) && !checked)}
                         onChange={() => toggleService(service.id)}
-                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        className="sr-only"
                       />
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium text-slate-800">
-                          {service.name}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-semibold text-slate-900">{service.name}</span>
+                          {saved && <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Saved</span>}
+                          {!serviceIsActive(service) && <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">Inactive</span>}
                         </span>
-                        <span className="mt-0.5 block text-xs text-slate-500">
-                          {service.durationMinutes
-                            ? `${service.durationMinutes} min`
-                            : "Duration not set"}
-                          {serviceIsActive(service) ? "" : " · Inactive"}
+                        <span className="mt-1 block text-xs text-slate-500">
+                          {service.durationMinutes ? `${service.durationMinutes} min` : 'Duration not set'}
+                          {Number.isFinite(service.pricePaise) ? ` · ₹${(service.pricePaise / 100).toLocaleString('en-IN')}` : ''}
                         </span>
+                        {service.description && <span className="mt-1 block line-clamp-2 text-xs leading-relaxed text-slate-500">{service.description}</span>}
                       </span>
                     </label>
-                  );
+                  )
                 })}
-            </div>
+              </div>
+            )}
             {assignmentMessage && (
               <p
                 role="status"
-                className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
+                className={`mt-4 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm ${assignmentMessage.toLowerCase().includes('could not') || assignmentMessage.toLowerCase().includes('failed') ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}
               >
+                {assignmentMessage.toLowerCase().includes('could not') || assignmentMessage.toLowerCase().includes('failed')
+                  ? <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                  : <Check className="mt-0.5 h-4 w-4 shrink-0" />}
                 {assignmentMessage}
               </p>
             )}

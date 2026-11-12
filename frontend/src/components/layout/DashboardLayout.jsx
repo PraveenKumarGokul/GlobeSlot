@@ -131,6 +131,7 @@ export default function DashboardLayout({
           onLogout={handleLogout}
           onToggleSidebar={() => setIsMobileOpen(!isMobileOpen)}
           profilePath={profilePath}
+          tenantNotifications={roleLabel === 'Tenant Admin'}
         />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-20 lg:pb-8 bg-[#F8FAFC] overflow-y-auto">
           {children}

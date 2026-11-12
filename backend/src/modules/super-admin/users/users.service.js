@@ -168,6 +168,23 @@ function verifyUserManagementAccess(requester) {
   }
 }
 
+async function notifyStaffWorkspaceChange(staffProfiles, requester, action, summaryForProfile, database = prisma) {
+  if (!staffProfiles?.length) return;
+  const actorName = requester?.fullName || requester?.name || requester?.email || "Super Administrator";
+  await Promise.all(staffProfiles.map((profile) => database.tenantActivity.create({
+    data: {
+      businessId: profile.businessId,
+      actorUserId: requester?.id || null,
+      actorName,
+      action,
+      entityType: "STAFF",
+      entityId: profile.id,
+      summary: summaryForProfile(profile),
+      details: { changeSource: "SUPER_ADMIN", staffEmail: profile.user?.email || null },
+    },
+  })));
+}
+
 function verifyTargetModificationAccess(requester, targetUser) {
   const requesterRole = (requester?.role || "").toUpperCase();
   const targetRole = (targetUser?.role || "").toUpperCase();
@@ -528,7 +545,11 @@ async function updateUserRole(id, roleStr, requester) {
 
   const existing = await prisma.user.findUnique({
     where: { id },
-    include: { adminProfile: true, superAdmin: true },
+    include: {
+      adminProfile: true,
+      superAdmin: true,
+      staffProfiles: { include: { user: { select: { email: true } } } },
+    },
   });
 
   if (!existing) {
@@ -605,6 +626,15 @@ async function updateUserRole(id, roleStr, requester) {
     }
   } catch (_) {}
 
+  if (existing.role !== newRole && existing.staffProfiles?.length) {
+    await notifyStaffWorkspaceChange(
+      existing.staffProfiles,
+      requester,
+      "ADMIN_ROLE_CHANGED",
+      (profile) => `Super Admin changed ${profile.displayName}'s platform role to ${normalizeRoleToLabel(newRole)}.`,
+    );
+  }
+
   return formatUserRecord(updated);
 }
 
@@ -656,7 +686,10 @@ async function updateUserStatus(id, body = {}, requester) {
 
   const existing = await prisma.user.findUnique({
     where: { id },
-    include: { adminProfile: true },
+    include: {
+      adminProfile: true,
+      staffProfiles: { include: { user: { select: { email: true } } } },
+    },
   });
 
   if (!existing) {
@@ -716,6 +749,17 @@ async function updateUserStatus(id, body = {}, requester) {
     } catch (_) {}
   }
 
+  const statusChanged = existing.isActive !== nextActive || Boolean(existing.adminProfile && existing.adminProfile.status !== nextStatus);
+  if (statusChanged && existing.staffProfiles?.length) {
+    const change = nextActive ? `set ${nextStatus.toLowerCase()}` : "deactivated";
+    await notifyStaffWorkspaceChange(
+      existing.staffProfiles,
+      requester,
+      "ADMIN_STATUS_CHANGED",
+      (profile) => `Super Admin ${change} staff account for ${profile.displayName}.`,
+    );
+  }
+
   return formatUserRecord(updated);
 }
 
@@ -730,7 +774,10 @@ async function deleteUser(id, requester) {
 
   const existing = await prisma.user.findUnique({
     where: { id },
-    include: { superAdmin: true },
+    include: {
+      superAdmin: true,
+      staffProfiles: { include: { user: { select: { email: true } } } },
+    },
   });
 
   if (!existing) {
@@ -759,8 +806,15 @@ async function deleteUser(id, requester) {
     } catch (_) {}
   }
 
-  await prisma.user.delete({
-    where: { id },
+  await prisma.$transaction(async (transaction) => {
+    await notifyStaffWorkspaceChange(
+      existing.staffProfiles,
+      requester,
+      "ADMIN_REMOVED",
+      (profile) => `Super Admin removed ${profile.displayName} from the workspace staff directory.`,
+      transaction,
+    );
+    await transaction.user.delete({ where: { id } });
   });
 
   return { success: true, message: "User identity revoked successfully." };

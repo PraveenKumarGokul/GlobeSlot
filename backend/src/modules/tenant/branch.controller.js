@@ -1,5 +1,6 @@
 const prisma = require("../../lib/prisma");
 const { recordTenantActivity } = require("./activity-log");
+const { assertTenantPlanCapacity, withSerializablePlanTransaction } = require("./plan-limits");
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -67,8 +68,14 @@ async function createBranch(req, res) {
   if (phone.length > 40 || !timezone || timezone.length > 80 || !["SALON", "CLINIC", "OTHERS"].includes(type)) {
     return res.status(400).json({ error: { message: "Enter a valid branch type, phone number, and time zone." } });
   }
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
+  } catch {
+    return res.status(400).json({ error: { message: "Enter a valid branch time zone." } });
+  }
 
-  const branch = await prisma.$transaction(async (transaction) => {
+  const branch = await withSerializablePlanTransaction(prisma, async (transaction) => {
+    await assertTenantPlanCapacity(transaction, req.tenant.business.id, "branches");
     const created = await transaction.branch.create({
       data: {
         businessId: req.tenant.business.id,
@@ -139,7 +146,10 @@ async function updateBranchStatus(req, res) {
   const branch = await findBranch(req.params.id, req.tenant.business.id);
   if (!branch) return res.status(404).json({ error: { message: "Branch not found in this workspace." } });
   if (branch.status === status) return res.json({ branch });
-  const updated = await prisma.$transaction(async (transaction) => {
+  const updated = await withSerializablePlanTransaction(prisma, async (transaction) => {
+    if (branch.status === "SUSPENDED" && status !== "SUSPENDED") {
+      await assertTenantPlanCapacity(transaction, req.tenant.business.id, "branches");
+    }
     const saved = await transaction.branch.update({ where: { id: branch.id }, data: { status } });
     await recordTenantActivity(transaction, req, {
       action: status === "SUSPENDED" ? "DEACTIVATED" : "STATUS_CHANGED",
