@@ -45,164 +45,6 @@ const CATEGORY_OPTIONS = ['All Categories', 'Shops', 'Hospitals', 'Clinics', 'Se
 const PAYMENT_METHOD_OPTIONS = ['All Methods', 'UPI', 'Credit Card', 'Debit Card', 'Net Banking', 'Cash on Arrival']
 const PAGE_SIZE_OPTIONS = [5, 10, 20]
 
-const DEFAULT_SEED_TRANSACTIONS = [
-  {
-    id: 'TXN-902481',
-    appointmentId: 'GS-89104',
-    businessName: 'Apex Super Specialty Hospital',
-    serviceCategory: 'Hospitals',
-    serviceName: 'Comprehensive Cardiac Evaluation',
-    amount: 1500,
-    currency: 'INR',
-    paymentDate: '2026-11-01',
-    paymentMethod: 'Credit Card (Visa •••• 4242)',
-    status: 'Successful',
-    referenceId: 'RZP-PAY-882190',
-    notes: 'Advance booking payment confirmed via Razorpay Gateway.'
-  },
-  {
-    id: 'TXN-902482',
-    appointmentId: 'GS-89105',
-    businessName: 'Regal Clothiers & Stylists',
-    serviceCategory: 'Shops',
-    serviceName: 'Bespoke Suit Tailoring & Fitting',
-    amount: 850,
-    currency: 'INR',
-    paymentDate: '2026-11-02',
-    paymentMethod: 'Cash on Arrival',
-    status: 'Pending',
-    referenceId: 'PAY-INV-89105-CASH',
-    notes: 'Payment scheduled upon appointment check-in at store counter.'
-  },
-  {
-    id: 'TXN-884120',
-    appointmentId: 'GS-88412',
-    businessName: 'CareWell Polyclinic & Diagnostics',
-    serviceCategory: 'Clinics',
-    serviceName: 'Pediatric Health Wellness Check',
-    amount: 600,
-    currency: 'INR',
-    paymentDate: '2026-10-28',
-    paymentMethod: 'UPI (alexmorgan@okhdfcbank)',
-    status: 'Successful',
-    referenceId: 'UPI-992102-HDFC',
-    notes: 'Instant UPI settlement via Google Pay.'
-  },
-  {
-    id: 'TXN-879201',
-    appointmentId: 'GS-87920',
-    businessName: 'City Municipal Civic Center',
-    serviceCategory: 'Service Desks',
-    serviceName: 'Citizen Digital ID Documentation',
-    amount: 150,
-    currency: 'INR',
-    paymentDate: '2026-10-20',
-    paymentMethod: 'Debit Card (Mastercard •••• 8812)',
-    status: 'Successful',
-    referenceId: 'POS-CIVIC-87920',
-    notes: 'Civic processing counter clearance receipt.'
-  },
-  {
-    id: 'TXN-892110',
-    appointmentId: 'GS-89211',
-    businessName: 'HealthPlus Pharmacy & Wellness',
-    serviceCategory: 'Pharmacies',
-    serviceName: 'Specialized Prescription Clinical Review',
-    amount: 400,
-    currency: 'INR',
-    paymentDate: '2026-10-30',
-    paymentMethod: 'Net Banking (HDFC Bank)',
-    status: 'Pending',
-    referenceId: 'NB-TXN-492104',
-    notes: 'Awaiting bank clearance confirmation for prescription booking.'
-  },
-  {
-    id: 'TXN-881900',
-    appointmentId: 'GS-88190',
-    businessName: 'DermaGlow Skin & Laser Clinic',
-    serviceCategory: 'Clinics',
-    serviceName: 'Dermatology Skin Therapy Session',
-    amount: 1200,
-    currency: 'INR',
-    paymentDate: '2026-10-15',
-    paymentMethod: 'Credit Card (Visa •••• 4242)',
-    status: 'Refunded',
-    referenceId: 'REF-RZP-88190',
-    notes: 'Session cancelled by customer due to schedule change. 100% refund credited.'
-  },
-  {
-    id: 'TXN-874512',
-    appointmentId: 'GS-87451',
-    businessName: 'Glow & Grace Salon & Spa',
-    serviceCategory: 'Shops',
-    serviceName: 'Luxury Hair Styling & Treatment',
-    amount: 750,
-    currency: 'INR',
-    paymentDate: '2026-10-10',
-    paymentMethod: 'UPI (alexmorgan@okhdfcbank)',
-    status: 'Failed',
-    referenceId: 'UPI-FAIL-87451',
-    notes: 'UPI timeout response from remitter bank. Slot was not locked.'
-  }
-]
-
-const DEFAULT_PAYMENT_METHODS = []
-
-function isCardExpired(month, year) {
-  if (!month || !year) return false
-  const now = new Date()
-  const curY = now.getFullYear()
-  const curM = now.getMonth() + 1
-  const y = Number(year)
-  const m = Number(month)
-  return y < curY || (y === curY && m < curM)
-}
-
-function getStoredPaymentMethods() {
-  return []
-}
-
-function saveStoredPaymentMethods() {
-  return
-}
-
-function getStoredTransactions() {
-  try {
-    const raw = localStorage.getItem('globeslot_customer_transactions')
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed
-    }
-  } catch {
-    return DEFAULT_SEED_TRANSACTIONS
-  }
-  return DEFAULT_SEED_TRANSACTIONS
-}
-
-function saveStoredTransactions(transactions) {
-  try {
-    localStorage.setItem('globeslot_customer_transactions', JSON.stringify(transactions))
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('globeslot:transactions_updated'))
-    }
-  } catch {
-    void 0
-  }
-}
-
-function getStoredAppointments() {
-  try {
-    const raw = localStorage.getItem('globeslot_customer_appointments')
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed)) return parsed
-    }
-  } catch {
-    return []
-  }
-  return []
-}
-
 function getPaymentList(payload) {
   if (Array.isArray(payload)) return payload
   if (Array.isArray(payload?.payments)) return payload.payments
@@ -291,55 +133,6 @@ function formatCurrency(amount) {
   }).format(num)
 }
 
-function reconcileTransactionsWithAppointments(txList, appList) {
-  const reconciled = [...txList]
-
-  appList.forEach((app) => {
-    const matched = reconciled.find(
-      (t) => t.appointmentId === app.id || (t.id && app.id && String(t.id).includes(String(app.id).slice(-4)))
-    )
-
-    const rawStatus = String(app.status || '').toLowerCase()
-    const payStatus = String(app.paymentStatus || '').toLowerCase()
-
-    if (matched) {
-      if (rawStatus.includes('cancel') || payStatus.includes('refund')) {
-        matched.status = 'Refunded'
-      } else if (payStatus.includes('paid') || rawStatus.includes('complete')) {
-        matched.status = 'Successful'
-      } else if (payStatus.includes('awaiting') || payStatus.includes('pending')) {
-        matched.status = 'Pending'
-      }
-    } else {
-      const cleanPrice = String(app.price || '₹600').replace(/[^0-9.]/g, '') || '600'
-      const amount = Number(cleanPrice) || 600
-      let status = 'Successful'
-      if (rawStatus.includes('cancel') || payStatus.includes('refund')) {
-        status = 'Refunded'
-      } else if (payStatus.includes('awaiting') || payStatus.includes('pending')) {
-        status = 'Pending'
-      }
-
-      reconciled.push({
-        id: `TXN-${String(app.id).replace(/[^0-9]/g, '') || Math.floor(100000 + Math.random() * 900000)}`,
-        appointmentId: app.id,
-        businessName: app.businessName || 'Apex Care Network',
-        serviceCategory: normalizeCategory(app.serviceCategory || app.category),
-        serviceName: app.service || 'Appointment Service',
-        amount,
-        currency: 'INR',
-        paymentDate: app.date || new Date().toISOString().slice(0, 10),
-        paymentMethod: app.paymentStatus?.includes('Arrival') ? 'Cash on Arrival' : 'Credit Card (Online)',
-        status,
-        referenceId: `REF-${String(app.id).replace(/[^a-zA-Z0-9]/g, '')}`,
-        notes: app.notes || 'Appointment booking checkout.'
-      })
-    }
-  })
-
-  return reconciled
-}
-
 function generateInvoiceText(tx) {
   const invId = `INV-${String(tx.id).replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase() || 'TX1001'}`
   const now = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
@@ -424,65 +217,43 @@ export default function HistoryPage() {
   const loadTransactions = useCallback(async () => {
     setLoading(true)
     setError('')
-    const local = getStoredTransactions()
-    const storedAppointments = getStoredAppointments()
 
     try {
       const response = await paymentService.getPaymentHistory()
       const list = getPaymentList(response.data)
 
-      let remoteFiltered = []
-      if (Array.isArray(list) && list.length > 0) {
-        const currentUserEmail = (user?.email || '').toLowerCase()
-        const currentUserId = user?.id || user?.uid || ''
-
-        remoteFiltered = list.filter((item) => {
-          if (!currentUserEmail && !currentUserId) return true
-          const cEmail = (item.customerEmail || item.customer?.email || item.email || '').toLowerCase()
-          const cId = item.customerId || item.customer?.id || item.userId || ''
-          if (currentUserEmail && cEmail && cEmail === currentUserEmail) return true
-          if (currentUserId && cId && cId === currentUserId) return true
-          return !cEmail && !cId
+      if (Array.isArray(list)) {
+        const mappedRemote = list.map((item, idx) => {
+          const rawAmt = item.amountPaise ?? item.amount_paise
+          const amount = rawAmt !== undefined && rawAmt !== null ? Number(rawAmt) / 100 : Number(item.amount ?? item.total ?? 0)
+          const date = item.paidAt || item.paymentDate || item.createdAt || item.date || new Date().toISOString()
+          return {
+            id: item.id || `TXN-${idx + 100}`,
+            appointmentId: item.appointmentId || '',
+            businessName: item.businessName || item.appointment?.business?.name || 'Verified Provider',
+            serviceCategory: normalizeCategory(item.serviceCategory || item.category || item.appointment?.service?.category),
+            serviceName: item.serviceName || item.service?.name || item.appointment?.service?.name || 'Service Consultation',
+            amount,
+            currency: item.currency || 'INR',
+            paymentDate: typeof date === 'string' ? date.slice(0, 10) : new Date(date).toISOString().slice(0, 10),
+            paymentMethod: item.paymentMethod || item.method || 'Online Payment',
+            status: normalizeStatus(item.status || item.paymentStatus || 'Successful'),
+            referenceId: item.providerPaymentId || item.referenceId || item.reference || `REF-${String(item.id).slice(-6).toUpperCase()}`,
+            notes: item.notes || 'Verified payment transaction record.'
+          }
         })
+
+        setTransactions(mappedRemote)
+      } else {
+        setTransactions([])
       }
-
-      const mappedRemote = remoteFiltered.map((item, idx) => {
-        const rawAmt = item.amountPaise ?? item.amount_paise
-        const amount = rawAmt !== undefined && rawAmt !== null ? Number(rawAmt) / 100 : Number(item.amount ?? item.total ?? 500)
-        const date = item.paidAt || item.createdAt || item.date || '2026-11-01'
-        return {
-          id: item.id || `TXN-REM-${idx + 100}`,
-          appointmentId: item.appointmentId || `GS-${Math.floor(10000 + Math.random() * 90000)}`,
-          businessName: item.businessName || item.appointment?.business?.name || 'Verified Business Partner',
-          serviceCategory: normalizeCategory(item.serviceCategory || item.category || item.appointment?.service?.category),
-          serviceName: item.serviceName || item.service?.name || item.appointment?.service?.name || 'Service Consultation',
-          amount,
-          currency: item.currency || 'INR',
-          paymentDate: typeof date === 'string' ? date.slice(0, 10) : new Date(date).toISOString().slice(0, 10),
-          paymentMethod: item.paymentMethod || item.method || 'Online Payment',
-          status: normalizeStatus(item.status || item.paymentStatus || 'Successful'),
-          referenceId: item.providerPaymentId || item.reference || `REF-${Math.floor(100000 + Math.random() * 900000)}`,
-          notes: item.notes || 'Verified digital payment transaction.'
-        }
-      })
-
-      const baseList = [...local]
-      for (const rem of mappedRemote) {
-        if (!baseList.some((c) => c.id === rem.id)) {
-          baseList.push(rem)
-        }
-      }
-
-      const reconciled = reconcileTransactionsWithAppointments(baseList, storedAppointments)
-      setTransactions(reconciled)
-      saveStoredTransactions(reconciled)
-    } catch {
-      const reconciled = reconcileTransactionsWithAppointments(local, storedAppointments)
-      setTransactions(reconciled)
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Failed to load verified payment history. Please try again.')
+      setTransactions([])
     } finally {
       setLoading(false)
     }
-  }, [user])
+  }, [])
 
   useEffect(() => {
     loadTransactions()
@@ -490,25 +261,19 @@ export default function HistoryPage() {
 
   useEffect(() => {
     const handleSync = () => {
-      const local = getStoredTransactions()
-      const storedAppointments = getStoredAppointments()
-      const reconciled = reconcileTransactionsWithAppointments(local, storedAppointments)
-      setTransactions(reconciled)
-      setPaymentMethods(getStoredPaymentMethods())
+      loadTransactions()
     }
 
     window.addEventListener('storage', handleSync)
     window.addEventListener('globeslot:appointments_updated', handleSync)
     window.addEventListener('globeslot:transactions_updated', handleSync)
-    window.addEventListener('globeslot:payment_methods_updated', handleSync)
 
     return () => {
       window.removeEventListener('storage', handleSync)
       window.removeEventListener('globeslot:appointments_updated', handleSync)
       window.removeEventListener('globeslot:transactions_updated', handleSync)
-      window.removeEventListener('globeslot:payment_methods_updated', handleSync)
     }
-  }, [])
+  }, [loadTransactions])
 
   const summaryMetrics = useMemo(() => {
     let totalAmt = 0
@@ -639,63 +404,26 @@ export default function HistoryPage() {
     if (!retryItem) return
     setIsProcessingRetry(true)
 
-    let savedOnBackend = false
     try {
-      await paymentService.createCheckout({
-        planId: 'plan-custom',
-        amount: retryItem.amount,
-        transactionId: retryItem.id,
-        appointmentId: retryItem.appointmentId
-      })
-      savedOnBackend = true
-    } catch {
-      savedOnBackend = false
-    }
-
-    const newRefId = `RZP-PAY-${Math.floor(100000 + Math.random() * 900000)}`
-    const today = new Date().toISOString().slice(0, 10)
-
-    const updatedTransactions = transactions.map((tx) =>
-      tx.id === retryItem.id
-        ? {
-            ...tx,
-            status: 'Successful',
-            paymentMethod: retryMethod,
-            paymentDate: today,
-            referenceId: newRefId,
-            notes: 'Payment settled and verified through payment gateway retry.'
-          }
-        : tx
-    )
-    setTransactions(updatedTransactions)
-    saveStoredTransactions(updatedTransactions)
-
-    const storedAppointments = getStoredAppointments()
-    const updatedAppointments = storedAppointments.map((app) =>
-      app.id === retryItem.appointmentId
-        ? {
-            ...app,
-            paymentStatus: 'Paid Online',
-            status: app.status === 'Cancelled' ? app.status : 'Upcoming'
-          }
-        : app
-    )
-    try {
-      localStorage.setItem('globeslot_customer_appointments', JSON.stringify(updatedAppointments))
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('globeslot:appointments_updated'))
+      const retryPayload = {
+        appointmentId: retryItem.appointmentId,
+        paymentId: retryItem.id,
+        paymentMethod: retryMethod.toUpperCase().includes('UPI')
+          ? 'UPI'
+          : retryMethod.toUpperCase().includes('CASH')
+          ? 'CASH'
+          : 'CARD'
       }
-    } catch {
-      void 0
-    }
 
-    setIsProcessingRetry(false)
-    setRetryItem(null)
-
-    if (savedOnBackend) {
-      showNotice(`Payment of ${formatCurrency(retryItem.amount)} completed and verified on the server database.`)
-    } else {
-      showNotice(`Payment of ${formatCurrency(retryItem.amount)} settled in your session storage. Note: Backend persistence requires an active server session; this record is preserved on your device and reflected in My Appointments.`)
+      await paymentService.retryPayment(retryPayload)
+      showNotice(`Payment of ${formatCurrency(retryItem.amount)} successfully processed and verified.`)
+      await loadTransactions()
+    } catch (err) {
+      const errMsg = err?.response?.data?.message || 'Payment retry failed. Please try again or select another payment method.'
+      showNotice(errMsg, 'error')
+    } finally {
+      setIsProcessingRetry(false)
+      setRetryItem(null)
     }
   }
 

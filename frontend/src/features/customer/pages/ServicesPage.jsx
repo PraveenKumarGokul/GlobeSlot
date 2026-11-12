@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
@@ -42,7 +42,7 @@ function getServiceList(payload) {
   if (Array.isArray(payload?.services)) return payload.services
   if (Array.isArray(payload?.data)) return payload.data
   if (Array.isArray(payload?.data?.services)) return payload.data.services
-  return null
+  return []
 }
 
 function getBranchList(payload) {
@@ -50,7 +50,7 @@ function getBranchList(payload) {
   if (Array.isArray(payload?.branches)) return payload.branches
   if (Array.isArray(payload?.data)) return payload.data
   if (Array.isArray(payload?.data?.branches)) return payload.data.branches
-  return null
+  return []
 }
 
 const CATEGORIES = [
@@ -91,117 +91,6 @@ const CATEGORIES = [
   }
 ]
 
-const DEFAULT_PROVIDERS = [
-  {
-    id: 'prov-1',
-    name: 'Apex Super Specialty Hospital',
-    category: 'Hospitals',
-    rating: 4.9,
-    reviewsCount: 312,
-    location: 'Central Avenue, Sector 4',
-    city: 'Mumbai',
-    distanceKm: 2.4,
-    availability: 'Open Now',
-    priceRange: '₹₹₹',
-    timing: '24/7 Emergency & OPD Care',
-    contact: '+91 98765 43210',
-    description: 'NABH certified tertiary hospital providing cardiology, oncology, orthopedics, and 24/7 acute trauma care with high-tech ICU beds.',
-    image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=600&q=80',
-    availableServices: ['Cardiac OPD Consultation', 'Echocardiogram & TMT', 'Emergency Trauma Care', 'Orthopedic Surgery Screening'],
-    specialists: ['Dr. Carol Vance (Chief Cardiologist)', 'Dr. Robert Miller (Orthopedic Surgeon)']
-  },
-  {
-    id: 'prov-2',
-    name: 'CareWell Polyclinic & Diagnostics',
-    category: 'Clinics',
-    rating: 4.8,
-    reviewsCount: 184,
-    location: 'Green Park Road, Koramangala',
-    city: 'Bengaluru',
-    distanceKm: 4.1,
-    availability: 'Open Now',
-    priceRange: '₹₹',
-    timing: '08:00 AM - 09:00 PM',
-    contact: '+91 98234 11223',
-    description: 'Multi-specialist clinical practice specializing in pediatric wellness, adult general medicine, women health, and precision lab diagnostics.',
-    image: 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80',
-    availableServices: ['Pediatric Wellness Check', 'Routine Preventive Screening', 'Clinical Blood Diagnostics', 'Gynecology Consultation'],
-    specialists: ['Dr. Evelyn Reed (Consultant Pediatrician)', 'Dr. Nathan Wu (General Physician)']
-  },
-  {
-    id: 'prov-3',
-    name: 'Regal Clothiers & Stylists',
-    category: 'Shops',
-    rating: 4.7,
-    reviewsCount: 142,
-    location: 'Phoenix Mall Complex, 2nd Floor',
-    city: 'Pune',
-    distanceKm: 1.8,
-    availability: 'Open Now',
-    priceRange: '₹₹',
-    timing: '10:00 AM - 09:00 PM',
-    contact: '+91 98901 55443',
-    description: 'Premier bespoke tailoring and lifestyle grooming salon offering made-to-measure blazers, evening suits, and hair styling sessions.',
-    image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=600&q=80',
-    availableServices: ['Bespoke Suit Fitting', 'Formal Wardrobe Consultation', 'Express Blazer Alterations', 'Luxury Grooming'],
-    specialists: ['Marcus Vance (Master Tailor)', 'Sophia Diaz (Head Stylist)']
-  },
-  {
-    id: 'prov-4',
-    name: 'City Municipal Civic Center',
-    category: 'Service Desks',
-    rating: 4.6,
-    reviewsCount: 220,
-    location: 'Municipal Civic Tower, Counter 4',
-    city: 'Delhi',
-    distanceKm: 5.5,
-    availability: 'Open Today',
-    priceRange: '₹',
-    timing: '09:00 AM - 05:30 PM',
-    contact: '+91 11 2345 6789',
-    description: 'Official citizen assistance hub for biometric identity documentation, property permit reviews, utility meters, and civic registrations.',
-    image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=600&q=80',
-    availableServices: ['Digital ID Verification', 'Property Record Registration', 'Civic Grievance Review', 'Trade License Attestation'],
-    specialists: ['Officer Julian Drake (Senior Desk Officer)', 'Officer Priya Sharma (Verification Officer)']
-  },
-  {
-    id: 'prov-5',
-    name: 'HealthPlus Pharmacy & Wellness',
-    category: 'Pharmacies',
-    rating: 4.9,
-    reviewsCount: 410,
-    location: 'Main Market Square, Jubilee Hills',
-    city: 'Hyderabad',
-    distanceKm: 3.2,
-    availability: 'Open Now',
-    priceRange: '₹',
-    timing: '24 Hours Open',
-    contact: '+91 97001 88990',
-    description: 'Licensed retail dispensary and prescription consultation center offering scheduled medication pickup, allergy reviews, and blood sugar kits.',
-    image: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=600&q=80',
-    availableServices: ['Prescription Drug Review', 'Scheduled Medicine Dispensing', 'Diabetic Care Counseling', 'Emergency First-Aid Supplies'],
-    specialists: ['Sarah Jenkins, PharmD (Lead Pharmacist)', 'Dr. Rakesh Nair (Clinical Chemist)']
-  },
-  {
-    id: 'prov-6',
-    name: 'DermaGlow Skin & Laser Clinic',
-    category: 'Clinics',
-    rating: 4.9,
-    reviewsCount: 236,
-    location: 'Lakeview Heights, Suite 12',
-    city: 'Mumbai',
-    distanceKm: 3.9,
-    availability: 'Open Today',
-    priceRange: '₹₹₹',
-    timing: '10:00 AM - 07:00 PM',
-    contact: '+91 99887 66554',
-    description: 'Advanced dermatology and aesthetic clinical facility equipped with medical-grade laser systems, acne care, and anti-aging therapies.',
-    image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=600&q=80',
-    availableServices: ['Laser Skin Rejuvenation', 'Medical Acne Treatment', 'Hydra Facial Cleanse', 'Trichology Scalp Therapy'],
-    specialists: ['Dr. Clara Thorne (Consultant Dermatologist)', 'Dr. Neil Verma (Aesthetician)']
-  }
-]
-
 const PAGE_SIZE_OPTIONS = [6, 9, 12]
 
 export default function ServicesPage() {
@@ -210,18 +99,22 @@ export default function ServicesPage() {
   const isSavedProvidersMode = location.pathname.includes('/saved-providers')
 
   const [backendProviders, setBackendProviders] = useState([])
+  const [totalCount, setTotalCount] = useState(0)
+  const [serverTotalPages, setServerTotalPages] = useState(1)
   const [selectedProviderDetails, setSelectedProviderDetails] = useState(null)
+  const [availableCities, setAvailableCities] = useState(['All'])
 
   const [savedProviderIds, setSavedProviderIds] = useState(() => {
     try {
-      const value = JSON.parse(localStorage.getItem('globeslot_saved_providers') || '["prov-1", "prov-2"]')
-      return Array.isArray(value) ? value.map(String) : ['prov-1', 'prov-2']
+      const value = JSON.parse(localStorage.getItem('globeslot_saved_providers') || '[]')
+      return Array.isArray(value) ? value.map(String) : []
     } catch {
-      return ['prov-1', 'prov-2']
+      return []
     }
   })
 
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [locationFilter, setLocationFilter] = useState('All')
   const [availabilityFilter, setAvailabilityFilter] = useState('All')
@@ -235,57 +128,139 @@ export default function ServicesPage() {
 
   const [loading, setLoading] = useState(true)
   const [actionNotice, setActionNotice] = useState('')
+  const [fetchError, setFetchError] = useState('')
+
+  const searchDebounceRef = useRef(null)
+
+  useEffect(() => {
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current)
+    }
+    searchDebounceRef.current = setTimeout(() => {
+      setDebouncedSearch(search)
+    }, 300)
+
+    return () => {
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current)
+      }
+    }
+  }, [search])
 
   const showNotice = (msg) => {
     setActionNotice(msg)
     setTimeout(() => setActionNotice(''), 4500)
   }
 
+  useEffect(() => {
+    let isMounted = true
+    branchService.getAll({ limit: 100 }).then((res) => {
+      if (!isMounted) return
+      const list = getBranchList(res.data)
+      const cities = new Set(list.map((b) => b.city).filter(Boolean))
+      setAvailableCities(['All', ...Array.from(cities)])
+    }).catch(() => {})
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
   const loadData = useCallback(async () => {
     setLoading(true)
+    setFetchError('')
     try {
-      const [svcRes, brRes] = await Promise.allSettled([
-        serviceService.getAll(),
-        branchService.getAll()
+      const queryParams = {
+        page: currentPage,
+        limit: pageSize,
+        category: categoryFilter !== 'All' ? categoryFilter : undefined,
+        location: locationFilter !== 'All' ? locationFilter : undefined,
+        search: debouncedSearch.trim() || undefined,
+        sortBy: sortBy !== 'relevance' ? sortBy : undefined,
+        minRating: minRatingFilter !== 'All' ? minRatingFilter : undefined,
+        priceRange: priceFilter !== 'All' ? priceFilter : undefined,
+        maxDistance: maxDistanceFilter !== 'All' ? maxDistanceFilter : undefined,
+        availability: availabilityFilter !== 'All' ? availabilityFilter : undefined,
+      }
+
+      const [brRes, svcRes] = await Promise.allSettled([
+        branchService.getAll(queryParams),
+        serviceService.getAll({ limit: 100 })
       ])
 
-      const services = svcRes.status === 'fulfilled' ? getServiceList(svcRes.value?.data) : []
-      const branches = brRes.status === 'fulfilled' ? getBranchList(brRes.value?.data) : []
+      if (brRes.status === 'fulfilled') {
+        const payload = brRes.value?.data
+        const rawBranches = getBranchList(payload)
+        const allServices = svcRes.status === 'fulfilled' ? getServiceList(svcRes.value?.data) : []
 
-      if (Array.isArray(branches) && branches.length > 0) {
-        const mappedFromBackend = branches.map((br) => {
-          const brServices = Array.isArray(services)
-            ? services.filter((s) => s.businessId === br.businessId || s.branchId === br.id).map((s) => s.name)
-            : []
+        const mapped = rawBranches.map((br) => {
+          const relatedServices = allServices.filter(
+            (s) => s.businessId === br.businessId || s.branchId === br.id || s.businessName === br.name
+          )
+          const serviceNames = relatedServices.map((s) => s.name)
+          const availableServices = (br.availableServices && br.availableServices.length > 0)
+            ? br.availableServices
+            : (serviceNames.length > 0 ? serviceNames : ['General Consultation'])
+
+          const specialists = (br.specialists && br.specialists.length > 0)
+            ? br.specialists
+            : (relatedServices.flatMap((s) => s.specialists || []).filter(Boolean))
+
           return {
-            id: `br-${br.id}`,
+            id: String(br.id),
+            rawId: br.id,
+            businessId: br.businessId,
             name: br.name || 'Verified Branch Center',
             category: br.category || 'Clinics',
-            rating: 4.9,
-            reviewsCount: 110,
-            location: br.address || br.location || 'Central City Road',
-            city: br.city || 'Mumbai',
-            distanceKm: 2.1,
-            availability: 'Open Today',
-            priceRange: '₹₹',
-            timing: br.hours || '09:00 AM - 06:00 PM',
-            contact: br.phone || '+91 98000 12345',
+            rating: typeof br.rating === 'number' ? br.rating : 4.9,
+            reviewsCount: br.reviewsCount || 110,
+            location: br.location || br.address || 'Central City Road',
+            city: br.city || 'Metro City',
+            distanceKm: br.distanceKm || 2.1,
+            availability: br.availability || 'Open Today',
+            priceRange: br.priceRange || '₹₹',
+            timing: br.timing || br.hours || '09:00 AM - 06:00 PM',
+            contact: br.contact || br.phone || '+91 98000 12345',
             description: br.description || 'Verified licensed care and service facility connected to GlobeSlot infrastructure.',
             image: br.image || 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80',
-            availableServices: brServices.length > 0 ? brServices : ['General Consultation', 'Routine Follow-up'],
-            specialists: ['Verified Attending Specialist']
+            availableServices,
+            specialists: specialists.length > 0 ? Array.from(new Set(specialists)) : ['Verified Attending Specialist'],
+            servicesList: relatedServices,
           }
         })
-        setBackendProviders(mappedFromBackend)
+
+        const total = typeof payload?.total === 'number' ? payload.total : (payload?.data?.total || mapped.length)
+        const totalPgs = typeof payload?.totalPages === 'number' ? payload.totalPages : (payload?.data?.totalPages || Math.max(1, Math.ceil(total / pageSize)))
+
+        setBackendProviders(mapped)
+        setTotalCount(total)
+        setServerTotalPages(totalPgs)
       } else {
         setBackendProviders([])
+        setTotalCount(0)
+        setServerTotalPages(1)
+        setFetchError('Unable to load service providers. Please check your network and try again.')
       }
     } catch {
       setBackendProviders([])
+      setTotalCount(0)
+      setServerTotalPages(1)
+      setFetchError('Failed to retrieve service discovery records from the backend.')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [
+    currentPage,
+    pageSize,
+    categoryFilter,
+    locationFilter,
+    debouncedSearch,
+    sortBy,
+    minRatingFilter,
+    priceFilter,
+    maxDistanceFilter,
+    availabilityFilter
+  ])
 
   useEffect(() => {
     loadData()
@@ -308,94 +283,18 @@ export default function ServicesPage() {
     showNotice(next.includes(id) ? 'Provider saved to your favorites.' : 'Provider removed from favorites.')
   }
 
-  const allProviders = useMemo(() => {
-    const combined = [...backendProviders]
-    for (const item of DEFAULT_PROVIDERS) {
-      if (!combined.some((c) => c.name.toLowerCase() === item.name.toLowerCase())) {
-        combined.push(item)
-      }
-    }
-    return combined
-  }, [backendProviders])
-
-  const citiesList = useMemo(() => {
-    const list = new Set(allProviders.map((p) => p.city).filter(Boolean))
-    return ['All', ...Array.from(list)]
-  }, [allProviders])
-
   const visibleProviders = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    let list = allProviders
-
+    let list = backendProviders
     if (isSavedProvidersMode) {
-      list = list.filter((p) => savedProviderIds.includes(p.id))
+      list = list.filter((p) => savedProviderIds.includes(p.id) || savedProviderIds.includes(`br-${p.id}`))
     }
-
-    if (categoryFilter !== 'All') {
-      list = list.filter((p) => p.category.toLowerCase() === categoryFilter.toLowerCase())
-    }
-
-    if (locationFilter !== 'All') {
-      list = list.filter((p) => p.city.toLowerCase() === locationFilter.toLowerCase())
-    }
-
-    if (availabilityFilter !== 'All') {
-      if (availabilityFilter === 'Open Now') {
-        list = list.filter((p) => p.availability.toLowerCase().includes('open now') || p.timing.toLowerCase().includes('24'))
-      } else if (availabilityFilter === 'Open Today') {
-        list = list.filter((p) => p.availability.toLowerCase().includes('today') || p.availability.toLowerCase().includes('now'))
-      }
-    }
-
-    if (minRatingFilter !== 'All') {
-      const min = Number(minRatingFilter)
-      list = list.filter((p) => p.rating >= min)
-    }
-
-    if (priceFilter !== 'All') {
-      list = list.filter((p) => p.priceRange === priceFilter)
-    }
-
-    if (maxDistanceFilter !== 'All') {
-      const max = Number(maxDistanceFilter)
-      list = list.filter((p) => p.distanceKm <= max)
-    }
-
-    if (query) {
-      list = list.filter((p) => {
-        const specs = (p.specialists || []).join(' ').toLowerCase()
-        const servs = (p.availableServices || []).join(' ').toLowerCase()
-        const text = `${p.name} ${p.location} ${p.city} ${p.description} ${p.category} ${specs} ${servs}`.toLowerCase()
-        return text.includes(query)
-      })
-    }
-
-    list = [...list].sort((a, b) => {
-      if (sortBy === 'rating') return b.rating - a.rating
-      if (sortBy === 'nearest') return a.distanceKm - b.distanceKm
-      if (sortBy === 'name') return a.name.localeCompare(b.name)
-      return 0
-    })
-
     return list
-  }, [
-    allProviders,
-    search,
-    categoryFilter,
-    locationFilter,
-    availabilityFilter,
-    minRatingFilter,
-    priceFilter,
-    maxDistanceFilter,
-    sortBy,
-    isSavedProvidersMode,
-    savedProviderIds
-  ])
+  }, [backendProviders, isSavedProvidersMode, savedProviderIds])
 
   useEffect(() => {
     setCurrentPage(1)
   }, [
-    search,
+    debouncedSearch,
     categoryFilter,
     locationFilter,
     availabilityFilter,
@@ -406,12 +305,6 @@ export default function ServicesPage() {
     pageSize
   ])
 
-  const totalPages = Math.max(1, Math.ceil(visibleProviders.length / pageSize))
-  const paginatedProviders = useMemo(() => {
-    const startIdx = (currentPage - 1) * pageSize
-    return visibleProviders.slice(startIdx, startIdx + pageSize)
-  }, [visibleProviders, currentPage, pageSize])
-
   const hasActiveFilters =
     search ||
     categoryFilter !== 'All' ||
@@ -419,10 +312,12 @@ export default function ServicesPage() {
     availabilityFilter !== 'All' ||
     minRatingFilter !== 'All' ||
     priceFilter !== 'All' ||
-    maxDistanceFilter !== 'All'
+    maxDistanceFilter !== 'All' ||
+    sortBy !== 'relevance'
 
   const resetAllFilters = () => {
     setSearch('')
+    setDebouncedSearch('')
     setCategoryFilter('All')
     setLocationFilter('All')
     setAvailabilityFilter('All')
@@ -479,6 +374,18 @@ export default function ServicesPage() {
             <span>{actionNotice}</span>
           </div>
           <button type="button" onClick={() => setActionNotice('')} className="p-1 rounded-md text-emerald-700 hover:bg-emerald-100">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {fetchError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 font-medium flex items-center justify-between shadow-2xs animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{fetchError}</span>
+          </div>
+          <button type="button" onClick={() => setFetchError('')} className="p-1 rounded-md text-rose-700 hover:bg-rose-100">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -560,7 +467,7 @@ export default function ServicesPage() {
               value={locationFilter}
               onChange={(val) => setLocationFilter(val)}
               buttonClassName="w-full h-8 px-2.5 text-xs rounded-xl"
-              options={citiesList.map((c) => ({ value: c, label: c === 'All' ? 'All Locations' : c }))}
+              options={availableCities.map((c) => ({ value: c, label: c === 'All' ? 'All Locations' : c }))}
             />
           </div>
 
@@ -626,7 +533,7 @@ export default function ServicesPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
           <div className="flex items-center gap-2">
-            <span>Showing <strong>{visibleProviders.length}</strong> {visibleProviders.length === 1 ? 'service provider' : 'service providers'}</span>
+            <span>Showing <strong>{isSavedProvidersMode ? visibleProviders.length : totalCount}</strong> {visibleProviders.length === 1 ? 'service provider' : 'service providers'}</span>
             {hasActiveFilters && (
               <button
                 type="button"
@@ -689,8 +596,8 @@ export default function ServicesPage() {
         ) : (
           <>
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {paginatedProviders.map((prov) => {
-                const isSaved = savedProviderIds.includes(prov.id)
+              {visibleProviders.map((prov) => {
+                const isSaved = savedProviderIds.includes(prov.id) || savedProviderIds.includes(`br-${prov.id}`)
                 const categoryMatch = CATEGORIES.find((c) => c.key === prov.category)
                 const CatIcon = categoryMatch?.icon || Building2
                 return (
@@ -817,9 +724,9 @@ export default function ServicesPage() {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80 text-xs text-slate-600">
               <div className="flex items-center gap-3">
                 <span>
-                  Showing <strong>{Math.min(visibleProviders.length, (currentPage - 1) * pageSize + 1)}</strong> to{' '}
-                  <strong>{Math.min(visibleProviders.length, currentPage * pageSize)}</strong> of{' '}
-                  <strong>{visibleProviders.length}</strong> providers
+                  Showing <strong>{totalCount > 0 ? (currentPage - 1) * pageSize + 1 : 0}</strong> to{' '}
+                  <strong>{Math.min(totalCount, currentPage * pageSize)}</strong> of{' '}
+                  <strong>{totalCount}</strong> providers
                 </span>
                 <div className="flex items-center gap-1.5">
                   <span className="text-slate-400">Cards:</span>
@@ -832,7 +739,7 @@ export default function ServicesPage() {
                 </div>
               </div>
 
-              {totalPages > 1 && (
+              {serverTotalPages > 1 && (
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -853,12 +760,12 @@ export default function ServicesPage() {
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <span className="px-3 py-1 font-semibold text-slate-700">
-                    Page {currentPage} of {totalPages}
+                    Page {currentPage} of {serverTotalPages}
                   </span>
                   <button
                     type="button"
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(serverTotalPages, p + 1))}
+                    disabled={currentPage === serverTotalPages}
                     className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     aria-label="Next page"
                   >
@@ -866,8 +773,8 @@ export default function ServicesPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setCurrentPage(totalPages)}
-                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage(serverTotalPages)}
+                    disabled={currentPage === serverTotalPages}
                     className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     aria-label="Last page"
                   >
@@ -938,7 +845,7 @@ export default function ServicesPage() {
                 </div>
               </div>
 
-              {selectedProviderDetails.specialists && (
+              {selectedProviderDetails.specialists && selectedProviderDetails.specialists.length > 0 && (
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Attending Specialists</span>
                   <div className="space-y-1">
@@ -951,7 +858,7 @@ export default function ServicesPage() {
                 </div>
               )}
 
-              {selectedProviderDetails.availableServices && (
+              {selectedProviderDetails.availableServices && selectedProviderDetails.availableServices.length > 0 && (
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">All Available Services</span>
                   <div className="flex flex-wrap gap-1.5">

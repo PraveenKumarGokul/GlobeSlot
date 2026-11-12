@@ -1,6 +1,9 @@
 const { Router } = require("express");
 const appointmentsRoutes = require("./appointments/appointments.routes");
 const dashboardRoutes = require("./dashboard/dashboard.routes");
+const browseServicesRoutes = require("./browse-services/browse-services.routes");
+const customerPaymentsRoutes = require("./payments/payments.routes");
+const browseServicesController = require("./browse-services/browse-services.controller");
 const appointmentsController = require("./appointments/appointments.controller");
 const firebaseAuthMiddleware = require("../../middlewares/firebase-auth.middleware");
 
@@ -8,12 +11,15 @@ const router = Router();
 
 router.use("/dashboard", dashboardRoutes);
 router.use("/appointments", appointmentsRoutes);
+router.use("/browse-services", browseServicesRoutes);
+router.use("/payments", customerPaymentsRoutes);
 
-router.get("/categories", appointmentsController.getCategories);
+router.get("/categories", browseServicesController.getCategories);
 router.get("/providers", appointmentsController.getProviders);
-router.get("/branches", appointmentsController.getProviders);
+router.get("/branches", browseServicesController.getBranches);
 router.get("/businesses", appointmentsController.getProviders);
-router.get("/services", appointmentsController.getServices);
+router.get("/services", browseServicesController.getServices);
+router.get("/services/:id", browseServicesController.getServiceById);
 router.get("/staff", appointmentsController.getStaff);
 router.get("/availability/dates", appointmentsController.getAvailableDates);
 router.get("/available-dates", appointmentsController.getAvailableDates);

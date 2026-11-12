@@ -9,6 +9,8 @@ const superAdminRoutes = require("../modules/super-admin/super-admin.routes");
 const staffRoutes = require("../modules/staff/staff.routes");
 const customerRoutes = require("../modules/customer/customer.routes");
 const customerController = require("../modules/customer/appointments/appointments.controller");
+const browseServicesController = require("../modules/customer/browse-services/browse-services.controller");
+const customerPaymentsController = require("../modules/customer/payments/payments.controller");
 const authController = require("../modules/auth/auth.controller");
 const usersController = require("../modules/super-admin/users/users.controller");
 const firebaseAuthMiddleware = require("../middlewares/firebase-auth.middleware");
@@ -1413,25 +1415,67 @@ router.delete("/appointments/:id", (req, res, next) => {
 });
 
 router.get("/services", (req, res, next) => {
-  const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
-  if (!req.headers.authorization || role === "CUSTOMER") {
-    return customerController.getServices(req, res, next);
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+      if (!authErr && role !== "CUSTOMER" && role !== "") {
+        return next();
+      }
+      return browseServicesController.getServices(req, res, next);
+    });
   }
-  return next();
+  return browseServicesController.getServices(req, res, next);
+});
+
+router.get("/services/:id", (req, res, next) => {
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+      if (!authErr && role !== "CUSTOMER" && role !== "") {
+        return next();
+      }
+      return browseServicesController.getServiceById(req, res, next);
+    });
+  }
+  return browseServicesController.getServiceById(req, res, next);
 });
 
 router.get("/branches", (req, res, next) => {
-  const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
-  if (!req.headers.authorization || role === "CUSTOMER") {
-    return customerController.getProviders(req, res, next);
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+      if (!authErr && role !== "CUSTOMER" && role !== "") {
+        return next();
+      }
+      return browseServicesController.getBranches(req, res, next);
+    });
   }
-  return next();
+  return browseServicesController.getBranches(req, res, next);
 });
 
 router.get("/staff", (req, res, next) => {
-  const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
-  if (!req.headers.authorization || role === "CUSTOMER") {
-    return customerController.getStaff(req, res, next);
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+      if (!authErr && role !== "CUSTOMER" && role !== "") {
+        return next();
+      }
+      return customerController.getStaff(req, res, next);
+    });
+  }
+  return customerController.getStaff(req, res, next);
+});
+
+router.get("/payments/history", (req, res, next) => {
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      if (authErr) return next(authErr);
+      const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+      if (role === "CUSTOMER") {
+        return customerPaymentsController.getPaymentHistory(req, res, next);
+      }
+      return next();
+    });
   }
   return next();
 });
