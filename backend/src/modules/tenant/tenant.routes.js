@@ -8,6 +8,7 @@ const branchController = require("./branch.controller");
 const activityController = require("./activity.controller");
 const assignmentController = require("./assignment.controller");
 const managementController = require("./management.controller");
+const notificationController = require("./notification.controller");
 
 const router = Router();
 router.use(firebaseAuthMiddleware, tenantContextMiddleware);
@@ -45,6 +46,8 @@ router.put("/branches/:id/hours", branchController.saveOperatingHours);
 router.post("/branches/:id/closures", branchController.createClosure);
 router.delete("/branches/:id/closures/:closureId", branchController.deleteClosure);
 router.get("/activity", activityController.getActivity);
+router.get("/notifications", notificationController.getNotifications);
+router.put("/notifications/read", notificationController.markNotificationsRead);
 router.get("/availability", availabilityController.getAvailability);
 router.put("/availability", availabilityController.saveAvailability);
 router.get("/availability/time-off", availabilityController.getTimeOff);
