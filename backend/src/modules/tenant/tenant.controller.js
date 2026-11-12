@@ -1,5 +1,10 @@
 const prisma = require("../../lib/prisma");
 const { recordTenantActivity } = require("./activity-log");
+const {
+  assertTenantPlanCapacity,
+  tenantMonthRange,
+  withSerializablePlanTransaction,
+} = require("./plan-limits");
 
 function zonedDateParts(date, timezone) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -191,7 +196,11 @@ async function createAppointment(req, res) {
   if (conflict) return res.status(409).json({ error: { message: "The selected staff member already has an appointment at that time." } });
   if (timeOff) return res.status(409).json({ error: { message: "The selected staff member is on time off at that time." } });
 
-  const appointment = await prisma.$transaction(async (transaction) => {
+  const appointment = await withSerializablePlanTransaction(prisma, async (transaction) => {
+    await assertTenantPlanCapacity(transaction, businessId, "bookings", {
+      at: startTime,
+      timezone: timezone,
+    });
     const created = await transaction.appointment.create({
       data: {
         businessId,
@@ -490,11 +499,10 @@ async function getBilling(req, res) {
   });
 
   const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const { start: monthStart, end: nextMonth } = tenantMonthRange(now, req.tenant.business.timezone || "UTC");
   const [teamMembers, branches, monthlyBookings, checkouts] = await Promise.all([
     prisma.staffProfile.count({ where: { businessId, isActive: true } }),
-    prisma.branch.count({ where: { businessId, status: "ACTIVE" } }),
+    prisma.branch.count({ where: { businessId, status: { not: "SUSPENDED" } } }),
     prisma.appointment.count({
       where: {
         businessId,

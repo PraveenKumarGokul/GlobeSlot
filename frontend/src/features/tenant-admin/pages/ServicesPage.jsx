@@ -7,8 +7,10 @@ import {
   Clock3,
   Plus,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import serviceService from "../../../services/serviceService.js";
+import tenantService from "../../../services/tenantService.js";
 
 function getServices(payload) {
   if (Array.isArray(payload)) return payload;
@@ -36,8 +38,33 @@ function formatPrice(pricePaise) {
   }).format(Number(pricePaise) / 100);
 }
 
+const SERVICE_SUGGESTIONS = {
+  CLINIC: [
+    { name: "General Medical Consultation", description: "Initial consultation to review symptoms, history, and care needs.", durationMinutes: 30 },
+    { name: "Follow-up Consultation", description: "Follow-up visit to review progress and update the care plan.", durationMinutes: 20 },
+    { name: "Preventive Health Check", description: "A routine appointment for preventive health screening and guidance.", durationMinutes: 45 },
+    { name: "Diagnostic Assessment", description: "Clinical assessment to discuss symptoms and recommended next steps.", durationMinutes: 40 },
+  ],
+  SALON: [
+    { name: "Haircut and Styling", description: "Consultation, haircut, and finish styled to the client’s preference.", durationMinutes: 45 },
+    { name: "Hair Colouring", description: "Colour consultation and application. Final timing can vary by hair length.", durationMinutes: 90 },
+    { name: "Skin Treatment", description: "Personalized facial or skin care session based on the client’s needs.", durationMinutes: 60 },
+    { name: "Manicure and Pedicure", description: "Nail care appointment including shaping, grooming, and polish.", durationMinutes: 60 },
+  ],
+  OTHERS: [
+    { name: "Initial Consultation", description: "First appointment to understand requirements and agree on next steps.", durationMinutes: 30 },
+    { name: "Standard Appointment", description: "A scheduled service session for an existing or new client.", durationMinutes: 45 },
+    { name: "Follow-up Appointment", description: "A follow-up session to review progress or complete further work.", durationMinutes: 30 },
+  ],
+};
+
+function businessTypeLabel(type) {
+  return ({ CLINIC: "Healthcare and clinic", SALON: "Salon and personal care", OTHERS: "Appointment-based business" })[type] || "Appointment-based business";
+}
+
 export default function ServicesPage() {
   const [services, setServices] = useState([]);
+  const [business, setBusiness] = useState(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
   const [loading, setLoading] = useState(true);
@@ -52,10 +79,14 @@ export default function ServicesPage() {
     setLoading(true);
     setLoadError("");
     try {
-      const response = await serviceService.getAll();
+      const [response, workspaceResponse] = await Promise.all([
+        serviceService.getAll(),
+        tenantService.getCurrent().catch(() => null),
+      ]);
       const list = getServices(response.data);
       if (!list) throw new Error("Unexpected services response.");
       setServices(list);
+      setBusiness(workspaceResponse?.data?.business || null);
     } catch (error) {
       setServices([]);
       setLoadError(
@@ -122,6 +153,22 @@ export default function ServicesPage() {
 
   const activeCount = services.filter(isActive).length;
   const inactiveCount = services.length - activeCount;
+  const businessType = ["CLINIC", "SALON", "OTHERS"].includes(business?.type) ? business.type : "OTHERS";
+  const existingServiceNames = new Set(services.map((service) => String(service.name || service.title || "").trim().toLowerCase()));
+  const suggestions = (SERVICE_SUGGESTIONS[businessType] || SERVICE_SUGGESTIONS.OTHERS)
+    .filter((suggestion) => !existingServiceNames.has(suggestion.name.toLowerCase()));
+
+  function useSuggestion(suggestion) {
+    setCreateForm({
+      name: suggestion.name,
+      description: suggestion.description,
+      durationMinutes: String(suggestion.durationMinutes),
+      price: "",
+    });
+    setShowCreateForm(true);
+    setActionMessage("");
+    requestAnimationFrame(() => document.getElementById("service-name-input")?.focus());
+  }
   const filtered = useMemo(
     () =>
       services.filter((service) => {
@@ -166,12 +213,35 @@ export default function ServicesPage() {
         </button>
       </PageHeader>
 
+      {suggestions.length > 0 && !loading && !loadError && (
+        <section className="rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-indigo-50 p-5 sm:p-6" aria-labelledby="suggested-services-heading">
+          <div className="flex flex-col gap-1">
+            <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-violet-700">Suggested for {businessTypeLabel(businessType)}</span>
+            <h2 id="suggested-services-heading" className="text-lg font-bold text-slate-900">Start your service menu</h2>
+            <p className="text-sm text-slate-600">Choose a starting point, enter your own price, and save it to this tenant workspace. Suggestions are not added until you confirm.</p>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {suggestions.map((suggestion) => (
+              <article key={suggestion.name} className="flex flex-col rounded-xl border border-violet-100 bg-white p-4 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-semibold text-slate-900">{suggestion.name}</h3>
+                  <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{suggestion.durationMinutes} min</span>
+                </div>
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{suggestion.description}</p>
+                <button type="button" onClick={() => useSuggestion(suggestion)} className="mt-4 inline-flex items-center justify-center rounded-lg border border-violet-200 px-3 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-50 cursor-pointer transition-colors">Customize and add</button>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       {showCreateForm && <form onSubmit={createService} className="grid gap-4 rounded-2xl border border-violet-200 bg-white p-5 shadow-sm md:grid-cols-2">
-        <label className="text-sm font-medium text-slate-700">Service name<input required maxLength={120} value={createForm.name} onChange={(event) => setCreateForm((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
+        <div className="md:col-span-2"><h2 className="font-semibold text-slate-900">Add service to {business?.name || "this workspace"}</h2><p className="mt-1 text-sm text-slate-500">This service is saved under the signed-in tenant and will appear in staff service assignments.</p></div>
+        <label className="text-sm font-medium text-slate-700">Service name<input id="service-name-input" required maxLength={120} value={createForm.name} onChange={(event) => setCreateForm((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
         <label className="text-sm font-medium text-slate-700">Description<input maxLength={1000} value={createForm.description} onChange={(event) => setCreateForm((current) => ({ ...current, description: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
         <label className="text-sm font-medium text-slate-700">Duration (minutes)<input required type="number" min="5" max="720" step="1" value={createForm.durationMinutes} onChange={(event) => setCreateForm((current) => ({ ...current, durationMinutes: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
         <label className="text-sm font-medium text-slate-700">Price (INR)<input required type="number" min="0" step="0.01" value={createForm.price} onChange={(event) => setCreateForm((current) => ({ ...current, price: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
-        <div className="flex justify-end gap-2 md:col-span-2"><button type="button" onClick={() => setShowCreateForm(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Cancel</button><button type="submit" disabled={creating} className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{creating ? "Saving…" : "Save service"}</button></div>
+        <div className="flex justify-end gap-2 md:col-span-2"><button type="button" onClick={() => setShowCreateForm(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button><button type="submit" disabled={creating} className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed">{creating ? "Saving…" : "Save service"}</button></div>
       </form>}
 
       {loadError && (

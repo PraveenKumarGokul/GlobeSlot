@@ -1,4 +1,8 @@
 const prisma = require("../../../lib/prisma");
+const {
+  assertTenantPlanCapacity,
+  withSerializablePlanTransaction,
+} = require("../../tenant/plan-limits");
 
 const CATEGORY_DEFINITIONS = [
   {
@@ -1104,7 +1108,11 @@ async function createAppointmentBooking(req, bookingData) {
   const isPrepaidConfirmed = Boolean(bookingData.paymentOption === "online" && (bookingData.paymentConfirmed || bookingData.gatewayConfirmed));
   const initialStatus = isPrepaidConfirmed ? "CONFIRMED" : "PENDING";
 
-  const createdAppointment = await prisma.$transaction(async (tx) => {
+  const createdAppointment = await withSerializablePlanTransaction(prisma, async (tx) => {
+    await assertTenantPlanCapacity(tx, business.id, "bookings", {
+      at: startTime,
+      timezone: business.timezone || "UTC",
+    });
     const existingConflict = await tx.appointment.findFirst({
       where: {
         businessId: business.id,

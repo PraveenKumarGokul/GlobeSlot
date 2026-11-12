@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const prisma = require("../../lib/prisma");
 const { getFirebaseAuth } = require("../../config/firebase");
 const { recordTenantActivity } = require("./activity-log");
+const { assertTenantPlanCapacity, withSerializablePlanTransaction } = require("./plan-limits");
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -102,6 +103,7 @@ async function createStaff(req, res, next) {
 
     const businessId = req.tenant.business.id;
     const serviceIds = await resolveServiceIds(req.body?.serviceIds, businessId) || [];
+    await assertTenantPlanCapacity(prisma, businessId, "staff");
     if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
       fail(409, "An account with this email already exists.");
     }
@@ -110,7 +112,8 @@ async function createStaff(req, res, next) {
 
     try {
       const passwordHash = await bcrypt.hash(password, 12);
-      const profile = await prisma.$transaction(async (tx) => {
+      const profile = await withSerializablePlanTransaction(prisma, async (tx) => {
+        await assertTenantPlanCapacity(tx, businessId, "staff");
         const user = await tx.user.create({
           data: {
             firebaseUuid: firebaseIdentity.uid, email, fullName: name, password: passwordHash,
@@ -185,7 +188,10 @@ async function setStaffStatus(req, res, next) {
     const isActive = req.body.isActive;
     if (staff.userId === req.tenant.user.id && !isActive) fail(400, "You cannot deactivate your own account.");
     const changed = staff.isActive !== isActive || staff.user.isActive !== isActive;
-    await prisma.$transaction(async (tx) => {
+    await withSerializablePlanTransaction(prisma, async (tx) => {
+      if (isActive && (!staff.isActive || !staff.user.isActive)) {
+        await assertTenantPlanCapacity(tx, businessId, "staff");
+      }
       await tx.user.update({ where: { id: staff.userId }, data: { isActive } });
       await tx.staffProfile.update({ where: { id: staff.id }, data: { isActive } });
       if (changed) await recordTenantActivity(tx, req, {
@@ -281,7 +287,12 @@ async function rescheduleAppointment(req, res, next) {
     if (closure) fail(409, "The branch is closed on that date.");
     if (conflict) fail(409, "The selected staff member already has another booking at that time.");
     if (timeOff) fail(409, "The selected staff member is on time off during that date.");
-    const updated = await prisma.$transaction(async (tx) => {
+    const updated = await withSerializablePlanTransaction(prisma, async (tx) => {
+      await assertTenantPlanCapacity(tx, businessId, "bookings", {
+        at: startTime,
+        timezone: timezone,
+        excludeAppointmentId: appointment.id,
+      });
       const saved = await tx.appointment.update({ where: { id: appointment.id }, data: { startTime, endTime, staffProfileId: staff.id, staffId: staff.user.id, branchId: branch?.id || null } });
       await recordTenantActivity(tx, req, { action: "RESCHEDULED", entityType: "APPOINTMENT", entityId: appointment.id, summary: `Rescheduled ${appointment.customer?.fullName || "a booking"} to ${startTime.toISOString()}.`, details: { previousStartTime: appointment.startTime.toISOString(), startTime: startTime.toISOString(), staffProfileId: staff.id, branchId: branch?.id || null } });
       return saved;
