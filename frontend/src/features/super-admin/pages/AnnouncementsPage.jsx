@@ -416,7 +416,7 @@ export default function AnnouncementsPage() {
           </div>
         </div>
 
-        <div className="divide-y divide-slate-100 min-h-[300px]">
+        <div className="divide-y divide-slate-100 min-h-75">
           {isLoading ? (
             <div className="p-14 text-center">
               <RotateCw className="w-8 h-8 text-slate-400 animate-spin mx-auto mb-2" />
@@ -564,7 +564,7 @@ export default function AnnouncementsPage() {
       </div>
 
       {isCreateModalOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150 overflow-y-auto">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150 overflow-y-auto">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4 my-8">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
@@ -742,7 +742,7 @@ export default function AnnouncementsPage() {
       )}
 
       {selectedAnnouncement && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>

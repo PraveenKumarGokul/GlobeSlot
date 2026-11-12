@@ -339,7 +339,7 @@ export default function AuditLogsPage() {
       )}
 
       {selectedAuditLog && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-2xl w-full p-6 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
@@ -586,7 +586,7 @@ export default function AuditLogsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative flex-1 sm:w-64 min-w-[200px]">
+            <div className="relative flex-1 sm:w-64 min-w-50">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -670,7 +670,7 @@ export default function AuditLogsPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div className="overflow-x-auto no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <table className="w-full text-left text-xs text-slate-600">
             <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
               <tr>
@@ -725,7 +725,7 @@ export default function AuditLogsPage() {
                         {log.userRole}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 min-w-[200px]">
+                    <td className="px-4 py-3.5 min-w-50">
                       <div className="font-semibold text-slate-900 leading-tight">{log.actionPerformed}</div>
                       <div className="text-[10px] text-slate-400 mt-0.5">{log.activityType}</div>
                     </td>

@@ -52,7 +52,7 @@ export default function ThemedSelect({
           <div
             className={`absolute z-50 ${align === "right" ? "right-0" : "left-0"} top-full mt-1.5 min-w-full ${
               hasCustomWidth ? "" : "w-max max-w-md"
-            } max-h-60 overflow-y-auto bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
+            } max-h-60 overflow-y-auto bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
           >
             {options.map((option) => {
               const isSelected = String(option.value) === String(value);

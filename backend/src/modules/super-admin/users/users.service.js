@@ -768,31 +768,47 @@ async function deleteUser(id, requester) {
 
 async function getRoles(requester) {
   verifyUserManagementAccess(requester);
-  const dbRoles = await prisma.role.findMany({
-    include: {
-      _count: {
-        select: { users: true, userRoles: true },
+  const [dbRoles, userRoleCounts] = await Promise.all([
+    prisma.role.findMany({
+      include: {
+        _count: {
+          select: { users: true },
+        },
       },
-    },
-    orderBy: { createdAt: "asc" },
-  });
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.user.groupBy({
+      by: ["role"],
+      where: { isActive: true },
+      _count: { id: true },
+    }),
+  ]);
+
+  const countByRoleCode = userRoleCounts.reduce((acc, curr) => {
+    acc[curr.role] = curr._count.id;
+    return acc;
+  }, {});
 
   return {
     success: true,
-    roles: dbRoles.map((r) => ({
-      id: r.id,
-      code: r.code,
-      name: r.name,
-      description: r.description,
-      type: r.type,
-      accessLevelBadge: r.accessLevelBadge,
-      badgeColor: r.badgeColor,
-      isImmutable: r.isImmutable,
-      permissions: r.permissions,
-      assignedAdminsCount: r._count?.users || r._count?.userRoles || 0,
-      createdAt: r.createdAt,
-      updatedAt: r.updatedAt,
-    })),
+    roles: dbRoles.map((r) => {
+      const activeCount = countByRoleCode[r.code] ?? (r._count?.users || 0);
+
+      return {
+        id: r.id,
+        code: r.code,
+        name: r.name,
+        description: r.description,
+        type: r.type,
+        accessLevelBadge: r.accessLevelBadge,
+        badgeColor: r.badgeColor,
+        isImmutable: r.isImmutable,
+        permissions: r.permissions,
+        assignedAdminsCount: activeCount,
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+      };
+    }),
   };
 }
 

@@ -746,7 +746,7 @@ export default function ReportsPage() {
             <button
               type="button"
               onClick={() => setIsExportMenuOpen(!isExportMenuOpen)}
-              className="h-[34px] inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 cursor-pointer"
+              className="h-8.5 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export Report</span>
@@ -842,7 +842,7 @@ export default function ReportsPage() {
                   setAnalyticsSearchQuery(e.target.value);
                   setAnalyticsTablePage(1);
                 }}
-                className="h-[34px] pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400 w-44 sm:w-52 transition-all"
+                className="h-8.5 pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400 w-44 sm:w-52 transition-all"
               />
             </div>
 
@@ -850,7 +850,7 @@ export default function ReportsPage() {
               <button
                 type="button"
                 onClick={handleResetAnalyticsFilters}
-                className="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+                className="h-8.5 inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-all cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
                 <span>Reset</span>
@@ -970,7 +970,7 @@ export default function ReportsPage() {
                         <div className="w-full flex justify-center items-end h-40">
                           <div
                             style={{ height: `${heightPercent}%` }}
-                            className={`w-full max-w-[26px] rounded-t-lg transition-all duration-300 ${
+                            className={`w-full max-w-6.5 rounded-t-lg transition-all duration-300 ${
                               isHovered
                                 ? "bg-blue-600 shadow-md shadow-blue-500/20"
                                 : "bg-blue-200 group-hover:bg-blue-500"
@@ -1063,7 +1063,7 @@ export default function ReportsPage() {
                         <div className="w-full flex justify-center items-end h-40 gap-1">
                           <div
                             style={{ height: `${newHeight}%` }}
-                            className={`w-1/2 max-w-[12px] rounded-t-sm transition-all duration-300 ${
+                            className={`w-1/2 max-w-3 rounded-t-sm transition-all duration-300 ${
                               isHovered
                                 ? "bg-blue-600"
                                 : "bg-blue-400 group-hover:bg-blue-500"
@@ -1071,7 +1071,7 @@ export default function ReportsPage() {
                           />
                           <div
                             style={{ height: `${activeHeight}%` }}
-                            className={`w-1/2 max-w-[12px] rounded-t-sm transition-all duration-300 ${
+                            className={`w-1/2 max-w-3 rounded-t-sm transition-all duration-300 ${
                               isHovered
                                 ? "bg-emerald-600"
                                 : "bg-emerald-400 group-hover:bg-emerald-500"
@@ -1259,7 +1259,7 @@ export default function ReportsPage() {
                         <div className="w-full flex justify-center items-end h-40">
                           <div
                             style={{ height: `${heightPercent}%` }}
-                            className={`w-full max-w-[26px] rounded-t-lg transition-all duration-300 ${
+                            className={`w-full max-w-6.5 rounded-t-lg transition-all duration-300 ${
                               isHovered
                                 ? "bg-purple-600 shadow-md shadow-purple-500/20"
                                 : "bg-purple-200 group-hover:bg-purple-500"
@@ -1312,7 +1312,7 @@ export default function ReportsPage() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              <div className="overflow-x-auto no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 <table className="w-full text-left text-xs text-slate-600">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                     <tr>

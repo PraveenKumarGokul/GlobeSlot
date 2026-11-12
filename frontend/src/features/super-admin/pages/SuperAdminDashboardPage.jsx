@@ -336,7 +336,7 @@ export default function SuperAdminDashboardPage() {
       )}
 
       {selectedTenant && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
@@ -456,7 +456,7 @@ export default function SuperAdminDashboardPage() {
             )}
           </div>
           <h2
-            className="text-xl sm:text-2xl font-bold tracking-tight text-white !text-white"
+            className="text-xl sm:text-2xl font-bold tracking-tight text-white"
             style={{ color: "#ffffff" }}
           >
             Welcome back, {adminName}
@@ -541,7 +541,7 @@ export default function SuperAdminDashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-[320px]">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-80">
           <div>
             <div className="flex items-center justify-between">
               <div>
@@ -568,7 +568,7 @@ export default function SuperAdminDashboardPage() {
             </div>
           </div>
 
-          <div className="relative w-full h-[140px] mt-2">
+          <div className="relative w-full h-35 mt-2">
             <svg
               className="w-full h-full overflow-visible"
               viewBox="0 0 388 140"
@@ -659,7 +659,7 @@ export default function SuperAdminDashboardPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-[320px]">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-80">
           <div>
             <div className="flex items-center justify-between">
               <div>
@@ -687,7 +687,7 @@ export default function SuperAdminDashboardPage() {
             </div>
           </div>
 
-          <div className="relative w-full h-[140px] flex items-end justify-between gap-2.5 px-2 mt-2">
+          <div className="relative w-full h-35 flex items-end justify-between gap-2.5 px-2 mt-2">
             <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
               <div className="border-b border-dashed border-slate-100 w-full h-0" />
               <div className="border-b border-dashed border-slate-100 w-full h-0" />
@@ -710,7 +710,7 @@ export default function SuperAdminDashboardPage() {
                   )}
                   <div
                     style={{ height: `${bar.heightPercent}%` }}
-                    className={`w-full max-w-[32px] rounded-t-md transition-all duration-200 ${
+                    className={`w-full max-w-8 rounded-t-md transition-all duration-200 ${
                       isActive
                         ? "bg-blue-600 shadow-xs"
                         : "bg-blue-500/80 group-hover:bg-blue-600"
@@ -728,7 +728,7 @@ export default function SuperAdminDashboardPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-[320px]">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-80">
           <div>
             <div className="flex items-center justify-between">
               <div>
@@ -1077,7 +1077,7 @@ export default function SuperAdminDashboardPage() {
 
                     <div className="flex items-center justify-between text-[11px] text-slate-400 bg-slate-50 p-2 rounded-lg">
                       <span className="text-slate-600">{req.contactName}</span>
-                      <span className="text-slate-400 truncate max-w-[140px]">
+                      <span className="text-slate-400 truncate max-w-35">
                         {req.email}
                       </span>
                     </div>

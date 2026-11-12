@@ -37,29 +37,31 @@ import SettingsPage from './pages/SettingsPage.jsx'
 import HelpSupportPage from './pages/HelpSupportPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
 
-export const superAdminRoutes = (
-  <Route path="/super-admin" element={<SuperAdminGuard />}>
-    <Route element={<SuperAdminLayout />}>
-      <Route index element={<SuperAdminDashboardPage />} />
-      <Route path="dashboard" element={<SuperAdminDashboardPage />} />
-      <Route path="tenants" element={<TenantsPage />} />
-      <Route path="admins" element={<AdminManagementPage />} />
-      <Route path="admin-management" element={<AdminManagementPage />} />
-      <Route path="roles-permissions" element={<RolesPermissionsPage />} />
-      <Route path="users" element={<PlatformUsersPage />} />
-      <Route path="subscriptions" element={<SubscriptionsPage />} />
-      <Route path="billing" element={<BillingInvoicesPage />} />
-      <Route path="appointments" element={<AppointmentMonitoringPage />} />
-      <Route path="announcements" element={<AnnouncementsPage />} />
-      <Route path="notifications" element={<NotificationsPage />} />
-      <Route path="analytics" element={<ReportsPage />} />
-      <Route path="monitoring" element={<SystemMonitoringPage />} />
-      <Route path="audit-logs" element={<AuditLogsPage />} />
-      <Route path="settings" element={<SettingsPage />} />
-      <Route path="support" element={<HelpSupportPage />} />
-      <Route path="profile" element={<ProfilePage />} />
+export function SuperAdminRoutes() {
+  return (
+    <Route path="/super-admin" element={<SuperAdminGuard />}>
+      <Route element={<SuperAdminLayout />}>
+        <Route index element={<SuperAdminDashboardPage />} />
+        <Route path="dashboard" element={<SuperAdminDashboardPage />} />
+        <Route path="tenants" element={<TenantsPage />} />
+        <Route path="admins" element={<AdminManagementPage />} />
+        <Route path="admin-management" element={<AdminManagementPage />} />
+        <Route path="roles-permissions" element={<RolesPermissionsPage />} />
+        <Route path="users" element={<PlatformUsersPage />} />
+        <Route path="subscriptions" element={<SubscriptionsPage />} />
+        <Route path="billing" element={<BillingInvoicesPage />} />
+        <Route path="appointments" element={<AppointmentMonitoringPage />} />
+        <Route path="announcements" element={<AnnouncementsPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="analytics" element={<ReportsPage />} />
+        <Route path="monitoring" element={<SystemMonitoringPage />} />
+        <Route path="audit-logs" element={<AuditLogsPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="support" element={<HelpSupportPage />} />
+        <Route path="profile" element={<ProfilePage />} />
+      </Route>
     </Route>
-  </Route>
-)
+  )
+}
 
-export default superAdminRoutes
+export default SuperAdminRoutes

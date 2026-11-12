@@ -9,12 +9,9 @@ import {
   CalendarDays,
   Briefcase,
   Megaphone,
-  Bell,
   BarChart3,
   Activity,
   FileText,
-  Layers,
-  Settings,
   LifeBuoy,
   UserCheck
 } from 'lucide-react'

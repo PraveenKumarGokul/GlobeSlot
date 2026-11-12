@@ -459,7 +459,7 @@ export default function ProfilePage() {
       )}
 
       <div className="p-6 sm:p-8 bg-white rounded-2xl border border-slate-200/80 shadow-2xs relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-blue-50/80 via-indigo-50/30 to-transparent rounded-full -mr-20 -mt-20 pointer-events-none" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-linear-to-bl from-blue-50/80 via-indigo-50/30 to-transparent rounded-full -mr-20 -mt-20 pointer-events-none" />
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
@@ -479,7 +479,7 @@ export default function ProfilePage() {
                   className="w-20 h-20 rounded-2xl object-cover shadow-md shadow-blue-500/20 ring-4 ring-white"
                 />
               ) : (
-                <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-sky-500 flex items-center justify-center text-white text-2xl font-extrabold tracking-tight shadow-md shadow-blue-500/20 ring-4 ring-white">
+                <div className="w-20 h-20 rounded-2xl bg-linear-to-tr from-blue-600 via-indigo-600 to-sky-500 flex items-center justify-center text-white text-2xl font-extrabold tracking-tight shadow-md shadow-blue-500/20 ring-4 ring-white">
                   {initials}
                 </div>
               )}
@@ -524,7 +524,7 @@ export default function ProfilePage() {
               <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-500">
                 <span className="inline-flex items-center gap-1.5 font-mono text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200/70">
                   <KeyRound className="w-3 h-3 text-slate-400" />
-                  <span className="truncate max-w-[200px] sm:max-w-xs">
+                  <span className="truncate max-w-50 sm:max-w-xs">
                     {displayId}
                   </span>
                   <button

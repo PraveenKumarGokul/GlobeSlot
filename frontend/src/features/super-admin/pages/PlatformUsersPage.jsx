@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
@@ -21,9 +21,7 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
-  Eye,
   RefreshCw,
-  Briefcase,
 } from "lucide-react";
 
 const ROLE_OPTIONS = ["ALL", "Super Admin", "Admin", "Tenant Admin", "Staff", "Customer Account"];
@@ -144,8 +142,8 @@ export default function PlatformUsersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
-  const [sortBy, setSortBy] = useState("name");
-  const [sortDirection, setSortDirection] = useState("asc");
+  const sortBy = "name";
+  const sortDirection = "asc";
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
@@ -184,7 +182,7 @@ export default function PlatformUsersPage() {
     setTimeout(() => setToastMessage(""), 4000);
   };
 
-  const loadUsers = async () => {
+  const loadUsers = useCallback(async () => {
     setIsLoading(true);
     try {
       const res = await authService.getUsers();
@@ -195,20 +193,11 @@ export default function PlatformUsersPage() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadUsers();
   }, []);
 
-  const handleSort = (field) => {
-    if (sortBy === field) {
-      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setSortBy(field);
-      setSortDirection("asc");
-    }
-  };
+  useEffect(() => {
+    Promise.resolve().then(loadUsers);
+  }, [loadUsers]);
 
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -216,8 +205,8 @@ export default function PlatformUsersPage() {
       if (roleFilter !== "ALL") {
         const uRole = (u.role || "").toLowerCase();
         const fRole = roleFilter.toLowerCase();
-        if (fRole === "customer account" && (uRole === "customer account" || uRole === "customer")) {
-        } else if (uRole !== fRole && (u.rawRole || "").toLowerCase() !== fRole) {
+        const isCustomerMatch = fRole === "customer account" && (uRole === "customer account" || uRole === "customer");
+        if (!isCustomerMatch && uRole !== fRole && (u.rawRole || "").toLowerCase() !== fRole) {
           return false;
         }
       }
@@ -481,7 +470,7 @@ export default function PlatformUsersPage() {
     <div className="space-y-6">
       {toastMessage && (
         <div
-          className={`fixed bottom-5 right-5 z-[120] flex items-center gap-3 px-4 py-3 rounded-xl text-white shadow-xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-2 ${
+          className={`fixed bottom-5 right-5 z-120 flex items-center gap-3 px-4 py-3 rounded-xl text-white shadow-xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-2 ${
             isToastError ? "bg-rose-900 border border-rose-700" : "bg-slate-900 border border-slate-800"
           }`}
         >
@@ -502,7 +491,7 @@ export default function PlatformUsersPage() {
       )}
 
       {isAddModalOpen && typeof document !== "undefined" && createPortal(
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -653,7 +642,7 @@ export default function PlatformUsersPage() {
       )}
 
       {editingUser && typeof document !== "undefined" && createPortal(
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -790,7 +779,7 @@ export default function PlatformUsersPage() {
       )}
 
       {selectedUser && typeof document !== "undefined" && createPortal(
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
@@ -926,7 +915,7 @@ export default function PlatformUsersPage() {
       )}
 
       {confirmationAction && typeof document !== "undefined" && createPortal(
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-sm rounded-2xl border border-slate-200 shadow-2xl p-5 text-center">
             <div
               className={`w-12 h-12 rounded-full mx-auto flex items-center justify-center mb-3 ${
@@ -1295,7 +1284,7 @@ export default function PlatformUsersPage() {
                           <td className="px-4 py-3.5 font-mono text-slate-700 text-xs whitespace-nowrap">
                             <span
                               title={u.id}
-                              className="inline-block max-w-[110px] truncate align-middle px-2.5 py-1 rounded bg-slate-100 text-slate-600 font-medium"
+                              className="inline-block max-w-27.5 truncate align-middle px-2.5 py-1 rounded bg-slate-100 text-slate-600 font-medium"
                             >
                               {u.id}
                             </span>
@@ -1322,7 +1311,7 @@ export default function PlatformUsersPage() {
                           </td>
 
                           <td className="px-4 py-3.5 whitespace-nowrap text-slate-600 text-xs">
-                            <span className="truncate max-w-[150px] inline-block align-middle" title={u.tenant}>
+                            <span className="truncate max-w-37.5 inline-block align-middle" title={u.tenant}>
                               {u.tenant}
                             </span>
                           </td>

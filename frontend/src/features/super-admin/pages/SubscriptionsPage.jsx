@@ -23,7 +23,6 @@ import {
   RotateCcw,
   Search,
   SearchX,
-  Sliders,
   Sparkles,
   Trash2,
   TrendingUp,
@@ -176,7 +175,7 @@ export default function SubscriptionsPage() {
   }, []);
 
   useEffect(() => {
-    fetchData();
+    Promise.resolve().then(fetchData);
   }, [fetchData]);
 
   const triggerSubToast = (message, type = "success") => {
@@ -735,7 +734,7 @@ export default function SubscriptionsPage() {
         )}
 
         {isCreatePlanOpen && (
-          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
@@ -977,7 +976,7 @@ export default function SubscriptionsPage() {
         )}
 
         {viewingPlan && (
-          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
@@ -1070,7 +1069,7 @@ export default function SubscriptionsPage() {
         )}
 
         {editingPlan && (
-          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-4 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
@@ -1352,7 +1351,7 @@ export default function SubscriptionsPage() {
         )}
 
         {archivePlanTarget && (
-          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
@@ -1451,7 +1450,7 @@ export default function SubscriptionsPage() {
         )}
 
         {deletePlanTarget && (
-          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
@@ -1597,7 +1596,7 @@ export default function SubscriptionsPage() {
         
 
         {editingSub && (
-          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
@@ -1773,7 +1772,7 @@ export default function SubscriptionsPage() {
         )}
 
         {changePlanSub && (
-          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
@@ -1900,7 +1899,7 @@ export default function SubscriptionsPage() {
         )}
 
         {renewSubTarget && (
-          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
@@ -1999,7 +1998,7 @@ export default function SubscriptionsPage() {
         )}
 
         {cancelSubTarget && (
-          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
@@ -2099,7 +2098,7 @@ export default function SubscriptionsPage() {
         )}
 
         {selectedSub && (
-          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 space-y-4 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
@@ -2420,7 +2419,7 @@ export default function SubscriptionsPage() {
                     <div className="text-[11px] text-slate-400 font-medium mt-0.5">
                       or ${tier.annualPrice} / billed annually
                     </div>
-                    <p className="text-xs text-slate-500 mt-2 min-h-[32px] leading-relaxed">
+                    <p className="text-xs text-slate-500 mt-2 min-h-8 leading-relaxed">
                       {tier.description}
                     </p>
                   </div>
@@ -2440,7 +2439,7 @@ export default function SubscriptionsPage() {
                     </div>
                     <div className="flex items-center justify-between text-xs text-slate-600 font-medium">
                       <span>API Quota:</span>
-                      <span className="font-semibold text-slate-900 truncate max-w-[120px]">
+                      <span className="font-semibold text-slate-900 truncate max-w-30">
                         {tier.apiQuota}
                       </span>
                     </div>
@@ -2547,7 +2546,7 @@ export default function SubscriptionsPage() {
                 }
                 setIsCreatePlanOpen(true);
               }}
-              className="p-5 bg-gradient-to-br from-blue-50/40 via-white to-indigo-50/40 rounded-2xl border-2 border-dashed border-blue-200 hover:border-blue-500 hover:bg-blue-50/60 transition-all flex flex-col justify-between shadow-2xs cursor-pointer group"
+              className="p-5 bg-linear-to-br from-blue-50/40 via-white to-indigo-50/40 rounded-2xl border-2 border-dashed border-blue-200 hover:border-blue-500 hover:bg-blue-50/60 transition-all flex flex-col justify-between shadow-2xs cursor-pointer group"
             >
               <div className="space-y-3">
                 <div className="w-10 h-10 rounded-2xl bg-blue-100 group-hover:bg-blue-600 text-blue-600 group-hover:text-white transition-colors flex items-center justify-center">
@@ -2581,7 +2580,7 @@ export default function SubscriptionsPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-            <div className="p-5 bg-white rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white to-amber-50/30 shadow-2xs flex flex-col justify-between">
+            <div className="p-5 bg-white rounded-2xl border border-amber-200/80 bg-linear-to-br from-white to-amber-50/30 shadow-2xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-amber-900 uppercase tracking-wider">
@@ -2618,7 +2617,7 @@ export default function SubscriptionsPage() {
               </div>
             </div>
 
-            <div className="p-5 bg-white rounded-2xl border border-rose-200/80 bg-gradient-to-br from-white to-rose-50/30 shadow-2xs flex flex-col justify-between">
+            <div className="p-5 bg-white rounded-2xl border border-rose-200/80 bg-linear-to-br from-white to-rose-50/30 shadow-2xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-rose-900 uppercase tracking-wider">
@@ -2655,7 +2654,7 @@ export default function SubscriptionsPage() {
               </div>
             </div>
 
-            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-slate-50 shadow-2xs flex flex-col justify-between">
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 bg-linear-to-br from-white to-slate-50 shadow-2xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
@@ -2707,7 +2706,7 @@ export default function SubscriptionsPage() {
                       setSubSearchQuery(e.target.value);
                       setSubCurrentPage(1);
                     }}
-                    className="h-[34px] pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400 w-44 sm:w-48 lg:w-56 transition-all"
+                    className="h-8.5 pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400 w-44 sm:w-48 lg:w-56 transition-all"
                   />
                 </div>
 
@@ -2751,14 +2750,14 @@ export default function SubscriptionsPage() {
               <button
                 type="button"
                 onClick={handleExportSubscriptions}
-                className="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
+                className="h-8.5 inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Download className="w-3.5 h-3.5 text-slate-500" />
                 <span>Export</span>
               </button>
             </div>
 
-            <div className="w-full overflow-x-hidden min-h-[300px]">
+            <div className="w-full overflow-x-hidden min-h-75">
               <table className="w-full text-left text-xs text-slate-600">
                 <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                   <tr>
@@ -2847,10 +2846,10 @@ export default function SubscriptionsPage() {
                               {sub.tenantName.slice(0, 2).toUpperCase()}
                             </div>
                             <div className="min-w-0">
-                              <div className="font-semibold text-slate-900 truncate max-w-[140px]">
+                              <div className="font-semibold text-slate-900 truncate max-w-35">
                                 {sub.tenantName}
                               </div>
-                              <div className="text-[10px] text-slate-400 truncate max-w-[140px]">
+                              <div className="text-[10px] text-slate-400 truncate max-w-35">
                                 {sub.domain}
                               </div>
                             </div>
@@ -3085,7 +3084,7 @@ export default function SubscriptionsPage() {
                     key={pageNum}
                     type="button"
                     onClick={() => setSubCurrentPage(pageNum)}
-                    className={`min-w-[32px] h-[32px] rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    className={`min-w-8 h-8 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       subCurrentPage === pageNum
                         ? "bg-blue-600 text-white shadow-2xs"
                         : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"

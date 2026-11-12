@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import authService from "../../../services/authService.js";
@@ -92,7 +92,7 @@ export default function AdminManagementPage() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  const loadAdmins = async () => {
+  const loadAdmins = useCallback(async () => {
     setIsLoading(true);
     try {
       const res = await authService.getAdmins();
@@ -107,9 +107,9 @@ export default function AdminManagementPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const loadTenants = async () => {
+  const loadTenants = useCallback(async () => {
     try {
       const res = await tenantService.getAll();
       const list = res?.data?.tenants || res?.data?.data || res?.data || [];
@@ -126,12 +126,14 @@ export default function AdminManagementPage() {
     } catch {
       void 0;
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadAdmins();
-    loadTenants();
-  }, []);
+    Promise.resolve().then(() => {
+      loadAdmins();
+      loadTenants();
+    });
+  }, [loadAdmins, loadTenants]);
 
   const totalAdminsCount = admins.length;
   const activeAdminsCount = useMemo(() => admins.filter((a) => a.status === "Active").length, [admins]);
@@ -461,7 +463,7 @@ export default function AdminManagementPage() {
     <div className="space-y-6">
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-[120] flex items-center gap-2.5 px-4 py-3 text-white rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-3 duration-200 ${
+          className={`fixed bottom-5 right-5 z-120 flex items-center gap-2.5 px-4 py-3 text-white rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-3 duration-200 ${
             toast.isError ? "bg-rose-900 border border-rose-700" : "bg-slate-900 border border-slate-800"
           }`}
         >
@@ -604,7 +606,7 @@ export default function AdminManagementPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto no-scrollbar min-h-[380px] pb-16">
+        <div className="overflow-x-auto no-scrollbar min-h-95 pb-16">
           <table className="w-full text-left text-xs text-slate-600">
             <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
               <tr>
@@ -645,7 +647,7 @@ export default function AdminManagementPage() {
                     <td className="px-5 py-3.5 font-mono text-slate-700 text-xs whitespace-nowrap">
                       <span
                         title={admin.id}
-                        className="inline-block max-w-[100px] truncate align-middle px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium text-[11px]"
+                        className="inline-block max-w-25 truncate align-middle px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium text-[11px]"
                       >
                         {admin.id}
                       </span>
@@ -672,7 +674,7 @@ export default function AdminManagementPage() {
                     <td className="px-5 py-3.5 font-medium text-slate-800">{admin.email}</td>
 
                     <td className="px-5 py-3.5">
-                      <div className="flex flex-wrap gap-1 max-w-[200px]">
+                      <div className="flex flex-wrap gap-1 max-w-50">
                         {Array.isArray(admin.assignedTenants) && admin.assignedTenants.length > 0 ? (
                           admin.assignedTenants.map((t, tIdx) => (
                             <span
@@ -680,7 +682,7 @@ export default function AdminManagementPage() {
                               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-100"
                             >
                               <Building2 className="w-2.5 h-2.5 text-blue-500" />
-                              <span className="truncate max-w-[120px]">{t}</span>
+                              <span className="truncate max-w-30">{t}</span>
                             </span>
                           ))
                         ) : (
@@ -908,7 +910,7 @@ export default function AdminManagementPage() {
       </div>
 
       {isAddModalOpen && typeof document !== "undefined" && createPortal(
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-2xl rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between shrink-0">
               <div>
@@ -1119,7 +1121,7 @@ export default function AdminManagementPage() {
       )}
 
       {selectedAdmin && typeof document !== "undefined" && createPortal(
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-2xl rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/50">
               <div className="flex items-center gap-3">
@@ -1356,7 +1358,7 @@ export default function AdminManagementPage() {
       )}
 
       {editingAdmin && typeof document !== "undefined" && createPortal(
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
@@ -1457,7 +1459,7 @@ export default function AdminManagementPage() {
       )}
 
       {tenantReassignAdmin && typeof document !== "undefined" && createPortal(
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
@@ -1566,7 +1568,7 @@ export default function AdminManagementPage() {
       )}
 
       {permissionManageAdmin && typeof document !== "undefined" && createPortal(
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
@@ -1675,7 +1677,7 @@ export default function AdminManagementPage() {
       )}
 
       {resetPasswordAdmin && typeof document !== "undefined" && createPortal(
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
@@ -1740,7 +1742,7 @@ export default function AdminManagementPage() {
       )}
 
       {confirmationAction && typeof document !== "undefined" && createPortal(
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-sm rounded-2xl border border-slate-200 shadow-2xl p-5 text-center">
             <div className={`w-12 h-12 rounded-full mx-auto flex items-center justify-center mb-3 ${
               confirmationAction.type === "DELETE"

@@ -358,7 +358,7 @@ export default function AppointmentMonitoringPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto min-h-[360px]">
+        <div className="overflow-x-auto min-h-90">
           <table className="w-full text-left text-xs text-slate-600">
             <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
               <tr>
@@ -488,7 +488,7 @@ export default function AppointmentMonitoringPage() {
       </div>
 
       {selectedAppointment && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import authService from "../../../services/authService.js";
@@ -20,80 +20,80 @@ const MATRIX_MODULES = [
     id: "mod_dashboard",
     name: "Dashboard",
     desc: "Platform KPI metrics, executive summary and analytics feed",
-    supportedActions: ["View", "Manage"]
+    supportedActions: ["View", "Manage"],
   },
   {
     id: "mod_tenants",
     name: "Tenant Management",
     desc: "Tenant provisioning, workspace profiles and account status",
-    supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"]
+    supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"],
   },
   {
     id: "mod_requests",
     name: "Tenant Requests",
     desc: "Self-service onboarding applications and tenant KYC queue",
-    supportedActions: ["View", "Edit", "Approve", "Manage"]
+    supportedActions: ["View", "Edit", "Approve", "Manage"],
   },
   {
     id: "mod_users",
     name: "User Management",
     desc: "Platform customer profiles, staff members and user credentials",
-    supportedActions: ["View", "Create", "Edit", "Delete", "Manage"]
+    supportedActions: ["View", "Create", "Edit", "Delete", "Manage"],
   },
   {
     id: "mod_appointments",
     name: "Appointment Monitoring",
     desc: "Global multi-tenant booking calendar and appointment telemetry",
-    supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"]
+    supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"],
   },
   {
     id: "mod_payments",
     name: "Payments & Transactions",
     desc: "Transaction records, payout processing and refund oversight",
-    supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"]
+    supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"],
   },
   {
     id: "mod_subscriptions",
     name: "Subscriptions",
     desc: "Tier configurations, recurring renewals and plan modifications",
-    supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"]
+    supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"],
   },
   {
     id: "mod_announcements",
     name: "Announcements",
     desc: "Platform-wide operational bulletins and targeted broadcasts",
-    supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"]
+    supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"],
   },
   {
     id: "mod_reports",
     name: "Reports & Analytics",
     desc: "Financial analytics, appointment volume and utilization audits",
-    supportedActions: ["View", "Create", "Edit", "Delete", "Manage"]
+    supportedActions: ["View", "Create", "Edit", "Delete", "Manage"],
   },
   {
     id: "mod_monitoring",
     name: "System Monitoring",
     desc: "Server cluster health, API throughput and latency telemetry",
-    supportedActions: ["View", "Manage"]
+    supportedActions: ["View", "Manage"],
   },
   {
     id: "mod_audit",
     name: "Activity & Audit Logs",
     desc: "Chronological security access events and compliance logs",
-    supportedActions: ["View", "Manage"]
+    supportedActions: ["View", "Manage"],
   },
   {
     id: "mod_platform_settings",
     name: "Platform Settings",
     desc: "Global domain rules, authentication policies and platform branding",
-    supportedActions: ["View", "Edit", "Manage"]
+    supportedActions: ["View", "Edit", "Manage"],
   },
   {
     id: "mod_support",
     name: "Support & Helpdesk",
     desc: "Multi-tenant ticket escalations and support inquiry resolution",
-    supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"]
-  }
+    supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"],
+  },
 ];
 
 const INITIAL_ROLES = [
@@ -101,186 +101,517 @@ const INITIAL_ROLES = [
     id: "ROLE-SUPER-ADMIN",
     name: "Super Admin",
     category: "PLATFORM_ROLE",
-    scope: "Platform Root Governance",
     accessLevel: "Unrestricted Root Access",
     accessLevelBadge: "Full Root Access",
     type: "SYSTEM",
-    description: "Ultimate platform administrator with unrestricted governance over all organizations, infrastructure, tenant lifecycles, and security delegation.",
+    description:
+      "Ultimate platform administrator with unrestricted governance over all organizations, infrastructure, tenant lifecycles, and security delegation.",
     assignedAdminsCount: 2,
     badgeColor: "bg-purple-50 text-purple-700 border-purple-200/60",
     isImmutable: true,
     permissions: MATRIX_MODULES.reduce((acc, m) => {
-      acc[m.id] = { View: true, Create: true, Edit: true, Delete: true, Approve: true, Manage: true };
+      acc[m.id] = {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: true,
+        Approve: true,
+        Manage: true,
+      };
       return acc;
-    }, {})
+    }, {}),
   },
   {
     id: "ROLE-ADMIN",
     name: "Admin",
     category: "PLATFORM_ROLE",
-    scope: "Multi-Tenant Operations",
     accessLevel: "Platform Operational Management",
     accessLevelBadge: "High Access",
     type: "SYSTEM",
-    description: "Delegated platform administrator operating under Super Admin authority to oversee tenants, onboardings, user management, and monitor system performance.",
+    description:
+      "Delegated platform administrator operating under Super Admin authority to oversee tenants, onboardings, user management, and monitor system performance.",
     assignedAdminsCount: 5,
     badgeColor: "bg-blue-50 text-blue-700 border-blue-200/60",
     isImmutable: false,
     permissions: {
       mod_dashboard: { View: true, Manage: true },
-      mod_tenants: { View: true, Create: true, Edit: true, Delete: false, Approve: true, Manage: true },
+      mod_tenants: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Approve: true,
+        Manage: true,
+      },
       mod_requests: { View: true, Edit: true, Approve: true, Manage: true },
-      mod_users: { View: true, Create: true, Edit: true, Delete: false, Manage: true },
-      mod_appointments: { View: true, Create: true, Edit: true, Delete: true, Approve: true, Manage: true },
-      mod_payments: { View: true, Create: true, Edit: true, Delete: false, Approve: true, Manage: true },
-      mod_subscriptions: { View: true, Create: false, Edit: true, Delete: false, Approve: false, Manage: true },
-      mod_announcements: { View: true, Create: true, Edit: true, Delete: true, Approve: false, Manage: true },
-      mod_reports: { View: true, Create: true, Edit: false, Delete: false, Manage: true },
+      mod_users: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Manage: true,
+      },
+      mod_appointments: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: true,
+        Approve: true,
+        Manage: true,
+      },
+      mod_payments: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Approve: true,
+        Manage: true,
+      },
+      mod_subscriptions: {
+        View: true,
+        Create: false,
+        Edit: true,
+        Delete: false,
+        Approve: false,
+        Manage: true,
+      },
+      mod_announcements: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: true,
+        Approve: false,
+        Manage: true,
+      },
+      mod_reports: {
+        View: true,
+        Create: true,
+        Edit: false,
+        Delete: false,
+        Manage: true,
+      },
       mod_monitoring: { View: true, Manage: false },
       mod_audit: { View: true, Manage: false },
       mod_platform_settings: { View: false, Edit: false, Manage: false },
-      mod_support: { View: true, Create: true, Edit: true, Delete: false, Approve: true, Manage: true }
-    }
+      mod_support: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Approve: true,
+        Manage: true,
+      },
+    },
   },
   {
     id: "ROLE-TENANT-ADMIN",
     name: "Tenant Admin",
     category: "PLATFORM_ROLE",
-    scope: "Single Organization Workspace",
     accessLevel: "Organization Authority",
     accessLevelBadge: "Workspace Admin",
     type: "SYSTEM",
-    description: "Business owner or designated executive managing their individual tenant organization, staff members, branches, services, and operational bookings.",
+    description:
+      "Business owner or designated executive managing their individual tenant organization, staff members, branches, services, and operational bookings.",
     assignedAdminsCount: 8,
     badgeColor: "bg-cyan-50 text-cyan-700 border-cyan-200/60",
     isImmutable: false,
     permissions: {
       mod_dashboard: { View: true, Manage: true },
-      mod_tenants: { View: true, Create: false, Edit: true, Delete: false, Approve: false, Manage: false },
+      mod_tenants: {
+        View: true,
+        Create: false,
+        Edit: true,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
       mod_requests: { View: false, Edit: false, Approve: false, Manage: false },
-      mod_users: { View: true, Create: true, Edit: true, Delete: false, Manage: true },
-      mod_appointments: { View: true, Create: true, Edit: true, Delete: true, Approve: true, Manage: true },
-      mod_payments: { View: true, Create: true, Edit: false, Delete: false, Approve: true, Manage: false },
-      mod_subscriptions: { View: true, Create: false, Edit: true, Delete: false, Approve: false, Manage: false },
-      mod_announcements: { View: true, Create: true, Edit: true, Delete: false, Approve: false, Manage: false },
-      mod_reports: { View: true, Create: true, Edit: false, Delete: false, Manage: false },
+      mod_users: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Manage: true,
+      },
+      mod_appointments: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: true,
+        Approve: true,
+        Manage: true,
+      },
+      mod_payments: {
+        View: true,
+        Create: true,
+        Edit: false,
+        Delete: false,
+        Approve: true,
+        Manage: false,
+      },
+      mod_subscriptions: {
+        View: true,
+        Create: false,
+        Edit: true,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_announcements: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_reports: {
+        View: true,
+        Create: true,
+        Edit: false,
+        Delete: false,
+        Manage: false,
+      },
       mod_monitoring: { View: false, Manage: false },
       mod_audit: { View: false, Manage: false },
       mod_platform_settings: { View: true, Edit: true, Manage: false },
-      mod_support: { View: true, Create: true, Edit: true, Delete: false, Approve: false, Manage: false }
-    }
+      mod_support: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+    },
   },
   {
     id: "ROLE-STAFF",
     name: "Staff",
     category: "PLATFORM_ROLE",
-    scope: "Tenant Branch Operations",
     accessLevel: "Operational Team Member",
     accessLevelBadge: "Branch Staff",
     type: "SYSTEM",
-    description: "Service provider or front-desk team member responsible for day-to-day schedule fulfillment, appointment check-ins, and client interaction.",
+    description:
+      "Service provider or front-desk team member responsible for day-to-day schedule fulfillment, appointment check-ins, and client interaction.",
     assignedAdminsCount: 16,
     badgeColor: "bg-amber-50 text-amber-700 border-amber-200/60",
     isImmutable: false,
     permissions: {
       mod_dashboard: { View: true, Manage: false },
-      mod_tenants: { View: false, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
+      mod_tenants: {
+        View: false,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
       mod_requests: { View: false, Edit: false, Approve: false, Manage: false },
-      mod_users: { View: false, Create: false, Edit: false, Delete: false, Manage: false },
-      mod_appointments: { View: true, Create: true, Edit: true, Delete: false, Approve: true, Manage: true },
-      mod_payments: { View: false, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_subscriptions: { View: false, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_announcements: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_reports: { View: false, Create: false, Edit: false, Delete: false, Manage: false },
+      mod_users: {
+        View: false,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Manage: false,
+      },
+      mod_appointments: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Approve: true,
+        Manage: true,
+      },
+      mod_payments: {
+        View: false,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_subscriptions: {
+        View: false,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_announcements: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_reports: {
+        View: false,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Manage: false,
+      },
       mod_monitoring: { View: false, Manage: false },
       mod_audit: { View: false, Manage: false },
       mod_platform_settings: { View: false, Edit: false, Manage: false },
-      mod_support: { View: true, Create: true, Edit: false, Delete: false, Approve: false, Manage: false }
-    }
+      mod_support: {
+        View: true,
+        Create: true,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+    },
   },
   {
     id: "ROLE-CUSTOMER",
     name: "Customer",
     category: "PLATFORM_ROLE",
-    scope: "Client Portal & Services",
     accessLevel: "Consumer Self-Service",
     accessLevelBadge: "Self Service",
     type: "SYSTEM",
-    description: "End consumer utilizing the platform to discover services, book appointments, track bookings, and manage personal profile settings.",
+    description:
+      "End consumer utilizing the platform to discover services, book appointments, track bookings, and manage personal profile settings.",
     assignedAdminsCount: 42,
     badgeColor: "bg-slate-100 text-slate-700 border-slate-200/60",
     isImmutable: true,
     permissions: {
       mod_dashboard: { View: true, Manage: false },
-      mod_tenants: { View: false, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
+      mod_tenants: {
+        View: false,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
       mod_requests: { View: false, Edit: false, Approve: false, Manage: false },
-      mod_users: { View: false, Create: false, Edit: true, Delete: false, Manage: false },
-      mod_appointments: { View: true, Create: true, Edit: true, Delete: true, Approve: false, Manage: false },
-      mod_payments: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_subscriptions: { View: false, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_announcements: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_reports: { View: false, Create: false, Edit: false, Delete: false, Manage: false },
+      mod_users: {
+        View: false,
+        Create: false,
+        Edit: true,
+        Delete: false,
+        Manage: false,
+      },
+      mod_appointments: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: true,
+        Approve: false,
+        Manage: false,
+      },
+      mod_payments: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_subscriptions: {
+        View: false,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_announcements: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_reports: {
+        View: false,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Manage: false,
+      },
       mod_monitoring: { View: false, Manage: false },
       mod_audit: { View: false, Manage: false },
       mod_platform_settings: { View: false, Edit: false, Manage: false },
-      mod_support: { View: true, Create: true, Edit: false, Delete: false, Approve: false, Manage: false }
-    }
+      mod_support: {
+        View: true,
+        Create: true,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+    },
   },
   {
     id: "ROLE-OPERATIONS-ADMIN",
     name: "Platform Operations Admin",
     category: "ADMIN_PROFILE",
-    scope: "Multi-Tenant Workspaces",
     accessLevel: "Workspace Governance",
     accessLevelBadge: "Ops Lead",
     type: "CUSTOM",
-    description: "Day-to-day oversight of assigned tenant workspaces, appointment review, catalog validation, and tenant support.",
+    description:
+      "Day-to-day oversight of assigned tenant workspaces, appointment review, catalog validation, and tenant support.",
     assignedAdminsCount: 3,
     badgeColor: "bg-blue-50 text-blue-700 border-blue-200/60",
     isImmutable: false,
     permissions: {
       mod_dashboard: { View: true, Manage: false },
-      mod_tenants: { View: true, Create: false, Edit: true, Delete: false, Approve: true, Manage: false },
+      mod_tenants: {
+        View: true,
+        Create: false,
+        Edit: true,
+        Delete: false,
+        Approve: true,
+        Manage: false,
+      },
       mod_requests: { View: true, Edit: true, Approve: true, Manage: false },
-      mod_users: { View: true, Create: false, Edit: true, Delete: false, Manage: false },
-      mod_appointments: { View: true, Create: true, Edit: true, Delete: false, Approve: true, Manage: false },
-      mod_payments: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_subscriptions: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_announcements: { View: true, Create: true, Edit: true, Delete: false, Approve: false, Manage: false },
-      mod_reports: { View: true, Create: true, Edit: false, Delete: false, Manage: false },
+      mod_users: {
+        View: true,
+        Create: false,
+        Edit: true,
+        Delete: false,
+        Manage: false,
+      },
+      mod_appointments: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Approve: true,
+        Manage: false,
+      },
+      mod_payments: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_subscriptions: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_announcements: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_reports: {
+        View: true,
+        Create: true,
+        Edit: false,
+        Delete: false,
+        Manage: false,
+      },
       mod_monitoring: { View: true, Manage: false },
       mod_audit: { View: false, Manage: false },
       mod_platform_settings: { View: false, Edit: false, Manage: false },
-      mod_support: { View: true, Create: true, Edit: true, Delete: false, Approve: true, Manage: true }
-    }
+      mod_support: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Approve: true,
+        Manage: true,
+      },
+    },
   },
   {
     id: "ROLE-COMPLIANCE-AUDITOR",
     name: "Security & Compliance Auditor",
     category: "ADMIN_PROFILE",
-    scope: "Audit & Security Inspection",
     accessLevel: "Security Auditor",
     accessLevelBadge: "Audit Access",
     type: "CUSTOM",
-    description: "Read-only inspection of security audit records, operational changes, and telemetry logs.",
+    description:
+      "Read-only inspection of security audit records, operational changes, and telemetry logs.",
     assignedAdminsCount: 2,
     badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200/60",
     isImmutable: false,
     permissions: {
       mod_dashboard: { View: true, Manage: false },
-      mod_tenants: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
+      mod_tenants: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
       mod_requests: { View: true, Edit: false, Approve: false, Manage: false },
-      mod_users: { View: true, Create: false, Edit: false, Delete: false, Manage: false },
-      mod_appointments: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_payments: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_subscriptions: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_announcements: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_reports: { View: true, Create: true, Edit: false, Delete: false, Manage: false },
+      mod_users: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Manage: false,
+      },
+      mod_appointments: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_payments: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_subscriptions: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_announcements: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_reports: {
+        View: true,
+        Create: true,
+        Edit: false,
+        Delete: false,
+        Manage: false,
+      },
       mod_monitoring: { View: true, Manage: false },
       mod_audit: { View: true, Manage: false },
       mod_platform_settings: { View: true, Edit: false, Manage: false },
-      mod_support: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false }
-    }
+      mod_support: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+    },
   },
   {
     id: "ROLE-BILLING-LEAD",
@@ -290,73 +621,147 @@ const INITIAL_ROLES = [
     accessLevel: "Finance Manager",
     accessLevelBadge: "Billing Access",
     type: "CUSTOM",
-    description: "Authority over subscription plans, customer invoices, merchant payout settlement, and billing reports.",
+    description:
+      "Authority over subscription plans, customer invoices, merchant payout settlement, and billing reports.",
     assignedAdminsCount: 2,
     badgeColor: "bg-amber-50 text-amber-700 border-amber-200/60",
     isImmutable: false,
     permissions: {
       mod_dashboard: { View: true, Manage: false },
-      mod_tenants: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
+      mod_tenants: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
       mod_requests: { View: false, Edit: false, Approve: false, Manage: false },
-      mod_users: { View: true, Create: false, Edit: false, Delete: false, Manage: false },
-      mod_appointments: { View: false, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_payments: { View: true, Create: true, Edit: true, Delete: false, Approve: true, Manage: true },
-      mod_subscriptions: { View: true, Create: true, Edit: true, Delete: false, Approve: true, Manage: true },
-      mod_announcements: { View: false, Create: false, Edit: false, Delete: false, Approve: false, Manage: false },
-      mod_reports: { View: true, Create: true, Edit: true, Delete: false, Manage: false },
+      mod_users: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Manage: false,
+      },
+      mod_appointments: {
+        View: false,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_payments: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Approve: true,
+        Manage: true,
+      },
+      mod_subscriptions: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Approve: true,
+        Manage: true,
+      },
+      mod_announcements: {
+        View: false,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+      mod_reports: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Delete: false,
+        Manage: false,
+      },
       mod_monitoring: { View: false, Manage: false },
       mod_audit: { View: true, Manage: false },
       mod_platform_settings: { View: false, Edit: false, Manage: false },
-      mod_support: { View: true, Create: false, Edit: false, Delete: false, Approve: false, Manage: false }
-    }
-  }
+      mod_support: {
+        View: true,
+        Create: false,
+        Edit: false,
+        Delete: false,
+        Approve: false,
+        Manage: false,
+      },
+    },
+  },
 ];
 
 export default function RolesPermissionsPage() {
   const [roles, setRoles] = useState(INITIAL_ROLES);
-  const [activeTab, setActiveTab] = useState("ALL");
   const [selectedRoleId, setSelectedRoleId] = useState("ROLE-ADMIN");
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddRoleModalOpen, setIsAddRoleModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
 
-  useEffect(() => {
-    async function loadRoles() {
-      try {
-        const res = await authService.getRoles();
-        if (res.data?.roles && Array.isArray(res.data.roles) && res.data.roles.length > 0) {
-          const dbRoles = res.data.roles.map((r) => {
-            const mappedId = `ROLE-${(r.code || r.name).toUpperCase().replace(/[^A-Z0-9]/g, "-")}`;
-            return {
-              id: mappedId,
-              dbId: r.id,
-              name: r.name,
-              code: r.code,
-              category: r.type === "SYSTEM" ? "PLATFORM_ROLE" : "ADMIN_PROFILE",
-              scope: r.accessLevelBadge || "Delegated Role",
-              accessLevel: r.accessLevelBadge || "Custom Tier",
-              accessLevelBadge: r.accessLevelBadge || "Custom",
-              type: r.type || "CUSTOM",
-              description: r.description || "",
-              assignedAdminsCount: r.assignedAdminsCount || 0,
-              badgeColor: r.badgeColor || "bg-indigo-50 text-indigo-700 border-indigo-200/60",
-              isImmutable: Boolean(r.isImmutable),
-              permissions: (r.permissions && typeof r.permissions === "object" && Object.keys(r.permissions).length > 0)
+  const loadRoles = useCallback(async () => {
+    try {
+      const res = await authService.getRoles();
+      if (
+        res.data?.roles &&
+        Array.isArray(res.data.roles) &&
+        res.data.roles.length > 0
+      ) {
+        const dbRoles = res.data.roles.map((r) => {
+          const roleCode = (r.code || "").toUpperCase();
+          const mappedId =
+            roleCode === "BUSINESS"
+              ? "ROLE-TENANT-ADMIN"
+              : `ROLE-${(r.code || r.name).toUpperCase().replace(/[^A-Z0-9]/g, "-")}`;
+          const matchingInit = INITIAL_ROLES.find(
+            (init) => init.id === mappedId,
+          );
+          return {
+            id: mappedId,
+            dbId: r.id,
+            name: r.name,
+            code: r.code,
+            category: r.type === "SYSTEM" ? "PLATFORM_ROLE" : "ADMIN_PROFILE",
+            type: r.type || "CUSTOM",
+            description: r.description || matchingInit?.description || "",
+            assignedAdminsCount:
+              typeof r.assignedAdminsCount === "number"
+                ? r.assignedAdminsCount
+                : 0,
+            badgeColor:
+              r.badgeColor ||
+              matchingInit?.badgeColor ||
+              "bg-indigo-50 text-indigo-700 border-indigo-200/60",
+            isImmutable: Boolean(r.isImmutable),
+            permissions:
+              r.permissions &&
+              typeof r.permissions === "object" &&
+              Object.keys(r.permissions).length > 0
                 ? r.permissions
-                : (INITIAL_ROLES.find((init) => init.id === mappedId)?.permissions || {})
-            };
-          });
-          setRoles(dbRoles);
-        }
-      } catch (_) {}
+                : matchingInit?.permissions || {},
+          };
+        });
+        setRoles(dbRoles);
+      }
+    } catch {
+      void 0;
     }
-    loadRoles();
   }, []);
+
+  useEffect(() => {
+    Promise.resolve().then(loadRoles);
+  }, [loadRoles]);
 
   const [newRoleForm, setNewRoleForm] = useState({
     name: "",
     description: "",
-    baseRole: "ROLE-ADMIN"
+    baseRole: "ROLE-ADMIN",
   });
 
   const showToast = (msg) => {
@@ -370,12 +775,15 @@ export default function RolesPermissionsPage() {
 
   const filteredRoles = useMemo(() => {
     return roles.filter((r) => {
-      if (activeTab === "PLATFORM_ROLE" && r.category !== "PLATFORM_ROLE") return false;
-      if (activeTab === "ADMIN_PROFILE" && r.category !== "ADMIN_PROFILE") return false;
       const q = searchQuery.toLowerCase().trim();
-      return !q || r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q) || (r.scope && r.scope.toLowerCase().includes(q));
+      return (
+        !q ||
+        r.name.toLowerCase().includes(q) ||
+        r.description.toLowerCase().includes(q) ||
+        (r.scope && r.scope.toLowerCase().includes(q))
+      );
     });
-  }, [roles, activeTab, searchQuery]);
+  }, [roles, searchQuery]);
 
   const totalActionCount = useMemo(() => {
     let count = 0;
@@ -390,7 +798,9 @@ export default function RolesPermissionsPage() {
 
   const handleToggleAction = (moduleId, actionName) => {
     if (selectedRole.isImmutable) {
-      showToast(`${selectedRole.name} permissions are system-locked and cannot be altered.`);
+      showToast(
+        `${selectedRole.name} permissions are system-locked and cannot be altered.`,
+      );
       return;
     }
 
@@ -406,11 +816,11 @@ export default function RolesPermissionsPage() {
             ...role.permissions,
             [moduleId]: {
               ...currentModPerms,
-              [actionName]: !currentVal
-            }
-          }
+              [actionName]: !currentVal,
+            },
+          },
         };
-      })
+      }),
     );
   };
 
@@ -420,22 +830,26 @@ export default function RolesPermissionsPage() {
     setRoles((prev) =>
       prev.map((role) => {
         if (role.id !== selectedRole.id) return role;
-        const applicableMods = MATRIX_MODULES.filter((m) => m.supportedActions.includes(actionName));
-        const allChecked = applicableMods.every((m) => !!role.permissions[m.id]?.[actionName]);
+        const applicableMods = MATRIX_MODULES.filter((m) =>
+          m.supportedActions.includes(actionName),
+        );
+        const allChecked = applicableMods.every(
+          (m) => !!role.permissions[m.id]?.[actionName],
+        );
 
         const nextPerms = { ...role.permissions };
         applicableMods.forEach((m) => {
           nextPerms[m.id] = {
             ...(nextPerms[m.id] || {}),
-            [actionName]: !allChecked
+            [actionName]: !allChecked,
           };
         });
 
         return {
           ...role,
-          permissions: nextPerms
+          permissions: nextPerms,
         };
-      })
+      }),
     );
     showToast(`Toggled ${actionName} across all applicable modules.`);
   };
@@ -447,22 +861,26 @@ export default function RolesPermissionsPage() {
       return;
     }
 
-    const templateRole = roles.find((r) => r.id === newRoleForm.baseRole) || roles[1];
-    const clonedPermissions = JSON.parse(JSON.stringify(templateRole.permissions || {}));
+    const templateRole =
+      roles.find((r) => r.id === newRoleForm.baseRole) || roles[1];
+    const clonedPermissions = JSON.parse(
+      JSON.stringify(templateRole.permissions || {}),
+    );
 
     const created = {
       id: `ROLE-${newRoleForm.name.toUpperCase().replace(/[^A-Z0-9]/g, "-")}`,
       name: newRoleForm.name.trim(),
       category: "ADMIN_PROFILE",
-      scope: "Delegated Administrative Profile",
       accessLevel: "Custom Admin Level",
       accessLevelBadge: "Custom Profile",
       type: "CUSTOM",
-      description: newRoleForm.description.trim() || "Custom administrative permission set.",
+      description:
+        newRoleForm.description.trim() ||
+        "Custom administrative permission set.",
       assignedAdminsCount: 0,
       badgeColor: "bg-indigo-50 text-indigo-700 border-indigo-200/60",
       isImmutable: false,
-      permissions: clonedPermissions
+      permissions: clonedPermissions,
     };
 
     try {
@@ -472,12 +890,17 @@ export default function RolesPermissionsPage() {
         description: created.description,
         accessLevelBadge: created.accessLevelBadge,
         badgeColor: created.badgeColor,
-        permissions: created.permissions
+        permissions: created.permissions,
       });
       if (res.data?.role) {
         created.dbId = res.data.role.id;
       }
-    } catch (_) {}
+    } catch (err) {
+      showToast(
+        err?.response?.data?.message || "Failed to persist role to server.",
+      );
+      return;
+    }
 
     setRoles([...roles, created]);
     setSelectedRoleId(created.id);
@@ -485,13 +908,19 @@ export default function RolesPermissionsPage() {
     setNewRoleForm({
       name: "",
       description: "",
-      baseRole: "ROLE-ADMIN"
+      baseRole: "ROLE-ADMIN",
     });
     showToast(`Custom role ${created.name} created successfully.`);
   };
 
   const handleDeleteRole = async (roleId) => {
-    if (roleId === "ROLE-SUPER-ADMIN" || roleId === "ROLE-ADMIN" || roleId === "ROLE-TENANT-ADMIN" || roleId === "ROLE-STAFF" || roleId === "ROLE-CUSTOMER") {
+    if (
+      roleId === "ROLE-SUPER-ADMIN" ||
+      roleId === "ROLE-ADMIN" ||
+      roleId === "ROLE-TENANT-ADMIN" ||
+      roleId === "ROLE-STAFF" ||
+      roleId === "ROLE-CUSTOMER"
+    ) {
       showToast("System standard roles cannot be deleted.");
       return;
     }
@@ -517,10 +946,12 @@ export default function RolesPermissionsPage() {
     if (selectedRole?.dbId) {
       try {
         await authService.updateRole(selectedRole.dbId, {
-          permissions: selectedRole.permissions
+          permissions: selectedRole.permissions,
         });
       } catch (err) {
-        showToast(err?.response?.data?.message || "Failed to save permissions.");
+        showToast(
+          err?.response?.data?.message || "Failed to save permissions.",
+        );
         return;
       }
     }
@@ -538,9 +969,12 @@ export default function RolesPermissionsPage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Roles & Permissions</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            Roles & Permissions
+          </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Govern core platform roles and custom administrator operational profiles with granular module-level action matrices.
+            Govern core platform roles and custom administrator operational
+            profiles with granular module-level action matrices.
           </p>
         </div>
         <button
@@ -555,21 +989,32 @@ export default function RolesPermissionsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Configured Roles</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Configured Roles
+            </span>
             <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center">
               <Shield className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">{roles.length}</span>
-            <span className="text-[11px] font-semibold text-purple-700">5 System + {roles.length - 5} Custom</span>
+            <span className="text-2xl font-bold text-slate-900">
+              {roles.length}
+            </span>
+            <span className="text-[11px] font-semibold text-purple-700">
+              {roles.filter((r) => r.type === "SYSTEM").length} System +{" "}
+              {roles.filter((r) => r.type !== "SYSTEM").length} Custom
+            </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Platform-wide RBAC hierarchy</p>
+          <p className="text-[11px] text-slate-400 mt-1">
+            Platform-wide RBAC hierarchy
+          </p>
         </div>
 
         <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Active Members</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Active Members
+            </span>
             <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
               <Users className="w-4 h-4" />
             </div>
@@ -578,37 +1023,57 @@ export default function RolesPermissionsPage() {
             <span className="text-2xl font-bold text-slate-900">
               {roles.reduce((acc, r) => acc + r.assignedAdminsCount, 0)}
             </span>
-            <span className="text-[11px] font-semibold text-blue-600">Assigned Users</span>
+            <span className="text-[11px] font-semibold text-blue-600">
+              Assigned Users
+            </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Across all role profiles</p>
+          <p className="text-[11px] text-slate-400 mt-1">
+            Across all role profiles
+          </p>
         </div>
 
         <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Module Scopes</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Module Scopes
+            </span>
             <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <KeyRound className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">{MATRIX_MODULES.length}</span>
-            <span className="text-[11px] font-semibold text-emerald-600">Protected Areas</span>
+            <span className="text-2xl font-bold text-slate-900">
+              {MATRIX_MODULES.length}
+            </span>
+            <span className="text-[11px] font-semibold text-emerald-600">
+              Protected Areas
+            </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Granular action controllers</p>
+          <p className="text-[11px] text-slate-400 mt-1">
+            Granular action controllers
+          </p>
         </div>
 
         <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Active Action Grants</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Active Action Grants
+            </span>
             <div className="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center">
               <ShieldCheck className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">{totalActionCount}</span>
-            <span className="text-[11px] font-semibold text-brand-700">In Selected Role</span>
+            <span className="text-2xl font-bold text-slate-900">
+              {totalActionCount}
+            </span>
+            <span className="text-[11px] font-semibold text-brand-700">
+              In Selected Role
+            </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1 truncate">{selectedRole.name}</p>
+          <p className="text-[11px] text-slate-400 mt-1 truncate">
+            {selectedRole.name}
+          </p>
         </div>
       </div>
 
@@ -616,46 +1081,16 @@ export default function RolesPermissionsPage() {
         <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
           <div className="p-4 border-b border-slate-100 flex items-center justify-between">
             <div>
-              <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider">Role Hierarchy</h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">Select a role to inspect or tune permissions</p>
+              <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider">
+                Role Hierarchy
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Select a role to inspect or tune permissions
+              </p>
             </div>
-            <span className="text-xs text-slate-400 font-semibold">{filteredRoles.length} visible</span>
-          </div>
-
-          <div className="p-3 border-b border-slate-100 bg-slate-50/50 flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => setActiveTab("ALL")}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === "ALL"
-                  ? "bg-brand-700 text-white shadow-2xs"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              All Roles
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("PLATFORM_ROLE")}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === "PLATFORM_ROLE"
-                  ? "bg-brand-700 text-white shadow-2xs"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              System Roles (5)
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("ADMIN_PROFILE")}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === "ADMIN_PROFILE"
-                  ? "bg-brand-700 text-white shadow-2xs"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              Admin Profiles ({roles.filter((r) => r.category === "ADMIN_PROFILE").length})
-            </button>
+            <span className="text-xs text-slate-400 font-semibold">
+              {filteredRoles.length} visible
+            </span>
           </div>
 
           <div className="p-3 border-b border-slate-100">
@@ -685,10 +1120,14 @@ export default function RolesPermissionsPage() {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-xs text-slate-900">{role.name}</span>
+                    <span className="font-bold text-xs text-slate-900">
+                      {role.name}
+                    </span>
                     <div className="flex items-center gap-1.5">
                       {role.accessLevelBadge && (
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${role.badgeColor}`}>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${role.badgeColor}`}
+                        >
                           {role.accessLevelBadge}
                         </span>
                       )}
@@ -702,7 +1141,9 @@ export default function RolesPermissionsPage() {
                       {role.scope}
                     </div>
                   )}
-                  <p className="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">{role.description}</p>
+                  <p className="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                    {role.description}
+                  </p>
                   <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
                     <span>{role.assignedAdminsCount} active accounts</span>
                     {role.isImmutable && (
@@ -721,9 +1162,13 @@ export default function RolesPermissionsPage() {
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-bold text-slate-900 text-base">{selectedRole.name}</h3>
+                <h3 className="font-bold text-slate-900 text-base">
+                  {selectedRole.name}
+                </h3>
                 {selectedRole.accessLevelBadge && (
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${selectedRole.badgeColor}`}>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${selectedRole.badgeColor}`}
+                  >
                     {selectedRole.accessLevelBadge}
                   </span>
                 )}
@@ -740,12 +1185,10 @@ export default function RolesPermissionsPage() {
                   </span>
                 )}
               </div>
-              {selectedRole.scope && (
-                <div className="text-xs font-semibold text-brand-700 mt-1">
-                  Scope: {selectedRole.scope} • {selectedRole.accessLevel}
-                </div>
-              )}
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">{selectedRole.description}</p>
+              
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                {selectedRole.description}
+              </p>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -778,7 +1221,8 @@ export default function RolesPermissionsPage() {
                   Granular Permission Matrix
                 </h4>
                 <p className="text-[11px] text-slate-400">
-                  Toggle View, Create, Edit, Delete, Approve, and Manage permissions across modules.
+                  Toggle View, Create, Edit, Delete, Approve, and Manage
+                  permissions across modules.
                 </p>
               </div>
             </div>
@@ -788,14 +1232,26 @@ export default function RolesPermissionsPage() {
                 <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200/80 text-[11px]">
                   <tr>
                     <th className="px-4 py-3 min-w-50">Module Scope</th>
-                    {["View", "Create", "Edit", "Delete", "Approve", "Manage"].map((action) => (
-                      <th key={action} className="px-3 py-3 text-center whitespace-nowrap">
+                    {[
+                      "View",
+                      "Create",
+                      "Edit",
+                      "Delete",
+                      "Approve",
+                      "Manage",
+                    ].map((action) => (
+                      <th
+                        key={action}
+                        className="px-3 py-3 text-center whitespace-nowrap"
+                      >
                         <button
                           type="button"
                           disabled={selectedRole.isImmutable}
                           onClick={() => handleToggleColumnAll(action)}
                           className={`hover:text-brand-700 font-bold transition-colors select-none ${
-                            selectedRole.isImmutable ? "cursor-default text-slate-500" : "cursor-pointer"
+                            selectedRole.isImmutable
+                              ? "cursor-default text-slate-500"
+                              : "cursor-pointer"
                           }`}
                           title={`Toggle ${action} for all modules`}
                         >
@@ -809,20 +1265,37 @@ export default function RolesPermissionsPage() {
                   {MATRIX_MODULES.map((mod) => {
                     const modPerms = selectedRole.permissions[mod.id] || {};
                     return (
-                      <tr key={mod.id} className="hover:bg-slate-50/60 transition-colors">
+                      <tr
+                        key={mod.id}
+                        className="hover:bg-slate-50/60 transition-colors"
+                      >
                         <td className="px-4 py-3">
-                          <div className="font-semibold text-slate-900">{mod.name}</div>
-                          <div className="text-[10px] text-slate-400 line-clamp-1">{mod.desc}</div>
+                          <div className="font-semibold text-slate-900">
+                            {mod.name}
+                          </div>
+                          <div className="text-[10px] text-slate-400 line-clamp-1">
+                            {mod.desc}
+                          </div>
                         </td>
 
-                        {["View", "Create", "Edit", "Delete", "Approve", "Manage"].map((act) => {
-                          const isSupported = mod.supportedActions.includes(act);
+                        {[
+                          "View",
+                          "Create",
+                          "Edit",
+                          "Delete",
+                          "Approve",
+                          "Manage",
+                        ].map((act) => {
+                          const isSupported =
+                            mod.supportedActions.includes(act);
                           const isChecked = !!modPerms[act];
 
                           if (!isSupported) {
                             return (
                               <td key={act} className="px-3 py-3 text-center">
-                                <span className="text-slate-300 select-none">—</span>
+                                <span className="text-slate-300 select-none">
+                                  —
+                                </span>
                               </td>
                             );
                           }
@@ -834,7 +1307,9 @@ export default function RolesPermissionsPage() {
                                   type="checkbox"
                                   disabled={selectedRole.isImmutable}
                                   checked={isChecked}
-                                  onChange={() => handleToggleAction(mod.id, act)}
+                                  onChange={() =>
+                                    handleToggleAction(mod.id, act)
+                                  }
                                   className="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 disabled:opacity-60 cursor-pointer"
                                 />
                               </label>
@@ -851,86 +1326,107 @@ export default function RolesPermissionsPage() {
         </div>
       </div>
 
-      {isAddRoleModalOpen && typeof document !== "undefined" && createPortal(
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="font-bold text-slate-900 text-base">Create Custom Role Profile</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Define a tailored administrative access tier with modular action boundaries.
-                </p>
-              </div>
-              <button
-                onClick={() => setIsAddRoleModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateRole} className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Role Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Clinical Dispatch Lead"
-                  value={newRoleForm.name}
-                  onChange={(e) => setNewRoleForm({ ...newRoleForm, name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Role Description</label>
-                <textarea
-                  rows={2}
-                  placeholder="Outline the operational responsibilities of this administrative role..."
-                  value={newRoleForm.description}
-                  onChange={(e) => setNewRoleForm({ ...newRoleForm, description: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Base Permission Template</label>
-                <ThemedSelect
-                  value={newRoleForm.baseRole}
-                  onChange={(val) => setNewRoleForm({ ...newRoleForm, baseRole: val })}
-                  options={roles.map((r) => ({
-                    value: r.id,
-                    label: `${r.name} (${r.type})`
-                  }))}
-                  className="w-full"
-                  buttonClassName="w-full justify-between"
-                />
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Initial permissions will be duplicated from this existing role profile.
-                </p>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+      {isAddRoleModalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+            <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">
+                    Create Custom Role Profile
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Define a tailored administrative access tier with modular
+                    action boundaries.
+                  </p>
+                </div>
                 <button
-                  type="button"
                   onClick={() => setIsAddRoleModalOpen(false)}
-                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Create Role</span>
+                  <X className="w-5 h-5" />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
+
+              <form onSubmit={handleCreateRole} className="space-y-4">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Role Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Clinical Dispatch Lead"
+                    value={newRoleForm.name}
+                    onChange={(e) =>
+                      setNewRoleForm({ ...newRoleForm, name: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Role Description
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Outline the operational responsibilities of this administrative role..."
+                    value={newRoleForm.description}
+                    onChange={(e) =>
+                      setNewRoleForm({
+                        ...newRoleForm,
+                        description: e.target.value,
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Base Permission Template
+                  </label>
+                  <ThemedSelect
+                    value={newRoleForm.baseRole}
+                    onChange={(val) =>
+                      setNewRoleForm({ ...newRoleForm, baseRole: val })
+                    }
+                    options={roles.map((r) => ({
+                      value: r.id,
+                      label: `${r.name} (${r.type})`,
+                    }))}
+                    className="w-full"
+                    buttonClassName="w-full justify-between"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Initial permissions will be duplicated from this existing
+                    role profile.
+                  </p>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddRoleModalOpen(false)}
+                    className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Create Role</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
