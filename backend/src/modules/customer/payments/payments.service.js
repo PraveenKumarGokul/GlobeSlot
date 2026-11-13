@@ -1,4 +1,5 @@
 const prisma = require("../../../lib/prisma");
+const notificationService = require("../../admin/notifications/notifications.service");
 
 function deriveCategoryFromBusiness(business) {
   if (business?.settings && typeof business.settings === "object" && business.settings.category) {
@@ -478,6 +479,36 @@ async function retryCustomerPayment(req, body = {}) {
       data: { status: "CONFIRMED" },
     });
   }
+
+  try {
+    if (userId) {
+      await notificationService.createNotification({
+        userId,
+        title: "Payment Received",
+        message: `Payment of ₹${verifiedAmount} for appointment #${appt.id.slice(0, 8)} was successful.`,
+        category: "Payment Alerts",
+        type: "payment_success",
+        severity: "success",
+        actionUrl: "/customer/payments",
+        entityType: "PAYMENT",
+        entityId: createdPayment.id,
+      });
+    }
+    if (appt.businessId) {
+      await notificationService.createNotification({
+        businessId: appt.businessId,
+        role: "TENANT_ADMIN",
+        title: "Payment Received",
+        message: `Payment of ₹${verifiedAmount} received for booking #${appt.id.slice(0, 8)}.`,
+        category: "Billing",
+        type: "payment_success",
+        severity: "success",
+        actionUrl: "/tenant-admin/billing",
+        entityType: "PAYMENT",
+        entityId: createdPayment.id,
+      });
+    }
+  } catch {}
 
   return {
     success: true,

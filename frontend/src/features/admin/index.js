@@ -5,7 +5,6 @@ export { default as AdminSubscriptionsPage } from './pages/AdminSubscriptionsPag
 export { default as AdminBillingPage } from './pages/AdminBillingPage.jsx'
 export { default as AdminReportsPage } from './pages/AdminReportsPage.jsx'
 export { default as AdminMonitoringPage } from './pages/AdminMonitoringPage.jsx'
-export { default as AdminAuditLogsPage } from './pages/AdminAuditLogsPage.jsx'
 export { default as AdminSupportPage } from './pages/AdminSupportPage.jsx'
 export { default as AdminProfilePage } from './pages/AdminProfilePage.jsx'
 export { default as TenantCard } from './components/TenantCard.jsx'

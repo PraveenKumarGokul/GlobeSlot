@@ -1,4 +1,5 @@
 const prisma = require("../../../lib/prisma");
+const notificationService = require("../../admin/notifications/notifications.service");
 const {
   assertTenantPlanCapacity,
   withSerializablePlanTransaction,
@@ -850,6 +851,36 @@ async function rescheduleCustomerAppointment(req, appointmentId, rescheduleData)
     });
   });
 
+  try {
+    if (effectiveUserId) {
+      await notificationService.createNotification({
+        userId: effectiveUserId,
+        title: "Appointment Rescheduled",
+        message: `Your appointment for ${appointment.service?.name || "service"} has been rescheduled to ${newStart.toLocaleString()}.`,
+        category: "Booking Updates",
+        type: "appointment_rescheduled",
+        severity: "info",
+        actionUrl: "/customer/appointments",
+        entityType: "APPOINTMENT",
+        entityId: appointment.id,
+      });
+    }
+    if (appointment.businessId) {
+      await notificationService.createNotification({
+        businessId: appointment.businessId,
+        role: "TENANT_ADMIN",
+        title: "Appointment Rescheduled",
+        message: `Customer rescheduled appointment for ${appointment.service?.name || "service"} to ${newStart.toLocaleString()}.`,
+        category: "Booking Updates",
+        type: "appointment_rescheduled",
+        severity: "info",
+        actionUrl: "/tenant-admin/appointments",
+        entityType: "APPOINTMENT",
+        entityId: appointment.id,
+      });
+    }
+  } catch {}
+
   return getCustomerAppointmentById(req, appointmentId);
 }
 
@@ -912,6 +943,36 @@ async function cancelCustomerAppointment(req, appointmentId, cancelData) {
       data: { status: "REFUNDED" },
     });
   });
+
+  try {
+    if (userId) {
+      await notificationService.createNotification({
+        userId,
+        title: "Appointment Cancelled",
+        message: "Your appointment has been cancelled successfully.",
+        category: "Booking Updates",
+        type: "appointment_cancelled",
+        severity: "warning",
+        actionUrl: "/customer/appointments",
+        entityType: "APPOINTMENT",
+        entityId: appointment.id,
+      });
+    }
+    if (appointment.businessId) {
+      await notificationService.createNotification({
+        businessId: appointment.businessId,
+        role: "TENANT_ADMIN",
+        title: "Appointment Cancelled",
+        message: "An appointment was cancelled by the customer.",
+        category: "Booking Updates",
+        type: "appointment_cancelled",
+        severity: "warning",
+        actionUrl: "/tenant-admin/appointments",
+        entityType: "APPOINTMENT",
+        entityId: appointment.id,
+      });
+    }
+  } catch {}
 
   return getCustomerAppointmentById(req, appointmentId);
 }
@@ -1218,6 +1279,50 @@ async function createAppointmentBooking(req, bookingData) {
     createdAt: createdAppointment.createdAt ? createdAppointment.createdAt.toISOString() : new Date().toISOString(),
     savedOnBackend: true,
   };
+
+  try {
+    if (effectiveUserId) {
+      await notificationService.createNotification({
+        userId: effectiveUserId,
+        title: "Appointment Booked",
+        message: `Your booking for ${service.name} at ${business.name} is confirmed.`,
+        category: "Booking Updates",
+        type: "appointment_booked",
+        severity: "success",
+        actionUrl: "/customer/appointments",
+        entityType: "APPOINTMENT",
+        entityId: createdAppointment.id,
+      });
+    }
+    if (business.id) {
+      await notificationService.createNotification({
+        businessId: business.id,
+        role: "TENANT_ADMIN",
+        title: "New Appointment Booking",
+        message: `New booking for ${service.name} by ${userName}.`,
+        category: "Booking Updates",
+        type: "appointment_booked",
+        severity: "info",
+        actionUrl: "/tenant-admin/appointments",
+        entityType: "APPOINTMENT",
+        entityId: createdAppointment.id,
+      });
+    }
+    if (staffProfile.userId) {
+      await notificationService.createNotification({
+        userId: staffProfile.userId,
+        role: "STAFF",
+        title: "New Appointment Assigned",
+        message: `You have a new appointment for ${service.name} on ${bookingData.date} at ${bookingData.time}.`,
+        category: "Booking Updates",
+        type: "appointment_assigned",
+        severity: "info",
+        actionUrl: "/staff/appointments",
+        entityType: "APPOINTMENT",
+        entityId: createdAppointment.id,
+      });
+    }
+  } catch {}
 
   return {
     success: true,

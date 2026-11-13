@@ -3,6 +3,7 @@ const appointmentsRoutes = require("./appointments/appointments.routes");
 const dashboardRoutes = require("./dashboard/dashboard.routes");
 const browseServicesRoutes = require("./browse-services/browse-services.routes");
 const customerPaymentsRoutes = require("./payments/payments.routes");
+const customerNotificationsRoutes = require("./notifications/notifications.routes");
 const browseServicesController = require("./browse-services/browse-services.controller");
 const appointmentsController = require("./appointments/appointments.controller");
 const firebaseAuthMiddleware = require("../../middlewares/firebase-auth.middleware");
@@ -13,6 +14,7 @@ router.use("/dashboard", dashboardRoutes);
 router.use("/appointments", appointmentsRoutes);
 router.use("/browse-services", browseServicesRoutes);
 router.use("/payments", customerPaymentsRoutes);
+router.use("/notifications", customerNotificationsRoutes);
 
 router.get("/categories", browseServicesController.getCategories);
 router.get("/providers", appointmentsController.getProviders);

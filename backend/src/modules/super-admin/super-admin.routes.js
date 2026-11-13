@@ -10,7 +10,6 @@ const appointmentsRoutes = require("./appointments/appointments.routes");
 const profileRoutes = require("./profile/profile.routes");
 const announcementsRoutes = require("./announcements/announcements.routes");
 const reportsRoutes = require("./reports/reports.routes");
-const auditLogsRoutes = require("./audit-logs/audit-logs.routes");
 const notificationsRoutes = require("./notifications/notifications.routes");
 const platformSettingsRoutes = require("./platform-settings/platform-settings.routes");
 
@@ -39,8 +38,6 @@ router.use("/profile", profileRoutes);
 router.use("/announcements", announcementsRoutes);
 router.use("/reports", reportsRoutes);
 router.use("/analytics", reportsRoutes);
-router.use("/audit-logs", auditLogsRoutes);
-router.use("/audit", auditLogsRoutes);
 router.use("/notifications", notificationsRoutes);
 router.use("/support", notificationsRoutes);
 router.use("/help-support", notificationsRoutes);

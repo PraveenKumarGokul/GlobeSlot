@@ -9,7 +9,6 @@ export { default as AppointmentMonitoringPage } from './pages/AppointmentMonitor
 export { default as AnnouncementsPage } from './pages/AnnouncementsPage.jsx'
 export { default as NotificationsPage } from './pages/NotificationsPage.jsx'
 export { default as ReportsPage } from './pages/ReportsPage.jsx'
-export { default as AuditLogsPage } from './pages/AuditLogsPage.jsx'
 export { default as SettingsPage } from './pages/SettingsPage.jsx'
 export { default as HelpSupportPage } from './pages/HelpSupportPage.jsx'
 export { default as ProfilePage } from './pages/ProfilePage.jsx'

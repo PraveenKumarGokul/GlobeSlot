@@ -8,6 +8,7 @@ const adminTenantRoutes = require("../modules/admin/tenants/tenants.routes");
 const superAdminRoutes = require("../modules/super-admin/super-admin.routes");
 const staffRoutes = require("../modules/staff/staff.routes");
 const customerRoutes = require("../modules/customer/customer.routes");
+const notificationsRoutes = require("../modules/admin/notifications/notifications.routes");
 const customerController = require("../modules/customer/appointments/appointments.controller");
 const browseServicesController = require("../modules/customer/browse-services/browse-services.controller");
 const customerPaymentsController = require("../modules/customer/payments/payments.controller");
@@ -1520,6 +1521,7 @@ router.get("/payments/history", (req, res, next) => {
   return next();
 });
 
+router.use("/notifications", notificationsRoutes);
 router.use("/staff", staffRoutes);
 router.use(tenantRoutes);
 

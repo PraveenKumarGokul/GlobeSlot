@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import HelpSupportPage from '../../features/super-admin/pages/HelpSupportPage.jsx'
-import AuditLogsPage from '../../features/super-admin/pages/AuditLogsPage.jsx'
 import tenantService from '../../services/tenantService.js'
 
 describe('Super Admin Module', () => {
@@ -161,70 +160,6 @@ describe('Super Admin Module', () => {
       await waitFor(() => {
         expect(tenantService.updateSuperAdminSupportTicketStatus).toHaveBeenCalledWith('TICK-901', 'In Progress')
       })
-    })
-  })
-
-  describe('AuditLogsPage', () => {
-    const mockLogs = [
-      {
-        activityId: 'ACT-101',
-        actionPerformed: 'Tenant Provisioned',
-        activityType: 'CREATE',
-        module: 'Tenants',
-        userName: 'Alex Morgan',
-        userRole: 'SUPER_ADMIN',
-        tenant: 'Studio North',
-        dateTime: '2026-11-10 12:00 PM',
-        ipAddress: '192.168.1.1',
-        description: 'Provisioned enterprise tenant configuration',
-        status: 'SUCCESS',
-      },
-      {
-        activityId: 'ACT-102',
-        actionPerformed: 'Password Reset',
-        activityType: 'UPDATE',
-        module: 'Auth',
-        userName: 'Julian Drake',
-        userRole: 'STAFF',
-        tenant: 'Atlas Consulting',
-        dateTime: '2026-11-10 01:30 PM',
-        ipAddress: '192.168.1.2',
-        description: 'Self-service credential recovery',
-        status: 'SUCCESS',
-      },
-    ]
-
-    beforeEach(() => {
-      vi.spyOn(tenantService, 'getSuperAdminAuditLogs').mockResolvedValue({
-        data: {
-          data: {
-            logs: mockLogs,
-            total: 2,
-            totalPages: 1,
-            stats: {
-              totalEvents: 2,
-              securityEvents: 1,
-              systemOps: 1,
-              authEvents: 0,
-            },
-          },
-        },
-      })
-    })
-
-    it('renders audit logs list and supports viewing log details', async () => {
-      render(
-        <MemoryRouter>
-          <AuditLogsPage />
-        </MemoryRouter>
-      )
-
-      await waitFor(() => {
-        expect(screen.getByText('Alex Morgan')).toBeInTheDocument()
-        expect(screen.getByText('Julian Drake')).toBeInTheDocument()
-      })
-      expect(screen.getByText('Tenant Provisioned')).toBeInTheDocument()
-      expect(screen.getByText('Password Reset')).toBeInTheDocument()
     })
   })
 })

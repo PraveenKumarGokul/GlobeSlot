@@ -1,4 +1,5 @@
 const prisma = require("../../lib/prisma");
+const notificationService = require("../admin/notifications/notifications.service");
 const { recordTenantActivity } = require("./activity-log");
 const {
   assertTenantPlanCapacity,
@@ -336,6 +337,27 @@ async function updateAppointmentStatus(req, res) {
     });
     return saved;
   });
+
+  try {
+    const customer = await prisma.customer.findUnique({
+      where: { id: appointment.customerId },
+      select: { userId: true, fullName: true },
+    });
+    if (customer?.userId) {
+      await notificationService.createNotification({
+        userId: customer.userId,
+        title: `Appointment ${status === "CONFIRMED" ? "Confirmed" : status === "COMPLETED" ? "Completed" : "Updated"}`,
+        message: `Your appointment status was updated to ${status}.`,
+        category: "Booking Updates",
+        type: `appointment_${status.toLowerCase()}`,
+        severity: status === "CANCELLED" ? "warning" : "info",
+        actionUrl: "/customer/appointments",
+        entityType: "APPOINTMENT",
+        entityId: appointment.id,
+      });
+    }
+  } catch {}
+
   return res.json({ appointment: updated });
 }
 

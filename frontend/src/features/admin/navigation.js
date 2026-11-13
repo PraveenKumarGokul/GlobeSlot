@@ -25,8 +25,6 @@ export const adminNavigation = [
   { label: 'Subscription Monitoring', path: '/admin/subscriptions', icon: CreditCard },
   { label: 'Payment & Transactions', path: '/admin/billing', icon: Receipt },
   { label: 'Reports & Analytics', path: '/admin/analytics', icon: BarChart3 },
-  { label: 'Activity Logs', path: '/admin/audit-logs', icon: FileText },
-  
   { label: 'Announcements', path: '/admin/announcements', icon: Megaphone },
   { label: 'Support & Helpdesk', path: '/admin/support', icon: LifeBuoy, badge: 2 }
 ]

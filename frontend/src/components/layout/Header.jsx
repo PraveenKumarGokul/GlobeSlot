@@ -48,7 +48,7 @@ export default function Header({
           )}
         </button>
 
-        <NotificationBell count={1} tenantMode={tenantNotifications} />
+        <NotificationBell tenantMode={tenantNotifications} />
         <div className="h-8 w-px bg-slate-200/80 dark:bg-slate-700/60 hidden sm:block" />
         <ProfileMenu user={user} onLogout={onLogout} profilePath={profilePath} />
       </div>

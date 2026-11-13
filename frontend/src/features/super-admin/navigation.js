@@ -26,7 +26,6 @@ export const superAdminNavigation = [
   { label: 'Appointments', path: '/super-admin/appointments', icon: CalendarDays },
   { label: 'Announcements', path: '/super-admin/announcements', icon: Megaphone },
   { label: 'Reports & Analytics', path: '/super-admin/analytics', icon: BarChart3 },
-  { label: 'Audit Logs', path: '/super-admin/audit-logs', icon: FileText },
   { label: 'Help & Support', path: '/super-admin/support', icon: LifeBuoy, badge: 3 }
 ]
 
@@ -41,7 +40,6 @@ export const adminDashboardNavigation = [
   { label: 'Subscription Monitoring', path: '/admin/subscriptions', icon: CreditCard },
   { label: 'Payment & Transaction Monitoring', path: '/admin/billing', icon: Receipt },
   { label: 'Reports & Analytics', path: '/admin/analytics', icon: BarChart3 },
-  { label: 'Activity Logs', path: '/admin/audit-logs', icon: FileText },
   { label: 'Support & Helpdesk', path: '/admin/support', icon: LifeBuoy, badge: 2 },
   { label: 'Announcements', path: '/admin/announcements', icon: Megaphone }
 ]

@@ -27,7 +27,10 @@ async function verifyWithIdentityToolkit(token) {
 
 function createFirebaseAuthMiddleware(getAuth = () => firebaseConfig.auth) {
   return async function firebaseAuthMiddleware(req, res, next) {
-    const authorization = req.headers.authorization;
+    let authorization = req.headers.authorization;
+    if ((!authorization || typeof authorization !== "string") && req.query?.token) {
+      authorization = `Bearer ${req.query.token}`;
+    }
 
     if (!authorization || typeof authorization !== "string" || !authorization.startsWith("Bearer")) {
       const error = new Error("Authorization header with Bearer token is required.");
