@@ -4,11 +4,13 @@ import { NotificationProvider } from '../context/NotificationContext.jsx'
 
 export function AppProviders({ children }) {
   return (
-    <ThemeProvider>
-      <NotificationProvider>
-        <AuthProvider>{children}</AuthProvider>
-      </NotificationProvider>
-    </ThemeProvider>
+    <AuthProvider>
+      <ThemeProvider>
+        <NotificationProvider>
+          {children}
+        </NotificationProvider>
+      </ThemeProvider>
+    </AuthProvider>
   )
 }
 

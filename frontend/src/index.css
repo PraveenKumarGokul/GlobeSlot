@@ -3,7 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
 
 @theme inline {
   --font-heading: var(--font-sans);
@@ -232,6 +232,87 @@
   --sidebar-ring: var(--primary-violet);
 }
 
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --primary-violet: #8B5CF6;
+  --deep-purple: #C4B5FD;
+  --primary-hover: #9D75F8;
+  --secondary-violet: #A78BFA;
+  --accent-violet: #C084FC;
+  --light-violet: #4C1D95;
+  --lavender: #262143;
+  --pale-lavender: #1A162B;
+  --main-bg: #0C0A15;
+  --white-surface: #161426;
+  --primary-text: #F8FAFC;
+  --secondary-text: #A5B4FC;
+  --muted-text: #7C789A;
+  --border-std: #2B264A;
+  --soft-bg: #1F1B36;
+
+  --success: #22C55E;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --info: #38BDF8;
+
+  --brand-50: var(--pale-lavender);
+  --brand-100: var(--lavender);
+  --brand-500: var(--secondary-violet);
+  --brand-600: var(--primary-violet);
+  --brand-700: var(--primary-violet);
+  --brand-800: var(--primary-hover);
+  --brand-900: var(--deep-purple);
+
+  --accent-500: var(--accent-violet);
+  --accent-600: var(--primary-violet);
+
+  --bg: var(--main-bg);
+  --surface: var(--white-surface);
+  --surface-raised: #1C1833;
+  --border: var(--border-std);
+  --text: var(--primary-text);
+  --text-muted: var(--secondary-text);
+  --text-subtle: var(--muted-text);
+
+  --background: var(--main-bg);
+  --foreground: var(--primary-text);
+  --card: var(--white-surface);
+  --card-foreground: var(--primary-text);
+  --popover: var(--white-surface);
+  --popover-foreground: var(--primary-text);
+
+  --primary: var(--primary-violet);
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--lavender);
+  --secondary-foreground: var(--deep-purple);
+  --muted: var(--soft-bg);
+  --muted-foreground: var(--secondary-text);
+  --accent: var(--lavender);
+  --accent-foreground: var(--deep-purple);
+  --destructive: var(--danger);
+  --input: var(--border-std);
+  --ring: var(--primary-violet);
+
+  --chart-1: #8B5CF6;
+  --chart-2: #A78BFA;
+  --chart-3: #C084FC;
+  --chart-4: #60A5FA;
+  --chart-5: #34D399;
+
+  --radius: 0.625rem;
+
+  --sidebar: var(--white-surface);
+  --sidebar-foreground: var(--primary-text);
+  --sidebar-primary: var(--primary-violet);
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: var(--soft-bg);
+  --sidebar-accent-foreground: var(--deep-purple);
+  --sidebar-border: var(--border-std);
+  --sidebar-ring: var(--primary-violet);
+}
+
 @layer base {
   *,
   ::before,
@@ -349,6 +430,145 @@
 
   ::-webkit-scrollbar-thumb:hover {
     background: var(--light-violet);
+  }
+
+  .dark {
+    background-color: var(--main-bg);
+    color: var(--primary-text);
+  }
+
+  .dark body {
+    background-color: var(--main-bg);
+    color: var(--primary-text);
+  }
+
+  .dark h1,
+  .dark h2,
+  .dark h3,
+  .dark h4,
+  .dark h5,
+  .dark h6 {
+    color: var(--primary-text);
+  }
+
+  .dark .bg-white {
+    background-color: var(--white-surface) !important;
+  }
+
+  .dark .bg-\[\#F8FAFC\] {
+    background-color: var(--main-bg) !important;
+  }
+
+  .dark .bg-slate-50 {
+    background-color: var(--soft-bg) !important;
+  }
+
+  .dark .bg-slate-100 {
+    background-color: var(--soft-bg) !important;
+  }
+
+  .dark .bg-slate-200 {
+    background-color: var(--border-std) !important;
+  }
+
+  .dark .text-slate-900,
+  .dark .text-slate-800 {
+    color: var(--primary-text) !important;
+  }
+
+  .dark .text-slate-700,
+  .dark .text-slate-600 {
+    color: var(--secondary-text) !important;
+  }
+
+  .dark .text-slate-500,
+  .dark .text-slate-400 {
+    color: var(--muted-text) !important;
+  }
+
+  .dark .border-slate-100,
+  .dark .border-slate-200,
+  .dark .border-slate-300 {
+    border-color: var(--border-std) !important;
+  }
+
+  .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+  .dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--border-std) !important;
+  }
+
+  .dark .hover\:bg-slate-50:hover,
+  .dark .hover\:bg-slate-100:hover {
+    background-color: var(--soft-bg) !important;
+  }
+
+  .dark .hover\:text-slate-900:hover,
+  .dark .hover\:text-slate-800:hover {
+    color: #FFFFFF !important;
+  }
+
+  .dark table {
+    border-color: var(--border-std);
+  }
+
+  .dark th {
+    background-color: var(--soft-bg);
+    color: var(--secondary-text);
+    border-color: var(--border-std);
+  }
+
+  .dark td {
+    border-color: var(--border-std);
+  }
+
+  .dark tr:hover td {
+    background-color: color-mix(in srgb, var(--soft-bg) 60%, transparent);
+  }
+
+  .dark .shadow-xs,
+  .dark .shadow-sm,
+  .dark .shadow-md,
+  .dark .shadow-lg,
+  .dark .shadow-xl,
+  .dark .shadow-2xl {
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5) !important;
+  }
+
+  .dark dialog,
+  .dark .modal-backdrop-active > * {
+    background-color: var(--white-surface);
+    border-color: var(--border-std);
+    color: var(--primary-text);
+  }
+
+  .dark .bg-emerald-50 {
+    background-color: rgba(16, 185, 129, 0.15) !important;
+    color: #34D399 !important;
+  }
+
+  .dark .text-emerald-800,
+  .dark .text-emerald-700 {
+    color: #34D399 !important;
+  }
+
+  .dark .bg-rose-50 {
+    background-color: rgba(239, 68, 68, 0.15) !important;
+    color: #F87171 !important;
+  }
+
+  .dark .text-rose-800,
+  .dark .text-rose-700 {
+    color: #F87171 !important;
+  }
+
+  .dark .bg-amber-50 {
+    background-color: rgba(245, 158, 11, 0.15) !important;
+    color: #FBBF24 !important;
+  }
+
+  .dark .text-amber-800,
+  .dark .text-amber-700 {
+    color: #FBBF24 !important;
   }
 }
 

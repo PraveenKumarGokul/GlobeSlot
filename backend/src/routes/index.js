@@ -21,6 +21,7 @@ const customerAddressVault = new Map();
 const customerSettingsVault = new Map();
 const customerDeactivationVault = new Map();
 const customerTicketVault = new Map();
+const userThemeVault = new Map();
 
 const initialSeedTickets = [
   {
@@ -96,6 +97,38 @@ router.use("/auth", authRoutes);
 router.get("/user/me", firebaseAuthMiddleware, authController.me);
 router.get("/users/me", firebaseAuthMiddleware, authController.me);
 router.get("/profile", firebaseAuthMiddleware, authController.me);
+
+router.get("/profile/theme", firebaseAuthMiddleware, async (req, res) => {
+  const user = req.user;
+  const id = user?.id || user?.uid || user?.email;
+  if (!id) {
+    return res.status(401).json({ error: { message: "Unauthorized" } });
+  }
+  const email = user?.email ? String(user.email).trim().toLowerCase() : null;
+  const uid = user?.uid ? String(user.uid).trim() : null;
+  const key = String(id).trim();
+  const theme = userThemeVault.get(key) || (email && userThemeVault.get(email)) || (uid && userThemeVault.get(uid)) || "light";
+  res.json({ theme });
+});
+
+router.put("/profile/theme", firebaseAuthMiddleware, async (req, res) => {
+  const user = req.user;
+  const id = user?.id || user?.uid || user?.email;
+  if (!id) {
+    return res.status(401).json({ error: { message: "Unauthorized" } });
+  }
+  const { theme } = req.body || {};
+  if (theme !== "light" && theme !== "dark") {
+    return res.status(400).json({ error: { message: "Invalid theme value. Allowed: 'light' | 'dark'." } });
+  }
+  const key = String(id).trim();
+  userThemeVault.set(key, theme);
+  const email = user?.email ? String(user.email).trim().toLowerCase() : null;
+  if (email) userThemeVault.set(email, theme);
+  const uid = user?.uid ? String(user.uid).trim() : null;
+  if (uid) userThemeVault.set(uid, theme);
+  res.json({ success: true, theme, message: "Theme preference updated successfully." });
+});
 router.get("/users", firebaseAuthMiddleware, usersController.getUsers);
 router.get("/admin/users", firebaseAuthMiddleware, usersController.getUsers);
 router.post("/admin/users", firebaseAuthMiddleware, usersController.createUser);
@@ -1047,6 +1080,13 @@ router.put("/customer/settings", firebaseAuthMiddleware, async (req, res) => {
 
   const updated = { ...existing, ...payload };
   customerSettingsVault.set(customerId, updated);
+  if (payload.darkMode !== undefined) {
+    const val = payload.darkMode ? "dark" : "light";
+    userThemeVault.set(String(customerId).trim(), val);
+    if (req.user?.email) userThemeVault.set(String(req.user.email).trim().toLowerCase(), val);
+    if (req.user?.uid) userThemeVault.set(String(req.user.uid).trim(), val);
+    if (req.user?.id) userThemeVault.set(String(req.user.id).trim(), val);
+  }
 
   res.json({ settings: updated, message: "Settings updated successfully." });
 });

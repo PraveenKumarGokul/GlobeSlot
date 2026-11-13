@@ -84,7 +84,7 @@ export default function DashboardLayout({
   const resolvedBreadcrumb = breadcrumb !== undefined ? breadcrumb : (roleLabel === "Customer Account" ? null : null)
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0C0A15] flex flex-col transition-colors duration-200">
       <div className={`hidden lg:block fixed inset-y-0 left-0 z-30 ${isCollapsed ? 'w-20' : 'w-64'} transition-[width] duration-300 ease-in-out`}>
         <Sidebar
           items={items}
@@ -104,7 +104,7 @@ export default function DashboardLayout({
             className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
             onClick={() => setIsMobileOpen(false)}
           />
-          <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white z-50 shadow-2xl">
+          <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white dark:bg-[#161426] z-50 shadow-2xl">
             <Sidebar
               items={items}
               bottomItems={bottomItems}
@@ -133,7 +133,7 @@ export default function DashboardLayout({
           profilePath={profilePath}
           tenantNotifications={roleLabel === 'Tenant Admin'}
         />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-20 lg:pb-8 bg-[#F8FAFC] overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-20 lg:pb-8 bg-[#F8FAFC] dark:bg-[#0C0A15] overflow-y-auto transition-colors duration-200">
           {children}
         </main>
         <div className="lg:hidden">

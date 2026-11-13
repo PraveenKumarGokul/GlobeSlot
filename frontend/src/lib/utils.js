@@ -155,6 +155,16 @@ export const api = {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       }),
   },
+  profile: {
+    getTheme: (token) =>
+      apiClient.get('/profile/theme', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }),
+    updateTheme: (theme, token) =>
+      apiClient.put('/profile/theme', { theme }, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }),
+  },
 }
 
 const firebaseConfig = {

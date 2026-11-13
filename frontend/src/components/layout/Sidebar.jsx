@@ -44,8 +44,8 @@ export default function Sidebar({
           onClick={onItemClick}
           className={`flex items-center ${isCollapsed ? 'justify-center w-11 h-11 mx-auto' : 'justify-between gap-3 px-3.5 py-2.5 w-full'} text-sm font-medium rounded-xl transition-all duration-300 ease-in-out cursor-pointer overflow-hidden ${
             isActive
-              ? 'bg-brand-50 text-brand-700 font-semibold shadow-2xs'
-              : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+              ? 'bg-brand-50 text-brand-700 dark:bg-[#2A234E] dark:text-[#C4B5FD] font-semibold shadow-2xs'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
           }`}
         >
           <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3 min-w-0 flex-1'} transition-all duration-300`}>
@@ -81,15 +81,15 @@ export default function Sidebar({
   }
 
   return (
-    <aside className={`${isCollapsed ? 'w-20' : 'w-64'} bg-white border-r border-slate-200 flex flex-col h-full shrink-0 select-none transition-all duration-300`}>
-      <div className={`h-18 ${isCollapsed ? 'px-0 justify-center' : 'px-6 justify-between'} bg-slate-100 border-b border-slate-200 flex items-center shrink-0 relative transition-all duration-300 ease-in-out`}>
+    <aside className={`${isCollapsed ? 'w-20' : 'w-64'} bg-white dark:bg-[#161426] border-r border-slate-200 dark:border-[#2C274A] flex flex-col h-full shrink-0 select-none transition-all duration-300`}>
+      <div className={`h-18 ${isCollapsed ? 'px-0 justify-center' : 'px-6 justify-between'} bg-slate-100 dark:bg-[#161426] border-b border-slate-200 dark:border-[#2C274A] flex items-center shrink-0 relative transition-all duration-300 ease-in-out`}>
         <Link to="/" className={`flex items-center cursor-pointer overflow-hidden ${isCollapsed ? "justify-center w-full" : "justify-start"}`}>
           <div className="w-10 h-10 rounded-xl bg-brand-700 flex items-center justify-center text-white shadow-xs shrink-0 transition-transform duration-300">
             <Globe className="w-5 h-5" />
           </div>
           {!isCollapsed && (
             <div className="flex flex-col ml-3 transition-all duration-300 ease-in-out max-w-35 opacity-100">
-              <span className="font-bold text-slate-900 text-lg tracking-tight leading-tight whitespace-nowrap">GlobeSlot</span>
+              <span className="font-bold text-slate-900 dark:text-slate-100 text-lg tracking-tight leading-tight whitespace-nowrap">GlobeSlot</span>
             </div>
           )}
         </Link>
@@ -105,7 +105,7 @@ export default function Sidebar({
                 aria-label={isCollapsed ? 'Expand menu' : 'Collapse menu'}
                 className={`flex items-center ${
                   isCollapsed ? 'justify-center w-11 h-11 mx-auto' : 'gap-3 px-3.5 py-2.5 w-full'
-                } text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 rounded-xl transition-all duration-300 ease-in-out cursor-pointer overflow-hidden`}
+                } text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200 rounded-xl transition-all duration-300 ease-in-out cursor-pointer overflow-hidden`}
               >
                 {isCollapsed ? (
                   <ChevronRight className="w-5 h-5 shrink-0 text-slate-400 group-hover:text-slate-600 transition-transform duration-300" />
@@ -133,7 +133,7 @@ export default function Sidebar({
       </div>
 
       {filteredBottomItems.length > 0 && (
-        <div className={`${isCollapsed ? 'py-4 px-2 overflow-visible space-y-2.5' : 'p-4 space-y-1.5'} border-t border-slate-100 shrink-0 bg-white`}>
+        <div className={`${isCollapsed ? 'py-4 px-2 overflow-visible space-y-2.5' : 'p-4 space-y-1.5'} border-t border-slate-100 dark:border-[#2C274A] shrink-0 bg-white dark:bg-[#161426]`}>
           {filteredBottomItems.map((item) => {
             const Icon = item.icon
             const isActive = activePath === item.path
@@ -144,8 +144,8 @@ export default function Sidebar({
                   onClick={onItemClick}
                   className={`flex items-center ${isCollapsed ? 'justify-center w-11 h-11 mx-auto' : 'gap-3.5 px-3.5 py-2.5 w-full'} text-sm font-medium rounded-xl transition-all duration-300 ease-in-out cursor-pointer overflow-hidden ${
                     isActive
-                      ? 'bg-brand-50 text-brand-700 font-semibold shadow-2xs'
-                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                      ? 'bg-brand-50 text-brand-700 dark:bg-[#2A234E] dark:text-[#C4B5FD] font-semibold shadow-2xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
                   {Icon && (
