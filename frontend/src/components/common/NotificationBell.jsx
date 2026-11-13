@@ -106,7 +106,18 @@ export default function NotificationBell({ count, onClick, tenantMode = false })
     if (!item.read && !item.isRead && context?.markAsRead) {
       await context.markAsRead(item.id)
     }
-    const dest = destinationForRole(item.entityType, role, item.actionUrl)
+    let dest = destinationForRole(item.entityType, role, item.actionUrl)
+    const normalizedRole = String(role || '').toUpperCase()
+    const entityType = String(item.entityType || '').toUpperCase()
+    const appointmentId = item.entityId || item.appointmentId
+    if (
+      (normalizedRole === 'BUSINESS' || normalizedRole === 'TENANT_ADMIN') &&
+      (entityType.includes('APPOINTMENT') || entityType.includes('BOOKING')) &&
+      appointmentId &&
+      !dest.includes('appointmentId=')
+    ) {
+      dest += `${dest.includes('?') ? '&' : '?'}appointmentId=${encodeURIComponent(appointmentId)}`
+    }
     navigate(dest)
   }
 

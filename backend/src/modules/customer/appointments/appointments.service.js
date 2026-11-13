@@ -1303,7 +1303,7 @@ async function createAppointmentBooking(req, bookingData) {
         category: "Booking Updates",
         type: "appointment_booked",
         severity: "info",
-        actionUrl: "/tenant-admin/appointments",
+        actionUrl: `/tenant-admin/appointments?date=${encodeURIComponent(bookingData.date)}&appointmentId=${encodeURIComponent(createdAppointment.id)}`,
         entityType: "APPOINTMENT",
         entityId: createdAppointment.id,
       });

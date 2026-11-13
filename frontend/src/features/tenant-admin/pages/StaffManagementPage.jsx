@@ -22,13 +22,25 @@ function getServices(payload) {
   return null
 }
 function serviceIsActive(service) { return service.isActive ?? service.active ?? String(service.status || '').toLowerCase() === 'active' }
-function serviceIdsFor(member) { return (member?.services || []).map((service) => service.id).filter(Boolean) }
+function serviceListFor(member) {
+  const lists = [member?.services, member?.staffServices, member?.serviceAssignments]
+  return lists.find((list) => Array.isArray(list) && list.length) || lists.find(Array.isArray) || []
+}
+function serviceIdsFor(member) {
+  return serviceListFor(member)
+    .map((item) => item.service?.id || item.serviceId || item.id)
+    .filter(Boolean)
+}
 function nameOf(member) { return member.displayName || member.name || member.fullName || member.user?.name || member.user?.fullName || 'Name unavailable' }
 function emailOf(member) { return member.email || member.user?.email || '' }
 function roleOf(member) { return member.designation || member.role || member.user?.role || 'Role not listed' }
 function active(member) { return member.isActive ?? member.active ?? String(member.status).toLowerCase() === 'active' }
 function initials(name) { return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'T' }
-function listOfServices(member) { const list = member.services || member.staffServices || member.serviceAssignments || []; return Array.isArray(list) ? list.map((item) => item.service?.name || item.name || item.serviceName).filter(Boolean) : [] }
+function listOfServices(member) {
+  return serviceListFor(member)
+    .map((item) => item.service?.name || item.name || item.serviceName)
+    .filter(Boolean)
+}
 function csvValue(value) { return `"${String(value ?? '').replaceAll('"', '""')}"` }
 
 export default function StaffManagementPage() {
@@ -40,7 +52,7 @@ export default function StaffManagementPage() {
   const [assignmentMessage, setAssignmentMessage] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('All')
-  const [role, setRole] = useState('All roles')
+  const [serviceFilter, setServiceFilter] = useState('all')
   const [sort, setSort] = useState('name')
   const [selected, setSelected] = useState(null)
   const assignmentEditorRef = useRef(null)
@@ -50,7 +62,7 @@ export default function StaffManagementPage() {
   const [creatingStaff, setCreatingStaff] = useState(false)
   const [createMessage, setCreateMessage] = useState('')
   const [createError, setCreateError] = useState('')
-  const [newStaff, setNewStaff] = useState({ name: '', email: '', password: '', designation: '', serviceIds: [] })
+  const [newStaff, setNewStaff] = useState({ name: '', email: '', password: '', serviceIds: [] })
 
   const loadStaff = useCallback(async () => {
     setLoading(true)
@@ -139,14 +151,15 @@ export default function StaffManagementPage() {
     }
   }
 
-  const roles = useMemo(() => [...new Set(staff.map(roleOf).filter((item) => item !== 'Role not listed'))].sort(), [staff])
   const activeCount = staff.filter(active).length
   const filteredStaff = useMemo(() => staff.filter((member) => {
     const matchesStatus = status === 'All' || (status === 'Active' && active(member)) || (status === 'Inactive' && !active(member))
-    const matchesRole = role === 'All roles' || roleOf(member) === role
-    const searchText = `${nameOf(member)} ${emailOf(member)} ${roleOf(member)}`.toLowerCase()
-    return matchesStatus && matchesRole && searchText.includes(search.trim().toLowerCase())
-  }).sort((a, b) => sort === 'role' ? roleOf(a).localeCompare(roleOf(b)) || nameOf(a).localeCompare(nameOf(b)) : nameOf(a).localeCompare(nameOf(b))), [staff, status, role, search, sort])
+    const matchesService = serviceFilter === 'all' || serviceIdsFor(member).includes(serviceFilter)
+    const searchText = `${nameOf(member)} ${emailOf(member)} ${roleOf(member)} ${listOfServices(member).join(' ')}`.toLowerCase()
+    return matchesStatus && matchesService && searchText.includes(search.trim().toLowerCase())
+  }).sort((a, b) => sort === 'service'
+    ? listOfServices(a).join(', ').localeCompare(listOfServices(b).join(', ')) || nameOf(a).localeCompare(nameOf(b))
+    : nameOf(a).localeCompare(nameOf(b))), [staff, status, serviceFilter, search, sort])
 
   function exportStaff() {
     if (!filteredStaff.length) return
@@ -169,12 +182,11 @@ export default function StaffManagementPage() {
         ...newStaff,
         name: newStaff.name.trim(),
         email: newStaff.email.trim().toLowerCase(),
-        designation: newStaff.designation.trim(),
       })
       const createdStaff = response.data?.staff
       if (!createdStaff) throw new Error('The staff account was not returned by the workspace.')
       setStaff((current) => [...current, createdStaff])
-      setNewStaff({ name: '', email: '', password: '', designation: '', serviceIds: [] })
+      setNewStaff({ name: '', email: '', password: '', serviceIds: [] })
       setShowCreateForm(false)
       setCreateMessage(`${createdStaff.displayName || createdStaff.name} was added to the team.`)
     } catch (createError) {
@@ -246,9 +258,6 @@ export default function StaffManagementPage() {
               </label>
               <label className="text-sm font-medium text-slate-700">Email address
                 <input required type="email" maxLength={254} value={newStaff.email} onChange={(event) => setNewStaff((current) => ({ ...current, email: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5" />
-              </label>
-              <label className="text-sm font-medium text-slate-700">Role / designation
-                <input maxLength={100} placeholder="e.g. Specialist" value={newStaff.designation} onChange={(event) => setNewStaff((current) => ({ ...current, designation: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5" />
               </label>
               <label className="text-sm font-medium text-slate-700">Temporary password
                 <input required type="password" minLength={8} maxLength={72} autoComplete="new-password" value={newStaff.password} onChange={(event) => setNewStaff((current) => ({ ...current, password: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5" />
@@ -345,18 +354,18 @@ export default function StaffManagementPage() {
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search by name, email, or role"
+                placeholder="Search by name, email, role, or service"
                 className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
               />
             </label>
 
             <div className="flex flex-wrap items-center gap-2.5">
               <ThemedSelect
-                value={role}
-                onChange={(val) => setRole(val)}
+                value={serviceFilter}
+                onChange={(val) => setServiceFilter(val)}
                 options={[
-                  { value: "All roles", label: "All roles" },
-                  ...roles.map((item) => ({ value: item, label: item })),
+                  { value: "all", label: "All services" },
+                  ...services.map((service) => ({ value: service.id, label: service.name })),
                 ]}
               />
 
@@ -365,7 +374,7 @@ export default function StaffManagementPage() {
                 onChange={(val) => setSort(val)}
                 options={[
                   { value: "name", label: "Sort by name" },
-                  { value: "role", label: "Sort by role" },
+                  { value: "service", label: "Sort by service" },
                 ]}
               />
             </div>

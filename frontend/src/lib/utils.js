@@ -29,6 +29,10 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use(
   async (config) => {
+    const configuredAuthorization =
+      config.headers?.Authorization || config.headers?.authorization
+    if (configuredAuthorization) return config
+
     let token
     try {
       if (auth && typeof auth.authStateReady === 'function') {
@@ -187,7 +191,17 @@ export async function loginWithEmailPassword(email, password) {
   try {
     const response = await api.auth.login({ email: normalizedEmail, password })
     const userData = response.data?.user || response.data
-    const token = response.data?.token || response.data?.id || userData?.id
+    let token = response.data?.token || response.data?.id || userData?.id
+
+    // Switch the Firebase session too, so subsequent API calls cannot keep
+    // using a different account that was already signed in in this browser.
+    try {
+      const credential = await signInWithEmailAndPassword(auth, normalizedEmail, password)
+      token = await credential.user.getIdToken()
+    } catch {
+      await signOut(auth).catch(() => {})
+    }
+
     if (token) {
       localStorage.setItem('globeslot_token', token)
     }
