@@ -105,6 +105,9 @@ model User {
   announcements     Announcement[]             @relation("UserAnnouncements")
   supportTickets    SupportTicket[]            @relation("UserSupportTickets")
 
+  addresses        CustomerAddress[]
+  customerSettings CustomerSettings?
+
   @@map("users")
 }
 
@@ -660,27 +663,6 @@ model Notification {
   @@index([businessId])
   @@index([role])
   @@map("notifications")
-}
-
-model CustomerAddress {
-  id            String   @id @default(uuid()) @db.Uuid
-  userId        String   @map("user_id") @db.Uuid
-  recipientName String   @map("recipient_name") @db.VarChar
-  phone         String   @db.VarChar
-  addressLine   String   @map("address_line") @db.VarChar
-  landmark      String?  @db.VarChar
-  city          String   @db.VarChar
-  state         String   @db.VarChar
-  postalCode    String   @map("postal_code") @db.VarChar
-  addressType   String   @default("Home") @map("address_type") @db.VarChar
-  isDefault     Boolean  @default(false) @map("is_default")
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@map("customer_addresses")
 }
 
 model CustomerSettings {

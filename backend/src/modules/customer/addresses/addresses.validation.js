@@ -4,111 +4,95 @@ function badRequest(message) {
   return error;
 }
 
-function validateAddressPayload(body = {}) {
-  const recipientName = typeof body.recipientName === "string" ? body.recipientName.trim() : (typeof body.name === "string" ? body.name.trim() : "");
-  const phone = typeof body.phone === "string" ? body.phone.trim() : (typeof body.phoneNumber === "string" ? body.phoneNumber.trim() : "");
-  const addressLine = typeof body.addressLine === "string" ? body.addressLine.trim() : (typeof body.street === "string" ? body.street.trim() : "");
-  const landmark = typeof body.landmark === "string" ? body.landmark.trim() : (typeof body.area === "string" ? body.area.trim() : "");
-  const city = typeof body.city === "string" ? body.city.trim() : "";
-  const state = typeof body.state === "string" ? body.state.trim() : (typeof body.province === "string" ? body.province.trim() : "");
-  const postalCode = typeof body.postalCode === "string" ? body.postalCode.trim() : (typeof body.pin === "string" ? body.pin.trim() : (typeof body.zipCode === "string" ? body.zipCode.trim() : ""));
-  const addressType = typeof body.addressType === "string" ? body.addressType.trim() : (typeof body.label === "string" ? body.label.trim() : "Home");
-  const isDefault = Boolean(body.isDefault);
+function firstDefined(data, keys) {
+  for (const key of keys) {
+    if (Object.prototype.hasOwnProperty.call(data, key)) return data[key];
+  }
+  return undefined;
+}
 
-  if (!recipientName || recipientName.length < 2) {
-    throw badRequest("Please enter a recipient name with at least 2 characters.");
+function validateAddressPayload(data, isUpdate = false) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw badRequest("Address payload is required.");
   }
-  if (!phone || !/^[\d\s+\-()]{7,20}$/.test(phone)) {
-    throw badRequest("Please enter a valid contact phone number (at least 7 digits).");
-  }
-  if (!addressLine || addressLine.length < 3) {
-    throw badRequest("Please enter a valid street address or house/flat number.");
-  }
-  if (!city || city.length < 2) {
-    throw badRequest("Please enter a valid city name.");
-  }
-  if (!state || state.length < 2) {
-    throw badRequest("Please enter a valid state or province.");
-  }
-  if (!postalCode || !/^[\w\d\s-]{3,10}$/.test(postalCode)) {
-    throw badRequest("Please enter a valid postal code or PIN (3-10 characters).");
-  }
-
-  const normalizedType = ["Home", "Work", "Other"].includes(addressType) ? addressType : "Home";
-
-  return {
-    recipientName,
-    phone,
-    addressLine,
-    landmark: landmark || null,
-    city,
-    state,
-    postalCode,
-    addressType,
-    isDefault
-  } = data;
 
   const normalized = {};
-
-  if (!isUpdate || recipientName !== undefined) {
-    if (!recipientName || typeof recipientName !== "string" || recipientName.trim().length < 2) {
-      throw badRequest("Recipient name must be at least 2 characters.");
+  const fields = [
+    {
+      target: "recipientName",
+      aliases: ["recipientName", "name"],
+      min: 2,
+      max: 120,
+      message: "Recipient name must be between 2 and 120 characters."
+    },
+    {
+      target: "phone",
+      aliases: ["phone", "phoneNumber"],
+      message: "A valid contact phone number with at least 7 digits is required."
+    },
+    {
+      target: "addressLine",
+      aliases: ["addressLine", "street"],
+      min: 3,
+      max: 255,
+      message: "Address line must be between 3 and 255 characters."
+    },
+    {
+      target: "city",
+      aliases: ["city"],
+      min: 2,
+      max: 100,
+      message: "City must be between 2 and 100 characters."
+    },
+    {
+      target: "state",
+      aliases: ["state", "province"],
+      min: 2,
+      max: 100,
+      message: "State must be between 2 and 100 characters."
+    },
+    {
+      target: "postalCode",
+      aliases: ["postalCode", "pin", "zipCode"],
+      message: "Postal code must be 3-10 characters."
     }
-    normalized.recipientName = recipientName.trim();
-  }
+  ];
 
-  if (!isUpdate || phone !== undefined) {
-    if (!phone || typeof phone !== "string" || !/^[\d\s+\-()]{7,20}$/.test(phone.trim())) {
-      throw badRequest("A valid contact phone number with at least 7 digits is required.");
+  for (const field of fields) {
+    const value = firstDefined(data, field.aliases);
+    if (value === undefined && isUpdate) continue;
+    if (typeof value !== "string") throw badRequest(field.message);
+    const trimmed = value.trim();
+
+    if (field.target === "phone") {
+      if (!/^[\d\s+\-()]{7,20}$/.test(trimmed)) throw badRequest(field.message);
+    } else if (field.target === "postalCode") {
+      if (!/^[\w\d\s-]{3,10}$/.test(trimmed)) throw badRequest(field.message);
+    } else if (trimmed.length < field.min || trimmed.length > field.max) {
+      throw badRequest(field.message);
     }
-    normalized.phone = phone.trim();
+
+    normalized[field.target] = trimmed;
   }
 
-  if (!isUpdate || addressLine !== undefined) {
-    if (!addressLine || typeof addressLine !== "string" || addressLine.trim().length < 3) {
-      throw badRequest("Address line must be at least 3 characters.");
+  const landmark = firstDefined(data, ["landmark", "area"]);
+  if (landmark !== undefined || !isUpdate) {
+    const normalizedLandmark = landmark == null ? "" : String(landmark).trim();
+    if (normalizedLandmark.length > 255) throw badRequest("Landmark must not exceed 255 characters.");
+    normalized.landmark = normalizedLandmark || null;
+  }
+
+  const addressType = firstDefined(data, ["addressType", "label"]);
+  if (addressType !== undefined || !isUpdate) {
+    const value = addressType === undefined ? "Home" : String(addressType).trim();
+    if (!["Home", "Work", "Other"].includes(value)) {
+      throw badRequest("Address type must be Home, Work, or Other.");
     }
-    normalized.addressLine = addressLine.trim();
+    normalized.addressType = value;
   }
 
-  if (landmark !== undefined) {
-    normalized.landmark = landmark ? String(landmark).trim() : null;
-  } else if (!isUpdate) {
-    normalized.landmark = null;
-  }
-
-  if (!isUpdate || city !== undefined) {
-    if (!city || typeof city !== "string" || city.trim().length < 2) {
-      throw badRequest("City must be at least 2 characters.");
-    }
-    normalized.city = city.trim();
-  }
-
-  if (!isUpdate || state !== undefined) {
-    if (!state || typeof state !== "string" || state.trim().length < 2) {
-      throw badRequest("State must be at least 2 characters.");
-    }
-    normalized.state = state.trim();
-  }
-
-  if (!isUpdate || postalCode !== undefined) {
-    if (!postalCode || typeof postalCode !== "string" || !/^[\w\d\s-]{3,10}$/.test(postalCode.trim())) {
-      throw badRequest("Postal code must be 3-10 characters.");
-    }
-    normalized.postalCode = postalCode.trim();
-  }
-
-  if (addressType !== undefined) {
-    const rawType = String(addressType).trim();
-    normalized.addressType = ["Home", "Work", "Other"].includes(rawType) ? rawType : (rawType || "Home");
-  } else if (!isUpdate) {
-    normalized.addressType = "Home";
-  }
-
-  if (isDefault !== undefined) {
-    normalized.isDefault = Boolean(isDefault);
-  } else if (!isUpdate) {
-    normalized.isDefault = false;
+  if (Object.prototype.hasOwnProperty.call(data, "isDefault") || !isUpdate) {
+    normalized.isDefault = Boolean(data.isDefault);
   }
 
   return normalized;
@@ -124,5 +108,5 @@ function validateAddressIdParam(params) {
 
 module.exports = {
   validateAddressPayload,
-  validateAddressId,
+  validateAddressIdParam
 };

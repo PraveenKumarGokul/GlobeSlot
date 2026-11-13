@@ -93,44 +93,6 @@ const DEFAULT_ADDRESSES = [
   }
 ]
 
-const HELP_CATEGORIES = [
-  {
-    id: 'Appointments',
-    title: 'Appointments',
-    description: 'Booking confirmations, schedule changes, cancellations, and doctor availability.',
-    icon: Calendar,
-    count: '3 articles'
-  },
-  {
-    id: 'Payments & Refunds',
-    title: 'Payments & Refunds',
-    description: 'GST tax invoices, UPI transactions, card security, and refund timelines.',
-    icon: CreditCard,
-    count: '3 articles'
-  },
-  {
-    id: 'Account Management',
-    title: 'Account Management',
-    description: 'Profile settings, password security, linked Google accounts, and notification windows.',
-    icon: Settings,
-    count: '3 articles'
-  },
-  {
-    id: 'Service Providers',
-    title: 'Service Providers',
-    description: 'Hospitals, clinics, pharmacies, service desks, salons, and specialist credentials.',
-    icon: Building2,
-    count: '2 articles'
-  },
-  {
-    id: 'Booking Issues',
-    title: 'Booking Issues',
-    description: 'Delay resolutions, rescheduling conflicts, venue access, and emergency escalations.',
-    icon: AlertTriangle,
-    count: '2 articles'
-  }
-]
-
 const DEFAULT_FAQS = [
   {
     category: 'Appointments',
