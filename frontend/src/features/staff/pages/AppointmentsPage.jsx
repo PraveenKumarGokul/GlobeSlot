@@ -776,7 +776,7 @@ export default function AppointmentsPage() {
           </div>
         ) : viewMode === 'list' ? (
           <div>
-            <div className="overflow-x-auto min-h-[380px]">
+            <div className="overflow-x-visible min-h-[380px]">
               <table className="w-full text-left text-xs sm:text-sm border-collapse min-w-[920px]">
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">
@@ -907,11 +907,7 @@ export default function AppointmentsPage() {
 
                             {activeMenuId === app.id && (
                               <div
-                                className={`absolute right-0 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs text-left animate-in fade-in zoom-in-95 ${
-                                  idx >= Math.max(0, appointments.length - 2)
-                                    ? 'bottom-full mb-1.5'
-                                    : 'top-full mt-1.5'
-                                }`}
+                                className="absolute right-0 top-full mt-1.5 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs text-left animate-in fade-in zoom-in-95"
                               >
                                 <button
                                   type="button"

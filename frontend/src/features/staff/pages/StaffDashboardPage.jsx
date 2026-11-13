@@ -33,8 +33,8 @@ export default function StaffDashboardPage() {
   const location = useLocation();
   const isLeaveRequests = location.pathname.includes("leave-requests");
   const { user } = useAuth();
-  const staffName = user?.name || user?.fullName || "Sophie";
-  const staffEmail = user?.email || "sophie.martin@globeslot.com";
+  const staffName = user?.name || user?.fullName || "Staff";
+  const staffEmail = user?.email || "";
   const staffRoleLabel = user?.roleLabel || "Staff";
   const designation = user?.designation || "Clinical Staff";
 
@@ -46,94 +46,9 @@ export default function StaffDashboardPage() {
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [selectedDetailApp, setSelectedDetailApp] = useState(null);
   const [backendOverview, setBackendOverview] = useState(null);
-  const [isDashboardLoading, setIsDashboardLoading] = useState(false);
+  const [isDashboardLoading, setIsDashboardLoading] = useState(true);
 
-  const [appointments, setAppointments] = useState([
-    {
-      id: "APT-101",
-      customer: {
-        name: "Sarah Jenkins",
-        email: "sarah.jenkins@example.com",
-        initials: "SJ",
-        color: "bg-blue-100 text-blue-700",
-      },
-      service: "Clinical Consultation",
-      location: "Station B-12 &bull; In-Person",
-      time: "11:00 AM",
-      duration: "30 mins",
-      status: "In Progress",
-    },
-    {
-      id: "APT-102",
-      customer: {
-        name: "Michael Chang",
-        email: "michael.chang@techcorp.io",
-        initials: "MC",
-        color: "bg-purple-100 text-purple-700",
-      },
-      service: "Periodic Health Screening",
-      location: "Station B-12 &bull; In-Person",
-      time: "01:15 PM",
-      duration: "30 mins",
-      status: "Confirmed",
-    },
-    {
-      id: "APT-103",
-      customer: {
-        name: "Emily Clark",
-        email: "emily.clark@healthnet.org",
-        initials: "EC",
-        color: "bg-emerald-100 text-emerald-700",
-      },
-      service: "Diagnostic Ultrasound Review",
-      location: "Room 304 &bull; In-Person",
-      time: "02:30 PM",
-      duration: "45 mins",
-      status: "Confirmed",
-    },
-    {
-      id: "APT-104",
-      customer: {
-        name: "Jessica Taylor",
-        email: "jessica.t@meridian.com",
-        initials: "JT",
-        color: "bg-amber-100 text-amber-700",
-      },
-      service: "Wellness Consultation",
-      location: "Virtual Room 2 &bull; Video Call",
-      time: "03:45 PM",
-      duration: "30 mins",
-      status: "Confirmed",
-    },
-    {
-      id: "APT-105",
-      customer: {
-        name: "John Smith",
-        email: "john.smith@gmail.com",
-        initials: "JS",
-        color: "bg-slate-100 text-slate-700",
-      },
-      service: "Physical Therapy Session",
-      location: "Rehab Suite 1 &bull; In-Person",
-      time: "09:00 AM",
-      duration: "45 mins",
-      status: "Completed",
-    },
-    {
-      id: "APT-106",
-      customer: {
-        name: "David Wilson",
-        email: "david.wilson@apex.co",
-        initials: "DW",
-        color: "bg-brand-100 text-brand-700",
-      },
-      service: "Post-Op Recovery Follow-up",
-      location: "Station B-12 &bull; In-Person",
-      time: "10:00 AM",
-      duration: "30 mins",
-      status: "Completed",
-    },
-  ]);
+  const [appointments, setAppointments] = useState([]);
 
   const fetchDashboardData = useCallback(async () => {
     setIsDashboardLoading(true);
@@ -223,7 +138,7 @@ export default function StaffDashboardPage() {
       },
       {
         title: "Upcoming Appointments",
-        value: "12",
+        value: "0",
         caption: "Over the next 7 days",
         badge: "Next 7 days",
         icon: CalendarDays,
@@ -233,9 +148,9 @@ export default function StaffDashboardPage() {
       },
       {
         title: "Completed Appointments",
-        value: "24",
+        value: "0",
         caption: "Weekly completion summary",
-        badge: "96% on-time",
+        badge: "This week",
         icon: CheckCircle2,
         iconBg: "bg-emerald-50",
         iconColor: "text-emerald-600",
@@ -243,9 +158,9 @@ export default function StaffDashboardPage() {
       },
       {
         title: "Pending Leave Requests",
-        value: "1",
-        caption: "Nov 14 - Nov 16 (Annual)",
-        badge: "In review",
+        value: "0",
+        caption: "No pending requests",
+        badge: "None pending",
         icon: FileText,
         iconBg: "bg-amber-50",
         iconColor: "text-amber-600",
