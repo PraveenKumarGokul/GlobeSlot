@@ -30,7 +30,6 @@ export default function DashboardNotifications({ items }) {
           <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center"><span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-400"><CheckCheck className="h-4 w-4" /></span><p className="mt-3 text-sm font-medium text-slate-700">You’re all caught up</p><p className="mt-1 text-xs text-slate-400">New account updates will appear here.</p></div>
         )}
       </div>
-      <Link to="/customer/notifications" className="mt-4 inline-flex text-sm font-semibold text-blue-600 transition hover:text-blue-800">View notifications <span className="ml-1" aria-hidden="true">→</span></Link>
     </section>
   )
 }

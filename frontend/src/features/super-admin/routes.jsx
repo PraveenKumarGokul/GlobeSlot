@@ -29,7 +29,6 @@ import SubscriptionsPage from './pages/SubscriptionsPage.jsx'
 import BillingInvoicesPage from './pages/BillingInvoicesPage.jsx'
 import AppointmentMonitoringPage from './pages/AppointmentMonitoringPage.jsx'
 import AnnouncementsPage from './pages/AnnouncementsPage.jsx'
-import NotificationsPage from './pages/NotificationsPage.jsx'
 import ReportsPage from './pages/ReportsPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
 import HelpSupportPage from './pages/HelpSupportPage.jsx'
@@ -50,7 +49,6 @@ export function SuperAdminRoutes() {
         <Route path="billing" element={<BillingInvoicesPage />} />
         <Route path="appointments" element={<AppointmentMonitoringPage />} />
         <Route path="announcements" element={<AnnouncementsPage />} />
-        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="analytics" element={<ReportsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="support" element={<HelpSupportPage />} />

@@ -24,7 +24,6 @@ import BookingsPage from './pages/BookingsPage.jsx'
 import NewAppointmentPage from './pages/NewAppointmentPage.jsx'
 import ServicesPage from './pages/ServicesPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
-import NotificationsPage from './pages/NotificationsPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
 
 export const customerRoutes = (
@@ -35,7 +34,6 @@ export const customerRoutes = (
     <Route path="new-appointment" element={<NewAppointmentPage />} />
     <Route path="services" element={<ServicesPage />} />
     <Route path="history" element={<HistoryPage />} />
-    <Route path="notifications" element={<NotificationsPage />} />
     <Route path="saved-providers" element={<ServicesPage />} />
     <Route path="reviews" element={<BookingsPage />} />
     <Route path="addresses" element={<ProfilePage />} />

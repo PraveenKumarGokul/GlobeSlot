@@ -38,7 +38,7 @@ function destinationForRole(entityType, role, actionUrl) {
     if (type.includes('TENANT')) return '/super-admin/tenants'
     if (type.includes('BILLING') || type.includes('PAYMENT')) return '/super-admin/billing'
     if (type.includes('APPOINTMENT')) return '/super-admin/appointments'
-    return '/super-admin/notifications'
+    return '/super-admin/dashboard'
   }
 
   if (r === 'ADMIN') {
@@ -311,15 +311,15 @@ export default function NotificationBell({ count, onClick, tenantMode = false })
                 onClick={() => {
                   setOpen(false)
                   const r = String(role || '').toUpperCase()
-                  if (r.includes('SUPER')) navigate('/super-admin/notifications')
+                  if (r.includes('SUPER')) navigate('/super-admin/dashboard')
                   else if (r.includes('TENANT') || r === 'BUSINESS') navigate('/tenant-admin/activity')
                   else if (r === 'STAFF') navigate('/staff/appointments')
                   else if (r === 'ADMIN') navigate('/admin/dashboard')
-                  else navigate('/customer/notifications')
+                  else navigate('/customer/bookings')
                 }}
                 className="w-full border-t border-slate-100 dark:border-[#2C274A] px-4 py-2.5 text-center text-xs font-semibold text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 cursor-pointer transition-colors"
               >
-                View all notifications & activity
+                View all activity
               </button>
             )}
           </section>

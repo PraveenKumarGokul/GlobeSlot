@@ -408,9 +408,6 @@ export default function CustomerDashboardPage() {
             <AlertCircle className="h-5 w-5 text-blue-600" />
             <h3 className="font-bold text-slate-900 text-base">Reminders & Alerts</h3>
           </div>
-          <Link to="/customer/notifications" className="text-xs font-semibold text-blue-600 hover:text-blue-700">
-            All notifications &rarr;
-          </Link>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {reminders.map((rem) => (
