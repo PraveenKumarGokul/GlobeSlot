@@ -8,6 +8,7 @@ const adminTenantRoutes = require("../modules/admin/tenants/tenants.routes");
 const superAdminRoutes = require("../modules/super-admin/super-admin.routes");
 const staffRoutes = require("../modules/staff/staff.routes");
 const customerRoutes = require("../modules/customer/customer.routes");
+const savedProvidersRoutes = require("../modules/customer/saved-providers/saved-providers.routes");
 const notificationsRoutes = require("../modules/admin/notifications/notifications.routes");
 const customerController = require("../modules/customer/appointments/appointments.controller");
 const browseServicesController = require("../modules/customer/browse-services/browse-services.controller");
@@ -792,206 +793,6 @@ router.delete("/customer/payment-methods/:id", firebaseAuthMiddleware, async (re
   res.json({ success: true, paymentMethods: existing });
 });
 
-router.get("/customer/addresses", firebaseAuthMiddleware, async (req, res) => {
-  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
-  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
-    return res.status(403).json({ error: { message: "Only authenticated customers can access saved addresses." } });
-  }
-
-  const customerId = req.user.uid || req.user.id || req.user.email;
-  const addresses = customerAddressVault.get(customerId) || [];
-  res.json({ addresses });
-});
-
-router.post("/customer/addresses", firebaseAuthMiddleware, async (req, res) => {
-  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
-  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
-    return res.status(403).json({ error: { message: "Only authenticated customers can manage saved addresses." } });
-  }
-
-  const { recipientName, phone, addressLine, landmark, city, state, postalCode, addressType, isDefault } = req.body || {};
-
-  if (!recipientName || typeof recipientName !== "string" || recipientName.trim().length < 2) {
-    return res.status(400).json({ error: { message: "A valid recipient name of at least 2 characters is required." } });
-  }
-
-  if (!phone || typeof phone !== "string" || !/^[\d\s+\-()]{7,20}$/.test(phone.trim())) {
-    return res.status(400).json({ error: { message: "A valid contact phone number with at least 7 digits is required." } });
-  }
-
-  if (!addressLine || typeof addressLine !== "string" || addressLine.trim().length < 3) {
-    return res.status(400).json({ error: { message: "A valid street address or house/flat line is required." } });
-  }
-
-  if (!city || typeof city !== "string" || city.trim().length < 2) {
-    return res.status(400).json({ error: { message: "A valid city name is required." } });
-  }
-
-  if (!state || typeof state !== "string" || state.trim().length < 2) {
-    return res.status(400).json({ error: { message: "A valid state or province is required." } });
-  }
-
-  if (!postalCode || typeof postalCode !== "string" || !/^[\w\d\s-]{3,10}$/.test(postalCode.trim())) {
-    return res.status(400).json({ error: { message: "A valid postal code or PIN is required." } });
-  }
-
-  const customerId = req.user.uid || req.user.id || req.user.email;
-  const existing = customerAddressVault.get(customerId) || [];
-
-  const shouldBeDefault = Boolean(isDefault) || existing.length === 0;
-  if (shouldBeDefault) {
-    existing.forEach((a) => { a.isDefault = false; });
-  }
-
-  const validTypes = ["Home", "Work", "Other"];
-  const type = validTypes.includes(addressType) ? addressType : "Home";
-
-  const newAddress = {
-    id: "addr-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    recipientName: recipientName.trim(),
-    phone: phone.trim(),
-    addressLine: addressLine.trim(),
-    landmark: typeof landmark === "string" ? landmark.trim() : "",
-    city: city.trim(),
-    state: state.trim(),
-    postalCode: postalCode.trim(),
-    addressType: type,
-    label: type,
-    street: addressLine.trim(),
-    area: typeof landmark === "string" ? landmark.trim() : "",
-    isDefault: shouldBeDefault,
-    createdAt: new Date().toISOString()
-  };
-
-  existing.unshift(newAddress);
-  customerAddressVault.set(customerId, existing);
-
-  res.status(201).json({ address: newAddress, addresses: existing, message: "Address saved successfully." });
-});
-
-router.put("/customer/addresses/:id", firebaseAuthMiddleware, async (req, res) => {
-  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
-  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
-    return res.status(403).json({ error: { message: "Unauthorized." } });
-  }
-
-  const customerId = req.user.uid || req.user.id || req.user.email;
-  const existing = customerAddressVault.get(customerId) || [];
-  const target = existing.find((a) => a.id === req.params.id);
-  if (!target) {
-    return res.status(404).json({ error: { message: "Address not found." } });
-  }
-
-  const { recipientName, phone, addressLine, landmark, city, state, postalCode, addressType, isDefault } = req.body || {};
-
-  if (recipientName !== undefined) {
-    if (typeof recipientName !== "string" || recipientName.trim().length < 2) {
-      return res.status(400).json({ error: { message: "Recipient name must be at least 2 characters." } });
-    }
-    target.recipientName = recipientName.trim();
-  }
-
-  if (phone !== undefined) {
-    if (typeof phone !== "string" || !/^[\d\s+\-()]{7,20}$/.test(phone.trim())) {
-      return res.status(400).json({ error: { message: "Contact phone must be valid with at least 7 digits." } });
-    }
-    target.phone = phone.trim();
-  }
-
-  if (addressLine !== undefined) {
-    if (typeof addressLine !== "string" || addressLine.trim().length < 3) {
-      return res.status(400).json({ error: { message: "Address line must be at least 3 characters." } });
-    }
-    target.addressLine = addressLine.trim();
-    target.street = addressLine.trim();
-  }
-
-  if (landmark !== undefined) {
-    target.landmark = typeof landmark === "string" ? landmark.trim() : "";
-    target.area = target.landmark;
-  }
-
-  if (city !== undefined) {
-    if (typeof city !== "string" || city.trim().length < 2) {
-      return res.status(400).json({ error: { message: "City must be at least 2 characters." } });
-    }
-    target.city = city.trim();
-  }
-
-  if (state !== undefined) {
-    if (typeof state !== "string" || state.trim().length < 2) {
-      return res.status(400).json({ error: { message: "State must be at least 2 characters." } });
-    }
-    target.state = state.trim();
-  }
-
-  if (postalCode !== undefined) {
-    if (typeof postalCode !== "string" || !/^[\w\d\s-]{3,10}$/.test(postalCode.trim())) {
-      return res.status(400).json({ error: { message: "Postal code must be valid." } });
-    }
-    target.postalCode = postalCode.trim();
-  }
-
-  if (addressType !== undefined) {
-    const validTypes = ["Home", "Work", "Other"];
-    target.addressType = validTypes.includes(addressType) ? addressType : "Home";
-    target.label = target.addressType;
-  }
-
-  if (isDefault) {
-    existing.forEach((a) => { a.isDefault = a.id === req.params.id; });
-  }
-
-  target.updatedAt = new Date().toISOString();
-  customerAddressVault.set(customerId, existing);
-
-  res.json({ address: target, addresses: existing, message: "Address updated successfully." });
-});
-
-router.patch("/customer/addresses/:id/default", firebaseAuthMiddleware, async (req, res) => {
-  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
-  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
-    return res.status(403).json({ error: { message: "Unauthorized." } });
-  }
-
-  const customerId = req.user.uid || req.user.id || req.user.email;
-  const existing = customerAddressVault.get(customerId) || [];
-  const target = existing.find((a) => a.id === req.params.id);
-  if (!target) {
-    return res.status(404).json({ error: { message: "Address not found." } });
-  }
-
-  existing.forEach((a) => {
-    a.isDefault = a.id === req.params.id;
-  });
-
-  customerAddressVault.set(customerId, existing);
-  res.json({ address: target, addresses: existing, message: "Default address updated." });
-});
-
-router.delete("/customer/addresses/:id", firebaseAuthMiddleware, async (req, res) => {
-  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
-  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
-    return res.status(403).json({ error: { message: "Unauthorized." } });
-  }
-
-  const customerId = req.user.uid || req.user.id || req.user.email;
-  const existing = customerAddressVault.get(customerId) || [];
-  const index = existing.findIndex((a) => a.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ error: { message: "Address not found." } });
-  }
-
-  const wasDefault = existing[index].isDefault;
-  existing.splice(index, 1);
-  if (wasDefault && existing.length > 0) {
-    existing[0].isDefault = true;
-  }
-
-  customerAddressVault.set(customerId, existing);
-  res.json({ success: true, addresses: existing, message: "Address deleted." });
-});
-
 router.get("/customer/settings", firebaseAuthMiddleware, async (req, res) => {
   const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
   if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
@@ -1343,6 +1144,7 @@ router.post("/customer/tickets/:ticketId/reply", firebaseAuthMiddleware, async (
 });
 
 router.use("/customer", customerRoutes);
+router.use("/saved-providers", savedProvidersRoutes);
 router.get("/categories", customerController.getCategories);
 
 router.post("/appointments", (req, res, next) => {
@@ -1366,7 +1168,7 @@ router.get("/appointments", (req, res, next) => {
         return next();
       }
       const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
-      if (role === "CUSTOMER") {
+      if (role === "CUSTOMER" || !role || role === "USER") {
         return customerController.getCustomerAppointments(req, res, next);
       }
       return next();
@@ -1382,7 +1184,7 @@ router.get("/appointments/:id", (req, res, next) => {
         return next();
       }
       const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
-      if (role === "CUSTOMER") {
+      if (role === "CUSTOMER" || !role || role === "USER") {
         return customerController.getCustomerAppointmentById(req, res, next);
       }
       return next();
@@ -1398,7 +1200,7 @@ router.put("/appointments/:id", (req, res, next) => {
         return next(authErr);
       }
       const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
-      if (role === "CUSTOMER") {
+      if (role === "CUSTOMER" || !role || role === "USER") {
         return customerController.rescheduleAppointment(req, res, next);
       }
       return next();
@@ -1414,7 +1216,7 @@ router.patch("/appointments/:id/status", (req, res, next) => {
         return next(authErr);
       }
       const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
-      if (role === "CUSTOMER") {
+      if (role === "CUSTOMER" || !role || role === "USER") {
         return customerController.updateAppointmentStatus(req, res, next);
       }
       return next();
@@ -1430,7 +1232,7 @@ router.post("/appointments/:id/cancel", (req, res, next) => {
         return next(authErr);
       }
       const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
-      if (role === "CUSTOMER") {
+      if (role === "CUSTOMER" || !role || role === "USER") {
         return customerController.cancelAppointment(req, res, next);
       }
       return next();
@@ -1446,7 +1248,7 @@ router.delete("/appointments/:id", (req, res, next) => {
         return next(authErr);
       }
       const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
-      if (role === "CUSTOMER") {
+      if (role === "CUSTOMER" || !role || role === "USER") {
         return customerController.cancelAppointment(req, res, next);
       }
       return next();
@@ -1492,6 +1294,19 @@ router.get("/branches", (req, res, next) => {
     });
   }
   return browseServicesController.getBranches(req, res, next);
+});
+
+router.get("/branches/:id", (req, res, next) => {
+  if (req.headers.authorization) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      const role = (req.user?.role || req.user?.user?.role || "").toUpperCase();
+      if (!authErr && role !== "CUSTOMER" && role !== "") {
+        return next();
+      }
+      return browseServicesController.getBranchById(req, res, next);
+    });
+  }
+  return browseServicesController.getBranchById(req, res, next);
 });
 
 router.get("/staff", (req, res, next) => {

@@ -5,6 +5,7 @@ const router = Router();
 
 router.get("/categories", browseServicesController.getCategories);
 router.get("/branches", browseServicesController.getBranches);
+router.get("/branches/:id", browseServicesController.getBranchById);
 router.get("/services", browseServicesController.getServices);
 router.get("/services/:id", browseServicesController.getServiceById);
 

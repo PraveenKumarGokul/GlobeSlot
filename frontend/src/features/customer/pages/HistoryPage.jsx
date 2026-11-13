@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   CreditCard,
@@ -714,7 +714,6 @@ export default function HistoryPage() {
                       const CatIcon = getCategoryIcon(tx.serviceCategory)
                       const stBadge = getStatusBadge(tx.status)
                       const StIcon = stBadge.icon
-                      const canRetry = tx.status === 'Failed' || tx.status === 'Pending'
                       return (
                         <tr key={tx.id} className="hover:bg-slate-50/70 transition-colors">
                           <td className="py-3.5 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
@@ -748,35 +747,15 @@ export default function HistoryPage() {
                               <span>{stBadge.label}</span>
                             </span>
                           </td>
-                          <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => setSelectedDetails(tx)}
-                              className="px-2.5 py-1 rounded-lg text-slate-600 hover:bg-slate-100 font-semibold text-[11px] cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg text-slate-700 bg-slate-100 hover:bg-slate-200 font-semibold text-xs transition cursor-pointer"
                               title="View Transaction Details"
                             >
                               Details
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => downloadInvoiceFile(tx)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-slate-600 hover:bg-slate-100 font-semibold text-[11px] cursor-pointer"
-                              title="Download Tax Invoice"
-                            >
-                              <Download className="w-3 h-3" />
-                              <span>Invoice</span>
-                            </button>
-                            {canRetry && (
-                              <button
-                                type="button"
-                                onClick={() => setRetryItem(tx)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-blue-600 hover:bg-blue-50 font-semibold text-[11px] cursor-pointer"
-                                title="Retry or Pay Online"
-                              >
-                                <RefreshCw className="w-3 h-3" />
-                                <span>Pay Now</span>
-                              </button>
-                            )}
                           </td>
                         </tr>
                       )
@@ -787,70 +766,6 @@ export default function HistoryPage() {
             </section>
           )}
 
-          {filteredTransactions.length > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-200/80 text-xs text-slate-600">
-              <div className="flex items-center gap-3">
-                <span>
-                  Showing <strong>{Math.min(filteredTransactions.length, (currentPage - 1) * pageSize + 1)}</strong> to{' '}
-                  <strong>{Math.min(filteredTransactions.length, currentPage * pageSize)}</strong> of{' '}
-                  <strong>{filteredTransactions.length}</strong> transactions
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-slate-400">Rows:</span>
-                  <ThemedSelect
-                    value={pageSize}
-                    onChange={(val) => setPageSize(Number(val))}
-                    buttonClassName="h-7 px-2 text-xs rounded-lg"
-                    options={PAGE_SIZE_OPTIONS.map((opt) => ({ value: opt, label: String(opt) }))}
-                  />
-                </div>
-              </div>
-
-              {totalPages > 1 && (
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage(1)}
-                    disabled={currentPage === 1}
-                    className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    aria-label="First page"
-                  >
-                    <ChevronsLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                    className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <span className="px-3 py-1 font-semibold text-slate-700">
-                    Page {currentPage} of {totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
-                    className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage(totalPages)}
-                    disabled={currentPage === totalPages}
-                    className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    aria-label="Last page"
-                  >
-                    <ChevronsRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
 
       {selectedDetails && (
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">

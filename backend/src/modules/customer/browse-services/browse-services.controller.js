@@ -35,6 +35,21 @@ async function getBranches(req, res, next) {
   }
 }
 
+async function getBranchById(req, res, next) {
+  try {
+    const id = typeof req.params.id === "string" ? req.params.id.trim() : "";
+    if (!id) {
+      const error = new Error("Branch identifier is required.");
+      error.statusCode = 400;
+      throw error;
+    }
+    const result = await browseServicesService.getBrowseBranchById(id);
+    return res.json(result);
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function getCategories(req, res, next) {
   try {
     const result = await browseServicesService.getBrowseCategories();
@@ -48,6 +63,7 @@ module.exports = {
   getServices,
   getServiceById,
   getBranches,
+  getBranchById,
   getCategories,
 };
 

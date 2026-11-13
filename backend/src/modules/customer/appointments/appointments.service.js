@@ -245,7 +245,28 @@ async function getServices(queryParams = {}) {
     const dbServices = await prisma.service.findMany({
       where: { isActive: true },
       include: {
-        business: true,
+        business: {
+          include: {
+            branches: {
+              where: { status: "ACTIVE" },
+              include: {
+                operatingHours: { orderBy: { weekday: "asc" } },
+              },
+            },
+          },
+        },
+        staffServices: {
+          include: {
+            staffProfile: {
+              select: {
+                id: true,
+                displayName: true,
+                designation: true,
+                isActive: true,
+              },
+            },
+          },
+        },
       },
       orderBy: { name: "asc" },
     });
@@ -253,7 +274,18 @@ async function getServices(queryParams = {}) {
     if (dbServices.length > 0) {
       services = dbServices.map((s) => {
         const category = deriveCategoryFromBusiness(s.business);
-        const priceNum = Math.max(20, Math.round(s.pricePaise / 100));
+        const branch = (s.business?.branches || [])[0];
+        const settings = (s.business?.settings && typeof s.business.settings === "object") ? s.business.settings : {};
+        const priceNum = Math.max(20, Math.round((s.pricePaise || 5000) / 100));
+        const fullLocation = branch?.address?.street
+          ? `${branch.address.street}${branch.address.city ? `, ${branch.address.city}` : ""}`
+          : (settings.address || "Central Healthcare & Service Hub");
+        const city = branch?.address?.city || "Bengaluru";
+
+        const assignedStaff = (s.staffServices || [])
+          .filter(({ staffProfile }) => staffProfile && staffProfile.isActive)
+          .map(({ staffProfile }) => staffProfile.displayName || "Attending Specialist");
+
         return {
           id: s.id,
           name: s.name,
@@ -261,17 +293,23 @@ async function getServices(queryParams = {}) {
           serviceType: s.name.split(" ")[0] || "Consultation",
           duration: `${s.durationMinutes || 30} mins`,
           durationMinutes: s.durationMinutes || 30,
-          price: `$${priceNum}`,
+          price: `₹${priceNum}`,
+          priceFormatted: `₹${priceNum}`,
           priceNumber: priceNum,
           pricePaise: s.pricePaise,
           businessName: s.business?.name || "Main Health Center",
           businessId: s.businessId,
-          rating: 4.9,
-          reviewsCount: 95,
+          branchName: branch?.name || s.business?.name || "Main Center",
+          location: fullLocation,
+          city,
+          rating: typeof settings.rating === "number" ? settings.rating : 4.9,
+          reviewsCount: settings.reviewsCount || 95,
           locationMode: "In-Person & Telehealth",
-          availabilityStatus: "Today",
-          image: "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80",
+          availabilityStatus: "Available Today",
+          image: settings.image || "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80",
           description: s.description || "Certified clinical examination and assessment.",
+          specialists: assignedStaff.length > 0 ? assignedStaff : ["Verified Specialist Practitioner"],
+          assignedStaff,
         };
       });
     }
@@ -558,6 +596,33 @@ function formatCustomerAppointment(a) {
   const firstHistory = Array.isArray(a.statusHistory) && a.statusHistory.length > 0 ? a.statusHistory[0] : null;
   const notes = firstHistory?.reason || "";
 
+  const payments = Array.isArray(a.payments)
+    ? a.payments.map((p) => ({
+        id: p.id,
+        amountPaise: p.amountPaise,
+        amount: `₹${(p.amountPaise / 100).toLocaleString("en-IN")}`,
+        paymentMethod: p.paymentMethod,
+        status: p.status,
+        providerPaymentId: p.providerPaymentId,
+        paidAt: p.paidAt,
+      }))
+    : [];
+
+  const statusHistory = Array.isArray(a.statusHistory)
+    ? a.statusHistory.map((h) => ({
+        id: h.id,
+        previousStatus: h.previousStatus,
+        newStatus: h.newStatus,
+        changedBy: h.changedBy,
+        reason: h.reason,
+        createdAt: h.createdAt,
+      }))
+    : [];
+
+  const branchAddress = a.branch?.address
+    ? `${a.branch.name || "Branch"} • ${a.branch.address}`
+    : null;
+
   return {
     id: a.id,
     service: a.service?.name || "Service Consultation",
@@ -573,12 +638,13 @@ function formatCustomerAppointment(a) {
     customerId: a.customerId,
     customerEmail: a.customer?.email || null,
     customerName: a.customer?.fullName || null,
+    customerUserId: a.customer?.userId || null,
     date: dateStr,
     dateFormatted,
     time: slotDisplay,
     duration: `${durationMin} mins`,
     mode: "In-Person",
-    location: a.business?.name ? `${a.business.name} • Main Facility` : "Central Clinic Branch",
+    location: branchAddress || (a.business?.name ? `${a.business.name} • Main Facility` : "Central Clinic Branch"),
     meetingLink: null,
     price: priceDisplay,
     priceNumber: a.price || 50,
@@ -586,89 +652,107 @@ function formatCustomerAppointment(a) {
     rawStatus: status.toLowerCase(),
     paymentStatus,
     notes,
+    branchId: a.branchId || null,
+    branchName: a.branch?.name || null,
+    branch: a.branch
+      ? {
+          id: a.branch.id,
+          name: a.branch.name,
+          address: a.branch.address,
+          phone: a.branch.phone,
+        }
+      : null,
+    timezone: a.business?.timezone || "UTC",
+    payments,
+    statusHistory,
     startTime: a.startTime,
     endTime: a.endTime,
     createdAt: a.createdAt || start.toISOString(),
   };
 }
 
-async function getCustomerAppointments(req, query = {}) {
+async function resolveEffectiveUserAndCustomerIds(req) {
   const userId = req.user?.id;
-  const userEmail = req.user?.email ? req.user.email.toLowerCase() : "";
+  const userEmail = (req.user?.email || "").toLowerCase();
+  const firebaseUid = req.user?.uid;
 
-  let appointments = [];
-  try {
-    const customerRecords = await prisma.customer.findMany({
+  let effectiveUserId = null;
+  if (userId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+    effectiveUserId = userId;
+  } else if (userEmail || firebaseUid) {
+    const foundUser = await prisma.user.findFirst({
       where: {
         OR: [
-          ...(userId ? [{ userId }] : []),
-          ...(userEmail ? [{ email: userEmail }] : []),
+          ...(userEmail ? [{ email: { equals: userEmail, mode: "insensitive" } }] : []),
+          ...(firebaseUid ? [{ firebaseUuid: firebaseUid }] : []),
         ],
       },
       select: { id: true },
     });
-
-    const customerIds = customerRecords.map((c) => c.id);
-
-    if (customerIds.length > 0) {
-      const whereClause = {
-        customerId: { in: customerIds },
-      };
-
-      if (query.status && query.status !== "All") {
-        const s = query.status.toUpperCase();
-        if (s === "UPCOMING") {
-          whereClause.status = { in: ["CONFIRMED", "PENDING"] };
-        } else if (s === "COMPLETED") {
-          whereClause.status = "COMPLETED";
-        } else if (s === "CANCELLED") {
-          whereClause.status = "CANCELLED";
-        } else if (s === "PENDING") {
-          whereClause.status = "PENDING";
-        }
-      }
-
-      if (query.date) {
-        const startOfDay = new Date(`${query.date}T00:00:00.000Z`);
-        const endOfDay = new Date(`${query.date}T23:59:59.999Z`);
-        whereClause.startTime = {
-          gte: startOfDay,
-          lte: endOfDay,
-        };
-      }
-
-      const dbAppointments = await prisma.appointment.findMany({
-        where: whereClause,
-        include: {
-          service: true,
-          business: true,
-          staffProfile: true,
-          staff: { select: { fullName: true, email: true } },
-          customer: true,
-          payments: { orderBy: { paidAt: "desc" } },
-          statusHistory: { orderBy: { createdAt: "desc" } },
-        },
-        orderBy: { startTime: query.sortBy === "date-asc" ? "asc" : "desc" },
-      });
-
-      appointments = dbAppointments.map(formatCustomerAppointment);
-
-      if (query.category && query.category !== "All Categories") {
-        appointments = appointments.filter((item) => item.category === query.category);
-      }
-
-      if (query.search && query.search.trim()) {
-        const q = query.search.trim().toLowerCase();
-        appointments = appointments.filter((item) =>
-          item.service.toLowerCase().includes(q) ||
-          item.businessName.toLowerCase().includes(q) ||
-          item.specialist.toLowerCase().includes(q) ||
-          item.id.toLowerCase().includes(q) ||
-          item.category.toLowerCase().includes(q) ||
-          item.location.toLowerCase().includes(q)
-        );
-      }
+    if (foundUser) {
+      effectiveUserId = foundUser.id;
     }
+  }
+
+  const customerRecords = await prisma.customer.findMany({
+    where: {
+      OR: [
+        ...(effectiveUserId ? [{ userId: effectiveUserId }] : []),
+        ...(userEmail ? [{ email: { equals: userEmail, mode: "insensitive" } }] : []),
+      ],
+    },
+    select: { id: true },
+  });
+
+  const customerIds = customerRecords.map((c) => c.id);
+  return { effectiveUserId, customerIds, userEmail };
+}
+
+async function getCustomerAppointments(req, query = {}) {
+  const { customerIds } = await resolveEffectiveUserAndCustomerIds(req);
+
+  if (customerIds.length === 0) {
+    const emptyCounts = {
+      total: 0,
+      upcoming: 0,
+      completed: 0,
+      cancelled: 0,
+      pending: 0,
+      rejected: 0,
+    };
+    return {
+      appointments: [],
+      data: [],
+      counts: emptyCounts,
+      pagination: {
+        page: 1,
+        limit: 50,
+        total: 0,
+        totalPages: 1,
+      },
+    };
+  }
+
+  let appointments = [];
+  try {
+    const dbAppointments = await prisma.appointment.findMany({
+      where: {
+        customerId: { in: customerIds },
+      },
+      include: {
+        service: true,
+        business: true,
+        branch: true,
+        staffProfile: { include: { user: true } },
+        staff: { select: { fullName: true, email: true } },
+        customer: true,
+        payments: { orderBy: { paidAt: "desc" } },
+        statusHistory: { orderBy: { createdAt: "desc" } },
+      },
+      orderBy: { startTime: "desc" },
+    });
+
+    appointments = dbAppointments.map(formatCustomerAppointment);
   } catch {
     appointments = [];
   }
@@ -682,29 +766,69 @@ async function getCustomerAppointments(req, query = {}) {
     rejected: appointments.filter((b) => b.status === "Rejected").length,
   };
 
+  let filtered = appointments;
+
+  if (query.status && query.status !== "All") {
+    filtered = filtered.filter((item) => item.status.toLowerCase() === query.status.toLowerCase());
+  }
+
+  if (query.category && query.category !== "All Categories" && query.category !== "All") {
+    filtered = filtered.filter((item) => categoryMatches(item.category, query.category));
+  }
+
+  if (query.date) {
+    filtered = filtered.filter((item) => item.date === query.date);
+  }
+
+  if (query.search && query.search.trim()) {
+    const q = query.search.trim().toLowerCase();
+    filtered = filtered.filter((item) =>
+      item.service.toLowerCase().includes(q) ||
+      item.businessName.toLowerCase().includes(q) ||
+      item.specialist.toLowerCase().includes(q) ||
+      item.id.toLowerCase().includes(q) ||
+      item.category.toLowerCase().includes(q) ||
+      item.location.toLowerCase().includes(q)
+    );
+  }
+
+  if (query.sortBy === "date-asc") {
+    filtered.sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
+  } else if (query.sortBy === "date-desc") {
+    filtered.sort((a, b) => new Date(b.startTime) - new Date(a.startTime));
+  } else if (query.sortBy === "price-asc") {
+    filtered.sort((a, b) => (a.priceNumber || 0) - (b.priceNumber || 0));
+  } else if (query.sortBy === "price-desc") {
+    filtered.sort((a, b) => (b.priceNumber || 0) - (a.priceNumber || 0));
+  } else if (query.sortBy === "name") {
+    filtered.sort((a, b) => a.service.localeCompare(b.service));
+  }
+
+  const page = query.page || 1;
+  const limit = query.limit || 50;
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const paginated = (query.page !== undefined || query.pageSize !== undefined)
+    ? filtered.slice((page - 1) * limit, page * limit)
+    : filtered;
+
   return {
-    appointments,
-    data: appointments,
+    appointments: paginated,
+    data: paginated,
     counts,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+    },
   };
 }
 
 async function getCustomerAppointmentById(req, appointmentId) {
-  const userId = req.user?.id;
-  const userEmail = req.user?.email ? req.user.email.toLowerCase() : "";
+  const { customerIds } = await resolveEffectiveUserAndCustomerIds(req);
 
   try {
-    const customerRecords = await prisma.customer.findMany({
-      where: {
-        OR: [
-          ...(userId ? [{ userId }] : []),
-          ...(userEmail ? [{ email: userEmail }] : []),
-        ],
-      },
-      select: { id: true },
-    });
-    const customerIds = customerRecords.map((c) => c.id);
-
     const a = await prisma.appointment.findFirst({
       where: {
         id: appointmentId,
@@ -713,7 +837,8 @@ async function getCustomerAppointmentById(req, appointmentId) {
       include: {
         service: true,
         business: true,
-        staffProfile: true,
+        branch: true,
+        staffProfile: { include: { user: true } },
         staff: { select: { fullName: true, email: true } },
         customer: true,
         payments: { orderBy: { paidAt: "desc" } },
@@ -738,19 +863,7 @@ async function getCustomerAppointmentById(req, appointmentId) {
 }
 
 async function rescheduleCustomerAppointment(req, appointmentId, rescheduleData) {
-  const userId = req.user?.id;
-  const userEmail = req.user?.email ? req.user.email.toLowerCase() : "";
-
-  const customerRecords = await prisma.customer.findMany({
-    where: {
-      OR: [
-        ...(userId ? [{ userId }] : []),
-        ...(userEmail ? [{ email: userEmail }] : []),
-      ],
-    },
-    select: { id: true },
-  });
-  const customerIds = customerRecords.map((c) => c.id);
+  const { effectiveUserId, customerIds } = await resolveEffectiveUserAndCustomerIds(req);
 
   const appointment = await prisma.appointment.findFirst({
     where: {
@@ -772,6 +885,12 @@ async function rescheduleCustomerAppointment(req, appointmentId, rescheduleData)
 
   if (appointment.status === "COMPLETED") {
     const err = new Error("Completed appointments cannot be rescheduled.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (appointment.status === "CANCELLED") {
+    const err = new Error("Cancelled appointments cannot be rescheduled.");
     err.statusCode = 400;
     throw err;
   }
@@ -812,25 +931,27 @@ async function rescheduleCustomerAppointment(req, appointmentId, rescheduleData)
     throw err;
   }
 
-  if (appointment.staffProfileId) {
-    const conflictBooking = await prisma.appointment.findFirst({
-      where: {
-        staffProfileId: appointment.staffProfileId,
-        id: { not: appointment.id },
-        status: { not: "CANCELLED" },
-        startTime: { lt: newEnd },
-        endTime: { gt: newStart },
-      },
-    });
+  const actorUserId = effectiveUserId || appointment.staffId;
 
-    if (conflictBooking) {
-      const conflictErr = new Error("The selected time slot has a schedule conflict. Please choose another slot.");
-      conflictErr.statusCode = 409;
-      throw conflictErr;
+  await withSerializablePlanTransaction(prisma, async (tx) => {
+    if (appointment.staffProfileId) {
+      const conflictBooking = await tx.appointment.findFirst({
+        where: {
+          staffProfileId: appointment.staffProfileId,
+          id: { not: appointment.id },
+          status: { not: "CANCELLED" },
+          startTime: { lt: newEnd },
+          endTime: { gt: newStart },
+        },
+      });
+
+      if (conflictBooking) {
+        const conflictErr = new Error("The selected time slot has a schedule conflict. Please choose another slot.");
+        conflictErr.statusCode = 409;
+        throw conflictErr;
+      }
     }
-  }
 
-  await prisma.$transaction(async (tx) => {
     await tx.appointment.update({
       where: { id: appointment.id },
       data: {
@@ -845,7 +966,7 @@ async function rescheduleCustomerAppointment(req, appointmentId, rescheduleData)
         appointmentId: appointment.id,
         previousStatus: appointment.status,
         newStatus: "CONFIRMED",
-        changedBy: userId || appointment.staffId,
+        changedBy: actorUserId,
         reason: rescheduleData.reason || `Rescheduled by customer to ${newStart.toISOString()}`,
       },
     });
@@ -860,7 +981,7 @@ async function rescheduleCustomerAppointment(req, appointmentId, rescheduleData)
         category: "Booking Updates",
         type: "appointment_rescheduled",
         severity: "info",
-        actionUrl: "/customer/appointments",
+        actionUrl: "/customer/bookings",
         entityType: "APPOINTMENT",
         entityId: appointment.id,
       });
@@ -885,24 +1006,16 @@ async function rescheduleCustomerAppointment(req, appointmentId, rescheduleData)
 }
 
 async function cancelCustomerAppointment(req, appointmentId, cancelData) {
-  const userId = req.user?.id;
-  const userEmail = req.user?.email ? req.user.email.toLowerCase() : "";
-
-  const customerRecords = await prisma.customer.findMany({
-    where: {
-      OR: [
-        ...(userId ? [{ userId }] : []),
-        ...(userEmail ? [{ email: userEmail }] : []),
-      ],
-    },
-    select: { id: true },
-  });
-  const customerIds = customerRecords.map((c) => c.id);
+  const { effectiveUserId, customerIds } = await resolveEffectiveUserAndCustomerIds(req);
 
   const appointment = await prisma.appointment.findFirst({
     where: {
       id: appointmentId,
       customerId: { in: customerIds },
+    },
+    include: {
+      service: true,
+      business: true,
     },
   });
 
@@ -922,6 +1035,8 @@ async function cancelCustomerAppointment(req, appointmentId, cancelData) {
     return getCustomerAppointmentById(req, appointmentId);
   }
 
+  const actorUserId = effectiveUserId || appointment.staffId;
+
   await prisma.$transaction(async (tx) => {
     await tx.appointment.update({
       where: { id: appointment.id },
@@ -933,7 +1048,7 @@ async function cancelCustomerAppointment(req, appointmentId, cancelData) {
         appointmentId: appointment.id,
         previousStatus: appointment.status,
         newStatus: "CANCELLED",
-        changedBy: userId || appointment.staffId,
+        changedBy: actorUserId,
         reason: cancelData?.reason || "Cancelled by customer",
       },
     });
@@ -945,15 +1060,15 @@ async function cancelCustomerAppointment(req, appointmentId, cancelData) {
   });
 
   try {
-    if (userId) {
+    if (effectiveUserId) {
       await notificationService.createNotification({
-        userId,
+        userId: effectiveUserId,
         title: "Appointment Cancelled",
         message: "Your appointment has been cancelled successfully.",
         category: "Booking Updates",
         type: "appointment_cancelled",
         severity: "warning",
-        actionUrl: "/customer/appointments",
+        actionUrl: "/customer/bookings",
         entityType: "APPOINTMENT",
         entityId: appointment.id,
       });
@@ -979,28 +1094,20 @@ async function cancelCustomerAppointment(req, appointmentId, cancelData) {
 
 async function updateCustomerAppointmentStatus(req, appointmentId, statusData) {
   const targetStatus = (statusData.status || "").toUpperCase();
-  if (targetStatus === "CANCELLED") {
+  if (targetStatus === "CANCELLED" || targetStatus === "CANCEL") {
     return cancelCustomerAppointment(req, appointmentId, { reason: statusData.reason || "Cancelled by customer" });
   }
 
-  const userId = req.user?.id;
-  const userEmail = req.user?.email ? req.user.email.toLowerCase() : "";
-
-  const customerRecords = await prisma.customer.findMany({
-    where: {
-      OR: [
-        ...(userId ? [{ userId }] : []),
-        ...(userEmail ? [{ email: userEmail }] : []),
-      ],
-    },
-    select: { id: true },
-  });
-  const customerIds = customerRecords.map((c) => c.id);
+  const { effectiveUserId, customerIds } = await resolveEffectiveUserAndCustomerIds(req);
 
   const appointment = await prisma.appointment.findFirst({
     where: {
       id: appointmentId,
       customerId: { in: customerIds },
+    },
+    include: {
+      service: true,
+      business: true,
     },
   });
 
@@ -1015,6 +1122,8 @@ async function updateCustomerAppointmentStatus(req, appointmentId, statusData) {
   else if (targetStatus.includes("CONFIRM") || targetStatus.includes("UPCOMING")) dbStatus = "CONFIRMED";
   else if (targetStatus.includes("COMPLET")) dbStatus = "COMPLETED";
 
+  const actorUserId = effectiveUserId || appointment.staffId;
+
   await prisma.$transaction(async (tx) => {
     await tx.appointment.update({
       where: { id: appointment.id },
@@ -1026,7 +1135,7 @@ async function updateCustomerAppointmentStatus(req, appointmentId, statusData) {
         appointmentId: appointment.id,
         previousStatus: appointment.status,
         newStatus: dbStatus,
-        changedBy: userId || appointment.staffId,
+        changedBy: actorUserId,
         reason: statusData.reason || `Status updated to ${dbStatus}`,
       },
     });
@@ -1289,7 +1398,7 @@ async function createAppointmentBooking(req, bookingData) {
         category: "Booking Updates",
         type: "appointment_booked",
         severity: "success",
-        actionUrl: "/customer/appointments",
+        actionUrl: "/customer/bookings",
         entityType: "APPOINTMENT",
         entityId: createdAppointment.id,
       });

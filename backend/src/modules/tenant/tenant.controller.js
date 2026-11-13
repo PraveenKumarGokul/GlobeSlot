@@ -351,7 +351,7 @@ async function updateAppointmentStatus(req, res) {
         category: "Booking Updates",
         type: `appointment_${status.toLowerCase()}`,
         severity: status === "CANCELLED" ? "warning" : "info",
-        actionUrl: "/customer/appointments",
+        actionUrl: "/customer/bookings",
         entityType: "APPOINTMENT",
         entityId: appointment.id,
       });

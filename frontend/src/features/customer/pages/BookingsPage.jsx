@@ -5,40 +5,29 @@ import {
   CalendarDays,
   RotateCw,
   X,
-  Clock,
   Clock3,
-  MapPin,
   UserRound,
-  FileText,
   Star,
-  Check,
-  Send,
   AlertTriangle,
   RotateCcw,
   Search,
-  Filter,
   Building2,
   Video,
   Layers,
   Store,
   Stethoscope,
-  Headphones,
   Pill,
   CheckCircle2,
   XCircle,
   AlertCircle,
-  CreditCard,
   ExternalLink,
   Info,
   Calendar,
-  ArrowUpDown,
   Download,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  ShieldCheck,
-  FileCheck
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
@@ -49,159 +38,12 @@ const STATUS_FILTERS = ['All', 'Upcoming', 'Completed', 'Cancelled', 'Pending', 
 const CATEGORY_FILTERS = ['All Categories', 'Shops', 'Hospitals', 'Clinics', 'Service Desks', 'Pharmacies']
 const PAGE_SIZE_OPTIONS = [5, 10, 20]
 
-const DEFAULT_SEED_BOOKINGS = [
-  {
-    id: 'GS-89104',
-    service: 'Comprehensive Cardiac Evaluation',
-    serviceCategory: 'Hospitals',
-    category: 'Hospitals',
-    businessName: 'Apex Super Specialty Hospital',
-    specialist: 'Dr. Carol Vance, MD',
-    specialty: 'Senior Cardiologist',
-    date: '2026-11-04',
-    time: '10:00 AM - 10:45 AM',
-    duration: '45 mins',
-    mode: 'In-Person',
-    location: 'Central Avenue, Sector 4 • Block A, Room 302',
-    meetingLink: null,
-    price: '₹1,500',
-    status: 'Upcoming',
-    rawStatus: 'upcoming',
-    paymentStatus: 'Paid Online',
-    notes: 'Please bring past ECG reports and fasting blood sugar test data.'
-  },
-  {
-    id: 'GS-89105',
-    service: 'Bespoke Suit Tailoring & Fitting',
-    serviceCategory: 'Shops',
-    category: 'Shops',
-    businessName: 'Regal Clothiers & Stylists',
-    specialist: 'Marcus Vance',
-    specialty: 'Master Tailor',
-    date: '2026-11-06',
-    time: '02:30 PM - 03:15 PM',
-    duration: '45 mins',
-    mode: 'In-Person',
-    location: 'Phoenix Mall Complex • 2nd Floor Luxury Wing',
-    meetingLink: null,
-    price: '₹850',
-    status: 'Upcoming',
-    rawStatus: 'upcoming',
-    paymentStatus: 'Awaiting Payment on Arrival',
-    notes: 'Custom double-breasted formal blazer fitting.'
-  },
-  {
-    id: 'GS-88412',
-    service: 'Pediatric Health Wellness Check',
-    serviceCategory: 'Clinics',
-    category: 'Clinics',
-    businessName: 'CareWell Polyclinic & Diagnostics',
-    specialist: 'Dr. Evelyn Reed',
-    specialty: 'Consultant Pediatrician',
-    date: '2026-10-28',
-    time: '11:00 AM - 11:30 AM',
-    duration: '30 mins',
-    mode: 'In-Person',
-    location: 'Green Park Road, Bengaluru',
-    meetingLink: null,
-    price: '₹600',
-    status: 'Completed',
-    rawStatus: 'completed',
-    paymentStatus: 'Paid Online',
-    notes: 'Routine seasonal flu vaccination completed.'
-  },
-  {
-    id: 'GS-87920',
-    service: 'Citizen Digital ID Documentation',
-    serviceCategory: 'Service Desks',
-    category: 'Service Desks',
-    businessName: 'City Municipal Civic Center',
-    specialist: 'Officer Julian Drake',
-    specialty: 'Desk Officer',
-    date: '2026-10-20',
-    time: '03:00 PM - 03:20 PM',
-    duration: '20 mins',
-    mode: 'In-Person',
-    location: 'Municipal Civic Tower • 3rd Floor Counter 4',
-    meetingLink: null,
-    price: '₹150',
-    status: 'Completed',
-    rawStatus: 'completed',
-    paymentStatus: 'Paid Online',
-    notes: 'Biometric verification cleared.'
-  },
-  {
-    id: 'GS-89211',
-    service: 'Specialized Prescription Clinical Review',
-    serviceCategory: 'Pharmacies',
-    category: 'Pharmacies',
-    businessName: 'HealthPlus Pharmacy & Wellness',
-    specialist: 'Sarah Jenkins, PharmD',
-    specialty: 'Lead Pharmacist',
-    date: '2026-11-12',
-    time: '04:00 PM - 04:30 PM',
-    duration: '30 mins',
-    mode: 'Video Call',
-    location: 'Online Telehealth Consultation',
-    meetingLink: 'https://meet.google.com/gs-982-call',
-    price: '₹400',
-    status: 'Pending',
-    rawStatus: 'pending',
-    paymentStatus: 'Awaiting Payment on Arrival',
-    notes: 'Reviewing cross-interaction between new allergy and cardiac prescriptions.'
-  },
-  {
-    id: 'GS-88190',
-    service: 'Dermatology Skin Therapy Session',
-    serviceCategory: 'Clinics',
-    category: 'Clinics',
-    businessName: 'DermaGlow Skin & Laser Clinic',
-    specialist: 'Dr. Clara Thorne',
-    specialty: 'Consultant Dermatologist',
-    date: '2026-10-15',
-    time: '01:00 PM - 01:45 PM',
-    duration: '45 mins',
-    mode: 'In-Person',
-    location: 'Lakeview Heights, Suite 12',
-    meetingLink: null,
-    price: '₹1,200',
-    status: 'Cancelled',
-    rawStatus: 'cancelled',
-    paymentStatus: 'Refunded',
-    notes: 'Cancelled due to travel schedule change.'
-  }
-]
-
 function getAppointmentList(payload) {
   if (Array.isArray(payload)) return payload
   if (Array.isArray(payload?.appointments)) return payload.appointments
   if (Array.isArray(payload?.data)) return payload.data
   if (Array.isArray(payload?.data?.appointments)) return payload.data.appointments
   return null
-}
-
-function getStoredCustomerBookings() {
-  try {
-    const raw = localStorage.getItem('globeslot_customer_appointments')
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed
-    }
-  } catch {
-    return DEFAULT_SEED_BOOKINGS
-  }
-  return DEFAULT_SEED_BOOKINGS
-}
-
-function saveCustomerBookings(bookings) {
-  try {
-    localStorage.setItem('globeslot_customer_appointments', JSON.stringify(bookings))
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('globeslot:appointments_updated'))
-    }
-  } catch {
-    void 0
-  }
 }
 
 function getStoredReviews() {
@@ -284,29 +126,40 @@ function toBooking(appointment) {
   const category = normalizeCategory(appointment.serviceCategory || appointment.category || appointment.service?.category)
 
   return {
-    id: appointment.id || appointment._id || `GS-${Math.floor(10000 + Math.random() * 90000)}`,
+    id: appointment.id || appointment._id,
     service: appointment.serviceName || appointment.service?.name || appointment.service || 'Service Consultation',
     serviceCategory: category,
     category,
-    businessName: appointment.businessName || appointment.business?.name || appointment.business || 'Apex Care Network',
-    specialist: appointment.specialist || appointment.staffName || appointment.staff?.fullName || appointment.staff?.name || appointment.provider?.name || appointment.provider || 'Staff Specialist',
-    specialty: appointment.specialty || appointment.staff?.designation || appointment.staffProfile?.designation || 'Certified Specialist',
-    date: start ? start.toISOString().slice(0, 10) : (appointment.dateFormatted || appointment.date || '2026-11-05'),
-    dateFormatted: start ? start.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : (appointment.date || 'Nov 5, 2026'),
-    time: appointment.time || appointment.timeSlot || (start ? start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '10:00 AM - 10:30 AM'),
-    duration: appointment.duration || appointment.durationMinutes || '30 mins',
+    businessName: appointment.businessName || appointment.business?.name || appointment.business || 'Provider',
+    businessId: appointment.businessId,
+    specialist: appointment.specialist || appointment.staffProfile?.displayName || appointment.staff?.fullName || appointment.staffName || appointment.provider?.name || appointment.provider || 'Specialist',
+    specialty: appointment.specialty || appointment.staffProfile?.designation || appointment.staff?.designation || 'Certified Specialist',
+    staffId: appointment.staffId || appointment.staffProfileId,
+    date: start ? start.toISOString().slice(0, 10) : (appointment.dateFormatted || appointment.date || ''),
+    dateFormatted: appointment.dateFormatted || (start ? start.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : (appointment.date || '')),
+    time: appointment.time || appointment.timeSlot || (start ? start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''),
+    duration: appointment.duration || (appointment.durationMinutes ? `${appointment.durationMinutes} mins` : '30 mins'),
     mode: appointment.mode || (appointment.meetingLink ? 'Video Call' : 'In-Person'),
-    location: appointment.location || appointment.locationName || (appointment.mode === 'Video Call' ? 'Virtual Telehealth Suite' : 'Central Clinic Branch'),
+    location: appointment.location || appointment.locationName || (appointment.mode === 'Video Call' ? 'Virtual Telehealth Suite' : 'Main Facility'),
     meetingLink: appointment.meetingLink || (appointment.mode === 'Video Call' ? 'https://meet.google.com/gs-982-call' : null),
-    price: appointment.price ? (typeof appointment.price === 'number' ? `₹${appointment.price.toLocaleString('en-IN')}` : appointment.price) : '₹750',
+    price: appointment.price ? (typeof appointment.price === 'number' ? `₹${appointment.price.toLocaleString('en-IN')}` : appointment.price) : '₹50',
+    priceNumber: typeof appointment.priceNumber === 'number' ? appointment.priceNumber : (Number(String(appointment.price || '').replace(/[^0-9.]/g, '')) || 50),
     status,
     rawStatus: status.toLowerCase(),
     paymentStatus: appointment.paymentStatus || (status === 'Cancelled' ? 'Refunded' : status === 'Pending' ? 'Awaiting Payment on Arrival' : 'Paid Online'),
     notes: appointment.notes || appointment.bookingNote || '',
     customerId: appointment.customerId || null,
     customerEmail: appointment.customerEmail || appointment.customer?.email || null,
-    customerUserId: appointment.customer?.userId || appointment.userId || null,
-    source: appointment.source || (appointment._fromBackend ? 'api' : 'local'),
+    customerUserId: appointment.customerUserId || appointment.customer?.userId || appointment.userId || null,
+    branchId: appointment.branchId || null,
+    branchName: appointment.branchName || appointment.branch?.name || null,
+    timezone: appointment.timezone || 'UTC',
+    payments: Array.isArray(appointment.payments) ? appointment.payments : [],
+    statusHistory: Array.isArray(appointment.statusHistory) ? appointment.statusHistory : [],
+    startTime: appointment.startTime,
+    endTime: appointment.endTime,
+    createdAt: appointment.createdAt,
+    source: 'api',
     start
   }
 }
@@ -365,10 +218,13 @@ function downloadInvoiceFile(booking) {
 export default function BookingsPage() {
   const location = useLocation()
   const isReviewsMode = location.pathname.includes('/reviews')
-  const { user } = useAuth()
+
+  const searchParams = new URLSearchParams(location.search)
+  const initialStatus = searchParams.get('status')
+  const defaultStatus = initialStatus && STATUS_FILTERS.includes(initialStatus) ? initialStatus : 'All'
 
   const [appointments, setAppointments] = useState([])
-  const [activeStatusFilter, setActiveStatusFilter] = useState('All')
+  const [activeStatusFilter, setActiveStatusFilter] = useState(defaultStatus)
   const [activeCategoryFilter, setActiveCategoryFilter] = useState('All Categories')
   const [searchTerm, setSearchTerm] = useState('')
   const [dateFilter, setDateFilter] = useState('')
@@ -406,45 +262,34 @@ export default function BookingsPage() {
   const loadAppointments = useCallback(async () => {
     setLoading(true)
     setError('')
-    const localList = getStoredCustomerBookings().map(toBooking)
 
     try {
-      const response = await appointmentService.getAll()
-      const list = getAppointmentList(response.data)
+      let response
+      try {
+        response = await appointmentService.getCustomerAppointments()
+      } catch {
+        response = await appointmentService.getAll()
+      }
+      const list = getAppointmentList(response?.data)
 
       if (Array.isArray(list)) {
-        const currentUserEmail = (user?.email || '').toLowerCase()
-        const currentUserId = user?.id || user?.uid || ''
-
-        const filteredRemote = list.filter((item) => {
-          if (!currentUserEmail && !currentUserId) return true
-          const cEmail = (item.customerEmail || item.customer?.email || '').toLowerCase()
-          const cId = item.customerId || item.customer?.id || item.customer?.userId || ''
-          if (currentUserEmail && cEmail && cEmail === currentUserEmail) return true
-          if (currentUserId && cId && cId === currentUserId) return true
-          return !cEmail && !cId
-        })
-
-        const mappedRemote = filteredRemote.map((item) => ({ ...toBooking(item), _fromBackend: true }))
-        const combined = [...localList]
-        for (const item of mappedRemote) {
-          const existingIdx = combined.findIndex((c) => c.id === item.id)
-          if (existingIdx >= 0) {
-            combined[existingIdx] = { ...combined[existingIdx], ...item }
-          } else {
-            combined.push(item)
-          }
-        }
-        setAppointments(combined)
+        const mappedRemote = list.map((item) => ({ ...toBooking(item), _fromBackend: true }))
+        setAppointments(mappedRemote)
       } else {
-        setAppointments(localList)
+        setAppointments([])
       }
-    } catch {
-      setAppointments(localList)
+    } catch (err) {
+      setError(
+        err?.response?.data?.message ||
+        err?.response?.data?.error?.message ||
+        err?.message ||
+        'Unable to load appointments from server. Please check your connection and try again.'
+      )
+      setAppointments([])
     } finally {
       setLoading(false)
     }
-  }, [user])
+  }, [])
 
   useEffect(() => {
     loadAppointments()
@@ -452,16 +297,13 @@ export default function BookingsPage() {
 
   useEffect(() => {
     const handleSync = () => {
-      const local = getStoredCustomerBookings().map(toBooking)
-      setAppointments(local)
+      loadAppointments()
     }
-    window.addEventListener('storage', handleSync)
     window.addEventListener('globeslot:appointments_updated', handleSync)
     return () => {
-      window.removeEventListener('storage', handleSync)
       window.removeEventListener('globeslot:appointments_updated', handleSync)
     }
-  }, [])
+  }, [loadAppointments])
 
   const counts = useMemo(() => {
     return {
@@ -503,15 +345,29 @@ export default function BookingsPage() {
     return result
   }, [appointments, activeStatusFilter, activeCategoryFilter, searchTerm, dateFilter, sortBy])
 
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [activeStatusFilter, activeCategoryFilter, searchTerm, dateFilter, sortBy, pageSize])
 
-  const totalPages = Math.max(1, Math.ceil(filteredAppointments.length / pageSize))
   const paginatedAppointments = useMemo(() => {
     const startIdx = (currentPage - 1) * pageSize
     return filteredAppointments.slice(startIdx, startIdx + pageSize)
   }, [filteredAppointments, currentPage, pageSize])
+
+  const handleOpenDetails = async (app) => {
+    setSelectedDetails(app)
+    try {
+      let res
+      try {
+        res = await appointmentService.getCustomerAppointmentById(app.id)
+      } catch {
+        res = await appointmentService.getById(app.id)
+      }
+      const data = res?.data?.appointment || res?.data?.data || res?.data
+      if (data) {
+        setSelectedDetails((prev) => (prev && prev.id === app.id ? { ...prev, ...toBooking(data) } : prev))
+      }
+    } catch {
+      void 0
+    }
+  }
 
   const handleOpenReschedule = (app) => {
     setRescheduleItem(app)
@@ -521,18 +377,43 @@ export default function BookingsPage() {
   }
 
   const handleCheckAvailability = async (date, time) => {
+    if (!date || !time) return
     setIsCheckingAvailability(true)
     setAvailabilityMessage('')
     try {
-      await new Promise((resolve) => setTimeout(resolve, 350))
-      const hasConflict = appointments.some(
-        (a) =>
-          a.id !== rescheduleItem?.id &&
-          a.date === date &&
-          a.time === time &&
-          !['Cancelled', 'Rejected'].includes(a.status)
-      )
-      if (hasConflict) {
+      let isConflict = false
+      if (rescheduleItem?.businessId) {
+        try {
+          const res = await appointmentService.getAvailableSlots({
+            date,
+            businessId: rescheduleItem.businessId,
+            staffId: rescheduleItem.staffId
+          })
+          const slots = res.data?.slots || []
+          const foundSlot = slots.find((s) => s.time === time)
+          if (foundSlot && (foundSlot.isConflict || foundSlot.status === 'Unavailable')) {
+            isConflict = true
+          }
+        } catch {
+          isConflict = appointments.some(
+            (a) =>
+              a.id !== rescheduleItem?.id &&
+              a.date === date &&
+              a.time === time &&
+              !['Cancelled', 'Rejected'].includes(a.status)
+          )
+        }
+      } else {
+        isConflict = appointments.some(
+          (a) =>
+            a.id !== rescheduleItem?.id &&
+            a.date === date &&
+            a.time === time &&
+            !['Cancelled', 'Rejected'].includes(a.status)
+        )
+      }
+
+      if (isConflict) {
         setAvailabilityMessage('Selected time slot has an active conflict. Please select another slot.')
       } else {
         setAvailabilityMessage('Time slot is available for booking.')
@@ -547,72 +428,47 @@ export default function BookingsPage() {
     setIsRescheduling(true)
     const id = rescheduleItem.id
 
-    const hasConflict = appointments.some(
-      (a) =>
-        a.id !== id &&
-        a.date === rescheduleDate &&
-        a.time === rescheduleTime &&
-        !['Cancelled', 'Rejected'].includes(a.status)
-    )
-
-    if (hasConflict) {
-      setIsRescheduling(false)
-      showNotice('This time slot is no longer available. Please select another time.', 'error')
-      return
-    }
-
-    let savedToBackend = false
     try {
-      await appointmentService.update(id, {
+      let updatedRecord = null
+      try {
+        const res = await appointmentService.rescheduleCustomerAppointment(id, {
+          date: rescheduleDate,
+          time: rescheduleTime,
+          reason: 'Rescheduled by customer'
+        })
+        updatedRecord = res.data?.appointment || res.data?.data || res.data
+      } catch (primaryErr) {
+        if (primaryErr?.response?.status === 409 || primaryErr?.response?.data?.message?.includes('conflict')) {
+          throw primaryErr
+        }
+        const fallbackRes = await appointmentService.update(id, {
+          date: rescheduleDate,
+          time: rescheduleTime,
+          status: 'Upcoming'
+        })
+        updatedRecord = fallbackRes.data?.appointment || fallbackRes.data?.data || fallbackRes.data
+      }
+
+      const formatted = toBooking(updatedRecord || {
+        ...rescheduleItem,
         date: rescheduleDate,
         time: rescheduleTime,
         status: 'Upcoming'
       })
-      savedToBackend = true
-    } catch {
-      savedToBackend = false
-    }
 
-    const formattedDate = new Date(rescheduleDate).toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    })
-
-    const updated = appointments.map((app) =>
-      app.id === id
-        ? {
-            ...app,
-            date: rescheduleDate,
-            dateFormatted: formattedDate,
-            time: rescheduleTime,
-            status: 'Upcoming',
-            rawStatus: 'upcoming'
-          }
-        : app
-    )
-    setAppointments(updated)
-
-    const local = getStoredCustomerBookings()
-    const updatedLocal = local.map((app) =>
-      app.id === id
-        ? {
-            ...app,
-            date: rescheduleDate,
-            dateFormatted: formattedDate,
-            time: rescheduleTime,
-            status: 'Upcoming'
-          }
-        : app
-    )
-    saveCustomerBookings(updatedLocal)
-
-    setIsRescheduling(false)
-    setRescheduleItem(null)
-    if (savedToBackend) {
-      showNotice(`Appointment #${id} successfully rescheduled and verified on the server database.`)
-    } else {
-      showNotice(`Appointment #${id} rescheduled in your session storage. Note: Backend persistence requires an active server session; this record is preserved on your device and reflected across your dashboard.`)
+      setAppointments((prev) =>
+        prev.map((app) => (app.id === id ? { ...app, ...formatted } : app))
+      )
+      setRescheduleItem(null)
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('globeslot:appointments_updated'))
+      }
+      showNotice(`Appointment #${String(id).slice(-8)} successfully rescheduled to ${formatted.dateFormatted || rescheduleDate} at ${rescheduleTime}.`)
+    } catch (err) {
+      const msg = err.response?.data?.message || err.response?.data?.error?.message || err.message || 'The selected slot is unavailable or cannot be rescheduled.'
+      showNotice(msg, 'error')
+    } finally {
+      setIsRescheduling(false)
     }
   }
 
@@ -621,36 +477,41 @@ export default function BookingsPage() {
     setIsCancelling(true)
     const id = cancelItem.id
 
-    let savedToBackend = false
     try {
-      await appointmentService.updateStatus(id, 'CANCELLED')
-      savedToBackend = true
-    } catch {
+      let updatedRecord = null
       try {
-        await appointmentService.cancel(id)
-        savedToBackend = true
+        const res = await appointmentService.cancelCustomerAppointment(id, { reason: cancelReason })
+        updatedRecord = res.data?.appointment || res.data?.data || res.data
       } catch {
-        savedToBackend = false
+        try {
+          const res = await appointmentService.updateStatus(id, 'CANCELLED')
+          updatedRecord = res.data?.appointment || res.data?.data || res.data
+        } catch {
+          const res = await appointmentService.cancel(id)
+          updatedRecord = res.data?.appointment || res.data?.data || res.data
+        }
       }
-    }
 
-    const updated = appointments.map((app) =>
-      app.id === id ? { ...app, status: 'Cancelled', rawStatus: 'cancelled', paymentStatus: 'Refunded' } : app
-    )
-    setAppointments(updated)
+      const formatted = toBooking(updatedRecord || {
+        ...cancelItem,
+        status: 'Cancelled',
+        rawStatus: 'cancelled',
+        paymentStatus: 'Refunded'
+      })
 
-    const local = getStoredCustomerBookings()
-    const updatedLocal = local.map((app) =>
-      app.id === id ? { ...app, status: 'Cancelled', paymentStatus: 'Refunded' } : app
-    )
-    saveCustomerBookings(updatedLocal)
-
-    setIsCancelling(false)
-    setCancelItem(null)
-    if (savedToBackend) {
-      showNotice(`Appointment #${id} cancelled and updated in real time on the server database.`)
-    } else {
-      showNotice(`Appointment #${id} has been cancelled in your session storage. Note: Backend persistence requires an active server session; this record is preserved on your device and reflected across your dashboard.`)
+      setAppointments((prev) =>
+        prev.map((app) => (app.id === id ? { ...app, ...formatted, status: 'Cancelled', rawStatus: 'cancelled', paymentStatus: 'Refunded' } : app))
+      )
+      setCancelItem(null)
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('globeslot:appointments_updated'))
+      }
+      showNotice(`Appointment #${String(id).slice(-8)} cancelled successfully. Any eligible payments have been recorded for refund.`)
+    } catch (err) {
+      const msg = err.response?.data?.message || err.response?.data?.error?.message || err.message || 'Failed to cancel appointment.'
+      showNotice(msg, 'error')
+    } finally {
+      setIsCancelling(false)
     }
   }
 
@@ -735,6 +596,22 @@ export default function BookingsPage() {
             className={`p-1 rounded-md ${noticeType === 'error' ? 'text-rose-700 hover:bg-rose-100' : 'text-emerald-700 hover:bg-emerald-100'}`}
           >
             <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium flex items-center justify-between text-rose-900 shadow-2xs">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadAppointments}
+            className="px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 cursor-pointer"
+          >
+            Retry
           </button>
         </div>
       )}
@@ -1037,7 +914,7 @@ export default function BookingsPage() {
                         </div>
                         <div className="flex items-start justify-between pt-1 border-t border-slate-200/60">
                           <span className="text-slate-400">Location:</span>
-                          <span className="font-medium text-slate-700 text-right max-w-[170px] truncate">
+                          <span className="font-medium text-slate-700 text-right max-w-42.5 truncate">
                             {app.mode === 'Video Call' ? 'Virtual Telehealth Suite' : app.location}
                           </span>
                         </div>
@@ -1075,7 +952,7 @@ export default function BookingsPage() {
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => setSelectedDetails(app)}
+                          onClick={() => handleOpenDetails(app)}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-white hover:shadow-2xs transition cursor-pointer"
                         >
                           <Info className="w-3.5 h-3.5" />
@@ -1135,75 +1012,12 @@ export default function BookingsPage() {
             </div>
           )}
 
-          {filteredAppointments.length > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-200/80 text-xs text-slate-600">
-              <div className="flex items-center gap-3">
-                <span>
-                  Showing <strong>{Math.min(filteredAppointments.length, (currentPage - 1) * pageSize + 1)}</strong> to{' '}
-                  <strong>{Math.min(filteredAppointments.length, currentPage * pageSize)}</strong> of{' '}
-                  <strong>{filteredAppointments.length}</strong> appointments
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-slate-400">Rows:</span>
-                  <ThemedSelect
-                    value={pageSize}
-                    onChange={(val) => setPageSize(Number(val))}
-                    buttonClassName="h-7 px-2 text-xs rounded-lg"
-                    options={PAGE_SIZE_OPTIONS.map((opt) => ({ value: opt, label: String(opt) }))}
-                  />
-                </div>
-              </div>
 
-              {totalPages > 1 && (
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage(1)}
-                    disabled={currentPage === 1}
-                    className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    aria-label="First page"
-                  >
-                    <ChevronsLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                    className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <span className="px-3 py-1 font-semibold text-slate-700">
-                    Page {currentPage} of {totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
-                    className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage(totalPages)}
-                    disabled={currentPage === totalPages}
-                    className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    aria-label="Last page"
-                  >
-                    <ChevronsRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
         </>
       )}
 
       {selectedDetails && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -1233,7 +1047,10 @@ export default function BookingsPage() {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Business / Branch:</span>
-                <span className="font-medium text-slate-800">{selectedDetails.businessName}</span>
+                <span className="font-medium text-slate-800">
+                  {selectedDetails.businessName}
+                  {selectedDetails.branchName ? ` • ${selectedDetails.branchName}` : ''}
+                </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Attending Specialist:</span>
@@ -1253,7 +1070,7 @@ export default function BookingsPage() {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Location:</span>
-                <span className="font-medium text-slate-800 max-w-[240px] text-right truncate">{selectedDetails.location}</span>
+                <span className="font-medium text-slate-800 max-w-60 text-right truncate">{selectedDetails.location}</span>
               </div>
               {selectedDetails.meetingLink && (
                 <div className="flex items-center justify-between bg-blue-50 p-2.5 rounded-xl border border-blue-100">
@@ -1281,6 +1098,19 @@ export default function BookingsPage() {
                   <p className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">{selectedDetails.notes}</p>
                 </div>
               )}
+              {Array.isArray(selectedDetails.statusHistory) && selectedDetails.statusHistory.length > 0 && (
+                <div className="pt-2 border-t border-slate-100">
+                  <span className="text-xs text-slate-400 block mb-1">Status History:</span>
+                  <div className="space-y-1">
+                    {selectedDetails.statusHistory.slice(0, 3).map((h, idx) => (
+                      <div key={idx} className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">
+                        <span className="font-semibold text-slate-800">{h.newStatus}</span>
+                        <span className="text-slate-400">{h.reason || 'Status recorded'}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
             <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-3">
               <button
@@ -1304,7 +1134,7 @@ export default function BookingsPage() {
       )}
 
       {rescheduleItem && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -1402,7 +1232,7 @@ export default function BookingsPage() {
       )}
 
       {cancelItem && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -1458,7 +1288,7 @@ export default function BookingsPage() {
       )}
 
       {reviewModalItem && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <form onSubmit={handleSubmitReview} className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">

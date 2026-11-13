@@ -489,7 +489,7 @@ async function retryCustomerPayment(req, body = {}) {
         category: "Payment Alerts",
         type: "payment_success",
         severity: "success",
-        actionUrl: "/customer/payments",
+        actionUrl: "/customer/bookings",
         entityType: "PAYMENT",
         entityId: createdPayment.id,
       });

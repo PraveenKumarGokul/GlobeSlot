@@ -8,18 +8,23 @@ import {
   RefreshCw,
   Calendar,
   CreditCard,
-  AlertCircle,
-  Info,
   ShieldAlert,
   Building2,
-  Trash2,
-  Check
+  Trash2
 } from 'lucide-react'
 import { useNotificationContext } from '../../context/NotificationContext.jsx'
 import { useAuth } from '../../hooks/useAuth.js'
 
 function destinationForRole(entityType, role, actionUrl) {
-  if (actionUrl) return actionUrl
+  if (actionUrl) {
+    if (actionUrl === '/customer/appointments' || actionUrl.startsWith('/customer/appointments')) {
+      return '/customer/bookings'
+    }
+    if (actionUrl === '/customer/payments' || actionUrl.startsWith('/customer/payments')) {
+      return '/customer/bookings'
+    }
+    return actionUrl
+  }
   const type = String(entityType || '').toUpperCase()
   const r = String(role || '').toUpperCase()
 
@@ -54,8 +59,7 @@ function destinationForRole(entityType, role, actionUrl) {
     return '/staff/appointments'
   }
 
-  if (type.includes('PAYMENT') || type.includes('BILLING')) return '/customer/payments'
-  return '/customer/appointments'
+  return '/customer/bookings'
 }
 
 function getCategoryIcon(item) {
@@ -67,7 +71,7 @@ function getCategoryIcon(item) {
   return Activity
 }
 
-export default function NotificationBell({ count, onClick, tenantMode = false }) {
+export default function NotificationBell({ count, tenantMode = false }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const context = useNotificationContext()

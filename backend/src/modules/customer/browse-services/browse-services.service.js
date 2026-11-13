@@ -110,6 +110,28 @@ function formatBranchOperatingHours(operatingHours = []) {
   return null;
 }
 
+function computeBranchAvailability(operatingHours = []) {
+  if (!operatingHours || operatingHours.length === 0) return "Open Today";
+  const now = new Date();
+  const weekday = now.getDay();
+  const todayHour = operatingHours.find((h) => h.weekday === weekday);
+  if (!todayHour || !todayHour.isOpen) {
+    const hasAnyOpen = operatingHours.some((h) => h.isOpen);
+    return hasAnyOpen ? "Closed Today" : "Temporarily Closed";
+  }
+  if (todayHour.opensAt && todayHour.closesAt) {
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const [openH, openM] = todayHour.opensAt.split(":").map(Number);
+    const [closeH, closeM] = todayHour.closesAt.split(":").map(Number);
+    const openMin = openH * 60 + (openM || 0);
+    const closeMin = closeH * 60 + (closeM || 0);
+    if (currentMinutes >= openMin && currentMinutes <= closeMin) {
+      return "Open Now";
+    }
+  }
+  return "Open Today";
+}
+
 async function getBrowseServices(params = {}) {
   const where = {
     isActive: true,
@@ -189,7 +211,8 @@ async function getBrowseServices(params = {}) {
       category,
       duration: `${svc.durationMinutes || 30} mins`,
       durationMinutes: svc.durationMinutes || 30,
-      price: `$${priceNum}`,
+      price: `₹${priceNum}`,
+      priceFormatted: `₹${priceNum}`,
       priceNumber: priceNum,
       pricePaise: svc.pricePaise,
       priceRange,
@@ -208,7 +231,7 @@ async function getBrowseServices(params = {}) {
       location: fullLocation,
       city,
       distanceKm: 2.1,
-      availability: "Open Today",
+      availability: computeBranchAvailability(branch?.operatingHours),
       timing,
       contact,
       rating,
@@ -364,7 +387,8 @@ async function getBrowseServiceById(id) {
       category,
       duration: `${service.durationMinutes || 30} mins`,
       durationMinutes: service.durationMinutes || 30,
-      price: `$${priceNum}`,
+      price: `₹${priceNum}`,
+      priceFormatted: `₹${priceNum}`,
       priceNumber: priceNum,
       pricePaise: service.pricePaise,
       priceRange: getPriceTier(priceNum),
@@ -456,7 +480,7 @@ async function getBrowseBranches(params = {}) {
       timing: hours,
       distanceKm: 2.1,
       distanceMiles: 1.5,
-      availability: "Open Today",
+      availability: computeBranchAvailability(br.operatingHours),
       priceRange: "₹₹",
       rating: typeof settings.rating === "number" ? settings.rating : 4.9,
       reviewsCount: settings.reviewsCount || 110,
@@ -546,6 +570,84 @@ async function getBrowseBranches(params = {}) {
   };
 }
 
+async function getBrowseBranchById(id) {
+  const br = await prisma.branch.findFirst({
+    where: {
+      id,
+      status: "ACTIVE",
+      business: {
+        status: "ACTIVE",
+      },
+    },
+    include: {
+      business: {
+        include: {
+          services: {
+            where: { isActive: true },
+            select: {
+              id: true,
+              name: true,
+              pricePaise: true,
+              durationMinutes: true,
+            },
+          },
+        },
+      },
+      operatingHours: { orderBy: { weekday: "asc" } },
+    },
+  });
+
+  if (!br) {
+    const error = new Error("Provider branch not found or currently inactive.");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const business = br.business;
+  const category = deriveCategoryFromBusiness(business);
+  const settings = (business?.settings && typeof business.settings === "object") ? business.settings : {};
+  const fullAddr = br.address?.street
+    ? `${br.address.street}${br.address.city ? `, ${br.address.city}` : ""}`
+    : (settings.address || "Central Downtown Road");
+  const city = br.address?.city || (fullAddr.includes("Bengaluru") ? "Bengaluru" : "Mumbai");
+
+  const hours = formatBranchOperatingHours(br.operatingHours) || settings.hours || "09:00 AM - 06:00 PM";
+  const availableServices = (business?.services || []).map((s) => s.name);
+  const contact = br.phone && br.phone !== "Not provided" ? br.phone : (business?.phone || "+91 98000 12345");
+  const image = settings.image || CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Clinics;
+
+  const branchData = {
+    id: br.id,
+    name: br.name || business?.name || "Verified Branch Center",
+    category,
+    businessId: br.businessId,
+    businessName: business?.name,
+    location: fullAddr,
+    address: fullAddr,
+    city,
+    phone: contact,
+    contact,
+    hours,
+    timing: hours,
+    distanceKm: 2.1,
+    distanceMiles: 1.5,
+    availability: computeBranchAvailability(br.operatingHours),
+    priceRange: "₹₹",
+    rating: typeof settings.rating === "number" ? settings.rating : 4.9,
+    reviewsCount: settings.reviewsCount || 110,
+    description: settings.description || `${business?.name || "Verified provider"} branch facility connected to GlobeSlot infrastructure.`,
+    image,
+    availableServices: availableServices.length > 0 ? availableServices : ["General Consultation", "Routine Follow-up"],
+    specialists: ["Verified Attending Specialist"],
+    services: business?.services || [],
+  };
+
+  return {
+    branch: branchData,
+    data: branchData,
+  };
+}
+
 async function getBrowseCategories() {
   let dbBusinesses = [];
   let dbServices = [];
@@ -591,6 +693,7 @@ module.exports = {
   getBrowseServices,
   getBrowseServiceById,
   getBrowseBranches,
+  getBrowseBranchById,
   getBrowseCategories,
   deriveCategoryFromBusiness,
   categoryMatches,

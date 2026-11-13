@@ -4,9 +4,11 @@ const dashboardRoutes = require("./dashboard/dashboard.routes");
 const browseServicesRoutes = require("./browse-services/browse-services.routes");
 const customerPaymentsRoutes = require("./payments/payments.routes");
 const customerNotificationsRoutes = require("./notifications/notifications.routes");
+const providersRoutes = require("./providers/providers.routes");
+const savedProvidersRoutes = require("./saved-providers/saved-providers.routes");
+const addressesRoutes = require("./addresses/addresses.routes");
 const browseServicesController = require("./browse-services/browse-services.controller");
 const appointmentsController = require("./appointments/appointments.controller");
-const firebaseAuthMiddleware = require("../../middlewares/firebase-auth.middleware");
 
 const router = Router();
 
@@ -15,10 +17,14 @@ router.use("/appointments", appointmentsRoutes);
 router.use("/browse-services", browseServicesRoutes);
 router.use("/payments", customerPaymentsRoutes);
 router.use("/notifications", customerNotificationsRoutes);
+router.use("/saved-providers", savedProvidersRoutes);
+router.use("/providers", providersRoutes);
+router.use("/addresses", addressesRoutes);
 
 router.get("/categories", browseServicesController.getCategories);
 router.get("/providers", appointmentsController.getProviders);
 router.get("/branches", browseServicesController.getBranches);
+router.get("/branches/:id", browseServicesController.getBranchById);
 router.get("/businesses", appointmentsController.getProviders);
 router.get("/services", browseServicesController.getServices);
 router.get("/services/:id", browseServicesController.getServiceById);

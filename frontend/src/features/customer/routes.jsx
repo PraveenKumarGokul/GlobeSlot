@@ -24,6 +24,7 @@ import BookingsPage from './pages/BookingsPage.jsx'
 import NewAppointmentPage from './pages/NewAppointmentPage.jsx'
 import ServicesPage from './pages/ServicesPage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
+import AddressesPage from './pages/AddressesPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
 
 export const customerRoutes = (
@@ -31,12 +32,14 @@ export const customerRoutes = (
     <Route element={<CustomerLayout />}>
     <Route index element={<CustomerDashboardPage />} />
     <Route path="bookings" element={<BookingsPage />} />
+    <Route path="appointments" element={<Navigate to="/customer/bookings" replace />} />
+    <Route path="payments" element={<Navigate to="/customer/bookings" replace />} />
     <Route path="new-appointment" element={<NewAppointmentPage />} />
     <Route path="services" element={<ServicesPage />} />
     <Route path="history" element={<HistoryPage />} />
     <Route path="saved-providers" element={<ServicesPage />} />
     <Route path="reviews" element={<BookingsPage />} />
-    <Route path="addresses" element={<ProfilePage />} />
+    <Route path="addresses" element={<AddressesPage />} />
     <Route path="profile" element={<ProfilePage />} />
     <Route path="settings" element={<ProfilePage />} />
     <Route path="support" element={<ProfilePage />} />
