@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
   ChevronLeft,
@@ -35,6 +36,14 @@ function getServiceList(payload) {
   if (Array.isArray(payload?.services)) return payload.services;
   if (Array.isArray(payload?.data?.services)) return payload.data.services;
   return [];
+}
+function dateFromQuery(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+    ? date
+    : null;
 }
 function serviceIdOf(appointment) {
   return appointment.serviceId || appointment.service?.id || "";
@@ -121,10 +130,14 @@ function statusStyle(a) {
 }
 
 export default function AppointmentsPage() {
+  const [searchParams] = useSearchParams();
+  const requestedAppointmentId = searchParams.get("appointmentId") || "";
   const [items, setItems] = useState([]);
   const [availableStaff, setAvailableStaff] = useState([]);
   const [availableServices, setAvailableServices] = useState([]);
-  const [selected, setSelected] = useState(() => new Date());
+  const [selected, setSelected] = useState(
+    () => dateFromQuery(searchParams.get("date")) || new Date(),
+  );
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
   const [loading, setLoading] = useState(true);
@@ -147,6 +160,13 @@ export default function AppointmentsPage() {
       const list = getList(appointmentsResult.value.data);
       if (!list) throw new Error("Unexpected appointments response.");
       setItems(list);
+      if (requestedAppointmentId) {
+        const requestedAppointment = list.find((item) => item.id === requestedAppointmentId);
+        const requestedDate = dateOf(requestedAppointment);
+        if (requestedDate) setSelected(requestedDate);
+        setFilter("All");
+        setQuery("");
+      }
       setAvailableStaff(
         staffResult.status === "fulfilled"
           ? getStaffList(staffResult.value.data)
@@ -170,11 +190,13 @@ export default function AppointmentsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [requestedAppointmentId]);
 
   useEffect(() => {
+    const notificationDate = dateFromQuery(searchParams.get("date"));
+    if (notificationDate) setSelected(notificationDate);
     Promise.resolve().then(load);
-  }, [load]);
+  }, [load, searchParams]);
 
   const changeAppointmentStaff = async (appointment, staffProfileId) => {
     if (!appointment.id || !staffProfileId) return;
@@ -404,45 +426,49 @@ export default function AppointmentsPage() {
         </aside>
       </section>
 
-      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b p-5 sm:px-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <section className="rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-100 bg-slate-50/70 p-5 sm:px-6 sm:py-6">
+          <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-600">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-violet-700">
                 Daily agenda
               </p>
-              <h2 className="mt-1 text-xl font-bold">
+              <h2 className="mt-1 text-xl font-bold text-slate-900">
                 {selected.toLocaleDateString(undefined, {
                   weekday: "long",
                   month: "long",
                   day: "numeric",
                 })}
               </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                {loading ? "Loading appointments…" : `${dayItems.length} ${dayItems.length === 1 ? "appointment" : "appointments"} shown`}
+              </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center xl:justify-end">
+              <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-slate-100 p-1">
                 {filters.map((f) => (
                   <button
                     key={f}
                     onClick={() => setFilter(f)}
-                    className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    aria-pressed={filter === f}
+                    className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       filter === f
-                        ? "bg-violet-600 text-white shadow-2xs"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        ? "bg-white text-violet-700 shadow-sm"
+                        : "text-slate-600 hover:bg-white/70 hover:text-slate-900"
                     }`}
                   >
                     {f}
                   </button>
                 ))}
               </div>
-              <label className="relative w-full sm:w-64">
+              <label className="relative w-full sm:min-w-60 sm:flex-1 xl:w-64 xl:flex-none">
                 <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <span className="sr-only">Search appointments</span>
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search this day…"
-                  className="w-full rounded-xl border bg-slate-50 py-2 pl-9 pr-4 text-xs outline-none focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
                 />
               </label>
             </div>
@@ -458,8 +484,10 @@ export default function AppointmentsPage() {
           </div>
         ) : dayItems.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <CalendarDays className="mx-auto h-8 w-8 text-blue-600" />
-            <h3 className="mt-4 font-semibold">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-700">
+              <CalendarDays className="h-6 w-6" />
+            </div>
+            <h3 className="mt-4 font-semibold text-slate-900">
               No appointments for this view
             </h3>
             <p className="mt-1 text-sm text-slate-500">
@@ -471,15 +499,17 @@ export default function AppointmentsPage() {
             {dayItems.map((a, i) => (
               <article
                 key={a.id || a._id || i}
-                className="grid gap-4 p-5 sm:grid-cols-[110px_1fr_auto] sm:items-center sm:px-6"
+                className="grid gap-4 p-4 transition-colors hover:bg-slate-50/70 sm:p-5 lg:grid-cols-[132px_minmax(0,1fr)_260px] lg:items-center lg:gap-6 lg:px-6"
               >
-                <div className="flex items-center gap-2 text-sm font-bold">
-                  <Clock3 className="h-4 w-4 text-blue-600" />
-                  {time(a)}
+                <div className="flex items-center gap-3 rounded-2xl bg-violet-50 px-3.5 py-3 text-sm font-bold text-slate-900 lg:flex-col lg:items-start lg:gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-violet-700 shadow-sm">
+                    <Clock3 className="h-4 w-4" />
+                  </span>
+                  <span>{time(a)}</span>
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold">{client(a)}</h3>
+                    <h3 className="font-semibold text-slate-900">{client(a)}</h3>
                     <span
                       className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyle(a)}`}
                     >
@@ -488,7 +518,7 @@ export default function AppointmentsPage() {
                       ).replaceAll("_", " ")}
                     </span>
                   </div>
-                  <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
+                  <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-500">
                     <span className="inline-flex items-center gap-1.5">
                       <BriefcaseBusiness className="h-3.5 w-3.5" />
                       {service(a)}
@@ -499,7 +529,7 @@ export default function AppointmentsPage() {
                     </span>
                   </p>
                 </div>
-                <div className="flex min-w-0 flex-col items-start gap-2 sm:items-end">
+                <div className="grid min-w-0 gap-3 rounded-2xl border border-slate-100 bg-slate-50/80 p-3 sm:grid-cols-2 lg:grid-cols-1">
                   {a.id &&
                     (() => {
                       const appointmentServiceId = serviceIdOf(a);
@@ -541,7 +571,7 @@ export default function AppointmentsPage() {
                               label: `${member.displayName || member.name || "Staff member"}${member.id === currentStaff?.id && !qualifiedStaff.some((item) => item.id === member.id) ? " · current" : ""}`,
                             }));
                       return (
-                        <div className="grid w-full gap-2 sm:w-52">
+                        <div className="contents">
                           <div className="grid gap-1 text-[11px] font-medium text-slate-500">
                             <span>Booking status</span>
                             <ThemedSelect
