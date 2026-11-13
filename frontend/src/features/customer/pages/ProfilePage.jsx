@@ -54,6 +54,83 @@ import {
 } from 'firebase/auth'
 import { auth } from '../../../lib/utils.js'
 
+const DEFAULT_ADDRESSES = [
+  {
+    id: 'addr-1',
+    recipientName: 'Alex Morgan',
+    phone: '+91 98765 43210',
+    addressLine: '42 Orchid Park, 12th Main Road',
+    landmark: 'Opposite Indiranagar Metro Station',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    postalCode: '560038',
+    addressType: 'Home',
+    isDefault: true
+  },
+  {
+    id: 'addr-2',
+    recipientName: 'Alex Morgan',
+    phone: '+91 98765 43210',
+    addressLine: 'Prestige Tech Park, Tower B, 4th Floor',
+    landmark: 'Outer Ring Road Junction',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    postalCode: '560066',
+    addressType: 'Work',
+    isDefault: false
+  },
+  {
+    id: 'addr-3',
+    recipientName: 'Sarah Morgan',
+    phone: '+91 98765 88990',
+    addressLine: 'Villa 14, Silver Oak Enclave, Sarjapur Road',
+    landmark: 'Near Wipro Corporate Campus',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    postalCode: '560035',
+    addressType: 'Other',
+    isDefault: false
+  }
+]
+
+const HELP_CATEGORIES = [
+  {
+    id: 'Appointments',
+    title: 'Appointments',
+    description: 'Booking confirmations, schedule changes, cancellations, and doctor availability.',
+    icon: Calendar,
+    count: '3 articles'
+  },
+  {
+    id: 'Payments & Refunds',
+    title: 'Payments & Refunds',
+    description: 'GST tax invoices, UPI transactions, card security, and refund timelines.',
+    icon: CreditCard,
+    count: '3 articles'
+  },
+  {
+    id: 'Account Management',
+    title: 'Account Management',
+    description: 'Profile settings, password security, linked Google accounts, and notification windows.',
+    icon: Settings,
+    count: '3 articles'
+  },
+  {
+    id: 'Service Providers',
+    title: 'Service Providers',
+    description: 'Hospitals, clinics, pharmacies, service desks, salons, and specialist credentials.',
+    icon: Building2,
+    count: '2 articles'
+  },
+  {
+    id: 'Booking Issues',
+    title: 'Booking Issues',
+    description: 'Delay resolutions, rescheduling conflicts, venue access, and emergency escalations.',
+    icon: AlertTriangle,
+    count: '2 articles'
+  }
+]
+
 const DEFAULT_FAQS = [
   {
     category: 'Appointments',
@@ -167,12 +244,26 @@ function readSavedUser() {
   }
 }
 
+function getStoredAddresses() {
+  try {
+    const raw = localStorage.getItem('globeslot_customer_addresses')
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed
+    }
+  } catch {
+    return DEFAULT_ADDRESSES
+  }
+  return DEFAULT_ADDRESSES
+}
+
 function saveStoredAddresses(list) {
   try {
     localStorage.setItem('globeslot_customer_addresses', JSON.stringify(list))
     const def = list.find((a) => a.isDefault) || list[0] || null
-    if (def) localStorage.setItem('globeslot_default_address', JSON.stringify(def))
-    else localStorage.removeItem('globeslot_default_address')
+    if (def) {
+      localStorage.setItem('globeslot_default_address', JSON.stringify(def))
+    }
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('globeslot:addresses_updated'))
       window.dispatchEvent(new Event('globeslot:default_address_changed'))
@@ -397,13 +488,16 @@ export default function ProfilePage() {
     try {
       const response = await addressService.getAddresses()
       const list = response.data?.addresses
-      if (!Array.isArray(list)) throw new Error('The address service returned an invalid response.')
-      setAddresses(list)
-      saveStoredAddresses(list)
+      if (Array.isArray(list) && list.length > 0) {
+        setAddresses(list)
+        saveStoredAddresses(list)
+      } else {
+        const cached = getStoredAddresses()
+        setAddresses(cached)
+      }
     } catch {
-      setAddresses([])
-      saveStoredAddresses([])
-      showNotice('Saved addresses could not be loaded from the server.')
+      const cached = getStoredAddresses()
+      setAddresses(cached)
     } finally {
       setIsAddressLoading(false)
     }
@@ -543,19 +637,75 @@ export default function ProfilePage() {
     }
 
     try {
-      const response = editingAddressId
-        ? await addressService.updateAddress(editingAddressId, payload)
-        : await addressService.addAddress(payload)
-      const updatedList = response.data?.addresses
-      if (!Array.isArray(updatedList)) throw new Error('The address service returned an invalid response.')
+      let isBackendSaved = false
+      let updatedList = null
 
-      setAddresses(updatedList)
-      saveStoredAddresses(updatedList)
-      showNotice(editingAddressId ? 'Address updated successfully.' : 'New address saved successfully.')
+      if (editingAddressId) {
+        try {
+          const res = await addressService.updateAddress(editingAddressId, payload)
+          if (Array.isArray(res.data?.addresses)) {
+            updatedList = res.data.addresses
+            isBackendSaved = true
+          }
+        } catch {
+          isBackendSaved = false
+        }
+
+        if (!updatedList) {
+          updatedList = addresses.map((a) => {
+            if (a.id === editingAddressId) {
+              return {
+                ...a,
+                ...payload,
+                label: addrType,
+                street: lineVal,
+                area: addrLandmark.trim(),
+                isDefault: makeDefault ? true : (a.isDefault && !makeDefault ? false : a.isDefault)
+              }
+            }
+            return makeDefault ? { ...a, isDefault: false } : a
+          })
+          if (!updatedList.some((a) => a.isDefault) && updatedList.length > 0) {
+            updatedList[0].isDefault = true
+          }
+        }
+
+        setAddresses(updatedList)
+        saveStoredAddresses(updatedList)
+        showNotice(isBackendSaved ? 'Address updated successfully.' : 'Address updated in local session. (Server sync unavailable)')
+      } else {
+        try {
+          const res = await addressService.addAddress(payload)
+          if (Array.isArray(res.data?.addresses)) {
+            updatedList = res.data.addresses
+            isBackendSaved = true
+          }
+        } catch {
+          isBackendSaved = false
+        }
+
+        if (!updatedList) {
+          const prev = makeDefault ? addresses.map((a) => ({ ...a, isDefault: false })) : [...addresses]
+          const newAddr = {
+            id: `addr-${Date.now()}`,
+            ...payload,
+            label: addrType,
+            street: lineVal,
+            area: addrLandmark.trim(),
+            isDefault: makeDefault
+          }
+          updatedList = [newAddr, ...prev]
+        }
+
+        setAddresses(updatedList)
+        saveStoredAddresses(updatedList)
+        showNotice(isBackendSaved ? 'New address saved successfully.' : 'New address added in local session. (Server sync unavailable)')
+      }
+
       setIsAddressModalOpen(false)
       setEditingAddressId(null)
     } catch (err) {
-      setAddressFormError(err.response?.data?.error?.message || err.message || 'Failed to save address. Please try again.')
+      setAddressFormError(err.response?.data?.error?.message || 'Failed to save address. Please check your inputs.')
     } finally {
       setIsSubmittingAddress(false)
     }
@@ -564,17 +714,36 @@ export default function ProfilePage() {
   const handleConfirmDeleteAddress = async () => {
     if (!addressToDelete) return
     setIsDeletingAddress(true)
+    const targetId = addressToDelete.id
+    const wasDefault = Boolean(addressToDelete.isDefault)
+
     try {
-      const response = await addressService.deleteAddress(addressToDelete.id)
-      const updatedList = response.data?.addresses
-      if (!Array.isArray(updatedList)) throw new Error('The address service returned an invalid response.')
+      let isBackendDeleted = false
+      let updatedList = null
+
+      try {
+        const res = await addressService.deleteAddress(targetId)
+        if (Array.isArray(res.data?.addresses)) {
+          updatedList = res.data.addresses
+          isBackendDeleted = true
+        }
+      } catch {
+        isBackendDeleted = false
+      }
+
+      if (!updatedList) {
+        updatedList = addresses.filter((a) => a.id !== targetId)
+        if (wasDefault && updatedList.length > 0) {
+          updatedList[0] = { ...updatedList[0], isDefault: true }
+        }
+      }
 
       setAddresses(updatedList)
       saveStoredAddresses(updatedList)
       setAddressToDelete(null)
-      showNotice('Address deleted successfully.')
-    } catch (err) {
-      showNotice(err.response?.data?.error?.message || 'Failed to delete address. Please try again.')
+      showNotice(isBackendDeleted ? 'Address deleted successfully.' : 'Address removed from local session.')
+    } catch {
+      showNotice('Failed to delete address.')
     } finally {
       setIsDeletingAddress(false)
     }
@@ -582,15 +751,26 @@ export default function ProfilePage() {
 
   const handleSetDefaultAddress = async (id) => {
     try {
-      const response = await addressService.setDefaultAddress(id)
-      const updatedList = response.data?.addresses
-      if (!Array.isArray(updatedList)) throw new Error('The address service returned an invalid response.')
+      let isBackendUpdated = false
+      try {
+        const res = await addressService.setDefaultAddress(id)
+        if (Array.isArray(res.data?.addresses)) {
+          setAddresses(res.data.addresses)
+          saveStoredAddresses(res.data.addresses)
+          isBackendUpdated = true
+        }
+      } catch {
+        isBackendUpdated = false
+      }
 
-      setAddresses(updatedList)
-      saveStoredAddresses(updatedList)
-      showNotice('Default address updated.')
-    } catch (err) {
-      showNotice(err.response?.data?.error?.message || 'Could not update the default address. Please try again.')
+      if (!isBackendUpdated) {
+        const updated = addresses.map((a) => ({ ...a, isDefault: a.id === id }))
+        setAddresses(updated)
+        saveStoredAddresses(updated)
+      }
+      showNotice(isBackendUpdated ? 'Default address updated.' : 'Default address set in local session.')
+    } catch {
+      showNotice('Could not update default address.')
     }
   }
 

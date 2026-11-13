@@ -6,6 +6,8 @@ import {
   IndianRupee,
   Clock3,
   Plus,
+  Check,
+  Sparkles,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import PageHeader from "../../../components/common/PageHeader.jsx";
@@ -195,7 +197,7 @@ export default function ServicesPage() {
   );
 
   return (
-    <main className="grid gap-6 pb-8 text-slate-900 space-y-6">
+    <main className="space-y-6 pb-8 text-slate-900">
       <PageHeader
         title="Services"
         description="Shape a clear, consistent service menu for your workspace."
@@ -206,43 +208,76 @@ export default function ServicesPage() {
           type="button"
           onClick={loadServices}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-blue-200 hover:bg-blue-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4 font-semibold"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-violet-200 hover:bg-violet-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4 font-semibold"
         >
           <RotateCw className={loading ? "animate-spin" : ""} />
           {loading ? "Refreshing..." : "Refresh"}
         </button>
       </PageHeader>
 
-      {suggestions.length > 0 && !loading && !loadError && (
-        <section className="rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-indigo-50 p-5 sm:p-6" aria-labelledby="suggested-services-heading">
-          <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-violet-700">Suggested for {businessTypeLabel(businessType)}</span>
-            <h2 id="suggested-services-heading" className="text-lg font-bold text-slate-900">Start your service menu</h2>
-            <p className="text-sm text-slate-600">Choose a starting point, enter your own price, and save it to this tenant workspace. Suggestions are not added until you confirm.</p>
+      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div className="tenant-admin-hero relative overflow-hidden bg-violet-700 px-6 py-7 text-white sm:px-8 sm:py-8">
+        <div aria-hidden="true" className="absolute -right-10 -top-20 h-60 w-60 rounded-full bg-white/10 blur-2xl" />
+        <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+          <div className="max-w-2xl">
+            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-violet-100"><BriefcaseBusiness className="h-4 w-4" /> Service catalog</p>
+            <h2 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">Make every service easy to choose.</h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-violet-100 sm:text-base">Keep your offerings, timing, and prices clear for both your team and your customers.</p>
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:w-[390px] xl:shrink-0">
+            {[
+              ["Total services", services.length, BriefcaseBusiness],
+              ["Available", activeCount, Check],
+              ["Inactive", inactiveCount, Clock3],
+            ].map(([label, value, Icon]) => (
+              <div key={label} className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm sm:p-4">
+                <Icon className="h-4 w-4 text-violet-100" aria-hidden="true" />
+                <p className="mt-2 text-xl font-bold sm:text-2xl">{loading ? "—" : value}</p>
+                <p className="mt-0.5 text-[11px] font-medium text-violet-100 sm:text-xs">{label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        </div>
+      </section>
+
+      {suggestions.length > 0 && !loading && !loadError && (
+        <section className="rounded-3xl border border-violet-100 bg-violet-50/60 p-5 sm:p-6" aria-labelledby="suggested-services-heading">
+          <div className="flex flex-col gap-1">
+            <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.15em] text-violet-700"><Sparkles className="h-4 w-4" /> Suggestions for {businessTypeLabel(businessType)}</span>
+            <h2 id="suggested-services-heading" className="text-lg font-bold text-slate-900">Give your service menu a head start</h2>
+            <p className="text-sm text-slate-600">Customize a starting point and choose your price. Nothing is added until you save it.</p>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {suggestions.map((suggestion) => (
-              <article key={suggestion.name} className="flex flex-col rounded-xl border border-violet-100 bg-white p-4 shadow-sm">
+              <article key={suggestion.name} className="flex flex-col rounded-2xl border border-violet-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-semibold text-slate-900">{suggestion.name}</h3>
-                  <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{suggestion.durationMinutes} min</span>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700"><Clock3 className="h-3.5 w-3.5" />{suggestion.durationMinutes} min</span>
                 </div>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{suggestion.description}</p>
-                <button type="button" onClick={() => useSuggestion(suggestion)} className="mt-4 inline-flex items-center justify-center rounded-lg border border-violet-200 px-3 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-50 cursor-pointer transition-colors">Customize and add</button>
+                <button type="button" onClick={() => useSuggestion(suggestion)} className="mt-4 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-violet-200 px-3 py-2.5 text-sm font-semibold text-violet-800 transition hover:bg-violet-50"><Plus className="h-4 w-4" />Customize service</button>
               </article>
             ))}
           </div>
         </section>
       )}
 
-      {showCreateForm && <form onSubmit={createService} className="grid gap-4 rounded-2xl border border-violet-200 bg-white p-5 shadow-sm md:grid-cols-2">
-        <div className="md:col-span-2"><h2 className="font-semibold text-slate-900">Add service to {business?.name || "this workspace"}</h2><p className="mt-1 text-sm text-slate-500">This service is saved under the signed-in tenant and will appear in staff service assignments.</p></div>
-        <label className="text-sm font-medium text-slate-700">Service name<input id="service-name-input" required maxLength={120} value={createForm.name} onChange={(event) => setCreateForm((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
-        <label className="text-sm font-medium text-slate-700">Description<input maxLength={1000} value={createForm.description} onChange={(event) => setCreateForm((current) => ({ ...current, description: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
-        <label className="text-sm font-medium text-slate-700">Duration (minutes)<input required type="number" min="5" max="720" step="1" value={createForm.durationMinutes} onChange={(event) => setCreateForm((current) => ({ ...current, durationMinutes: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
-        <label className="text-sm font-medium text-slate-700">Price (INR)<input required type="number" min="0" step="0.01" value={createForm.price} onChange={(event) => setCreateForm((current) => ({ ...current, price: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
-        <div className="flex justify-end gap-2 md:col-span-2"><button type="button" onClick={() => setShowCreateForm(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Cancel</button><button type="submit" disabled={creating} className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed">{creating ? "Saving…" : "Save service"}</button></div>
-      </form>}
+      {showCreateForm && (
+        <form onSubmit={createService} className="rounded-3xl border border-violet-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex items-start gap-3 border-b border-slate-100 pb-5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-800"><Plus className="h-5 w-5" /></span>
+            <div><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-violet-700">New catalog item</p><h2 className="mt-1 text-lg font-bold text-slate-900">Add a service</h2><p className="mt-1 text-sm text-slate-500">Saved for {business?.name || "this workspace"}; you can assign it to staff afterward.</p></div>
+          </div>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <label className="space-y-1.5 text-sm font-semibold text-slate-700">Service name<input id="service-name-input" required maxLength={120} placeholder="e.g. Initial consultation" value={createForm.name} onChange={(event) => setCreateForm((current) => ({ ...current, name: event.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100" /></label>
+            <label className="space-y-1.5 text-sm font-semibold text-slate-700">Duration<input required type="number" min="5" max="720" step="1" placeholder="30" value={createForm.durationMinutes} onChange={(event) => setCreateForm((current) => ({ ...current, durationMinutes: event.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100" /><span className="block text-xs font-normal text-slate-500">Minutes per appointment</span></label>
+            <label className="space-y-1.5 text-sm font-semibold text-slate-700">Price (INR)<input required type="number" min="0" step="0.01" placeholder="0.00" value={createForm.price} onChange={(event) => setCreateForm((current) => ({ ...current, price: event.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100" /></label>
+            <label className="space-y-1.5 text-sm font-semibold text-slate-700 sm:col-span-2">Description<textarea maxLength={1000} rows={3} placeholder="Briefly describe what customers can expect from this service." value={createForm.description} onChange={(event) => setCreateForm((current) => ({ ...current, description: event.target.value }))} className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100" /></label>
+          </div>
+          <div className="mt-5 flex flex-col-reverse justify-end gap-2 border-t border-slate-100 pt-5 sm:flex-row"><button type="button" onClick={() => setShowCreateForm(false)} disabled={creating} className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed">Cancel</button><button type="submit" disabled={creating} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-violet-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-60">{creating ? "Saving…" : "Save service"}</button></div>
+        </form>
+      )}
 
       {loadError && (
         <p
@@ -264,7 +299,7 @@ export default function ServicesPage() {
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-5 border-b border-slate-100 p-5 sm:p-6 xl:flex-row xl:items-end xl:justify-between">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-blue-600">
+            <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-violet-700">
               Workspace menu
             </span>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">
@@ -295,7 +330,7 @@ export default function ServicesPage() {
                     onClick={() => setStatus(item)}
                     className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
                       isSelected
-                        ? "bg-violet-600 text-white shadow-2xs"
+                        ? "bg-violet-700 text-white shadow-sm"
                         : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                     }`}
                   >
@@ -322,8 +357,8 @@ export default function ServicesPage() {
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search services"
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                placeholder="Search by service name or description…"
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
               />
             </label>
           </div>
@@ -344,7 +379,7 @@ export default function ServicesPage() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-700">
               <Search className="h-5 w-5" aria-hidden="true" />
             </span>
             <h3 className="mt-4 font-semibold text-slate-900">
@@ -365,7 +400,7 @@ export default function ServicesPage() {
               return (
                 <article
                   key={service.id || index}
-                  className="group flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-950/5"
+                  className="group flex min-w-0 flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-lg hover:shadow-violet-950/5"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-100 transition">
@@ -391,18 +426,18 @@ export default function ServicesPage() {
                       {active ? "Active" : "Inactive"}
                     </span>
                   </div>
-                  <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-blue-600">
+                  <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-violet-700">
                     {service.category || service.type || "Workspace service"}
                   </p>
                   <h3 className="mt-1 text-lg font-bold leading-snug text-slate-900">
                     {service.name || service.title || "Unnamed service"}
                   </h3>
-                  <p className="mt-2 min-h-12 text-sm leading-5 text-slate-500">
+                  <p className="mt-2 min-h-12 line-clamp-3 text-sm leading-6 text-slate-600">
                     {service.description || "No description provided."}
                   </p>
                   <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
-                    <div>
-                      <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                    <div className="rounded-2xl bg-slate-50 p-3">
+                      <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
                         <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
                         Duration
                       </span>
@@ -412,15 +447,15 @@ export default function ServicesPage() {
                           : "Not set"}
                       </p>
                     </div>
-                    <div>
-                      <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                    <div className="rounded-2xl bg-violet-50/80 p-3">
+                      <span className="flex items-center gap-1.5 text-[11px] font-semibold text-violet-700">
                         <IndianRupee
                           className="h-3.5 w-3.5"
                           aria-hidden="true"
                         />
                         Price
                       </span>
-                      <p className="mt-1 text-sm font-semibold text-slate-800">
+                      <p className="mt-1 text-base font-bold text-slate-900">
                         {formatPrice(service.pricePaise)}
                       </p>
                     </div>
@@ -429,7 +464,7 @@ export default function ServicesPage() {
                     type="button"
                     onClick={() => toggleServiceStatus(service)}
                     disabled={updatingServiceId === service.id}
-                    className="mt-5 inline-flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:border-violet-200 hover:bg-violet-50 disabled:opacity-60 cursor-pointer transition-colors"
+                    className={`mt-5 inline-flex cursor-pointer items-center justify-center rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${active ? "border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50" : "border-violet-200 text-violet-800 hover:border-violet-300 hover:bg-violet-50"}`}
                   >
                     {updatingServiceId === service.id
                       ? "Saving…"

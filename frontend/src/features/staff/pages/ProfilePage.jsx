@@ -35,20 +35,20 @@ const initialProfileData = {
   nationality: "United States",
   bloodGroup: "O Positive (O+)",
   languages: "English (Native), French (Fluent)",
-  bio: "Dedicated healthcare practitioner with over 9 years of outpatient care and diagnostics experience. Specializing in routine clinical evaluations, preventive health management, and telehealth triage across GlobeSlot medical services.",
+  bio: "Dedicated professional with over 9 years of client care and service experience. Specializing in routine evaluations, service management, and appointment coordination across GlobeSlot services.",
   address: "742 Evergreen Terrace, Suite 4A",
   city: "Springfield",
   state: "Oregon",
   postalCode: "97477",
   employeeId: "EMP-ST-4402",
-  jobDesignation: "Senior Clinical Specialist & General Practitioner",
-  department: "Clinical Operations & Outpatient Services",
+  jobDesignation: "Senior Specialist & Practitioner",
+  department: "Service Operations & Support Services",
   joiningDate: "March 15, 2021",
   tenure: "5 Years, 7 Months",
-  reportingManager: "Dr. Harrison Vance, MD (Chief Medical Officer)",
+  reportingManager: "Harrison Vance (Operations Lead)",
   accountStatus: "Active Staff",
-  primaryStation: "Station B-12 (Clinic Wing)",
-  licenseNumber: "MD-892410-OR",
+  primaryStation: "Station B-12",
+  licenseNumber: "PR-892410-OR",
   workingShift: "Day Shift • 08:30 AM - 04:30 PM (Mon - Fri)",
 };
 
@@ -466,7 +466,7 @@ export default function ProfilePage() {
             My Profile
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Manage your personal credentials, contact details, clinic
+            Manage your personal credentials, contact details, station
             assignments, and professional certification records.
           </p>
         </div>
@@ -1105,7 +1105,7 @@ export default function ProfilePage() {
                   Professional & Employment Information
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Official employee record, managerial hierarchy, and clinical
+                  Official employee record, managerial hierarchy, and employment
                   credentials.
                 </p>
               </div>

@@ -25,7 +25,6 @@ export default function TenantAdminLayout({ user, onLogout, items = tenantAdminN
     if (p.includes('/reports')) return permissions.some((x) => x.toLowerCase().includes('report') || x.toLowerCase().includes('analytic'))
     if (p.includes('/availability')) return permissions.some((x) => x.toLowerCase().includes('availability') || x.toLowerCase().includes('schedule'))
     if (p.includes('/billing')) return permissions.some((x) => x.toLowerCase().includes('billing') || x.toLowerCase().includes('invoice'))
-    if (p.includes('/activity')) return permissions.some((x) => x.toLowerCase().includes('activity') || x.toLowerCase().includes('history') || x.toLowerCase().includes('log'))
     return true
   })
 

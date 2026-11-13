@@ -14,6 +14,8 @@ const notificationsRoutes = require("../modules/admin/notifications/notification
 const customerController = require("../modules/customer/appointments/appointments.controller");
 const browseServicesController = require("../modules/customer/browse-services/browse-services.controller");
 const customerPaymentsController = require("../modules/customer/payments/payments.controller");
+const customerSettingsController = require("../modules/customer/settings/settings.controller");
+const customerSupportController = require("../modules/customer/support/support.controller");
 const authController = require("../modules/auth/auth.controller");
 const usersController = require("../modules/super-admin/users/users.controller");
 const adminUsersController = require("../modules/admin/users/users.controller");
@@ -621,6 +623,7 @@ router.post("/customer/delete-account", firebaseAuthMiddleware, async (req, res)
 
   const customerId = req.user.uid || req.user.id || req.user.email;
   customerSettingsVault.delete(customerId);
+  customerAddressVault.delete(customerId);
   customerPaymentVault.delete(customerId);
   customerDeactivationVault.delete(customerId);
   customerTicketVault.delete(customerId);
@@ -639,139 +642,11 @@ router.post("/customer/delete-account", firebaseAuthMiddleware, async (req, res)
   res.json({ success: true, message: "Account permanently deleted." });
 });
 
-router.get("/customer/tickets", firebaseAuthMiddleware, async (req, res) => {
-  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
-  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
-    return res.status(403).json({ error: { message: "Only authenticated customers can access support tickets." } });
-  }
-
-  const customerId = req.user.uid || req.user.id || req.user.email;
-  if (!customerTicketVault.has(customerId)) {
-    customerTicketVault.set(customerId, JSON.parse(JSON.stringify(initialSeedTickets)));
-  }
-
-  const tickets = customerTicketVault.get(customerId) || [];
-  res.json({ tickets });
-});
-
-router.get("/customer/tickets/:ticketId", firebaseAuthMiddleware, async (req, res) => {
-  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
-  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
-    return res.status(403).json({ error: { message: "Only authenticated customers can access ticket details." } });
-  }
-
-  const customerId = req.user.uid || req.user.id || req.user.email;
-  const list = customerTicketVault.get(customerId) || [];
-  const found = list.find((t) => t.id === req.params.ticketId);
-
-  if (!found) {
-    return res.status(404).json({ error: { message: "Support ticket not found." } });
-  }
-
-  res.json({ ticket: found });
-});
-
-router.post("/customer/tickets", firebaseAuthMiddleware, async (req, res) => {
-  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
-  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
-    return res.status(403).json({ error: { message: "Only authenticated customers can raise support tickets." } });
-  }
-
-  const { subject, category, message, priority, attachmentName } = req.body || {};
-  if (!subject || typeof subject !== "string" || !subject.trim()) {
-    return res.status(400).json({ error: { message: "Ticket subject is required." } });
-  }
-
-  const allowedCategories = ["Appointments", "Payments & Refunds", "Account Management", "Service Providers", "Booking Issues"];
-  if (!category || !allowedCategories.includes(category)) {
-    return res.status(400).json({ error: { message: "Valid ticket category must be selected." } });
-  }
-
-  if (!message || typeof message !== "string" || !message.trim()) {
-    return res.status(400).json({ error: { message: "Detailed issue description is required." } });
-  }
-
-  const customerId = req.user.uid || req.user.id || req.user.email;
-  const list = customerTicketVault.get(customerId) || JSON.parse(JSON.stringify(initialSeedTickets));
-
-  const validPriority = ["Low", "Normal", "High", "Urgent"].includes(priority) ? priority : "Normal";
-  const now = new Date();
-  const dateFormatted = now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  const ticketId = "TICK-" + Math.floor(1000 + Math.random() * 9000);
-
-  const newTicket = {
-    id: ticketId,
-    subject: subject.trim(),
-    category,
-    priority: validPriority,
-    status: "Open",
-    date: dateFormatted,
-    createdAt: now.toISOString(),
-    message: message.trim(),
-    attachmentName: attachmentName ? String(attachmentName).trim() : null,
-    response: "Your support ticket has been registered. A GlobeSlot care specialist will review your request and reply within 2 hours.",
-    conversation: [
-      { sender: "customer", message: message.trim(), timestamp: now.toISOString() },
-      { sender: "support", message: "Your support ticket has been registered. A GlobeSlot care specialist will review your request and reply within 2 hours.", timestamp: new Date(now.getTime() + 1000).toISOString() }
-    ]
-  };
-
-  list.unshift(newTicket);
-  customerTicketVault.set(customerId, list);
-
-  res.status(201).json({ success: true, ticket: newTicket, message: "Support ticket registered successfully." });
-});
-
-router.post("/customer/tickets/:ticketId/reply", firebaseAuthMiddleware, async (req, res) => {
-  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
-  if (role !== "CUSTOMER" && role !== "SUPER_ADMIN") {
-    return res.status(403).json({ error: { message: "Only authenticated customers can reply to tickets." } });
-  }
-
-  const { message } = req.body || {};
-  if (!message || typeof message !== "string" || !message.trim()) {
-    return res.status(400).json({ error: { message: "Reply message cannot be empty." } });
-  }
-
-  const customerId = req.user.uid || req.user.id || req.user.email;
-  const list = customerTicketVault.get(customerId) || [];
-  const ticket = list.find((t) => t.id === req.params.ticketId);
-
-  if (!ticket) {
-    return res.status(404).json({ error: { message: "Support ticket not found." } });
-  }
-
-  const now = new Date();
-  if (!Array.isArray(ticket.conversation)) {
-    ticket.conversation = [
-      { sender: "customer", message: ticket.message, timestamp: ticket.createdAt || now.toISOString() }
-    ];
-    if (ticket.response) {
-      ticket.conversation.push({ sender: "support", message: ticket.response, timestamp: now.toISOString() });
-    }
-  }
-
-  ticket.conversation.push({
-    sender: "customer",
-    message: message.trim(),
-    timestamp: now.toISOString()
-  });
-
-  const supportAck = "Thank you for the update. Our care specialist is reviewing your latest message.";
-  ticket.conversation.push({
-    sender: "support",
-    message: supportAck,
-    timestamp: new Date(now.getTime() + 1000).toISOString()
-  });
-
-  if (ticket.status === "Closed" || ticket.status === "Open") {
-    ticket.status = "In Progress";
-  }
-
-  customerTicketVault.set(customerId, list);
-
-  res.json({ success: true, ticket, message: "Reply sent successfully." });
-});
+router.get("/customer/tickets", firebaseAuthMiddleware, customerSupportController.getTickets);
+router.get("/customer/tickets/:id", firebaseAuthMiddleware, customerSupportController.getTicketById);
+router.post("/customer/tickets", firebaseAuthMiddleware, customerSupportController.createTicket);
+router.post("/customer/tickets/:id/reply", firebaseAuthMiddleware, customerSupportController.replyTicket);
+router.patch("/customer/tickets/:id/status", firebaseAuthMiddleware, customerSupportController.updateStatus);
 
 router.use("/customer", customerRoutes);
 router.use("/saved-providers", savedProvidersRoutes);

@@ -17,6 +17,9 @@ import { useAuth } from '../../hooks/useAuth.js'
 
 function destinationForRole(entityType, role, actionUrl) {
   if (actionUrl) {
+    if (actionUrl === '/tenant-admin/activity' || actionUrl.startsWith('/tenant-admin/activity?')) {
+      return '/tenant-admin'
+    }
     if (actionUrl === '/customer/appointments' || actionUrl.startsWith('/customer/appointments')) {
       return '/customer/bookings'
     }
@@ -35,7 +38,7 @@ function destinationForRole(entityType, role, actionUrl) {
     if (type.includes('BRANCH')) return '/tenant-admin/branches'
     if (type.includes('BILLING') || type.includes('PAYMENT') || type.includes('SUBSCRIPTION')) return '/tenant-admin/billing'
     if (type.includes('AVAILABILITY') || type.includes('TIME_OFF')) return '/tenant-admin/availability'
-    return '/tenant-admin/activity'
+    return '/tenant-admin'
   }
 
   if (r.includes('SUPER')) {
@@ -327,14 +330,14 @@ export default function NotificationBell({ count, tenantMode = false }) {
                   setOpen(false)
                   const r = String(role || '').toUpperCase()
                   if (r.includes('SUPER')) navigate('/super-admin/dashboard')
-                  else if (r.includes('TENANT') || r === 'BUSINESS') navigate('/tenant-admin/activity')
+                  else if (r.includes('TENANT') || r === 'BUSINESS') navigate('/tenant-admin')
                   else if (r === 'STAFF') navigate('/staff/appointments')
                   else if (r === 'ADMIN') navigate('/admin/dashboard')
                   else navigate('/customer/bookings')
                 }}
                 className="w-full border-t border-slate-100 dark:border-[#2C274A] px-4 py-2.5 text-center text-xs font-semibold text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 cursor-pointer transition-colors"
               >
-                View all activity
+                {String(role || '').toUpperCase().includes('TENANT') || String(role || '').toUpperCase() === 'BUSINESS' ? 'Open dashboard' : 'View all activity'}
               </button>
             )}
           </section>

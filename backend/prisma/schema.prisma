@@ -104,7 +104,6 @@ model User {
   userRoles         UserRoleAssignment[]
   announcements     Announcement[]             @relation("UserAnnouncements")
   supportTickets    SupportTicket[]            @relation("UserSupportTickets")
-  addresses         CustomerAddress[]
 
   @@map("users")
 }
@@ -661,4 +660,49 @@ model Notification {
   @@index([businessId])
   @@index([role])
   @@map("notifications")
+}
+
+model CustomerAddress {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  recipientName String   @map("recipient_name") @db.VarChar
+  phone         String   @db.VarChar
+  addressLine   String   @map("address_line") @db.VarChar
+  landmark      String?  @db.VarChar
+  city          String   @db.VarChar
+  state         String   @db.VarChar
+  postalCode    String   @map("postal_code") @db.VarChar
+  addressType   String   @default("Home") @map("address_type") @db.VarChar
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("customer_addresses")
+}
+
+model CustomerSettings {
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @unique @map("user_id") @db.Uuid
+  emailNotifications   Boolean  @default(true) @map("email_notifications")
+  smsAlerts            Boolean  @default(true) @map("sms_alerts")
+  appointmentReminders Boolean  @default(true) @map("appointment_reminders")
+  promotionalEmails    Boolean  @default(false) @map("promotional_emails")
+  scheduleUpdates      Boolean  @default(true) @map("schedule_updates")
+  autoInvoiceDownload  Boolean  @default(true) @map("auto_invoice_download")
+  twoFactorAuth        Boolean  @default(false) @map("two_factor_auth")
+  preferredLanguage    String   @default("English") @map("preferred_language") @db.VarChar
+  notificationWindow   String   @default("Anytime") @map("notification_window") @db.VarChar
+  shareHealthNotes     Boolean  @default(true) @map("share_health_notes")
+  loyaltySharing       Boolean  @default(true) @map("loyalty_sharing")
+  publicReviews        Boolean  @default(false) @map("public_reviews")
+  darkMode             Boolean  @default(false) @map("dark_mode")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("customer_settings")
 }

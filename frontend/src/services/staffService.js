@@ -16,7 +16,15 @@ export const staffService = {
   cancelAppointment: (id, reason) => api.post(`/staff/appointments/${id}/cancel`, { reason }),
   getSchedule: (params) => api.get('/staff/schedule', { params }),
   updateSchedule: (schedules) => api.put('/staff/schedule', { schedules }),
-  blockTime: (data) => api.post('/staff/schedule/block', data)
+  blockTime: (data) => api.post('/staff/schedule/block', data),
+  getDashboardOverview: (params) => api.get('/staff/dashboard/overview', { params }),
+  getLeaveRequests: (params) => api.get('/staff/leave-requests', { params }),
+  getLeaveRequestById: (id) => api.get(`/staff/leave-requests/${id}`),
+  applyLeave: (data) => api.post('/staff/leave-requests', data),
+  withdrawLeave: (id) => api.post(`/staff/leave-requests/${id}/withdraw`),
+  getAssignedServices: (params) => api.get('/staff/assigned-services', { params }),
+  getAssignedServiceById: (id) => api.get(`/staff/assigned-services/${id}`),
+  getPerformance: (params) => api.get('/staff/performance', { params }),
 }
 
 export default staffService

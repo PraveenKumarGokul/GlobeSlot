@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Search, RotateCw, Download, Users, Mail, BriefcaseBusiness, X, Eye, Plus, Check, CheckCheck, CircleAlert } from 'lucide-react'
+import { Search, RotateCw, Download, Users, Mail, BriefcaseBusiness, X, Eye, Plus, Check, CheckCheck, CircleAlert, Trash2, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
@@ -62,6 +62,10 @@ export default function StaffManagementPage() {
   const [creatingStaff, setCreatingStaff] = useState(false)
   const [createMessage, setCreateMessage] = useState('')
   const [createError, setCreateError] = useState('')
+  const [staffActionMessage, setStaffActionMessage] = useState('')
+  const [staffActionFailed, setStaffActionFailed] = useState(false)
+  const [removingStaffId, setRemovingStaffId] = useState('')
+  const [staffPendingRemoval, setStaffPendingRemoval] = useState(null)
   const [newStaff, setNewStaff] = useState({ name: '', email: '', password: '', serviceIds: [] })
 
   const loadStaff = useCallback(async () => {
@@ -196,6 +200,27 @@ export default function StaffManagementPage() {
     }
   }
 
+  async function removeStaff(member) {
+    const memberName = nameOf(member)
+    setRemovingStaffId(member.id)
+    setStaffActionMessage('')
+    setStaffActionFailed(false)
+    try {
+      await staffService.remove(member.id)
+      const removedMember = { ...member, isActive: false, active: false, status: 'inactive' }
+      setStaff((current) => current.map((item) => item.id === member.id ? removedMember : item))
+      setSelected((current) => current?.id === member.id ? null : current)
+      setStaffPendingRemoval(null)
+      setStaffActionMessage(`${memberName} was removed from active staff. Their appointment history is preserved.`)
+    } catch (removeError) {
+      setStaffActionMessage(removeError.response?.data?.error?.message || removeError.response?.data?.message || 'Could not remove this staff member. Please try again.')
+      setStaffActionFailed(true)
+      setStaffPendingRemoval(null)
+    } finally {
+      setRemovingStaffId('')
+    }
+  }
+
   return (
     <main className="grid gap-6 pb-8 text-slate-900">
       <PageHeader
@@ -239,52 +264,79 @@ export default function StaffManagementPage() {
         </p>
       )}
 
+      {staffActionMessage && (
+        <p role={staffActionFailed ? "alert" : "status"} className={`rounded-2xl border px-4 py-3 text-sm ${staffActionFailed ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+          {staffActionMessage}
+        </p>
+      )}
+
       {showCreateForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
-          <form onSubmit={createStaff} className="w-full max-w-xl space-y-5 rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="add-staff-heading">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 id="add-staff-heading" className="text-lg font-bold text-slate-900">Add team member</h2>
-                <p className="mt-1 text-sm text-slate-500">Create a staff sign-in and set their initial service access.</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" role="presentation">
+          <form onSubmit={createStaff} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="add-staff-heading">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-5">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-800"><UserRound className="h-5 w-5" aria-hidden="true" /></span>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-violet-700">Team directory</p>
+                  <h2 id="add-staff-heading" className="mt-1 text-xl font-bold text-slate-900">Add team member</h2>
+                  <p className="mt-1 text-sm text-slate-500">Create their sign-in and choose the services they can provide.</p>
+                </div>
               </div>
-              <button type="button" onClick={() => setShowCreateForm(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 cursor-pointer" aria-label="Close add staff form">
+              <button type="button" onClick={() => setShowCreateForm(false)} disabled={creatingStaff} className="rounded-xl border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-50 cursor-pointer disabled:cursor-not-allowed" aria-label="Close add staff form">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-medium text-slate-700">Full name
-                <input required maxLength={100} value={newStaff.name} onChange={(event) => setNewStaff((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5" />
+            <div className="grid gap-x-4 gap-y-5 py-5 sm:grid-cols-2">
+              <label className="space-y-1.5 text-sm font-semibold text-slate-700">Full name
+                <input required maxLength={100} autoComplete="name" placeholder="e.g. Jordan Lee" value={newStaff.name} onChange={(event) => setNewStaff((current) => ({ ...current, name: event.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100" />
               </label>
-              <label className="text-sm font-medium text-slate-700">Email address
-                <input required type="email" maxLength={254} value={newStaff.email} onChange={(event) => setNewStaff((current) => ({ ...current, email: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5" />
+              <label className="space-y-1.5 text-sm font-semibold text-slate-700">Email address
+                <input required type="email" maxLength={254} autoComplete="email" placeholder="name@company.com" value={newStaff.email} onChange={(event) => setNewStaff((current) => ({ ...current, email: event.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100" />
               </label>
-              <label className="text-sm font-medium text-slate-700">Temporary password
-                <input required type="password" minLength={8} maxLength={72} autoComplete="new-password" value={newStaff.password} onChange={(event) => setNewStaff((current) => ({ ...current, password: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5" />
-                <span className="mt-1 block text-xs font-normal text-slate-500">At least 8 characters. Share it securely with the staff member.</span>
+              <label className="space-y-1.5 text-sm font-semibold text-slate-700 sm:col-span-2">Temporary password
+                <input required type="password" minLength={8} maxLength={72} autoComplete="new-password" placeholder="Create a temporary password (8+ characters)" value={newStaff.password} onChange={(event) => setNewStaff((current) => ({ ...current, password: event.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100" />
+                <span className="block text-xs font-normal leading-5 text-slate-500">Give this password to the staff member securely. They can use it to sign in.</span>
               </label>
             </div>
 
-            {services.filter(serviceIsActive).length > 0 && (
-              <fieldset>
-                <legend className="text-sm font-semibold text-slate-800">Services they can provide</legend>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <fieldset className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+              <legend className="px-1 text-sm font-bold text-slate-900">Services they can provide</legend>
+              <p className="mt-1 text-xs text-slate-500">Choose the services this person is qualified to take bookings for.</p>
+              {services.filter(serviceIsActive).length > 0 ? (
+                <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
                   {services.filter(serviceIsActive).map((service) => (
-                    <label key={service.id} className="flex items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm text-slate-700 cursor-pointer">
-                      <input type="checkbox" checked={newStaff.serviceIds.includes(service.id)} onChange={(event) => setNewStaff((current) => ({ ...current, serviceIds: event.target.checked ? [...current.serviceIds, service.id] : current.serviceIds.filter((id) => id !== service.id) }))} />
-                      <span>{service.name}</span>
+                    <label key={service.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 text-sm transition ${newStaff.serviceIds.includes(service.id) ? 'border-violet-300 bg-violet-50 text-violet-900 ring-1 ring-violet-100' : 'border-slate-200 bg-white text-slate-700 hover:border-violet-200'}`}>
+                      <input type="checkbox" checked={newStaff.serviceIds.includes(service.id)} onChange={(event) => setNewStaff((current) => ({ ...current, serviceIds: event.target.checked ? [...current.serviceIds, service.id] : current.serviceIds.filter((id) => id !== service.id) }))} className="h-4 w-4 cursor-pointer accent-violet-700" />
+                      <span className="font-medium">{service.name}</span>
                     </label>
                   ))}
                 </div>
-              </fieldset>
-            )}
+              ) : (
+                <p className="mt-3 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-5 text-center text-sm text-slate-500">No active services yet. You can add services first, then assign them to this team member.</p>
+              )}
+            </fieldset>
 
-            {createError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{createError}</p>}
-            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-              <button type="button" onClick={() => setShowCreateForm(false)} disabled={creatingStaff} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:cursor-not-allowed">Cancel</button>
-              <button type="submit" disabled={creatingStaff} className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-800 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">{creatingStaff ? 'Creating…' : 'Create staff account'}</button>
+            {createError && <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700">{createError}</p>}
+            <div className="mt-5 flex flex-col-reverse justify-end gap-2 border-t border-slate-100 pt-5 sm:flex-row">
+              <button type="button" onClick={() => setShowCreateForm(false)} disabled={creatingStaff} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer disabled:cursor-not-allowed">Cancel</button>
+              <button type="submit" disabled={creatingStaff} className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-800 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">{creatingStaff ? 'Creating account…' : 'Create staff account'}{!creatingStaff && <Plus className="h-4 w-4" />}</button>
             </div>
           </form>
+        </div>
+      )}
+
+      {staffPendingRemoval && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
+          <section role="dialog" aria-modal="true" aria-labelledby="remove-staff-heading" className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600"><Trash2 className="h-5 w-5" aria-hidden="true" /></div>
+            <h2 id="remove-staff-heading" className="mt-4 text-lg font-bold text-slate-900">Remove {nameOf(staffPendingRemoval)}?</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Their sign-in will be disabled and they’ll leave the active team list. Past appointments and records will remain available for your workspace history.</p>
+            <div className="mt-6 flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <button type="button" onClick={() => setStaffPendingRemoval(null)} disabled={Boolean(removingStaffId)} className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Keep staff</button>
+              <button type="button" onClick={() => removeStaff(staffPendingRemoval)} disabled={Boolean(removingStaffId)} className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-wait disabled:opacity-60"><Trash2 className="h-4 w-4" />{removingStaffId ? "Removing…" : "Remove from team"}</button>
+            </div>
+          </section>
         </div>
       )}
 
@@ -297,24 +349,42 @@ export default function StaffManagementPage() {
         </p>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 p-5 sm:px-6">
+      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div className="tenant-admin-hero relative overflow-hidden bg-violet-700 px-6 py-7 text-white sm:px-8 sm:py-8">
+          <div aria-hidden="true" className="absolute -right-10 -top-20 h-60 w-60 rounded-full bg-white/10 blur-2xl" />
+          <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+            <div className="max-w-2xl">
+              <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-violet-100"><Users className="h-4 w-4" /> Team directory</p>
+              <h2 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">A great team makes every visit count.</h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-violet-100 sm:text-base">Manage your people, service qualifications, and active access from one place.</p>
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:w-[390px] xl:shrink-0">
+              {[
+                ['Team members', staff.length, Users],
+                ['Active', activeCount, Check],
+                ['Services', services.length, BriefcaseBusiness],
+              ].map(([label, value, Icon]) => (
+                <div key={label} className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm sm:p-4">
+                  <Icon className="h-4 w-4 text-violet-100" aria-hidden="true" />
+                  <p className="mt-2 text-xl font-bold sm:text-2xl">{loading ? '—' : value}</p>
+                  <p className="mt-0.5 text-[11px] font-medium text-violet-100 sm:text-xs">{label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col gap-5 border-b border-slate-100 p-5 sm:px-6 sm:py-6">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
-              Workspace people
-            </span>
-            <h2 className="mt-1 text-lg font-bold text-slate-900">
-              Team directory
-            </h2>
+            <h2 className="text-lg font-bold text-slate-900">Your team</h2>
             <p className="mt-1 text-xs text-slate-500">
               {loading || error
                 ? "—"
                 : `${filteredStaff.length} of ${staff.length} members`}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div
-              className="flex flex-wrap gap-1.5"
+              className="flex flex-wrap gap-1.5 rounded-2xl bg-slate-100 p-1"
               aria-label="Filter staff by status"
             >
               {["All", "Active", "Inactive"].map((item) => {
@@ -325,15 +395,15 @@ export default function StaffManagementPage() {
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setStatus(item)}
-                    className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
                       isSelected
-                        ? "bg-violet-600 text-white shadow-2xs"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        ? "bg-white text-violet-700 shadow-sm"
+                        : "text-slate-600 hover:bg-white/70 hover:text-slate-900"
                     }`}
                   >
                     {item}
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${isSelected ? "bg-white/20 text-white" : "bg-slate-200/80 text-slate-700"}`}
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${isSelected ? "bg-violet-100 text-violet-700" : "bg-slate-200/80 text-slate-700"}`}
                     >
                       {loading || error
                         ? "—"
@@ -348,14 +418,14 @@ export default function StaffManagementPage() {
               })}
             </div>
 
-            <label className="relative flex items-center w-full sm:w-72">
+            <label className="relative flex w-full items-center xl:max-w-sm xl:flex-1">
               <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />
               <span className="sr-only">Search staff</span>
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search by name, email, role, or service"
-                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
               />
             </label>
 
@@ -400,7 +470,7 @@ export default function StaffManagementPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 p-5 sm:p-6">
+          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-6 xl:grid-cols-3">
             {filteredStaff.map((member, index) => {
               const fullName = nameOf(member);
               const isEnabled = active(member);
@@ -410,18 +480,18 @@ export default function StaffManagementPage() {
               return (
                 <article
                   key={member.id || member.userId || index}
-                  className={`min-w-0 rounded-2xl border p-4 transition-all ${
+                  className={`group min-w-0 rounded-3xl border bg-white p-5 transition duration-200 hover:-translate-y-0.5 ${
                     selectedMember
-                      ? "border-blue-400 bg-blue-50/30 shadow-md shadow-blue-500/5"
-                      : "border-slate-200 bg-white hover:border-blue-200 hover:shadow-xs"
+                      ? "border-violet-300 ring-4 ring-violet-50 shadow-md shadow-violet-900/5"
+                      : "border-slate-200 shadow-sm hover:border-violet-200 hover:shadow-lg hover:shadow-violet-900/5"
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="grid place-items-center h-11 w-11 rounded-xl bg-blue-50 text-blue-700 text-sm font-bold">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-100 to-indigo-50 text-sm font-bold text-violet-800 ring-1 ring-violet-100">
                       {initials(fullName)}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1.5 text-xs font-semibold ${isEnabled ? "text-emerald-700" : "text-slate-500"}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${isEnabled ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}
                     >
                       <i
                         className={`h-2 w-2 rounded-full ${isEnabled ? "bg-emerald-500" : "bg-slate-400"}`}
@@ -430,49 +500,57 @@ export default function StaffManagementPage() {
                     </span>
                   </div>
 
-                  <h3 className="mt-3.5 mb-0.5 text-base font-bold text-slate-900 truncate">
+                  <h3 className="mt-4 truncate text-lg font-bold tracking-tight text-slate-900">
                     {fullName}
                   </h3>
-                  <p className="m-0 text-xs font-medium text-slate-500">
+                  <p className="mt-0.5 text-sm font-medium text-slate-500">
                     {roleOf(member)}
                   </p>
 
-                  <p className="mt-3 mb-2 flex items-center gap-1.5 text-xs text-slate-600 truncate">
-                    <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  <p className="mt-3 flex min-w-0 items-center gap-2 truncate text-sm text-slate-600">
+                    <Mail className="h-4 w-4 shrink-0 text-slate-400" />
                     <span className="truncate">
                       {emailOf(member) || "Email not provided"}
                     </span>
                   </p>
 
-                  <div className="flex items-start gap-1.5 min-h-[2.5rem] border-t border-slate-100 pt-2.5 text-xs text-slate-500 leading-snug">
+                  <div className="mt-4 min-h-[3.25rem] border-t border-slate-100 pt-3">
                     {assignments.length ? (
-                      <>
-                        <BriefcaseBusiness className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
-                        <span>
-                          {assignments.slice(0, 2).join(", ")}
-                          {assignments.length > 2
-                            ? ` +${assignments.length - 2}`
-                            : ""}
-                        </span>
-                      </>
+                      <div className="flex flex-wrap gap-1.5">
+                        {assignments.slice(0, 2).map((assignment) => (
+                          <span key={assignment} className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-medium text-violet-800">
+                            <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">{assignment}</span>
+                          </span>
+                        ))}
+                        {assignments.length > 2 && <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-600">+{assignments.length - 2} more</span>}
+                      </div>
                     ) : (
-                      <span className="text-amber-700">No services assigned yet</span>
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800"><BriefcaseBusiness className="h-3.5 w-3.5" />No services assigned</span>
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => toggleStaffDetails(member)}
-                    aria-expanded={selectedMember}
-                    className="mt-2 inline-flex items-center gap-1.5 py-1 text-xs font-bold text-blue-600 hover:text-blue-800 cursor-pointer transition"
-                  >
-                    <Eye className="h-3.5 w-3.5" />
-                    {selectedMember
-                      ? "Hide details"
-                      : assignments.length
-                        ? "Manage services"
-                        : "Assign services"}
-                  </button>
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => toggleStaffDetails(member)}
+                      aria-expanded={selectedMember}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-semibold text-violet-700 transition hover:bg-violet-50"
+                    >
+                      <Eye className="h-4 w-4" />
+                      {selectedMember ? "Hide details" : assignments.length ? "Manage services" : "Assign services"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStaffPendingRemoval(member)}
+                      disabled={!member.id || !isEnabled || removingStaffId === member.id}
+                      title="Remove this person from active staff"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {removingStaffId === member.id ? "Removing…" : "Remove"}
+                    </button>
+                  </div>
                 </article>
               );
             })}
@@ -482,26 +560,36 @@ export default function StaffManagementPage() {
 
       {selected && (
         <section
-          className="rounded-2xl border border-blue-200 bg-blue-50/50 p-5 sm:p-6"
+          className="rounded-3xl border border-violet-200 bg-gradient-to-br from-violet-50/80 to-white p-5 shadow-sm sm:p-6"
           aria-label="Selected staff details"
         >
           <div className="flex items-center justify-between gap-4">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
-                Staff profile
-              </span>
-              <h2 className="mt-1 text-lg font-bold text-slate-900">
-                {nameOf(selected)}
-              </h2>
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violet-100 text-violet-800"><UserRound className="h-5 w-5" /></span>
+              <div className="min-w-0">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-violet-700">Staff profile</span>
+                <h2 className="mt-1 truncate text-lg font-bold text-slate-900">{nameOf(selected)}</h2>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              aria-label="Close staff details"
-              className="grid place-items-center h-8 w-8 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer transition"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setStaffPendingRemoval(selected)}
+                disabled={!selected.id || !active(selected) || removingStaffId === selected.id}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {removingStaffId === selected.id ? "Removing…" : "Remove from team"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                aria-label="Close staff details"
+                className="grid h-9 w-9 cursor-pointer place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -540,13 +628,13 @@ export default function StaffManagementPage() {
           </div>
           <div
             ref={assignmentEditorRef}
-            className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+            className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
           >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 rounded-2xl bg-violet-50/70 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">Service qualifications</span>
-                <h3 className="mt-1 font-semibold text-slate-900">Choose what {nameOf(selected).split(' ')[0]} can provide</h3>
-                <p className="mt-1 text-sm text-slate-500">
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-violet-700">Service qualifications</span>
+                <h3 className="mt-1 text-lg font-bold text-slate-900">Choose what {nameOf(selected).split(' ')[0]} can provide</h3>
+                <p className="mt-1 max-w-2xl text-sm leading-5 text-slate-600">
                   Only selected services will be available when this team member is assigned to a booking.
                 </p>
               </div>
@@ -554,24 +642,24 @@ export default function StaffManagementPage() {
                 type="button"
                 onClick={saveServiceAssignments}
                 disabled={savingAssignments || !assignmentHasChanges}
-                className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${assignmentHasChanges ? 'cursor-pointer bg-violet-700 text-white shadow-sm hover:bg-violet-800' : 'cursor-not-allowed border border-emerald-200 bg-emerald-50 text-emerald-800'}`}
               >
-                <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />
-                {savingAssignments ? 'Saving…' : 'Save changes'}
+                {assignmentHasChanges ? <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
+                {savingAssignments ? 'Saving…' : assignmentHasChanges ? 'Save changes' : 'All changes saved'}
               </button>
             </div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl bg-violet-50 p-3">
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-violet-100 bg-violet-50/70 p-4">
                 <span className="block text-xs font-medium text-violet-700">Selected now</span>
-                <strong className="mt-1 block text-xl text-slate-900">{serviceDraft.length}</strong>
+                <strong className="mt-1 block text-2xl font-bold text-slate-900">{serviceDraft.length}</strong>
               </div>
-              <div className="rounded-xl bg-slate-50 p-3">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <span className="block text-xs font-medium text-slate-500">Saved assignments</span>
-                <strong className="mt-1 block text-xl text-slate-900">{serviceIdsFor(selected).length}</strong>
+                <strong className="mt-1 block text-2xl font-bold text-slate-900">{serviceIdsFor(selected).length}</strong>
               </div>
-              <div className={`rounded-xl p-3 ${assignmentHasChanges ? 'bg-amber-50' : 'bg-emerald-50'}`}>
+              <div className={`rounded-2xl border p-4 ${assignmentHasChanges ? 'border-amber-200 bg-amber-50' : 'border-emerald-100 bg-emerald-50'}`}>
                 <span className={`block text-xs font-medium ${assignmentHasChanges ? 'text-amber-800' : 'text-emerald-800'}`}>Status</span>
-                <strong className="mt-1 block text-sm text-slate-900">{assignmentHasChanges ? 'Unsaved changes' : 'Up to date'}</strong>
+                <strong className="mt-1 block text-base font-semibold text-slate-900">{assignmentHasChanges ? 'Unsaved changes' : 'Up to date'}</strong>
               </div>
             </div>
             {services.length > 0 && (
@@ -607,14 +695,14 @@ export default function StaffManagementPage() {
             ) : visibleAssignmentServices.length === 0 ? (
               <p className="mt-4 rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">No services match “{assignmentSearch}”. Try another search.</p>
             ) : (
-              <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {visibleAssignmentServices.map((service) => {
                   const checked = serviceDraft.includes(service.id)
                   const saved = serviceIdsFor(selected).includes(service.id)
                   return (
                     <label
                       key={service.id}
-                      className={`group flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${checked ? 'border-violet-300 bg-violet-50/70 shadow-sm' : 'border-slate-200 bg-white hover:border-violet-200 hover:bg-violet-50/30'}`}
+                      className={`group flex min-w-0 cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${checked ? 'border-violet-300 bg-violet-50/70 shadow-sm ring-1 ring-violet-100' : 'border-slate-200 bg-white hover:border-violet-200 hover:bg-violet-50/30'}`}
                     >
                       <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border ${checked ? 'border-violet-700 bg-violet-700 text-white' : 'border-slate-300 bg-white text-transparent group-hover:border-violet-400'}`}>
                         {checked && <Check className="h-3.5 w-3.5" />}

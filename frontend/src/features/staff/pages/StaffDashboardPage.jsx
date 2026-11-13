@@ -1,7 +1,9 @@
 import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth.js";
+import staffService from "../../../services/staffService.js";
+import appointmentService from "../../../services/appointmentService.js";
 import {
   Calendar,
   Clock,
@@ -43,6 +45,8 @@ export default function StaffDashboardPage() {
   const [selectedDayIndex, setSelectedDayIndex] = useState(0);
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [selectedDetailApp, setSelectedDetailApp] = useState(null);
+  const [backendOverview, setBackendOverview] = useState(null);
+  const [isDashboardLoading, setIsDashboardLoading] = useState(false);
 
   const [appointments, setAppointments] = useState([
     {
@@ -131,6 +135,30 @@ export default function StaffDashboardPage() {
     },
   ]);
 
+  const fetchDashboardData = useCallback(async () => {
+    setIsDashboardLoading(true);
+    try {
+      const res = await staffService.getDashboardOverview({
+        offset: selectedDateOffset,
+        weekOffset: weekOffset,
+      });
+      if (res?.data?.success) {
+        setBackendOverview(res.data);
+        if (Array.isArray(res.data.appointments)) {
+          setAppointments(res.data.appointments);
+        }
+      }
+    } catch {
+      // Graceful fallback to initial state on network/auth initialization
+    } finally {
+      setIsDashboardLoading(false);
+    }
+  }, [selectedDateOffset, weekOffset]);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
   const upcomingList = appointments.filter(
     (a) => a.status === "Confirmed" || a.status === "In Progress",
   );
@@ -154,7 +182,7 @@ export default function StaffDashboardPage() {
   ).length;
   const remainingCount = inProgressCount + upcomingCount;
 
-  const handleCompleteAppointment = (id) => {
+  const handleCompleteAppointment = async (id) => {
     setAppointments((prev) =>
       prev.map((app) =>
         app.id === id ? { ...app, status: "Completed" } : app,
@@ -165,50 +193,66 @@ export default function StaffDashboardPage() {
         prev ? { ...prev, status: "Completed" } : null,
       );
     }
+
+    try {
+      await appointmentService.updateStaffAppointmentStatus(id, "COMPLETED");
+      fetchDashboardData();
+    } catch {
+      // Local state already updated
+    }
   };
 
-  const statCards = [
-    {
-      title: "Today's Appointments",
-      value: String(appointments.length),
-      caption: `${completedCount} completed, ${inProgressCount} in progress`,
-      badge: `${remainingCount} remaining`,
-      icon: Calendar,
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-600",
-      statusClass: "bg-blue-50 text-blue-700 border-blue-200",
-    },
-    {
-      title: "Upcoming Appointments",
-      value: "12",
-      caption: "Over the next 7 days",
-      badge: "Next 7 days",
-      icon: CalendarDays,
-      iconBg: "bg-indigo-50",
-      iconColor: "text-indigo-600",
-      statusClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
-    },
-    {
-      title: "Completed Appointments",
-      value: "24",
-      caption: "Weekly completion summary",
-      badge: "96% on-time",
-      icon: CheckCircle2,
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-600",
-      statusClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-    {
-      title: "Pending Leave Requests",
-      value: "1",
-      caption: "Nov 14 - Nov 16 (Annual)",
-      badge: "In review",
-      icon: FileText,
-      iconBg: "bg-amber-50",
-      iconColor: "text-amber-600",
-      statusClass: "bg-amber-50 text-amber-700 border-amber-200",
-    },
-  ];
+  const statCards = useMemo(() => {
+    if (backendOverview?.statCards && Array.isArray(backendOverview.statCards)) {
+      const iconMap = [Calendar, CalendarDays, CheckCircle2, FileText];
+      return backendOverview.statCards.map((c, i) => ({
+        ...c,
+        icon: iconMap[i] || Calendar,
+      }));
+    }
+    return [
+      {
+        title: "Today's Appointments",
+        value: String(appointments.length),
+        caption: `${completedCount} completed, ${inProgressCount} in progress`,
+        badge: `${remainingCount} remaining`,
+        icon: Calendar,
+        iconBg: "bg-blue-50",
+        iconColor: "text-blue-600",
+        statusClass: "bg-blue-50 text-blue-700 border-blue-200",
+      },
+      {
+        title: "Upcoming Appointments",
+        value: "12",
+        caption: "Over the next 7 days",
+        badge: "Next 7 days",
+        icon: CalendarDays,
+        iconBg: "bg-indigo-50",
+        iconColor: "text-indigo-600",
+        statusClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
+      },
+      {
+        title: "Completed Appointments",
+        value: "24",
+        caption: "Weekly completion summary",
+        badge: "96% on-time",
+        icon: CheckCircle2,
+        iconBg: "bg-emerald-50",
+        iconColor: "text-emerald-600",
+        statusClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      },
+      {
+        title: "Pending Leave Requests",
+        value: "1",
+        caption: "Nov 14 - Nov 16 (Annual)",
+        badge: "In review",
+        icon: FileText,
+        iconBg: "bg-amber-50",
+        iconColor: "text-amber-600",
+        statusClass: "bg-amber-50 text-amber-700 border-amber-200",
+      },
+    ];
+  }, [backendOverview, appointments.length, completedCount, inProgressCount, remainingCount]);
 
   const currentDateLabel =
     selectedDateOffset === 0
@@ -228,71 +272,76 @@ export default function StaffDashboardPage() {
           ? "Nov 02 - Nov 08, 2026"
           : `Week ${44 + weekOffset}`;
 
-  const daysOfWeek = [
-    {
-      day: "Mon",
-      date: "Oct 26",
-      hours: "08:30 - 16:30",
-      bookings: "6 Bookings",
-      status: "Fully Booked",
-      isCurrent: true,
-      isOff: false,
-    },
-    {
-      day: "Tue",
-      date: "Oct 27",
-      hours: "08:30 - 16:30",
-      bookings: "4 Bookings",
-      status: "2 Slots Open",
-      isCurrent: false,
-      isOff: false,
-    },
-    {
-      day: "Wed",
-      date: "Oct 28",
-      hours: "08:30 - 16:30",
-      bookings: "5 Bookings",
-      status: "1 Slot Open",
-      isCurrent: false,
-      isOff: false,
-    },
-    {
-      day: "Thu",
-      date: "Oct 29",
-      hours: "08:30 - 16:30",
-      bookings: "6 Bookings",
-      status: "Fully Booked",
-      isCurrent: false,
-      isOff: false,
-    },
-    {
-      day: "Fri",
-      date: "Oct 30",
-      hours: "08:30 - 14:30",
-      bookings: "3 Bookings",
-      status: "3 Slots Open",
-      isCurrent: false,
-      isOff: false,
-    },
-    {
-      day: "Sat",
-      date: "Oct 31",
-      hours: "Off",
-      bookings: "0 Bookings",
-      status: "Day Off",
-      isCurrent: false,
-      isOff: true,
-    },
-    {
-      day: "Sun",
-      date: "Nov 01",
-      hours: "Off",
-      bookings: "0 Bookings",
-      status: "Day Off",
-      isCurrent: false,
-      isOff: true,
-    },
-  ];
+  const daysOfWeek = useMemo(() => {
+    if (backendOverview?.daysOfWeek && Array.isArray(backendOverview.daysOfWeek)) {
+      return backendOverview.daysOfWeek;
+    }
+    return [
+      {
+        day: "Mon",
+        date: "Oct 26",
+        hours: "08:30 - 16:30",
+        bookings: "6 Bookings",
+        status: "Fully Booked",
+        isCurrent: true,
+        isOff: false,
+      },
+      {
+        day: "Tue",
+        date: "Oct 27",
+        hours: "08:30 - 16:30",
+        bookings: "4 Bookings",
+        status: "2 Slots Open",
+        isCurrent: false,
+        isOff: false,
+      },
+      {
+        day: "Wed",
+        date: "Oct 28",
+        hours: "08:30 - 16:30",
+        bookings: "5 Bookings",
+        status: "1 Slot Open",
+        isCurrent: false,
+        isOff: false,
+      },
+      {
+        day: "Thu",
+        date: "Oct 29",
+        hours: "08:30 - 16:30",
+        bookings: "6 Bookings",
+        status: "Fully Booked",
+        isCurrent: false,
+        isOff: false,
+      },
+      {
+        day: "Fri",
+        date: "Oct 30",
+        hours: "08:30 - 14:30",
+        bookings: "3 Bookings",
+        status: "3 Slots Open",
+        isCurrent: false,
+        isOff: false,
+      },
+      {
+        day: "Sat",
+        date: "Oct 31",
+        hours: "Off",
+        bookings: "0 Bookings",
+        status: "Day Off",
+        isCurrent: false,
+        isOff: true,
+      },
+      {
+        day: "Sun",
+        date: "Nov 01",
+        hours: "Off",
+        bookings: "0 Bookings",
+        status: "Day Off",
+        isCurrent: false,
+        isOff: true,
+      },
+    ];
+  }, [backendOverview]);
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -1458,12 +1507,12 @@ export default function StaffDashboardPage() {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+      <div className="bg-primary text-white rounded-2xl p-5 sm:p-6 shadow-2xs">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
           Good Morning, {staffName}
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl">
-          You have {appointments.length} appointments scheduled for today across your assigned clinic stations. Shift hours: 08:30 AM - 04:30 PM.
+        <p className="text-xs sm:text-sm text-white/80 mt-1 max-w-2xl">
+          You have {appointments.length} appointments scheduled for today across your assigned stations. Shift hours: 08:30 AM - 04:30 PM.
         </p>
       </div>
 
@@ -1490,10 +1539,7 @@ export default function StaffDashboardPage() {
                   <Icon className="w-5 h-5" />
                 </div>
               </div>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-slate-500 font-medium truncate">
-                  {card.caption}
-                </span>
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-end text-xs">
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 border ${card.statusClass}`}
                 >
