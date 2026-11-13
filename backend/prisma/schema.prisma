@@ -104,8 +104,30 @@ model User {
   userRoles         UserRoleAssignment[]
   announcements     Announcement[]             @relation("UserAnnouncements")
   supportTickets    SupportTicket[]            @relation("UserSupportTickets")
+  addresses         CustomerAddress[]
 
   @@map("users")
+}
+
+model CustomerAddress {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  recipientName String   @map("recipient_name") @db.VarChar(120)
+  phone         String   @db.VarChar(30)
+  addressLine   String   @map("address_line") @db.VarChar(255)
+  landmark      String?  @db.VarChar(255)
+  city          String   @db.VarChar(100)
+  state         String   @db.VarChar(100)
+  postalCode    String   @map("postal_code") @db.VarChar(20)
+  addressType   String   @default("Home") @map("address_type") @db.VarChar(20)
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isDefault])
+  @@map("customer_addresses")
 }
 
 model SuperAdmin {
@@ -136,20 +158,20 @@ model AdminProfile {
 }
 
 model Role {
-  id               String               @id @default(uuid()) @db.Uuid
-  name             String               @unique @db.VarChar(100)
-  code             String               @unique @db.VarChar(50)
-  description      String?              @db.VarChar(500)
-  type             String               @default("CUSTOM") @db.VarChar(20)
-  accessLevelBadge String?              @map("access_level_badge") @db.VarChar(50)
-  badgeColor       String?              @map("badge_color") @db.VarChar(100)
-  isImmutable      Boolean              @default(false) @map("is_immutable")
-  permissions      Json?                @default("{}") @db.JsonB
-  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt        DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  id               String   @id @default(uuid()) @db.Uuid
+  name             String   @unique @db.VarChar(100)
+  code             String   @unique @db.VarChar(50)
+  description      String?  @db.VarChar(500)
+  type             String   @default("CUSTOM") @db.VarChar(20)
+  accessLevelBadge String?  @map("access_level_badge") @db.VarChar(50)
+  badgeColor       String?  @map("badge_color") @db.VarChar(100)
+  isImmutable      Boolean  @default(false) @map("is_immutable")
+  permissions      Json?    @default("{}") @db.JsonB
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  users            User[]
-  userRoles        UserRoleAssignment[]
+  users     User[]
+  userRoles UserRoleAssignment[]
 
   @@map("roles")
 }
@@ -181,20 +203,20 @@ model Business {
   phone     String         @db.VarChar
   settings  Json           @default("{}") @db.JsonB
 
-  members          BusinessMember[]
-  branches         Branch[]
-  subscriptions    Subscription[]
-  planCheckouts    PlanCheckout[]
-  staffProfiles    StaffProfile[]
-  services         Service[]
-  customers        Customer[]
-  appointments     Appointment[]
-  notificationLogs NotificationLog[]
+  members           BusinessMember[]
+  branches          Branch[]
+  subscriptions     Subscription[]
+  planCheckouts     PlanCheckout[]
+  staffProfiles     StaffProfile[]
+  services          Service[]
+  customers         Customer[]
+  appointments      Appointment[]
+  notificationLogs  NotificationLog[]
   staffAvailability StaffAvailability[]
-  staffTimeOff     StaffTimeOff[]
-  tenantActivities TenantActivity[]
-  invoices         Invoice[]
-  supportTickets   SupportTicket[]
+  staffTimeOff      StaffTimeOff[]
+  tenantActivities  TenantActivity[]
+  invoices          Invoice[]
+  supportTickets    SupportTicket[]
 
   @@map("businesses")
 }
@@ -210,7 +232,7 @@ model Branch {
   address    Json?          @db.JsonB
   createdAt  DateTime       @default(now()) @map("created_at")
 
-  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  business       Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
   operatingHours BranchOperatingHour[]
   closures       BranchClosure[]
   appointments   Appointment[]
@@ -365,12 +387,12 @@ model StaffProfile {
   designation String? @db.VarChar
   isActive    Boolean @default(true) @map("is_active")
 
-  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business      Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   staffServices StaffService[]
   appointments  Appointment[]
-  availability   StaffAvailability[]
-  timeOff        StaffTimeOff[]
+  availability  StaffAvailability[]
+  timeOff       StaffTimeOff[]
 
   @@unique([businessId, userId])
   @@map("staff_profiles")
@@ -587,26 +609,26 @@ model Announcement {
 }
 
 model SupportTicket {
-  id               String    @id @default(uuid()) @db.Uuid
-  ticketCode       String    @unique @map("ticket_code") @db.VarChar(50)
-  subject          String    @db.VarChar(255)
-  category         String    @default("Technical") @db.VarChar(100)
-  priority         String    @default("Medium") @db.VarChar(20)
-  status           String    @default("Open") @db.VarChar(20)
-  message          String    @db.Text
-  tenantName       String    @default("Platform Organization") @map("tenant_name") @db.VarChar(255)
-  requesterName    String    @default("Client Requester") @map("requester_name") @db.VarChar(255)
-  requesterEmail   String?   @map("requester_email") @db.VarChar(255)
-  assignedAgent    String?   @map("assigned_agent") @db.VarChar(255)
-  assignedAgentId  String?   @map("assigned_agent_id") @db.Uuid
-  responses        Json?     @default("[]") @db.JsonB
-  attachments      Json?     @default("[]") @db.JsonB
-  metadata         Json?     @default("{}") @db.JsonB
-  resolvedAt       DateTime? @map("resolved_at") @db.Timestamptz
-  businessId       String?   @map("business_id") @db.Uuid
-  userId           String?   @map("user_id") @db.Uuid
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  id              String    @id @default(uuid()) @db.Uuid
+  ticketCode      String    @unique @map("ticket_code") @db.VarChar(50)
+  subject         String    @db.VarChar(255)
+  category        String    @default("Technical") @db.VarChar(100)
+  priority        String    @default("Medium") @db.VarChar(20)
+  status          String    @default("Open") @db.VarChar(20)
+  message         String    @db.Text
+  tenantName      String    @default("Platform Organization") @map("tenant_name") @db.VarChar(255)
+  requesterName   String    @default("Client Requester") @map("requester_name") @db.VarChar(255)
+  requesterEmail  String?   @map("requester_email") @db.VarChar(255)
+  assignedAgent   String?   @map("assigned_agent") @db.VarChar(255)
+  assignedAgentId String?   @map("assigned_agent_id") @db.Uuid
+  responses       Json?     @default("[]") @db.JsonB
+  attachments     Json?     @default("[]") @db.JsonB
+  metadata        Json?     @default("{}") @db.JsonB
+  resolvedAt      DateTime? @map("resolved_at") @db.Timestamptz
+  businessId      String?   @map("business_id") @db.Uuid
+  userId          String?   @map("user_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   business  Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
   requester User?     @relation("UserSupportTickets", fields: [userId], references: [id], onDelete: SetNull)

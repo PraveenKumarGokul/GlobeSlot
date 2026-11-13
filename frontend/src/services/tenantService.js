@@ -12,6 +12,7 @@ export const tenantService = {
   create: (data) => api.post('/tenants', data),
   update: (id, data) => api.put(`/tenants/${id}`, data),
   getRequests: (params) => api.get('/tenant-requests', { params }),
+  getRequestById: (id) => api.get(`/tenant-requests/${id}`),
   approveRequest: (id) => api.post(`/tenant-requests/${id}/approve`),
   rejectRequest: (id, data) => api.post(`/tenant-requests/${id}/reject`, data),
   getSuperAdminDashboard: (params) => api.get('/super-admin/dashboard', { params }),

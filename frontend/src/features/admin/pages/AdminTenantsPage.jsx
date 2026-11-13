@@ -1478,8 +1478,8 @@ export default function AdminTenantsPage() {
                               <ThemedSelect
                                 value=""
                                 placeholder="Actions"
-                                buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-brand-500 hover:text-brand-700"
-                                menuClassName="right-0 left-auto"
+                                buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-brand-500 hover:text-brand-700 bg-white"
+                                menuClassName="right-0 left-auto w-48 shadow-lg rounded-xl border border-slate-200/80 p-1 bg-white"
                                 onChange={(val) => {
                                   if (val === "view") {
                                     setSelectedRequestDetails(req);
@@ -1490,11 +1490,29 @@ export default function AdminTenantsPage() {
                                   }
                                 }}
                                 options={[
-                                  { value: "view", label: "View Details" },
+                                  {
+                                    value: "view",
+                                    label: "View Details",
+                                    icon: Eye,
+                                    iconClassName: "text-blue-600",
+                                    className: "text-slate-700 hover:bg-blue-50 hover:text-blue-700 font-medium"
+                                  },
                                   ...(req.status === "Pending Review"
                                     ? [
-                                        { value: "approve", label: "Approve Request" },
-                                        { value: "reject", label: "Reject Request" },
+                                        {
+                                          value: "approve",
+                                          label: "Approve Request",
+                                          icon: CheckCircle2,
+                                          iconClassName: "text-emerald-600",
+                                          className: "text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 font-medium"
+                                        },
+                                        {
+                                          value: "reject",
+                                          label: "Reject Request",
+                                          icon: XCircle,
+                                          iconClassName: "text-rose-600",
+                                          className: "text-rose-700 hover:bg-rose-50 hover:text-rose-800 font-medium"
+                                        },
                                       ]
                                     : []),
                                 ]}
@@ -1728,8 +1746,8 @@ export default function AdminTenantsPage() {
                               <ThemedSelect
                                 value=""
                                 placeholder="Actions"
-                                buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-brand-500 hover:text-brand-700"
-                                menuClassName="right-0 left-auto"
+                                buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-brand-500 hover:text-brand-700 bg-white"
+                                menuClassName="right-0 left-auto w-48 shadow-lg rounded-xl border border-slate-200/80 p-1 bg-white"
                                 onChange={(val) => {
                                   if (val === "view") {
                                     handleViewTenant(tenant);
@@ -1742,11 +1760,35 @@ export default function AdminTenantsPage() {
                                   }
                                 }}
                                 options={[
-                                  { value: "view", label: "View Details" },
-                                  { value: "edit", label: "Edit Tenant" },
+                                  {
+                                    value: "view",
+                                    label: "View Details",
+                                    icon: Eye,
+                                    iconClassName: "text-blue-600",
+                                    className: "text-slate-700 hover:bg-blue-50 hover:text-blue-700 font-medium"
+                                  },
+                                  {
+                                    value: "edit",
+                                    label: "Edit Tenant",
+                                    icon: Pencil,
+                                    iconClassName: "text-amber-600",
+                                    className: "text-slate-700 hover:bg-amber-50 hover:text-amber-700 font-medium"
+                                  },
                                   tenant.status === "Active"
-                                    ? { value: "suspend", label: "Suspend Workspace" }
-                                    : { value: "activate", label: "Activate Workspace" },
+                                    ? {
+                                        value: "suspend",
+                                        label: "Suspend Workspace",
+                                        icon: AlertTriangle,
+                                        iconClassName: "text-rose-600",
+                                        className: "text-rose-700 hover:bg-rose-50 hover:text-rose-800 font-medium"
+                                      }
+                                    : {
+                                        value: "activate",
+                                        label: "Activate Workspace",
+                                        icon: CheckCircle2,
+                                        iconClassName: "text-emerald-600",
+                                        className: "text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 font-medium"
+                                      },
                                 ]}
                               />
                             </div>

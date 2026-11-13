@@ -4,6 +4,7 @@ import { useAuth } from "../../hooks/useAuth.js";
 
 import AdminDashboardPage from "./pages/AdminDashboardPage.jsx";
 import AdminTenantsPage from "./pages/AdminTenantsPage.jsx";
+import AdminTenantRequestsPage from "./pages/AdminTenantRequestsPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import AdminRolesPermissionsPage from "./pages/AdminRolesPermissionsPage.jsx";
 import AdminServicesPage from "./pages/AdminServicesPage.jsx";
@@ -88,7 +89,7 @@ export const adminRoutes = (
         element={<AdminPermissionGuard requiredPermission="Manage Tenants" />}
       >
         <Route path="tenants" element={<AdminTenantsPage />} />
-        <Route path="tenant-requests" element={<AdminTenantsPage />} />
+        <Route path="tenant-requests" element={<AdminTenantRequestsPage />} />
         <Route path="services" element={<AdminServicesPage />} />
       </Route>
       <Route

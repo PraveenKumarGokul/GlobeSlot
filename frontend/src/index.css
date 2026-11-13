@@ -313,6 +313,50 @@
   --sidebar-ring: var(--primary-violet);
 }
 
+/* Help & Support uses a dense set of slate utility colors. Keep its cards,
+   FAQ rows, ticket table, inputs, and dialogs readable in the dashboard theme. */
+[data-theme="dark"] .support-center :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-100"]),
+[data-theme="dark"] .support-center-modal :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-100"]) {
+  background-color: #1a182f !important;
+}
+
+[data-theme="dark"] .support-center :is([class~="text-slate-900"], [class~="text-slate-800"], [class~="text-slate-700"]),
+[data-theme="dark"] .support-center-modal :is([class~="text-slate-900"], [class~="text-slate-800"], [class~="text-slate-700"]) {
+  color: #f1f0fa !important;
+}
+
+[data-theme="dark"] .support-center :is([class~="text-slate-600"], [class~="text-slate-500"]),
+[data-theme="dark"] .support-center-modal :is([class~="text-slate-600"], [class~="text-slate-500"]) {
+  color: #b8b5ce !important;
+}
+
+[data-theme="dark"] .support-center :is([class~="text-slate-400"], [class~="text-slate-300"]),
+[data-theme="dark"] .support-center-modal :is([class~="text-slate-400"], [class~="text-slate-300"]) {
+  color: #918da9 !important;
+}
+
+[data-theme="dark"] .support-center :is([class~="border-slate-100"], [class~="border-slate-100/60"], [class~="border-slate-200"], [class~="border-slate-200/80"], [class~="border-slate-200/90"], [class~="border-slate-300"]),
+[data-theme="dark"] .support-center-modal :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/80"], [class~="border-slate-300"]) {
+  border-color: #342f52 !important;
+}
+
+[data-theme="dark"] .support-center :is(input, textarea, select),
+[data-theme="dark"] .support-center-modal :is(input, textarea, select) {
+  color: #f1f0fa;
+  border-color: #423d61;
+}
+
+[data-theme="dark"] .support-center :is(input, textarea)::placeholder,
+[data-theme="dark"] .support-center-modal :is(input, textarea)::placeholder {
+  color: #918da9;
+}
+
+[data-theme="dark"] .support-center [class~="hover:bg-slate-50/60"]:hover,
+[data-theme="dark"] .support-center [class~="hover:bg-slate-50/70"]:hover,
+[data-theme="dark"] .support-center-modal [class~="hover:bg-slate-50"]:hover {
+  background-color: #26223f !important;
+}
+
 @layer base {
   *,
   ::before,

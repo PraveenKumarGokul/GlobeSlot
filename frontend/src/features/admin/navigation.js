@@ -17,7 +17,7 @@ import {
 export const adminNavigation = [
   { label: 'Dashboard', path: '/admin', icon: LayoutDashboard },
   { label: 'Tenant Management', path: '/admin/tenants', icon: Building2 },
-  { label: 'Tenant Requests', path: '/admin/tenant-requests', icon: UserCheck, badge: 3 },
+  { label: 'Tenant Requests', path: '/admin/tenant-requests', icon: UserCheck },
   { label: 'User Management', path: '/admin/users', icon: Users },
   { label: 'Roles & Permissions', path: '/admin/roles-permissions', icon: ShieldCheck },
   { label: 'Appointment Monitoring', path: '/admin/appointments', icon: CalendarDays },
@@ -26,7 +26,7 @@ export const adminNavigation = [
   { label: 'Payment & Transactions', path: '/admin/billing', icon: Receipt },
   { label: 'Reports & Analytics', path: '/admin/analytics', icon: BarChart3 },
   { label: 'Announcements', path: '/admin/announcements', icon: Megaphone },
-  { label: 'Support & Helpdesk', path: '/admin/support', icon: LifeBuoy, badge: 2 }
+  { label: 'Support & Helpdesk', path: '/admin/support', icon: LifeBuoy }
 ]
 
 export default adminNavigation

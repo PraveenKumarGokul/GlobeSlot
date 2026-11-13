@@ -152,7 +152,7 @@ describe('Tenant Admin Module', () => {
         expect(screen.getByText('Dr. Evelyn Reed')).toBeInTheDocument()
       })
 
-      const searchInput = screen.getByPlaceholderText(/Search by name, email, or role/i)
+      const searchInput = screen.getByPlaceholderText(/Search by name, email/i)
       fireEvent.change(searchInput, { target: { value: 'Evelyn' } })
 
       expect(screen.getByText('Dr. Evelyn Reed')).toBeInTheDocument()

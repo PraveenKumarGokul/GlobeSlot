@@ -19,7 +19,6 @@ import {
   Home,
   Briefcase,
   Bell,
-  Lock,
   MessageCircle,
   ChevronDown,
   ChevronUp,
@@ -31,14 +30,9 @@ import {
   EyeOff,
   KeyRound,
   Shield,
-  Globe,
-  Download,
-  LogOut,
   Smartphone,
   Mail,
-  Building2,
   Calendar,
-  CreditCard,
   Paperclip,
   Clock,
   Headphones,
@@ -59,83 +53,6 @@ import {
   signOut
 } from 'firebase/auth'
 import { auth } from '../../../lib/utils.js'
-
-const DEFAULT_ADDRESSES = [
-  {
-    id: 'addr-1',
-    recipientName: 'Alex Morgan',
-    phone: '+91 98765 43210',
-    addressLine: '42 Orchid Park, 12th Main Road',
-    landmark: 'Opposite Indiranagar Metro Station',
-    city: 'Bengaluru',
-    state: 'Karnataka',
-    postalCode: '560038',
-    addressType: 'Home',
-    isDefault: true
-  },
-  {
-    id: 'addr-2',
-    recipientName: 'Alex Morgan',
-    phone: '+91 98765 43210',
-    addressLine: 'Prestige Tech Park, Tower B, 4th Floor',
-    landmark: 'Outer Ring Road Junction',
-    city: 'Bengaluru',
-    state: 'Karnataka',
-    postalCode: '560066',
-    addressType: 'Work',
-    isDefault: false
-  },
-  {
-    id: 'addr-3',
-    recipientName: 'Sarah Morgan',
-    phone: '+91 98765 88990',
-    addressLine: 'Villa 14, Silver Oak Enclave, Sarjapur Road',
-    landmark: 'Near Wipro Corporate Campus',
-    city: 'Bengaluru',
-    state: 'Karnataka',
-    postalCode: '560035',
-    addressType: 'Other',
-    isDefault: false
-  }
-]
-
-const HELP_CATEGORIES = [
-  {
-    id: 'Appointments',
-    title: 'Appointments',
-    description: 'Booking confirmations, schedule changes, cancellations, and doctor availability.',
-    icon: Calendar,
-    count: '3 articles'
-  },
-  {
-    id: 'Payments & Refunds',
-    title: 'Payments & Refunds',
-    description: 'GST tax invoices, UPI transactions, card security, and refund timelines.',
-    icon: CreditCard,
-    count: '3 articles'
-  },
-  {
-    id: 'Account Management',
-    title: 'Account Management',
-    description: 'Profile settings, password security, linked Google accounts, and notification windows.',
-    icon: Settings,
-    count: '3 articles'
-  },
-  {
-    id: 'Service Providers',
-    title: 'Service Providers',
-    description: 'Hospitals, clinics, pharmacies, service desks, salons, and specialist credentials.',
-    icon: Building2,
-    count: '2 articles'
-  },
-  {
-    id: 'Booking Issues',
-    title: 'Booking Issues',
-    description: 'Delay resolutions, rescheduling conflicts, venue access, and emergency escalations.',
-    icon: AlertTriangle,
-    count: '2 articles'
-  }
-]
 
 const DEFAULT_FAQS = [
   {
@@ -250,26 +167,12 @@ function readSavedUser() {
   }
 }
 
-function getStoredAddresses() {
-  try {
-    const raw = localStorage.getItem('globeslot_customer_addresses')
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed
-    }
-  } catch {
-    return DEFAULT_ADDRESSES
-  }
-  return DEFAULT_ADDRESSES
-}
-
 function saveStoredAddresses(list) {
   try {
     localStorage.setItem('globeslot_customer_addresses', JSON.stringify(list))
     const def = list.find((a) => a.isDefault) || list[0] || null
-    if (def) {
-      localStorage.setItem('globeslot_default_address', JSON.stringify(def))
-    }
+    if (def) localStorage.setItem('globeslot_default_address', JSON.stringify(def))
+    else localStorage.removeItem('globeslot_default_address')
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('globeslot:addresses_updated'))
       window.dispatchEvent(new Event('globeslot:default_address_changed'))
@@ -369,7 +272,7 @@ export default function ProfilePage() {
   const [refreshError, setRefreshError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const [addresses, setAddresses] = useState(getStoredAddresses)
+  const [addresses, setAddresses] = useState([])
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false)
   const [editingAddressId, setEditingAddressId] = useState(null)
   const [addressToDelete, setAddressToDelete] = useState(null)
@@ -405,8 +308,7 @@ export default function ProfilePage() {
   const [isDeleteAccountModalOpen, setIsDeleteAccountModalOpen] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [isDeletingAccount, setIsDeletingAccount] = useState(false)
-  const [isExportingData, setIsExportingData] = useState(false)
-  const [activeSettingsTab, setActiveSettingsTab] = useState('All')
+  const activeSettingsTab = 'All'
   const [isLinkingGoogle, setIsLinkingGoogle] = useState(false)
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false)
   const [editName, setEditName] = useState('')
@@ -426,7 +328,6 @@ export default function ProfilePage() {
   const [selectedTicketForView, setSelectedTicketForView] = useState(null)
   const [openFaqIndex, setOpenFaqIndex] = useState(null)
   const [supportSearch, setSupportSearch] = useState('')
-  const [selectedHelpCategory, setSelectedHelpCategory] = useState('All')
   const [ticketStatusFilter, setTicketStatusFilter] = useState('All')
   const [isLiveChatOpen, setIsLiveChatOpen] = useState(false)
   const [liveChatMessages, setLiveChatMessages] = useState([
@@ -496,16 +397,13 @@ export default function ProfilePage() {
     try {
       const response = await addressService.getAddresses()
       const list = response.data?.addresses
-      if (Array.isArray(list) && list.length > 0) {
-        setAddresses(list)
-        saveStoredAddresses(list)
-      } else {
-        const cached = getStoredAddresses()
-        setAddresses(cached)
-      }
+      if (!Array.isArray(list)) throw new Error('The address service returned an invalid response.')
+      setAddresses(list)
+      saveStoredAddresses(list)
     } catch {
-      const cached = getStoredAddresses()
-      setAddresses(cached)
+      setAddresses([])
+      saveStoredAddresses([])
+      showNotice('Saved addresses could not be loaded from the server.')
     } finally {
       setIsAddressLoading(false)
     }
@@ -569,8 +467,8 @@ export default function ProfilePage() {
     setAddrPhone(user?.phone || user?.phoneNumber || '')
     setAddrLine('')
     setAddrLandmark('')
-    setAddrCity('Bengaluru')
-    setAddrState('Karnataka')
+    setAddrCity('')
+    setAddrState('')
     setAddrPostalCode('')
     setAddrType('Home')
     setAddrIsDefault(addresses.length === 0)
@@ -645,75 +543,19 @@ export default function ProfilePage() {
     }
 
     try {
-      let isBackendSaved = false
-      let updatedList = null
+      const response = editingAddressId
+        ? await addressService.updateAddress(editingAddressId, payload)
+        : await addressService.addAddress(payload)
+      const updatedList = response.data?.addresses
+      if (!Array.isArray(updatedList)) throw new Error('The address service returned an invalid response.')
 
-      if (editingAddressId) {
-        try {
-          const res = await addressService.updateAddress(editingAddressId, payload)
-          if (Array.isArray(res.data?.addresses)) {
-            updatedList = res.data.addresses
-            isBackendSaved = true
-          }
-        } catch {
-          isBackendSaved = false
-        }
-
-        if (!updatedList) {
-          updatedList = addresses.map((a) => {
-            if (a.id === editingAddressId) {
-              return {
-                ...a,
-                ...payload,
-                label: addrType,
-                street: lineVal,
-                area: addrLandmark.trim(),
-                isDefault: makeDefault ? true : (a.isDefault && !makeDefault ? false : a.isDefault)
-              }
-            }
-            return makeDefault ? { ...a, isDefault: false } : a
-          })
-          if (!updatedList.some((a) => a.isDefault) && updatedList.length > 0) {
-            updatedList[0].isDefault = true
-          }
-        }
-
-        setAddresses(updatedList)
-        saveStoredAddresses(updatedList)
-        showNotice(isBackendSaved ? 'Address updated successfully.' : 'Address updated in local session. (Server sync unavailable)')
-      } else {
-        try {
-          const res = await addressService.addAddress(payload)
-          if (Array.isArray(res.data?.addresses)) {
-            updatedList = res.data.addresses
-            isBackendSaved = true
-          }
-        } catch {
-          isBackendSaved = false
-        }
-
-        if (!updatedList) {
-          const prev = makeDefault ? addresses.map((a) => ({ ...a, isDefault: false })) : [...addresses]
-          const newAddr = {
-            id: `addr-${Date.now()}`,
-            ...payload,
-            label: addrType,
-            street: lineVal,
-            area: addrLandmark.trim(),
-            isDefault: makeDefault
-          }
-          updatedList = [newAddr, ...prev]
-        }
-
-        setAddresses(updatedList)
-        saveStoredAddresses(updatedList)
-        showNotice(isBackendSaved ? 'New address saved successfully.' : 'New address added in local session. (Server sync unavailable)')
-      }
-
+      setAddresses(updatedList)
+      saveStoredAddresses(updatedList)
+      showNotice(editingAddressId ? 'Address updated successfully.' : 'New address saved successfully.')
       setIsAddressModalOpen(false)
       setEditingAddressId(null)
     } catch (err) {
-      setAddressFormError(err.response?.data?.error?.message || 'Failed to save address. Please check your inputs.')
+      setAddressFormError(err.response?.data?.error?.message || err.message || 'Failed to save address. Please try again.')
     } finally {
       setIsSubmittingAddress(false)
     }
@@ -722,36 +564,17 @@ export default function ProfilePage() {
   const handleConfirmDeleteAddress = async () => {
     if (!addressToDelete) return
     setIsDeletingAddress(true)
-    const targetId = addressToDelete.id
-    const wasDefault = Boolean(addressToDelete.isDefault)
-
     try {
-      let isBackendDeleted = false
-      let updatedList = null
-
-      try {
-        const res = await addressService.deleteAddress(targetId)
-        if (Array.isArray(res.data?.addresses)) {
-          updatedList = res.data.addresses
-          isBackendDeleted = true
-        }
-      } catch {
-        isBackendDeleted = false
-      }
-
-      if (!updatedList) {
-        updatedList = addresses.filter((a) => a.id !== targetId)
-        if (wasDefault && updatedList.length > 0) {
-          updatedList[0] = { ...updatedList[0], isDefault: true }
-        }
-      }
+      const response = await addressService.deleteAddress(addressToDelete.id)
+      const updatedList = response.data?.addresses
+      if (!Array.isArray(updatedList)) throw new Error('The address service returned an invalid response.')
 
       setAddresses(updatedList)
       saveStoredAddresses(updatedList)
       setAddressToDelete(null)
-      showNotice(isBackendDeleted ? 'Address deleted successfully.' : 'Address removed from local session.')
-    } catch {
-      showNotice('Failed to delete address.')
+      showNotice('Address deleted successfully.')
+    } catch (err) {
+      showNotice(err.response?.data?.error?.message || 'Failed to delete address. Please try again.')
     } finally {
       setIsDeletingAddress(false)
     }
@@ -759,26 +582,15 @@ export default function ProfilePage() {
 
   const handleSetDefaultAddress = async (id) => {
     try {
-      let isBackendUpdated = false
-      try {
-        const res = await addressService.setDefaultAddress(id)
-        if (Array.isArray(res.data?.addresses)) {
-          setAddresses(res.data.addresses)
-          saveStoredAddresses(res.data.addresses)
-          isBackendUpdated = true
-        }
-      } catch {
-        isBackendUpdated = false
-      }
+      const response = await addressService.setDefaultAddress(id)
+      const updatedList = response.data?.addresses
+      if (!Array.isArray(updatedList)) throw new Error('The address service returned an invalid response.')
 
-      if (!isBackendUpdated) {
-        const updated = addresses.map((a) => ({ ...a, isDefault: a.id === id }))
-        setAddresses(updated)
-        saveStoredAddresses(updated)
-      }
-      showNotice(isBackendUpdated ? 'Default address updated.' : 'Default address set in local session.')
-    } catch {
-      showNotice('Could not update default address.')
+      setAddresses(updatedList)
+      saveStoredAddresses(updatedList)
+      showNotice('Default address updated.')
+    } catch (err) {
+      showNotice(err.response?.data?.error?.message || 'Could not update the default address. Please try again.')
     }
   }
 
@@ -961,37 +773,6 @@ export default function ProfilePage() {
     } catch (err) {
       const msg = err?.message || 'Failed to dispatch password reset email.'
       showNotice(msg)
-    }
-  }
-
-  const handleExportPersonalData = () => {
-    setIsExportingData(true)
-    try {
-      const exportData = {
-        profile: {
-          name: name,
-          email: user?.email || '',
-          phone: user?.phone || '',
-          role: role,
-          id: accountId
-        },
-        settings: settings,
-        savedAddresses: addresses,
-        exportedAt: new Date().toISOString(),
-        serviceProvider: 'GlobeSlot Customer Platform'
-      }
-      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportData, null, 2))
-      const anchor = document.createElement('a')
-      anchor.setAttribute('href', dataStr)
-      anchor.setAttribute('download', `globeslot-personal-data-${new Date().toISOString().slice(0, 10)}.json`)
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
-      showNotice('Personal data export downloaded successfully.')
-    } catch {
-      showNotice('Could not generate data export file.')
-    } finally {
-      setIsExportingData(false)
     }
   }
 
@@ -1474,35 +1255,6 @@ export default function ProfilePage() {
         </section>
       ) : isSettingsMode ? (
         <section className="space-y-6">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            {[
-              { id: 'All', label: 'All Settings', icon: Settings },
-              { id: 'Security', label: 'Login & Security', icon: ShieldCheck },
-              { id: 'Password', label: 'Password Management', icon: KeyRound },
-              { id: 'Communication', label: 'Communication Preferences', icon: Bell },
-              { id: 'Privacy', label: 'Privacy Settings', icon: Lock },
-              { id: 'Account', label: 'Account Lifecycle', icon: AlertTriangle }
-            ].map((tab) => {
-              const Icon = tab.icon
-              const isActive = activeSettingsTab === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveSettingsTab(tab.id)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
-                    isActive
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{tab.label}</span>
-                </button>
-              )
-            })}
-          </div>
-
           {(activeSettingsTab === 'All' || activeSettingsTab === 'Security') && (
             <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
               <div className="pb-4 border-b border-slate-100 flex items-start justify-between gap-4">
@@ -1513,7 +1265,7 @@ export default function ProfilePage() {
                     </span>
                     <h3 className="text-base font-bold text-slate-900">Login & Security</h3>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">Review your linked authentication methods, two-factor authentication, and active device sessions.</p>
+                  <p className="text-xs text-slate-500 mt-1">Review your linked authentication methods and two-factor authentication.</p>
                 </div>
               </div>
 
@@ -1615,55 +1367,10 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Active Device Sessions</h4>
-                  <button
-                    type="button"
-                    onClick={() => showNotice('All other active browser sessions have been logged out.')}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>Sign Out Other Sessions</span>
-                  </button>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="p-3 rounded-xl border border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                        <Globe className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className="font-semibold text-slate-900 flex items-center gap-1.5">
-                          Chrome 131 on Windows 11
-                          <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                            Current Session
-                          </span>
-                        </p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">Bengaluru, Karnataka, India • IP 103.21.***.***</p>
-                      </div>
-                    </div>
-                    <span className="text-[11px] font-medium text-slate-500">Active right now</span>
-                  </div>
-
-                  <div className="p-3 rounded-xl border border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs opacity-80">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-                        <Smartphone className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className="font-semibold text-slate-900">GlobeSlot Mobile Application (iOS)</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">Bengaluru, India • Apple iPhone 15 Pro</p>
-                      </div>
-                    </div>
-                    <span className="text-[11px] font-medium text-slate-400">Last active 2 days ago</span>
-                  </div>
-                </div>
-              </div>
             </div>
           )}
 
+          <div className={activeSettingsTab === 'All' ? 'grid grid-cols-1 xl:grid-cols-2 gap-6 items-start' : 'space-y-6'}>
           {(activeSettingsTab === 'All' || activeSettingsTab === 'Password') && (
             <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
               <div className="pb-4 border-b border-slate-100 flex items-start justify-between gap-4">
@@ -1674,7 +1381,7 @@ export default function ProfilePage() {
                     </span>
                     <h3 className="text-base font-bold text-slate-900">Password Management</h3>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">Update your password regularly to prevent unauthorized access to bookings and medical records.</p>
+                  <p className="text-xs text-slate-500 mt-1">Update your password regularly to prevent unauthorized access.</p>
                 </div>
               </div>
 
@@ -1694,7 +1401,7 @@ export default function ProfilePage() {
                 </div>
               )}
 
-              <form onSubmit={handleUpdatePassword} className="space-y-4 max-w-xl">
+              <form onSubmit={handleUpdatePassword} className="w-full space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Current Password *</label>
                   <div className="relative">
@@ -1760,16 +1467,16 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl border border-slate-100 bg-slate-50/80 space-y-1.5 text-[11px] text-slate-500">
-                  <p className="font-semibold text-slate-700">Password Requirements:</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
-                    <span className={`flex items-center gap-1 ${newPassword.length >= 8 ? 'text-emerald-600 font-semibold' : 'text-slate-500'}`}>
+                <div className="flex flex-nowrap items-center gap-x-6 overflow-x-auto rounded-xl border border-slate-100 bg-slate-50/80 p-3 text-[11px] text-slate-500">
+                  <p className="shrink-0 whitespace-nowrap font-semibold text-slate-700">Password Requirements:</p>
+                  <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-between gap-3">
+                    <span className={`flex shrink-0 items-center gap-1 whitespace-nowrap ${newPassword.length >= 8 ? 'text-emerald-600 font-semibold' : 'text-slate-500'}`}>
                       <Check className="w-3 h-3" /> Min 8 characters
                     </span>
-                    <span className={`flex items-center gap-1 ${/[0-9]/.test(newPassword) ? 'text-emerald-600 font-semibold' : 'text-slate-500'}`}>
+                    <span className={`flex shrink-0 items-center gap-1 whitespace-nowrap ${/[0-9]/.test(newPassword) ? 'text-emerald-600 font-semibold' : 'text-slate-500'}`}>
                       <Check className="w-3 h-3" /> Numbers & letters
                     </span>
-                    <span className={`flex items-center gap-1 ${newPassword && newPassword === confirmPassword ? 'text-emerald-600 font-semibold' : 'text-slate-500'}`}>
+                    <span className={`flex shrink-0 items-center gap-1 whitespace-nowrap ${newPassword && newPassword === confirmPassword ? 'text-emerald-600 font-semibold' : 'text-slate-500'}`}>
                       <Check className="w-3 h-3" /> Passwords match
                     </span>
                   </div>
@@ -1807,7 +1514,7 @@ export default function ProfilePage() {
                     </span>
                     <h3 className="text-base font-bold text-slate-900">Communication Preferences</h3>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">Configure appointment notifications, SMS alerts, marketing updates, and delivery time windows.</p>
+                  <p className="text-xs text-slate-500 mt-1">Configure appointment and payment notifications.</p>
                 </div>
               </div>
 
@@ -1866,165 +1573,12 @@ export default function ProfilePage() {
                   </button>
                 </div>
 
-                <div className="py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <h4 className="font-semibold text-slate-900 text-xs sm:text-sm">Auto-Download Official Tax Receipts (GST Invoices)</h4>
-                    <p className="text-xs text-slate-500 mt-0.5">Automatically trigger PDF tax receipt generation upon successful appointment payment.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleSetting('autoInvoiceDownload')}
-                    className={`w-11 h-6 flex items-center rounded-full p-1 transition cursor-pointer shrink-0 ${
-                      settings.autoInvoiceDownload ? 'bg-blue-600' : 'bg-slate-300'
-                    }`}
-                  >
-                    <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition ${
-                      settings.autoInvoiceDownload ? 'translate-x-5' : ''
-                    }`} />
-                  </button>
-                </div>
-
-                <div className="py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <h4 className="font-semibold text-slate-900 text-xs sm:text-sm">Marketing & Seasonal Service Offers</h4>
-                    <p className="text-xs text-slate-500 mt-0.5">Occasional discounts, seasonal health checkup vouchers, and clinic promotions.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleSetting('promotionalEmails')}
-                    className={`w-11 h-6 flex items-center rounded-full p-1 transition cursor-pointer shrink-0 ${
-                      settings.promotionalEmails ? 'bg-blue-600' : 'bg-slate-300'
-                    }`}
-                  >
-                    <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition ${
-                      settings.promotionalEmails ? 'translate-x-5' : ''
-                    }`} />
-                  </button>
-                </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Notification Language</label>
-                  <ThemedSelect
-                    value={settings.preferredLanguage}
-                    onChange={(val) => handleUpdateSettingValue('preferredLanguage', val)}
-                    buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
-                    options={[
-                      { value: 'English', label: 'English (United States / India)' },
-                      { value: 'Hindi', label: 'हिंदी (Hindi)' },
-                      { value: 'Kannada', label: 'ಕನ್ನಡ (Kannada)' },
-                      { value: 'Tamil', label: 'தமிழ் (Tamil)' },
-                      { value: 'Telugu', label: 'తెలుగు (Telugu)' },
-                    ]}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Preferred Notification Hours</label>
-                  <ThemedSelect
-                    value={settings.notificationWindow}
-                    onChange={(val) => handleUpdateSettingValue('notificationWindow', val)}
-                    buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
-                    options={[
-                      { value: 'Anytime', label: 'Anytime (Immediate dispatch)' },
-                      { value: 'Morning', label: 'Morning (8:00 AM – 12:00 PM)' },
-                      { value: 'Afternoon', label: 'Afternoon (12:00 PM – 5:00 PM)' },
-                      { value: 'Evening', label: 'Evening (5:00 PM – 9:00 PM)' },
-                    ]}
-                  />
-                </div>
-              </div>
             </div>
           )}
 
-          {(activeSettingsTab === 'All' || activeSettingsTab === 'Privacy') && (
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
-              <div className="pb-4 border-b border-slate-100 flex items-start justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
-                      <Lock className="w-4 h-4" />
-                    </span>
-                    <h3 className="text-base font-bold text-slate-900">Privacy Settings & Data Controls</h3>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1">Control health history visibility, provider data sharing, and export your personal information.</p>
-                </div>
-              </div>
-
-              <div className="divide-y divide-slate-100">
-                <div className="py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <h4 className="font-semibold text-slate-900 text-xs sm:text-sm">Share Consultation Notes with Attending Specialist</h4>
-                    <p className="text-xs text-slate-500 mt-0.5">Permit verified doctors or therapists to review consultation notes prior to your appointment.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleSetting('shareHealthNotes')}
-                    className={`w-11 h-6 flex items-center rounded-full p-1 transition cursor-pointer shrink-0 ${
-                      settings.shareHealthNotes ? 'bg-blue-600' : 'bg-slate-300'
-                    }`}
-                  >
-                    <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition ${
-                      settings.shareHealthNotes ? 'translate-x-5' : ''
-                    }`} />
-                  </button>
-                </div>
-
-                <div className="py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <h4 className="font-semibold text-slate-900 text-xs sm:text-sm">Provider Loyalty & Booking Frequency Sharing</h4>
-                    <p className="text-xs text-slate-500 mt-0.5">Share visit frequency with favorite businesses to qualify for loyalty discounts and priority booking.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleSetting('loyaltySharing')}
-                    className={`w-11 h-6 flex items-center rounded-full p-1 transition cursor-pointer shrink-0 ${
-                      settings.loyaltySharing ? 'bg-blue-600' : 'bg-slate-300'
-                    }`}
-                  >
-                    <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition ${
-                      settings.loyaltySharing ? 'translate-x-5' : ''
-                    }`} />
-                  </button>
-                </div>
-
-                <div className="py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <h4 className="font-semibold text-slate-900 text-xs sm:text-sm">Anonymize Public Customer Reviews</h4>
-                    <p className="text-xs text-slate-500 mt-0.5">Render your name as initials (e.g., A. M.) on public business review listings.</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleSetting('publicReviews')}
-                    className={`w-11 h-6 flex items-center rounded-full p-1 transition cursor-pointer shrink-0 ${
-                      settings.publicReviews ? 'bg-blue-600' : 'bg-slate-300'
-                    }`}
-                  >
-                    <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition ${
-                      settings.publicReviews ? 'translate-x-5' : ''
-                    }`} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-xl border border-slate-100 bg-slate-50/70">
-                <div>
-                  <h4 className="font-bold text-slate-900 text-xs sm:text-sm">Download My Data (Portability Export)</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">Obtain a machine-readable JSON copy of your profile, saved addresses, and active settings.</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleExportPersonalData}
-                  disabled={isExportingData}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-xs transition cursor-pointer shrink-0 disabled:opacity-60"
-                >
-                  <Download className="w-3.5 h-3.5 text-blue-600" />
-                  <span>{isExportingData ? 'Generating…' : 'Export JSON Data'}</span>
-                </button>
-              </div>
-            </div>
-          )}
+          </div>
 
           {(activeSettingsTab === 'All' || activeSettingsTab === 'Account') && (
             <div className="rounded-2xl border border-rose-200/80 bg-white p-6 shadow-xs space-y-5">
@@ -2088,135 +1642,7 @@ export default function ProfilePage() {
           )}
         </section>
       ) : isSupportMode ? (
-        <section className="space-y-8">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 p-6 sm:p-8 text-white shadow-lg shadow-blue-900/15">
-            <div aria-hidden="true" className="absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/10 blur-3xl pointer-events-none" />
-            <div aria-hidden="true" className="absolute -left-12 -bottom-20 h-56 w-56 rounded-full bg-blue-400/20 blur-2xl pointer-events-none" />
-            
-            <div className="relative max-w-3xl space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-xs font-semibold text-blue-100 border border-white/20">
-                <LifeBuoy className="w-3.5 h-3.5 text-blue-200" />
-                <span>GlobeSlot 24/7 Customer Care</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                Welcome to Help & Support. How can we assist you today?
-              </h2>
-              <p className="text-xs sm:text-sm text-blue-100 leading-relaxed">
-                Find quick answers to common questions about your appointments, payment receipts, clinics, and specialist bookings, or raise a support ticket directly with our care team.
-              </p>
-
-              <div className="pt-2">
-                <div className="relative flex items-center">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={supportSearch}
-                    onChange={(e) => setSupportSearch(e.target.value)}
-                    placeholder="Search for answers, articles, topics (e.g. reschedule, refund, invoice, prescription)..."
-                    className="w-full pl-11 pr-24 py-3 text-xs sm:text-sm rounded-2xl bg-white text-slate-900 shadow-md placeholder-slate-400 outline-none focus:ring-2 focus:ring-blue-400"
-                  />
-                  {supportSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setSupportSearch('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-600 bg-slate-100 cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 pt-3 text-xs text-blue-100">
-                  <span className="text-[11px] font-semibold text-blue-200">Common Searches:</span>
-                  {[
-                    { label: 'Reschedule Slot', term: 'reschedule' },
-                    { label: 'Refund Timelines', term: 'refund' },
-                    { label: 'GST Tax Invoices', term: 'invoice' },
-                    { label: 'Cancel Booking', term: 'cancel' },
-                    { label: 'Doctor Delays', term: 'delay' }
-                  ].map((tag) => (
-                    <button
-                      key={tag.label}
-                      type="button"
-                      onClick={() => setSupportSearch(tag.term)}
-                      className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium transition cursor-pointer backdrop-blur-xs border border-white/15"
-                    >
-                      {tag.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
-                    <LifeBuoy className="w-4 h-4" />
-                  </span>
-                  <span>Browse by Help Category</span>
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">Explore knowledge base topics across all five service and support areas.</p>
-              </div>
-
-              {selectedHelpCategory !== 'All' && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedHelpCategory('All')}
-                  className="self-start sm:self-auto text-xs font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"
-                >
-                  Clear Category Filter (Show All)
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-              {HELP_CATEGORIES.map((cat) => {
-                const Icon = cat.icon
-                const isSelected = selectedHelpCategory === cat.id
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setSelectedHelpCategory(isSelected ? 'All' : cat.id)}
-                    className={`p-4 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between space-y-3 group ${
-                      isSelected
-                        ? 'border-blue-500 bg-blue-50/70 shadow-sm ring-1 ring-blue-500'
-                        : 'border-slate-200/90 bg-white hover:border-blue-300 hover:shadow-xs'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
-                        isSelected ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-600 group-hover:bg-blue-100'
-                      }`}>
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                        isSelected ? 'bg-blue-200/60 text-blue-900' : 'bg-slate-100 text-slate-600'
-                      }`}>
-                        {cat.count}
-                      </span>
-                    </div>
-
-                    <div>
-                      <h4 className="font-bold text-slate-900 text-xs sm:text-sm">{cat.title}</h4>
-                      <p className="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">
-                        {cat.description}
-                      </p>
-                    </div>
-
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold text-blue-600">
-                      <span>{isSelected ? 'Active Filter' : 'View Articles'}</span>
-                      <ChevronDown className={`w-3.5 h-3.5 transform transition ${isSelected ? 'rotate-180' : '-rotate-90'}`} />
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
+        <section className="support-center space-y-8">
           <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
               <div>
@@ -2227,14 +1653,35 @@ export default function ProfilePage() {
                   <h3 className="text-base font-bold text-slate-900">Frequently Asked Questions</h3>
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
-                  {selectedHelpCategory !== 'All' ? `Showing FAQs in "${selectedHelpCategory}"` : 'Common questions and self-service answers.'}
+                  Common questions and self-service answers.
                   {supportSearch && ` • Matching "${supportSearch}"`}
                 </p>
               </div>
 
-              <div className="text-xs text-slate-500 font-medium">
+              <div className="w-full sm:w-72 space-y-2">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={supportSearch}
+                    onChange={(e) => setSupportSearch(e.target.value)}
+                    placeholder="Search help articles and tickets..."
+                    aria-label="Search help articles and tickets"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pl-9 pr-9 text-xs text-slate-900 outline-none transition focus:border-blue-500 focus:bg-white"
+                  />
+                  {supportSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setSupportSearch('')}
+                      aria-label="Clear support search"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+                <p className="text-right text-xs font-medium text-slate-500">
                 {DEFAULT_FAQS.filter((faq) => {
-                  if (selectedHelpCategory !== 'All' && faq.category !== selectedHelpCategory) return false
                   if (supportSearch.trim()) {
                     const q = supportSearch.toLowerCase()
                     const matchQ = faq.q.toLowerCase().includes(q)
@@ -2244,11 +1691,11 @@ export default function ProfilePage() {
                   }
                   return true
                 }).length} articles found
+                </p>
               </div>
             </div>
 
             {DEFAULT_FAQS.filter((faq) => {
-              if (selectedHelpCategory !== 'All' && faq.category !== selectedHelpCategory) return false
               if (supportSearch.trim()) {
                 const q = supportSearch.toLowerCase()
                 const matchQ = faq.q.toLowerCase().includes(q)
@@ -2266,19 +1713,15 @@ export default function ProfilePage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    setSupportSearch('')
-                    setSelectedHelpCategory('All')
-                  }}
+                  onClick={() => setSupportSearch('')}
                   className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition cursor-pointer"
                 >
-                  Reset Search & Filters
+                  Clear Search
                 </button>
               </div>
             ) : (
               <div className="space-y-3">
                 {DEFAULT_FAQS.filter((faq) => {
-                  if (selectedHelpCategory !== 'All' && faq.category !== selectedHelpCategory) return false
                   if (supportSearch.trim()) {
                     const q = supportSearch.toLowerCase()
                     const matchQ = faq.q.toLowerCase().includes(q)
@@ -2964,7 +2407,7 @@ export default function ProfilePage() {
 
       {isTicketModalOpen && (
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <form onSubmit={handleCreateTicket} className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 space-y-4">
+          <form onSubmit={handleCreateTicket} className="support-center-modal bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
@@ -3102,7 +2545,7 @@ export default function ProfilePage() {
 
       {selectedTicketForView && (
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 space-y-4">
+          <div className="support-center-modal bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <span className="font-mono font-bold text-slate-900 text-sm">#{selectedTicketForView.id}</span>
@@ -3223,7 +2666,7 @@ export default function ProfilePage() {
 
       {isLiveChatOpen && (
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 flex flex-col h-[520px]">
+          <div className="support-center-modal bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 flex flex-col h-[520px]">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-blue-600 text-white rounded-t-2xl">
               <div className="flex items-center gap-2.5">
                 <div className="relative">

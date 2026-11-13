@@ -24,8 +24,8 @@ function validateAddressPayload(data, isUpdate = false) {
   const normalized = {};
 
   if (!isUpdate || recipientName !== undefined) {
-    if (!recipientName || typeof recipientName !== "string" || recipientName.trim().length < 2) {
-      throw badRequest("Recipient name must be at least 2 characters.");
+    if (!recipientName || typeof recipientName !== "string" || recipientName.trim().length < 2 || recipientName.trim().length > 120) {
+      throw badRequest("Recipient name must be between 2 and 120 characters.");
     }
     normalized.recipientName = recipientName.trim();
   }
@@ -38,28 +38,30 @@ function validateAddressPayload(data, isUpdate = false) {
   }
 
   if (!isUpdate || addressLine !== undefined) {
-    if (!addressLine || typeof addressLine !== "string" || addressLine.trim().length < 3) {
-      throw badRequest("Address line must be at least 3 characters.");
+    if (!addressLine || typeof addressLine !== "string" || addressLine.trim().length < 3 || addressLine.trim().length > 255) {
+      throw badRequest("Address line must be between 3 and 255 characters.");
     }
     normalized.addressLine = addressLine.trim();
   }
 
   if (landmark !== undefined) {
-    normalized.landmark = landmark ? String(landmark).trim() : null;
+    const normalizedLandmark = landmark ? String(landmark).trim() : "";
+    if (normalizedLandmark.length > 255) throw badRequest("Landmark must not exceed 255 characters.");
+    normalized.landmark = normalizedLandmark || null;
   } else if (!isUpdate) {
     normalized.landmark = null;
   }
 
   if (!isUpdate || city !== undefined) {
-    if (!city || typeof city !== "string" || city.trim().length < 2) {
-      throw badRequest("City must be at least 2 characters.");
+    if (!city || typeof city !== "string" || city.trim().length < 2 || city.trim().length > 100) {
+      throw badRequest("City must be between 2 and 100 characters.");
     }
     normalized.city = city.trim();
   }
 
   if (!isUpdate || state !== undefined) {
-    if (!state || typeof state !== "string" || state.trim().length < 2) {
-      throw badRequest("State must be at least 2 characters.");
+    if (!state || typeof state !== "string" || state.trim().length < 2 || state.trim().length > 100) {
+      throw badRequest("State must be between 2 and 100 characters.");
     }
     normalized.state = state.trim();
   }
@@ -73,7 +75,8 @@ function validateAddressPayload(data, isUpdate = false) {
 
   if (addressType !== undefined) {
     const rawType = String(addressType).trim();
-    normalized.addressType = ["Home", "Work", "Other"].includes(rawType) ? rawType : (rawType || "Home");
+    if (!["Home", "Work", "Other"].includes(rawType)) throw badRequest("Address type must be Home, Work, or Other.");
+    normalized.addressType = rawType;
   } else if (!isUpdate) {
     normalized.addressType = "Home";
   }

@@ -5,6 +5,7 @@ const authRoutes = require("../modules/auth/auth.routes");
 const tenantRoutes = require("../modules/tenant/tenant.routes");
 const adminRoutes = require("../modules/admin/admin.routes");
 const adminTenantRoutes = require("../modules/admin/tenants/tenants.routes");
+const adminTenantRequestsRoutes = require("../modules/admin/tenant-requests/tenant-requests.routes");
 const superAdminRoutes = require("../modules/super-admin/super-admin.routes");
 const staffRoutes = require("../modules/staff/staff.routes");
 const customerRoutes = require("../modules/customer/customer.routes");
@@ -15,11 +16,11 @@ const browseServicesController = require("../modules/customer/browse-services/br
 const customerPaymentsController = require("../modules/customer/payments/payments.controller");
 const authController = require("../modules/auth/auth.controller");
 const usersController = require("../modules/super-admin/users/users.controller");
+const adminUsersController = require("../modules/admin/users/users.controller");
 const firebaseAuthMiddleware = require("../middlewares/firebase-auth.middleware");
 
 const router = Router();
 const customerPaymentVault = new Map();
-const customerAddressVault = new Map();
 const customerSettingsVault = new Map();
 const customerDeactivationVault = new Map();
 const customerTicketVault = new Map();
@@ -131,11 +132,13 @@ router.put("/profile/theme", firebaseAuthMiddleware, async (req, res) => {
   if (uid) userThemeVault.set(uid, theme);
   res.json({ success: true, theme, message: "Theme preference updated successfully." });
 });
-router.get("/users", firebaseAuthMiddleware, usersController.getUsers);
-router.get("/admin/users", firebaseAuthMiddleware, usersController.getUsers);
-router.post("/admin/users", firebaseAuthMiddleware, usersController.createUser);
-router.patch("/admin/users/:id/status", firebaseAuthMiddleware, usersController.updateUserStatus);
-router.delete("/admin/users/:id", firebaseAuthMiddleware, usersController.deleteUser);
+router.get("/users", firebaseAuthMiddleware, adminUsersController.getUsers);
+router.get("/admin/users", firebaseAuthMiddleware, adminUsersController.getUsers);
+router.post("/admin/users", firebaseAuthMiddleware, adminUsersController.createUser);
+router.get("/admin/users/:id", firebaseAuthMiddleware, adminUsersController.getUserById);
+router.put("/admin/users/:id", firebaseAuthMiddleware, adminUsersController.updateUser);
+router.patch("/admin/users/:id/status", firebaseAuthMiddleware, adminUsersController.updateUserStatus);
+router.delete("/admin/users/:id", firebaseAuthMiddleware, adminUsersController.deleteUser);
 
 router.get("/admin/dashboard-overview", firebaseAuthMiddleware, async (req, res, next) => {
   try {
@@ -262,379 +265,7 @@ router.use((req, res, next) => {
 router.use("/admin", adminRoutes);
 router.use("/super-admin", superAdminRoutes);
 router.use("/tenants", adminTenantRoutes);
-
-const tenantRequestsStore = [
-  {
-    id: "REQ-501",
-    businessName: "Apex Wellness Clinic",
-    ownerName: "Dr. Evelyn Reed",
-    category: "Clinics",
-    email: "evelyn@apexwellness.com",
-    phone: "+1 (555) 234-8901",
-    submissionDate: "2026-10-31T09:30:00.000Z",
-    status: "Pending Review",
-    businessAddress: "742 Evergreen Terrace, Suite 300, Springfield, OR 97477",
-    requestedServices: ["Comprehensive Health Assessment", "Preventative Care Screening", "Pediatric Consultation", "Telehealth Slot"],
-    supportingDocuments: [
-      { name: "Clinical Practice License.pdf", size: "2.4 MB", verified: true, date: "Oct 31, 2026" },
-      { name: "Certificate of Incorporation.pdf", size: "1.8 MB", verified: true, date: "Oct 31, 2026" },
-      { name: "IRS Form W-9 EIN.pdf", size: "640 KB", verified: true, date: "Oct 31, 2026" }
-    ],
-    registrationDetails: {
-      businessType: "Medical Practice LLC",
-      ein: "82-4910291",
-      expectedStaff: 12,
-      expectedMonthlyBookings: 850,
-      requestedBranches: 2,
-      requestedPlan: "Enterprise ($499/mo)",
-      domain: "apexwellness.globeslot.io",
-      description: "Outpatient clinical facility requesting centralized multi-doctor appointment calendar and automated patient reminders."
-    }
-  },
-  {
-    id: "REQ-502",
-    businessName: "St. Jude Outpatient Hospital",
-    ownerName: "Dr. Robert Sterling",
-    category: "Hospitals",
-    email: "sterling@stjudehospital.org",
-    phone: "+1 (555) 890-1234",
-    submissionDate: "2026-10-30T14:15:00.000Z",
-    status: "Pending Review",
-    businessAddress: "1200 Mercy Parkway, West Wing, Metro City, CA 90210",
-    requestedServices: ["Inpatient Radiology", "Cardiology Specialty Review", "Emergency Diagnostic Ward", "Ultrasound Analysis"],
-    supportingDocuments: [
-      { name: "State Hospital Accreditation.pdf", size: "4.8 MB", verified: true, date: "Oct 30, 2026" },
-      { name: "Health Authority Board Certificate.pdf", size: "3.2 MB", verified: true, date: "Oct 30, 2026" }
-    ],
-    registrationDetails: {
-      businessType: "Hospital Non-Profit System",
-      ein: "94-3019482",
-      expectedStaff: 48,
-      expectedMonthlyBookings: 3200,
-      requestedBranches: 4,
-      requestedPlan: "Enterprise ($499/mo)",
-      domain: "stjudehospital.globeslot.io",
-      description: "Specialized ambulatory hospital branch seeking department-wide slot allocation and triage scheduling."
-    }
-  },
-  {
-    id: "REQ-503",
-    businessName: "Luxe Glow Salon & Spa",
-    ownerName: "Chloe Montgomery",
-    category: "Shops",
-    email: "chloe@luxeglow.io",
-    phone: "+1 (555) 456-7890",
-    submissionDate: "2026-10-29T11:20:00.000Z",
-    status: "Pending Review",
-    businessAddress: "88 Fashion Avenue, 2nd Floor, New York, NY 10018",
-    requestedServices: ["Hair Styling & Coloring", "Organic Facial Treatment", "Bridal Makeup Suite", "Deep Tissue Massage"],
-    supportingDocuments: [
-      { name: "Cosmetology Board Certificate.pdf", size: "1.2 MB", verified: true, date: "Oct 29, 2026" },
-      { name: "Commercial Lease Agreement.pdf", size: "3.5 MB", verified: true, date: "Oct 29, 2026" }
-    ],
-    registrationDetails: {
-      businessType: "Sole Proprietorship / Partnership",
-      ein: "13-8829104",
-      expectedStaff: 9,
-      expectedMonthlyBookings: 600,
-      requestedBranches: 1,
-      requestedPlan: "Pro ($149/mo)",
-      domain: "luxeglow.globeslot.io",
-      description: "High-end urban salon with individual chair and stylist booking slots."
-    }
-  },
-  {
-    id: "REQ-504",
-    businessName: "OmniCare Specialty Pharmacy",
-    ownerName: "Marcus Lin, PharmD",
-    category: "Pharmacies",
-    email: "marcus@omnicarerx.com",
-    phone: "+1 (555) 789-0123",
-    submissionDate: "2026-10-28T16:45:00.000Z",
-    status: "Pending Review",
-    businessAddress: "305 North University Drive, Suite 104, Austin, TX 78705",
-    requestedServices: ["Medication Therapy Management", "Immunization Clinic", "Compounding Consultation", "Chronic Care Check"],
-    supportingDocuments: [
-      { name: "State Board Pharmacy License.pdf", size: "2.1 MB", verified: true, date: "Oct 28, 2026" },
-      { name: "DEA Compliance Registration.pdf", size: "1.5 MB", verified: true, date: "Oct 28, 2026" }
-    ],
-    registrationDetails: {
-      businessType: "Clinical Pharmacy Corporation",
-      ein: "74-5510293",
-      expectedStaff: 7,
-      expectedMonthlyBookings: 450,
-      requestedBranches: 2,
-      requestedPlan: "Pro ($149/mo)",
-      domain: "omnicarerx.globeslot.io",
-      description: "Specialized compounding pharmacy offering clinical consultations and vaccine administration appointments."
-    }
-  },
-  {
-    id: "REQ-505",
-    businessName: "Nexus IT Service Desk",
-    ownerName: "Alicia Zhang",
-    category: "Service Desks",
-    email: "alicia@nexusdesk.com",
-    phone: "+1 (555) 901-2345",
-    submissionDate: "2026-10-27T08:00:00.000Z",
-    status: "Approved",
-    businessAddress: "440 Tech Center Boulevard, Austin, TX 78759",
-    requestedServices: ["Hardware Diagnostic & Repair", "Enterprise Workstation Setup", "Software License Provisioning", "Executive IT Support"],
-    supportingDocuments: [
-      { name: "Business Registration Certificate.pdf", size: "1.9 MB", verified: true, date: "Oct 27, 2026" },
-      { name: "ITIL Compliance Certification.pdf", size: "1.4 MB", verified: true, date: "Oct 27, 2026" }
-    ],
-    registrationDetails: {
-      businessType: "Technology Services LLC",
-      ein: "74-9021844",
-      expectedStaff: 16,
-      expectedMonthlyBookings: 1100,
-      requestedBranches: 3,
-      requestedPlan: "Enterprise ($499/mo)",
-      domain: "nexusdesk.globeslot.io",
-      description: "Walk-in and scheduled IT helpdesk slots for tech corridor corporate clients."
-    }
-  },
-  {
-    id: "REQ-506",
-    businessName: "Peak Performance Physical Therapy",
-    ownerName: "David Miller, PT",
-    category: "Clinics",
-    email: "david@peakperformancept.org",
-    phone: "+1 (555) 678-9012",
-    submissionDate: "2026-10-25T13:30:00.000Z",
-    status: "Rejected",
-    businessAddress: "510 Mountain View Drive, Denver, CO 80202",
-    requestedServices: ["Sports Injury Rehabilitation", "Post-Surgical Therapy", "Ergonomic Assessment"],
-    supportingDocuments: [
-      { name: "Physical Therapy State License.pdf", size: "1.7 MB", verified: false, date: "Oct 25, 2026" }
-    ],
-    registrationDetails: {
-      businessType: "Rehabilitation Clinic",
-      ein: "84-1290384",
-      expectedStaff: 5,
-      expectedMonthlyBookings: 350,
-      requestedBranches: 1,
-      requestedPlan: "Starter ($49/mo)",
-      domain: "peakperformancept.globeslot.io",
-      description: "Outpatient physical therapy practice. Application rejected due to incomplete accreditation documentation."
-    }
-  }
-];
-
-router.get("/tenant-requests", firebaseAuthMiddleware, async (req, res, next) => {
-  try {
-    const user = req.user;
-    const role = (user?.role || "").toUpperCase();
-    if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
-      return res.status(403).json({ success: false, message: "Access forbidden. Admin or Super Admin role required." });
-    }
-
-    const permissions = Array.isArray(user.permissions)
-      ? user.permissions
-      : (Array.isArray(user.adminProfile?.permissions) ? user.adminProfile.permissions : []);
-
-    const hasTenantPerm = role === "SUPER_ADMIN" || permissions.length === 0 || permissions.some(p => p.toLowerCase().includes("tenant"));
-    if (!hasTenantPerm) {
-      return res.status(403).json({ success: false, message: "Access forbidden. You do not have permission to view tenant requests." });
-    }
-
-    const { search, category, status } = req.query;
-    let list = [...tenantRequestsStore];
-
-    if (category && category !== "ALL") {
-      list = list.filter(r => r.category.toLowerCase() === category.toLowerCase());
-    }
-
-    if (status && status !== "ALL") {
-      list = list.filter(r => r.status.toLowerCase() === status.toLowerCase());
-    }
-
-    if (search && search.trim()) {
-      const q = search.trim().toLowerCase();
-      list = list.filter(r =>
-        r.id.toLowerCase().includes(q) ||
-        r.businessName.toLowerCase().includes(q) ||
-        r.ownerName.toLowerCase().includes(q) ||
-        r.email.toLowerCase().includes(q) ||
-        r.category.toLowerCase().includes(q)
-      );
-    }
-
-    const total = tenantRequestsStore.length;
-    const pending = tenantRequestsStore.filter(r => r.status === "Pending Review").length;
-    const approved = tenantRequestsStore.filter(r => r.status === "Approved").length;
-    const rejected = tenantRequestsStore.filter(r => r.status === "Rejected").length;
-
-    res.json({
-      success: true,
-      requests: list,
-      total: list.length,
-      summary: {
-        total,
-        pending,
-        approved,
-        rejected
-      }
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post("/tenant-requests/:id/approve", firebaseAuthMiddleware, async (req, res, next) => {
-  try {
-    const user = req.user;
-    const role = (user?.role || "").toUpperCase();
-    if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
-      return res.status(403).json({ success: false, message: "Access forbidden. Admin or Super Admin role required." });
-    }
-
-    const permissions = Array.isArray(user.permissions)
-      ? user.permissions
-      : (Array.isArray(user.adminProfile?.permissions) ? user.adminProfile.permissions : []);
-
-    const hasTenantPerm = role === "SUPER_ADMIN" || permissions.length === 0 || permissions.some(p => p.toLowerCase().includes("tenant"));
-    if (!hasTenantPerm) {
-      return res.status(403).json({ success: false, message: "Access forbidden. You do not have permission to approve tenant requests." });
-    }
-
-    const { id } = req.params;
-    const reqItem = tenantRequestsStore.find(r => r.id === id);
-    if (!reqItem) {
-      return res.status(404).json({ success: false, message: "Tenant request not found." });
-    }
-
-    if (reqItem.status === "Approved") {
-      return res.status(400).json({ success: false, message: "This tenant request has already been approved." });
-    }
-
-    if (reqItem.status === "Rejected") {
-      return res.status(400).json({ success: false, message: "This tenant request has already been rejected and cannot be approved." });
-    }
-
-    reqItem.status = "Approved";
-    reqItem.approvedAt = new Date().toISOString();
-    reqItem.approvedBy = user.email || user.fullName || "Admin";
-
-    const typeMapping = {
-      "Shops": "SALON",
-      "Hospitals": "CLINIC",
-      "Clinics": "CLINIC",
-      "Pharmacies": "CLINIC",
-      "Service Desks": "OTHERS"
-    };
-
-    try {
-      const existingBusiness = await prisma.business.findFirst({
-        where: {
-          OR: [
-            { email: reqItem.email },
-            { name: reqItem.businessName }
-          ]
-        }
-      });
-
-      if (existingBusiness) {
-        await prisma.business.update({
-          where: { id: existingBusiness.id },
-          data: { status: "ACTIVE" }
-        });
-        await prisma.tenantActivity.create({
-          data: {
-            businessId: existingBusiness.id,
-            action: "REQUEST_APPROVED",
-            details: {
-              approvedBy: user.email || user.fullName || "Admin",
-              requestId: reqItem.id
-            }
-          }
-        });
-      } else {
-        const createdBiz = await prisma.business.create({
-          data: {
-            name: reqItem.businessName,
-            email: reqItem.email,
-            phone: reqItem.phone,
-            type: typeMapping[reqItem.category] || "OTHERS",
-            status: "ACTIVE",
-            branches: {
-              create: {
-                name: reqItem.businessName + " Main Location",
-                type: typeMapping[reqItem.category] || "OTHERS",
-                status: "ACTIVE"
-              }
-            }
-          }
-        });
-        await prisma.tenantActivity.create({
-          data: {
-            businessId: createdBiz.id,
-            action: "TENANT_PROVISIONED",
-            details: {
-              approvedBy: user.email || user.fullName || "Admin",
-              requestId: reqItem.id
-            }
-          }
-        });
-      }
-    } catch {}
-
-    res.json({
-      success: true,
-      message: `Tenant request for "${reqItem.businessName}" has been successfully approved and workspace provisioned.`,
-      request: reqItem
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post("/tenant-requests/:id/reject", firebaseAuthMiddleware, async (req, res, next) => {
-  try {
-    const user = req.user;
-    const role = (user?.role || "").toUpperCase();
-    if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
-      return res.status(403).json({ success: false, message: "Access forbidden. Admin or Super Admin role required." });
-    }
-
-    const permissions = Array.isArray(user.permissions)
-      ? user.permissions
-      : (Array.isArray(user.adminProfile?.permissions) ? user.adminProfile.permissions : []);
-
-    const hasTenantPerm = role === "SUPER_ADMIN" || permissions.length === 0 || permissions.some(p => p.toLowerCase().includes("tenant"));
-    if (!hasTenantPerm) {
-      return res.status(403).json({ success: false, message: "Access forbidden. You do not have permission to reject tenant requests." });
-    }
-
-    const { id } = req.params;
-    const reqItem = tenantRequestsStore.find(r => r.id === id);
-    if (!reqItem) {
-      return res.status(404).json({ success: false, message: "Tenant request not found." });
-    }
-
-    if (reqItem.status === "Rejected") {
-      return res.status(400).json({ success: false, message: "This tenant request has already been rejected." });
-    }
-
-    if (reqItem.status === "Approved") {
-      return res.status(400).json({ success: false, message: "This tenant request has already been approved and cannot be rejected." });
-    }
-
-    reqItem.status = "Rejected";
-    reqItem.rejectedAt = new Date().toISOString();
-    reqItem.rejectedBy = user.email || user.fullName || "Admin";
-    reqItem.rejectionReason = req.body?.reason || "Administrative review rejection";
-
-    res.json({
-      success: true,
-      message: `Tenant request for "${reqItem.businessName}" has been rejected.`,
-      request: reqItem
-    });
-  } catch (err) {
-    next(err);
-  }
-});
+router.use("/tenant-requests", adminTenantRequestsRoutes);
 
 router.get("/customer/payment-methods", firebaseAuthMiddleware, async (req, res) => {
   const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
@@ -990,7 +621,6 @@ router.post("/customer/delete-account", firebaseAuthMiddleware, async (req, res)
 
   const customerId = req.user.uid || req.user.id || req.user.email;
   customerSettingsVault.delete(customerId);
-  customerAddressVault.delete(customerId);
   customerPaymentVault.delete(customerId);
   customerDeactivationVault.delete(customerId);
   customerTicketVault.delete(customerId);

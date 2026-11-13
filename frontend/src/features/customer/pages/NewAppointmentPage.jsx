@@ -945,14 +945,6 @@ export default function NewAppointmentPage() {
     filterPriceRange !== "All",
   ].filter(Boolean).length;
 
-  const stepLabels = [
-    { number: 1, label: "Select Service" },
-    { number: 2, label: "Choose Business or Branch" },
-    { number: 3, label: "Select Staff" },
-    { number: 4, label: "Choose Date and Time" },
-    { number: 5, label: "Booking Summary" },
-  ];
-
   const calendarDaysMatrix = useMemo(() => {
     const year = calendarMonth.getFullYear();
     const month = calendarMonth.getMonth();
@@ -1173,19 +1165,6 @@ export default function NewAppointmentPage() {
   const handlePrevious = () => {
     setValidationError(null);
     setCurrentStep((prev) => Math.max(prev - 1, 1));
-  };
-
-  const handleStepClick = (targetStep) => {
-    if (targetStep < currentStep) {
-      setValidationError(null);
-      setCurrentStep(targetStep);
-    } else {
-      for (let s = currentStep; s < targetStep; s++) {
-        if (!validateStep(s)) return;
-      }
-      setValidationError(null);
-      setCurrentStep(targetStep);
-    }
   };
 
   const handleConfirmReservation = async () => {
@@ -1642,61 +1621,14 @@ export default function NewAppointmentPage() {
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight mt-1">
               Book an Appointment
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
               Schedule your appointment across shops, hospitals, clinics,
-              service desks, and pharmacies in five easy steps. Explore
-              offerings, choose your branch and specialist, and pick an
-              available time slot.
+              service desks, and pharmacies. Explore offerings, choose your
+              branch and specialist, and pick an time slot.
             </p>
           </div>
         </div>
 
-        <div className="mt-6 pt-5 border-t border-slate-100">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3">
-            {stepLabels.map((step) => {
-              const isCurrent = currentStep === step.number;
-              const isCompleted = currentStep > step.number;
-              return (
-                <button
-                  type="button"
-                  key={step.number}
-                  onClick={() => handleStepClick(step.number)}
-                  className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all flex items-center gap-2.5 select-none cursor-pointer ${
-                    isCurrent
-                      ? "bg-blue-50/70 border-blue-600 text-blue-700 shadow-2xs font-semibold"
-                      : isCompleted
-                        ? "bg-slate-50/60 border-slate-200/80 text-slate-700 hover:bg-slate-100"
-                        : "bg-white border-slate-100 text-slate-400"
-                  }`}
-                >
-                  <span
-                    className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
-                      isCurrent
-                        ? "bg-blue-600 text-white"
-                        : isCompleted
-                          ? "bg-emerald-600 text-white"
-                          : "bg-slate-100 text-slate-500"
-                    }`}
-                  >
-                    {isCompleted ? (
-                      <Check className="w-3.5 h-3.5" />
-                    ) : (
-                      step.number
-                    )}
-                  </span>
-                  <div className="truncate">
-                    <span className="text-[10px] uppercase font-bold tracking-wider block opacity-70">
-                      Step {step.number}
-                    </span>
-                    <span className="text-xs font-bold truncate block">
-                      {step.label}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </div>
 
       {backendNotice && (

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import authService from "../../../services/authService.js";
@@ -32,181 +32,9 @@ import {
   ChevronRight,
   Briefcase,
   Layers,
-  Sparkles
+  Sparkles,
+  Loader2
 } from "lucide-react";
-
-const INITIAL_USERS = [
-  {
-    id: "USR-1001",
-    name: "Alex Morgan",
-    email: "alex.morgan@globeslot.com",
-    phone: "+1 (555) 234-8901",
-    role: "Super Admin",
-    tenant: "Global Platform Operations",
-    status: "Active",
-    registrationDate: "Jan 15, 2026",
-    joinedDate: "Jan 15, 2026",
-    department: "Executive Management",
-    permissions: [
-      "Manage Tenants",
-      "Platform Analytics",
-      "System Monitoring",
-      "Audit Logs Access",
-      "Billing & Subscriptions",
-      "Customer Support",
-      "Manage Platform Users"
-    ]
-  },
-  {
-    id: "USR-1002",
-    name: "Sarah Connor",
-    email: "sarah.connor@globeslot.com",
-    phone: "+1 (555) 345-6712",
-    role: "Admin",
-    tenant: "Global Platform Operations",
-    status: "Active",
-    registrationDate: "Feb 02, 2026",
-    joinedDate: "Feb 02, 2026",
-    department: "Platform Operations",
-    permissions: [
-      "Manage Tenants",
-      "Platform Analytics",
-      "System Monitoring",
-      "Audit Logs Access",
-      "Billing & Subscriptions"
-    ]
-  },
-  {
-    id: "USR-1003",
-    name: "Dr. Evelyn Reed",
-    email: "evelyn@wellnesshealth.com",
-    phone: "+1 (555) 789-0123",
-    role: "Tenant Admin",
-    tenant: "Wellness Health Clinic",
-    status: "Active",
-    registrationDate: "Mar 10, 2026",
-    joinedDate: "Mar 10, 2026",
-    department: "Clinical Services",
-    permissions: ["Manage Branch", "Manage Staff", "Manage Appointments"]
-  },
-  {
-    id: "USR-1004",
-    name: "Marcus Vance",
-    email: "marcus@studionorth.design",
-    phone: "+1 (555) 901-2345",
-    role: "Tenant Admin",
-    tenant: "Studio North",
-    status: "Active",
-    registrationDate: "Mar 14, 2026",
-    joinedDate: "Mar 14, 2026",
-    department: "Creative Direction",
-    permissions: ["Manage Branch", "Manage Staff", "Manage Appointments"]
-  },
-  {
-    id: "USR-1005",
-    name: "Dr. Clara Thorne",
-    email: "clara@horizondental.org",
-    phone: "+1 (555) 456-7890",
-    role: "Tenant Admin",
-    tenant: "Horizon Dental Specialists",
-    status: "Inactive",
-    registrationDate: "Apr 01, 2026",
-    joinedDate: "Apr 01, 2026",
-    department: "Orthodontics",
-    permissions: ["Manage Branch", "Manage Staff"]
-  },
-  {
-    id: "USR-1006",
-    name: "Julian Drake",
-    email: "julian@atlasconsulting.io",
-    phone: "+1 (555) 678-9012",
-    role: "Tenant Admin",
-    tenant: "Atlas Consulting Group",
-    status: "Suspended",
-    registrationDate: "Feb 19, 2026",
-    joinedDate: "Feb 19, 2026",
-    department: "Enterprise Advisory",
-    permissions: ["Manage Branch"]
-  },
-  {
-    id: "USR-1007",
-    name: "Sophie Martin",
-    email: "sophie.m@wellnesshealth.com",
-    phone: "+1 (555) 234-5678",
-    role: "Staff",
-    tenant: "Wellness Health Clinic",
-    status: "Active",
-    registrationDate: "Apr 04, 2026",
-    joinedDate: "Apr 04, 2026",
-    department: "Front Desk & Reception",
-    permissions: ["View Schedule", "Accept Bookings"]
-  },
-  {
-    id: "USR-1008",
-    name: "David Kim",
-    email: "david.k@studionorth.design",
-    phone: "+1 (555) 890-1234",
-    role: "Staff",
-    tenant: "Studio North",
-    status: "Active",
-    registrationDate: "Apr 12, 2026",
-    joinedDate: "Apr 12, 2026",
-    department: "Operations Staff",
-    permissions: ["View Schedule", "Accept Bookings"]
-  },
-  {
-    id: "USR-1009",
-    name: "Emily Watson",
-    email: "emily.watson@gmail.com",
-    phone: "+1 (555) 321-7654",
-    role: "Customer",
-    tenant: "Wellness Health Clinic",
-    status: "Active",
-    registrationDate: "Apr 18, 2026",
-    joinedDate: "Apr 18, 2026",
-    department: "Client",
-    permissions: ["Book Appointments", "View History"]
-  },
-  {
-    id: "USR-1010",
-    name: "Michael Chen",
-    email: "michael.chen@outlook.com",
-    phone: "+1 (555) 654-9870",
-    role: "Customer",
-    tenant: "Horizon Dental Specialists",
-    status: "Inactive",
-    registrationDate: "May 02, 2026",
-    joinedDate: "May 02, 2026",
-    department: "Client",
-    permissions: ["Book Appointments", "View History"]
-  },
-  {
-    id: "USR-1011",
-    name: "Rachel Green",
-    email: "rachel.green@apexservice.com",
-    phone: "+1 (555) 876-5432",
-    role: "Staff",
-    tenant: "Apex Auto Service Desk",
-    status: "Suspended",
-    registrationDate: "Mar 22, 2026",
-    joinedDate: "Mar 22, 2026",
-    department: "Service Department",
-    permissions: ["View Schedule"]
-  },
-  {
-    id: "USR-1012",
-    name: "Lucas Wright",
-    email: "lucas.w@yahoo.com",
-    phone: "+1 (555) 432-1098",
-    role: "Customer",
-    tenant: "Studio North",
-    status: "Active",
-    registrationDate: "May 10, 2026",
-    joinedDate: "May 10, 2026",
-    department: "Client",
-    permissions: ["Book Appointments", "View History"]
-  }
-];
 
 const ROLE_FILTER_OPTIONS = [
   { value: "ALL", label: "All Roles" },
@@ -225,20 +53,17 @@ const STATUS_FILTER_OPTIONS = [
 ];
 
 const MODAL_ROLE_OPTIONS = [
-  { value: "Admin", label: "Admin" },
-  { value: "Super Admin", label: "Super Admin" },
   { value: "Tenant Admin", label: "Tenant Admin" },
   { value: "Staff", label: "Staff" },
   { value: "Customer", label: "Customer" }
 ];
 
-const TENANT_OPTIONS = [
-  { value: "Global Platform Operations", label: "Global Platform Operations" },
-  { value: "Wellness Health Clinic", label: "Wellness Health Clinic" },
-  { value: "Studio North", label: "Studio North" },
-  { value: "Horizon Dental Specialists", label: "Horizon Dental Specialists" },
-  { value: "Atlas Consulting Group", label: "Atlas Consulting Group" },
-  { value: "Apex Auto Service Desk", label: "Apex Auto Service Desk" }
+const SUPER_ADMIN_MODAL_ROLE_OPTIONS = [
+  { value: "Admin", label: "Admin" },
+  { value: "Super Admin", label: "Super Admin" },
+  { value: "Tenant Admin", label: "Tenant Admin" },
+  { value: "Staff", label: "Staff" },
+  { value: "Customer", label: "Customer" }
 ];
 
 const AVAILABLE_PERMISSIONS = [
@@ -260,33 +85,43 @@ const AVAILABLE_PERMISSIONS = [
 
 export default function AdminUsersPage() {
   const { user: authUser } = useAuth();
-  const [users, setUsers] = useState(INITIAL_USERS);
+  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [tenantFilter, setTenantFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [currentPage, setCurrentPage] = useState(1);
-  const [sortField, setSortField] = useState("id");
-  const [sortDirection, setSortDirection] = useState("asc");
+  const [sortField, setSortField] = useState("createdAt");
+  const [sortDirection, setSortDirection] = useState("desc");
 
   const [selectedUser, setSelectedUser] = useState(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editUser, setEditUser] = useState(null);
   const [confirmationAction, setConfirmationAction] = useState(null);
+  const [isProcessingAction, setIsProcessingAction] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [tenantsList, setTenantsList] = useState([]);
 
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
     role: "Staff",
-    tenant: "Wellness Health Clinic",
+    tenant: "",
     department: "",
     status: "Active",
     permissions: ["View Schedule"]
   });
 
   const [formErrors, setFormErrors] = useState({});
+
+  const showToast = (message, type = "success") => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast(null);
+    }, 3200);
+  };
 
   const userPermissions = useMemo(() => {
     return Array.isArray(authUser?.permissions)
@@ -295,47 +130,61 @@ export default function AdminUsersPage() {
   }, [authUser]);
 
   const authRole = (authUser?.role || authUser?.user?.role || "").toUpperCase();
-  const canManageUsers = authRole === "SUPER_ADMIN" || userPermissions.length === 0 || userPermissions.some((p) => p.toLowerCase().includes("user"));
+  const isSuperAdmin = authRole === "SUPER_ADMIN";
+  const canManageUsers = isSuperAdmin || userPermissions.length === 0 || userPermissions.some((p) => p.toLowerCase().includes("user"));
 
-  const fetchUsers = async () => {
+  const fetchTenants = useCallback(async () => {
     try {
-      setLoading(true);
-      const res = await authService.getAdmins();
-      if (res && res.data && Array.isArray(res.data.data)) {
-        const mapped = res.data.data.map((item, idx) => ({
-          id: item.id || "USR-" + (2000 + idx),
-          name: item.name || item.fullName || "Administrator",
-          email: item.email || "admin@globeslot.com",
-          phone: item.phone || "+1 (555) 000-" + (1000 + idx),
-          role: item.role ? (item.role.toLowerCase() === "super_admin" ? "Super Admin" : "Admin") : "Admin",
-          tenant: "Global Platform Operations",
-          status: item.isActive !== false ? "Active" : "Inactive",
-          registrationDate: item.createdAt ? new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Jan 15, 2026",
-          department: "Platform Operations",
-          permissions: Array.isArray(item.permissions) ? item.permissions : ["Manage Tenants", "Platform Analytics"]
-        }));
-        if (mapped.length > 0) {
-          setUsers(mapped);
-        }
+      const res = await tenantService.getAll();
+      if (res?.data?.tenants && Array.isArray(res.data.tenants)) {
+        setTenantsList(res.data.tenants.map((t) => t.name));
       }
     } catch {
-      void 0;
+      // Keep silent fallback
+    }
+  }, []);
+
+  const fetchUsers = useCallback(async () => {
+    try {
+      setLoading(true);
+      const params = {};
+      if (roleFilter && roleFilter !== "ALL") params.role = roleFilter;
+      if (statusFilter && statusFilter !== "ALL") params.status = statusFilter;
+      if (tenantFilter && tenantFilter !== "ALL") params.tenant = tenantFilter;
+      if (searchQuery && searchQuery.trim()) params.search = searchQuery.trim();
+
+      const res = await authService.getAdminUsers(params);
+      const list = res?.data?.users || res?.data?.data;
+      if (Array.isArray(list)) {
+        setUsers(list);
+      } else {
+        setUsers([]);
+      }
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to retrieve user directory from backend.", "error");
+      setUsers([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [roleFilter, statusFilter, tenantFilter, searchQuery]);
 
   useEffect(() => {
     fetchUsers();
-  }, []);
+    fetchTenants();
+  }, [fetchUsers, fetchTenants]);
+
+  const tenantOptions = useMemo(() => {
+    const set = new Set([...tenantsList, ...users.map((u) => u.tenant)].filter(Boolean));
+    if (isSuperAdmin) set.add("Global Platform Operations");
+    return Array.from(set).map((t) => ({ value: t, label: t }));
+  }, [tenantsList, users, isSuperAdmin]);
 
   const tenantFilterOptions = useMemo(() => {
-    const uniqueTenants = Array.from(new Set(users.map((u) => u.tenant))).filter(Boolean);
     return [
       { value: "ALL", label: "All Tenants" },
-      ...uniqueTenants.map((t) => ({ value: t, label: t }))
+      ...tenantOptions
     ];
-  }, [users]);
+  }, [tenantOptions]);
 
   const summary = useMemo(() => {
     const total = users.length;
@@ -402,8 +251,19 @@ export default function AdminUsersPage() {
   const sortedUsers = useMemo(() => {
     const list = [...filteredUsers];
     list.sort((a, b) => {
-      let aVal = a[sortField] || "";
-      let bVal = b[sortField] || "";
+      let aVal = a[sortField];
+      let bVal = b[sortField];
+
+      if (sortField === "registrationDate" || sortField === "createdAt") {
+        const aTime = a.createdAt ? new Date(a.createdAt).getTime() : new Date(a.registrationDate || 0).getTime();
+        const bTime = b.createdAt ? new Date(b.createdAt).getTime() : new Date(b.registrationDate || 0).getTime();
+        if (aTime < bTime) return sortDirection === "asc" ? -1 : 1;
+        if (aTime > bTime) return sortDirection === "asc" ? 1 : -1;
+        return 0;
+      }
+
+      aVal = aVal || "";
+      bVal = bVal || "";
       if (typeof aVal === "string") {
         aVal = aVal.toLowerCase();
         bVal = bVal.toLowerCase();
@@ -432,12 +292,13 @@ export default function AdminUsersPage() {
   };
 
   const handleOpenAdd = () => {
+    const defaultTenant = authUser?.adminProfile?.platformOwnership || tenantOptions[0]?.value || "Global Platform Operations";
     setFormData({
       name: "",
       email: "",
       phone: "",
       role: "Staff",
-      tenant: "Wellness Health Clinic",
+      tenant: defaultTenant,
       department: "",
       status: "Active",
       permissions: ["View Schedule"]
@@ -453,7 +314,7 @@ export default function AdminUsersPage() {
       email: user.email || "",
       phone: user.phone || "",
       role: user.role || "Staff",
-      tenant: user.tenant || "Wellness Health Clinic",
+      tenant: user.tenant || "Global Platform Operations",
       department: user.department || "",
       status: user.status || "Active",
       permissions: user.permissions || []
@@ -466,7 +327,7 @@ export default function AdminUsersPage() {
     if (!formData.name.trim()) errors.name = "Full name is required";
     if (!formData.email.trim()) {
       errors.email = "Email address is required";
-    } else if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(formData.email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       errors.email = "Valid email is required";
     }
     if (!formData.phone.trim()) errors.phone = "Phone number is required";
@@ -480,58 +341,99 @@ export default function AdminUsersPage() {
   const handleSaveAdd = async (e) => {
     e.preventDefault();
     if (!validateForm()) return;
+    setIsProcessingAction(true);
 
-    const newUser = {
-      id: "USR-" + (1000 + users.length + 1),
-      name: formData.name.trim(),
-      email: formData.email.trim(),
-      phone: formData.phone.trim(),
-      role: formData.role,
-      tenant: (formData.role === "Super Admin" || formData.role === "Admin")
-        ? "Global Platform Operations"
-        : formData.tenant,
-      department: formData.department.trim() || (formData.role === "Customer" ? "Client" : "General Operations"),
-      status: formData.status,
-      registrationDate: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-      joinedDate: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-      permissions: formData.permissions
-    };
+    try {
+      const payload = {
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        role: formData.role,
+        tenant: (formData.role === "Super Admin" || formData.role === "Admin")
+          ? "Global Platform Operations"
+          : formData.tenant,
+        department: formData.department.trim(),
+        status: formData.status,
+        permissions: formData.permissions
+      };
 
-    setUsers([newUser, ...users]);
-    setIsAddModalOpen(false);
+      const res = await authService.createAdminUser(payload);
+      const created = res?.data?.user || res?.data?.data;
+      if (created) {
+        setUsers((prev) => [created, ...prev]);
+      }
+      showToast("User account enrolled successfully.", "success");
+      setIsAddModalOpen(false);
+      fetchUsers();
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to create user account.", "error");
+    } finally {
+      setIsProcessingAction(false);
+    }
   };
 
-  const handleSaveEdit = (e) => {
+  const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!validateForm()) return;
+    setIsProcessingAction(true);
 
-    setUsers(users.map((u) => (u.id === editUser.id ? {
-      ...u,
-      name: formData.name.trim(),
-      email: formData.email.trim(),
-      phone: formData.phone.trim(),
-      role: formData.role,
-      tenant: (formData.role === "Super Admin" || formData.role === "Admin")
-        ? "Global Platform Operations"
-        : formData.tenant,
-      department: formData.department.trim() || u.department,
-      status: formData.status,
-      permissions: formData.permissions
-    } : u)));
+    try {
+      const payload = {
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        role: formData.role,
+        tenant: formData.tenant,
+        department: formData.department.trim(),
+        status: formData.status,
+        permissions: formData.permissions
+      };
 
-    setEditUser(null);
+      const res = await authService.updateAdminUser(editUser.id, payload);
+      const updated = res?.data?.user || res?.data?.data;
+      if (updated) {
+        setUsers((prev) => prev.map((u) => (u.id === editUser.id ? updated : u)));
+      }
+      showToast("User updated successfully.", "success");
+      setEditUser(null);
+      fetchUsers();
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to update user.", "error");
+    } finally {
+      setIsProcessingAction(false);
+    }
   };
 
-  const handleExecuteStatusChange = () => {
+  const handleExecuteStatusChange = async () => {
     if (!confirmationAction) return;
     const { type, user } = confirmationAction;
-    let nextStatus = user.status;
-    if (type === "ACTIVATE") nextStatus = "Active";
-    else if (type === "DEACTIVATE") nextStatus = "Inactive";
-    else if (type === "SUSPEND") nextStatus = "Suspended";
+    setIsProcessingAction(true);
 
-    setUsers(users.map((u) => (u.id === user.id ? { ...u, status: nextStatus } : u)));
-    setConfirmationAction(null);
+    try {
+      let nextStatus = "Active";
+      let isActive = true;
+      if (type === "ACTIVATE") {
+        nextStatus = "Active";
+        isActive = true;
+      } else if (type === "DEACTIVATE") {
+        nextStatus = "Inactive";
+        isActive = false;
+      } else if (type === "SUSPEND") {
+        nextStatus = "Suspended";
+        isActive = false;
+      }
+
+      const res = await authService.updateAdminUserStatus(user.id, { status: nextStatus, isActive });
+      const updated = res?.data?.user || res?.data?.data || { ...user, status: nextStatus, isActive };
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? updated : u)));
+      showToast(`User status updated to ${nextStatus}.`, "success");
+      setConfirmationAction(null);
+      fetchUsers();
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to update user status.", "error");
+    } finally {
+      setIsProcessingAction(false);
+    }
   };
 
   const handleExportCSV = () => {
@@ -570,9 +472,21 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 text-white shadow-xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">
+          {toast.type === "success" && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
+          {toast.type === "warning" && <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />}
+          {toast.type === "error" && <XCircle className="w-4 h-4 text-rose-400 shrink-0" />}
+          {toast.type === "info" && <Users className="w-4 h-4 text-blue-400 shrink-0" />}
+          <span>{toast.message}</span>
+          <button onClick={() => setToast(null)} className="ml-2 text-slate-400 hover:text-white cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-       
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             User Management
           </h2>
@@ -608,7 +522,7 @@ export default function AdminUsersPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         {summaryCards.map((card, idx) => {
-          const IconComponent = card.icon;
+          const Icon = card.icon;
           return (
             <div
               key={idx}
@@ -619,22 +533,22 @@ export default function AdminUsersPage() {
                   {card.label}
                 </span>
                 <div className={"p-2 rounded-xl " + card.iconBg}>
-                  <IconComponent className="w-4.5 h-4.5" />
+                  <Icon className="w-4.5 h-4.5" />
                 </div>
               </div>
 
-              <div className="mt-4">
-                <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              <div className="mt-3">
+                <div className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
                   {card.value}
                 </div>
-                <div className="mt-2.5 flex items-center gap-2">
+                <div className="flex items-center gap-2 mt-2">
                   <span
                     className={"inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold " + (
                       card.trendType === "positive"
                         ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
-                        : (card.trendType === "warning"
-                          ? "bg-amber-50 text-amber-700 border border-amber-200/50"
-                          : "bg-rose-50 text-rose-700 border border-rose-200/50")
+                        : card.trendType === "warning"
+                        ? "bg-amber-50 text-amber-700 border border-amber-200/50"
+                        : "bg-rose-50 text-rose-700 border border-rose-200/50"
                     )}
                   >
                     {card.trendType === "positive" && <TrendingUp className="w-3 h-3" />}
@@ -651,11 +565,11 @@ export default function AdminUsersPage() {
         <div>
           <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
             <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-              <div className="relative flex-1 min-w-[220px] max-w-xs">
+              <div className="relative flex-1 min-w-[200px] max-w-xs">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Search name, email, phone, ID..."
+                  placeholder="Search name, email, phone, tenant..."
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -707,41 +621,75 @@ export default function AdminUsersPage() {
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                 <tr>
-                  <th className="px-4 py-3.5 whitespace-nowrap">Full Name</th>
-                  <th className="px-4 py-3.5 whitespace-nowrap">Email Address</th>
-                  <th className="px-4 py-3.5 whitespace-nowrap">User Role</th>
-                  <th className="px-4 py-3.5 whitespace-nowrap">Associated Tenant</th>
-                  <th className="px-4 py-3.5 whitespace-nowrap">Registration Date</th>
-                  <th className="px-4 py-3.5 text-center whitespace-nowrap">Account Status</th>
+                  <th
+                    onClick={() => handleSort("id")}
+                    className="px-4 py-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap"
+                  >
+                    User ID
+                  </th>
+                  <th
+                    onClick={() => handleSort("name")}
+                    className="px-4 py-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap"
+                  >
+                    User Name
+                  </th>
+                  <th
+                    onClick={() => handleSort("role")}
+                    className="px-4 py-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap"
+                  >
+                    Role
+                  </th>
+                  <th
+                    onClick={() => handleSort("tenant")}
+                    className="px-4 py-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap"
+                  >
+                    Tenant
+                  </th>
+                  <th
+                    onClick={() => handleSort("registrationDate")}
+                    className="px-4 py-3.5 cursor-pointer hover:text-slate-900 whitespace-nowrap"
+                  >
+                    Registration
+                  </th>
+                  <th className="px-4 py-3.5 text-center whitespace-nowrap">Status</th>
                   <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
 
               <tbody className="divide-y divide-slate-100">
-                {paginatedUsers.length === 0 ? (
+                {loading ? (
                   <tr>
                     <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
-                      No users match the specified criteria.
+                      <div className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                        <span>Loading platform users...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : paginatedUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
+                      No platform users match the specified criteria.
                     </td>
                   </tr>
                 ) : (
                   paginatedUsers.map((user) => (
                     <tr key={user.id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="px-4 py-3.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                        {user.id}
+                      </td>
                       <td className="px-4 py-3.5 font-semibold text-slate-900 whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-full bg-blue-50 text-blue-700 font-bold text-[11px] flex items-center justify-center shrink-0">
-                            {user.name.split(" ").map((n) => n[0]).slice(0, 2).join("")}
+                          <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">
+                            {user.name.slice(0, 2).toUpperCase()}
                           </div>
                           <div>
                             <div>{user.name}</div>
-                            <div className="text-[11px] text-slate-400 font-normal">
-                              {user.department || "Operations"}
+                            <div className="text-[11px] text-slate-400 font-normal font-mono">
+                              {user.email}
                             </div>
                           </div>
                         </div>
-                      </td>
-                      <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap font-mono text-[11px]">
-                        {user.email}
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
                         <span
@@ -787,8 +735,8 @@ export default function AdminUsersPage() {
                           <ThemedSelect
                             value=""
                             placeholder="Actions"
-                            buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-blue-500 hover:text-blue-700"
-                            menuClassName="right-0 left-auto"
+                            buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-blue-500 hover:text-blue-700 bg-white"
+                            menuClassName="right-0 left-auto w-48 shadow-lg rounded-xl border border-slate-200/80 p-1 bg-white"
                             onChange={(val) => {
                               if (val === "view") {
                                 setSelectedUser(user);
@@ -803,16 +751,56 @@ export default function AdminUsersPage() {
                               }
                             }}
                             options={[
-                              { value: "view", label: "View Details" },
-                              { value: "edit", label: "Edit User" },
-                              ...(user.status !== "Active"
-                                ? [{ value: "activate", label: "Activate User" }]
+                              {
+                                value: "view",
+                                label: "View Details",
+                                icon: Eye,
+                                iconClassName: "text-blue-600",
+                                className: "text-slate-700 hover:bg-blue-50 hover:text-blue-700 font-medium"
+                              },
+                              ...(canManageUsers && (isSuperAdmin || (user.role !== "Super Admin" && user.role !== "Admin"))
+                                ? [
+                                    {
+                                      value: "edit",
+                                      label: "Edit User",
+                                      icon: Pencil,
+                                      iconClassName: "text-amber-600",
+                                      className: "text-slate-700 hover:bg-amber-50 hover:text-amber-700 font-medium"
+                                    }
+                                  ]
                                 : []),
-                              ...(user.status === "Active"
-                                ? [{ value: "deactivate", label: "Deactivate User" }]
+                              ...(canManageUsers && (isSuperAdmin || (user.role !== "Super Admin" && user.role !== "Admin")) && user.status !== "Active"
+                                ? [
+                                    {
+                                      value: "activate",
+                                      label: "Activate User",
+                                      icon: CheckCircle2,
+                                      iconClassName: "text-emerald-600",
+                                      className: "text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 font-medium"
+                                    }
+                                  ]
                                 : []),
-                              ...(user.status !== "Suspended"
-                                ? [{ value: "suspend", label: "Suspend Account" }]
+                              ...(canManageUsers && (isSuperAdmin || (user.role !== "Super Admin" && user.role !== "Admin")) && user.status === "Active"
+                                ? [
+                                    {
+                                      value: "deactivate",
+                                      label: "Deactivate User",
+                                      icon: UserX,
+                                      iconClassName: "text-amber-600",
+                                      className: "text-amber-700 hover:bg-amber-50 hover:text-amber-800 font-medium"
+                                    }
+                                  ]
+                                : []),
+                              ...(canManageUsers && (isSuperAdmin || (user.role !== "Super Admin" && user.role !== "Admin")) && user.status !== "Suspended"
+                                ? [
+                                    {
+                                      value: "suspend",
+                                      label: "Suspend Account",
+                                      icon: Lock,
+                                      iconClassName: "text-rose-600",
+                                      className: "text-rose-700 hover:bg-rose-50 hover:text-rose-800 font-medium"
+                                    }
+                                  ]
                                 : [])
                             ]}
                           />
@@ -942,17 +930,19 @@ export default function AdminUsersPage() {
             </div>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => {
-                  const target = selectedUser;
-                  setSelectedUser(null);
-                  handleOpenEdit(target);
-                }}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
-              >
-                Edit User
-              </button>
+              {canManageUsers && (isSuperAdmin || (selectedUser.role !== "Super Admin" && selectedUser.role !== "Admin")) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = selectedUser;
+                    setSelectedUser(null);
+                    handleOpenEdit(target);
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                >
+                  Edit User
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setSelectedUser(null)}
@@ -1076,7 +1066,7 @@ export default function AdminUsersPage() {
                     <ThemedSelect
                       value={formData.role}
                       onChange={(val) => setFormData({ ...formData, role: val })}
-                      options={MODAL_ROLE_OPTIONS}
+                      options={isSuperAdmin ? SUPER_ADMIN_MODAL_ROLE_OPTIONS : MODAL_ROLE_OPTIONS}
                       className="w-full"
                       buttonClassName="w-full h-9"
                     />
@@ -1117,7 +1107,7 @@ export default function AdminUsersPage() {
                       <ThemedSelect
                         value={formData.tenant}
                         onChange={(val) => setFormData({ ...formData, tenant: val })}
-                        options={TENANT_OPTIONS}
+                        options={tenantOptions}
                         className="w-full"
                         buttonClassName="w-full h-9"
                       />
@@ -1163,19 +1153,22 @@ export default function AdminUsersPage() {
               <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
                 <button
                   type="button"
+                  disabled={isProcessingAction}
                   onClick={() => {
                     setIsAddModalOpen(false);
                     setEditUser(null);
                   }}
-                  className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs cursor-pointer transition-all"
+                  disabled={isProcessingAction}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs cursor-pointer transition-all disabled:opacity-50"
                 >
-                  {editUser ? "Save Changes" : "Create User"}
+                  {isProcessingAction && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{editUser ? "Save Changes" : "Create User"}</span>
                 </button>
               </div>
             </form>
@@ -1222,15 +1215,17 @@ export default function AdminUsersPage() {
             <div className="flex items-center justify-center gap-2">
               <button
                 type="button"
+                disabled={isProcessingAction}
                 onClick={() => setConfirmationAction(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
+                disabled={isProcessingAction}
                 onClick={handleExecuteStatusChange}
-                className={"px-4 py-2 rounded-xl text-white text-xs font-semibold cursor-pointer " + (
+                className={"inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-semibold cursor-pointer disabled:opacity-50 " + (
                   confirmationAction.type === "SUSPEND"
                     ? "bg-rose-600 hover:bg-rose-700"
                     : confirmationAction.type === "DEACTIVATE"
@@ -1238,7 +1233,8 @@ export default function AdminUsersPage() {
                     : "bg-emerald-600 hover:bg-emerald-700"
                 )}
               >
-                Confirm {confirmationAction.type.charAt(0) + confirmationAction.type.slice(1).toLowerCase()}
+                {isProcessingAction && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Confirm {confirmationAction.type.charAt(0) + confirmationAction.type.slice(1).toLowerCase()}</span>
               </button>
             </div>
           </div>

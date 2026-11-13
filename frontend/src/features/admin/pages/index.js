@@ -10,4 +10,5 @@ export { default as AdminAnnouncementsPage } from './AdminAnnouncementsPage.jsx'
 export { default as AdminProfilePage } from '../../super-admin/pages/ProfilePage.jsx'
 export { default as AdminRolesPermissionsPage } from './AdminRolesPermissionsPage.jsx'
 export { default as AdminServicesPage } from './AdminServicesPage.jsx'
+export { default as AdminTenantRequestsPage } from './AdminTenantRequestsPage.jsx'
 
