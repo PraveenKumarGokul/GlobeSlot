@@ -6,16 +6,6 @@ const router = Router();
 
 router.use(firebaseAuthMiddleware);
 
-router.use((req, res, next) => {
-  const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();
-  if (role !== "CUSTOMER" && role !== "USER" && role !== "" && role !== "SUPER_ADMIN") {
-    const error = new Error("Customer authorization required.");
-    error.statusCode = 403;
-    return next(error);
-  }
-  return next();
-});
-
 router.get("/", addressesController.getAddresses);
 router.post("/", addressesController.createAddress);
 router.get("/:id", addressesController.getAddressById);

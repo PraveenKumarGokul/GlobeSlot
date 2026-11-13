@@ -1,9 +1,12 @@
 const addressesService = require("./addresses.service");
-const { validateAddressPayload, validateAddressIdParam } = require("./addresses.validation");
+const {
+  validateAddressPayload,
+  validateAddressId,
+} = require("./addresses.validation");
 
 async function getAddresses(req, res, next) {
   try {
-    const result = await addressesService.getAddresses(req.user);
+    const result = await addressesService.getAddresses(req);
     return res.json(result);
   } catch (error) {
     return next(error);
@@ -12,8 +15,8 @@ async function getAddresses(req, res, next) {
 
 async function getAddressById(req, res, next) {
   try {
-    const addressId = validateAddressIdParam(req.params);
-    const result = await addressesService.getAddressById(req.user, addressId);
+    const id = validateAddressId(req.params);
+    const result = await addressesService.getAddressById(req, id);
     return res.json(result);
   } catch (error) {
     return next(error);
@@ -22,8 +25,8 @@ async function getAddressById(req, res, next) {
 
 async function createAddress(req, res, next) {
   try {
-    const payload = validateAddressPayload(req.body, false);
-    const result = await addressesService.createAddress(req.user, payload);
+    const validated = validateAddressPayload(req.body);
+    const result = await addressesService.createAddress(req, validated);
     return res.status(201).json(result);
   } catch (error) {
     return next(error);
@@ -32,9 +35,9 @@ async function createAddress(req, res, next) {
 
 async function updateAddress(req, res, next) {
   try {
-    const addressId = validateAddressIdParam(req.params);
-    const payload = validateAddressPayload(req.body, true);
-    const result = await addressesService.updateAddress(req.user, addressId, payload);
+    const id = validateAddressId(req.params);
+    const validated = validateAddressPayload(req.body);
+    const result = await addressesService.updateAddress(req, id, validated);
     return res.json(result);
   } catch (error) {
     return next(error);
@@ -43,8 +46,8 @@ async function updateAddress(req, res, next) {
 
 async function setDefaultAddress(req, res, next) {
   try {
-    const addressId = validateAddressIdParam(req.params);
-    const result = await addressesService.setDefaultAddress(req.user, addressId);
+    const id = validateAddressId(req.params);
+    const result = await addressesService.setDefaultAddress(req, id);
     return res.json(result);
   } catch (error) {
     return next(error);
@@ -53,8 +56,8 @@ async function setDefaultAddress(req, res, next) {
 
 async function deleteAddress(req, res, next) {
   try {
-    const addressId = validateAddressIdParam(req.params);
-    const result = await addressesService.deleteAddress(req.user, addressId);
+    const id = validateAddressId(req.params);
+    const result = await addressesService.deleteAddress(req, id);
     return res.json(result);
   } catch (error) {
     return next(error);
@@ -67,5 +70,5 @@ module.exports = {
   createAddress,
   updateAddress,
   setDefaultAddress,
-  deleteAddress
+  deleteAddress,
 };
