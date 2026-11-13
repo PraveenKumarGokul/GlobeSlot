@@ -6,7 +6,7 @@ const {
 
 async function getAddresses(req, res, next) {
   try {
-    const result = await addressesService.getAddresses(req);
+    const result = await addressesService.getAddresses(req.user);
     return res.json(result);
   } catch (error) {
     return next(error);
@@ -16,7 +16,7 @@ async function getAddresses(req, res, next) {
 async function getAddressById(req, res, next) {
   try {
     const id = validateAddressId(req.params);
-    const result = await addressesService.getAddressById(req, id);
+    const result = await addressesService.getAddressById(req.user, id);
     return res.json(result);
   } catch (error) {
     return next(error);
@@ -26,7 +26,7 @@ async function getAddressById(req, res, next) {
 async function createAddress(req, res, next) {
   try {
     const validated = validateAddressPayload(req.body);
-    const result = await addressesService.createAddress(req, validated);
+    const result = await addressesService.createAddress(req.user, validated);
     return res.status(201).json(result);
   } catch (error) {
     return next(error);
@@ -37,7 +37,7 @@ async function updateAddress(req, res, next) {
   try {
     const id = validateAddressId(req.params);
     const validated = validateAddressPayload(req.body);
-    const result = await addressesService.updateAddress(req, id, validated);
+    const result = await addressesService.updateAddress(req.user, id, validated);
     return res.json(result);
   } catch (error) {
     return next(error);
@@ -47,7 +47,7 @@ async function updateAddress(req, res, next) {
 async function setDefaultAddress(req, res, next) {
   try {
     const id = validateAddressId(req.params);
-    const result = await addressesService.setDefaultAddress(req, id);
+    const result = await addressesService.setDefaultAddress(req.user, id);
     return res.json(result);
   } catch (error) {
     return next(error);
@@ -57,7 +57,7 @@ async function setDefaultAddress(req, res, next) {
 async function deleteAddress(req, res, next) {
   try {
     const id = validateAddressId(req.params);
-    const result = await addressesService.deleteAddress(req, id);
+    const result = await addressesService.deleteAddress(req.user, id);
     return res.json(result);
   } catch (error) {
     return next(error);

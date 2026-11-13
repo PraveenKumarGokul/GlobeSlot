@@ -7,7 +7,11 @@ const errorMiddleware = require("./middlewares/error.middleware");
 const app = express();
 
 app.disable("x-powered-by");
-app.use(helmet());
+// Google sign-in uses a popup; allow the opener relationship Firebase checks
+// while keeping the rest of Helmet's security headers enabled.
+app.use(helmet({
+  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+}));
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 app.use("/api", routes);

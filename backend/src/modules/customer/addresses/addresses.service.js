@@ -46,7 +46,7 @@ async function resolveCustomerUserId(user) {
         ]
       }
     });
-    if (user) return user.id;
+    if (found) return found.id;
   }
 
   const error = new Error("Authenticated user profile could not be resolved.");
