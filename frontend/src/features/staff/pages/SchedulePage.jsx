@@ -236,7 +236,7 @@ export default function SchedulePage() {
 
   const loadScheduleData = useCallback(async () => {
     try {
-      const res = await staffService.getSchedule({ selectedDate })
+      const res = await staffService.getSchedule({ selectedDate, weekOffset })
       const payload = res.data?.data || res.data
       if (payload?.daysSchedule && Array.isArray(payload.daysSchedule)) {
         setDaysSchedule(payload.daysSchedule)
@@ -247,7 +247,7 @@ export default function SchedulePage() {
     } catch {
       void 0
     }
-  }, [selectedDate])
+  }, [selectedDate, weekOffset])
 
   useEffect(() => {
     Promise.resolve().then(loadScheduleData)

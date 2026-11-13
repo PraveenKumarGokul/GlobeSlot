@@ -115,12 +115,13 @@ async function getStaffSchedule(req, query = {}) {
     };
   });
 
+  const weekOffset = Number(query.weekOffset) || 0;
   const targetDateStr = query.selectedDate || formatDateOnly(new Date());
   const refDate = new Date(`${targetDateStr}T00:00:00.000Z`);
   const currentDayOfWeek = refDate.getUTCDay();
   const distanceToMonday = (currentDayOfWeek + 6) % 7;
   const monday = new Date(refDate);
-  monday.setUTCDate(monday.getUTCDate() - distanceToMonday);
+  monday.setUTCDate(monday.getUTCDate() - distanceToMonday + weekOffset * 7);
 
   const todayStr = formatDateOnly(new Date());
 
