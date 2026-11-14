@@ -11,6 +11,8 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   TrendingUp,
   Download,
   Calendar,
@@ -20,7 +22,6 @@ import {
   RefreshCw,
   Users,
   Briefcase,
-  Layers,
   MapPin,
   Clock,
   Sparkles,
@@ -30,7 +31,6 @@ import {
   ShieldCheck,
   Mail,
   Phone,
-  ArrowUpDown
 } from "lucide-react";
 import { tenantService } from "../../../services/tenantService.js";
 import { useAuth } from "../../../hooks/useAuth.js";
@@ -66,11 +66,11 @@ const PLAN_FILTER_OPTIONS = [
   { value: "STARTER", label: "Starter" },
 ];
 
-const DATE_FILTER_OPTIONS = [
-  { value: "ALL", label: "All Registration Dates" },
-  { value: "THIS_MONTH", label: "This Month (Oct 2026)" },
-  { value: "LAST_MONTH", label: "Last Month (Sep 2026)" },
-  { value: "OLDER", label: "Earlier Registrations" },
+const REGISTRATION_PERIOD_OPTIONS = [
+  { value: "ALL", label: "Any Time" },
+  { value: "THIS_WEEK", label: "This Week" },
+  { value: "THIS_MONTH", label: "This Month" },
+  { value: "THIS_YEAR", label: "This Year" },
 ];
 
 const REQUEST_STATUS_OPTIONS = [
@@ -97,19 +97,17 @@ export default function AdminTenantsPage() {
   const userRole = (user?.role || "").toUpperCase();
   const userPermissions = Array.isArray(user?.permissions)
     ? user.permissions
-    : (Array.isArray(user?.adminProfile?.permissions) ? user.adminProfile.permissions : []);
-
-  const hasTenantPermission =
-    userRole === "SUPER_ADMIN" ||
-    userPermissions.length === 0 ||
-    userPermissions.some((p) => typeof p === "string" && p.toLowerCase().includes("tenant"));
+    : Array.isArray(user?.adminProfile?.permissions)
+      ? user.adminProfile.permissions
+      : [];
 
   const canCreateTenant =
     userRole === "SUPER_ADMIN" ||
     userPermissions.some(
       (p) =>
         typeof p === "string" &&
-        (p.toLowerCase().includes("create") || p.toLowerCase().includes("provision"))
+        (p.toLowerCase().includes("create") ||
+          p.toLowerCase().includes("provision")),
     );
 
   const [tenants, setTenants] = useState([]);
@@ -120,7 +118,7 @@ export default function AdminTenantsPage() {
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [planFilter, setPlanFilter] = useState("ALL");
-  const [dateFilter, setDateFilter] = useState("ALL");
+  const [registrationPeriodFilter, setRegistrationPeriodFilter] = useState("ALL");
 
   const [sortField, setSortField] = useState("name");
   const [sortOrder, setSortOrder] = useState("asc");
@@ -187,7 +185,10 @@ export default function AdminTenantsPage() {
         setTenants([]);
       }
     } catch (err) {
-      setApiError(err?.response?.data?.message || "Failed to retrieve tenant directory from backend.");
+      setApiError(
+        err?.response?.data?.message ||
+          "Failed to retrieve tenant directory from backend.",
+      );
       setTenants([]);
     } finally {
       setLoading(false);
@@ -218,14 +219,18 @@ export default function AdminTenantsPage() {
   const summary = useMemo(() => {
     const total = tenants.length;
     const active = tenants.filter((t) => t.status === "Active").length;
-    const inactive = tenants.filter((t) => t.status === "Inactive" || t.status === "Pending").length;
+    const inactive = tenants.filter(
+      (t) => t.status === "Inactive" || t.status === "Pending",
+    ).length;
     const suspended = tenants.filter((t) => t.status === "Suspended").length;
     return { total, active, inactive, suspended };
   }, [tenants]);
 
   const requestSummary = useMemo(() => {
     const total = requests.length;
-    const pending = requests.filter((r) => r.status === "Pending Review").length;
+    const pending = requests.filter(
+      (r) => r.status === "Pending Review",
+    ).length;
     const approved = requests.filter((r) => r.status === "Approved").length;
     const rejected = requests.filter((r) => r.status === "Rejected").length;
     return { total, pending, approved, rejected };
@@ -244,7 +249,8 @@ export default function AdminTenantsPage() {
 
       const matchesCategory =
         categoryFilter === "ALL" ||
-        (t.category && t.category.toLowerCase() === categoryFilter.toLowerCase());
+        (t.category &&
+          t.category.toLowerCase() === categoryFilter.toLowerCase());
 
       const matchesStatus =
         statusFilter === "ALL" ||
@@ -256,15 +262,36 @@ export default function AdminTenantsPage() {
         planFilter === "ALL" ||
         (t.plan && t.plan.toUpperCase() === planFilter.toUpperCase());
 
-      const matchesDate =
-        dateFilter === "ALL" ||
-        (dateFilter === "THIS_MONTH" && (t.registrationDate || "").includes("Oct")) ||
-        (dateFilter === "LAST_MONTH" && (t.registrationDate || "").includes("Sep")) ||
-        (dateFilter === "OLDER" &&
-          !(t.registrationDate || "").includes("Oct") &&
-          !(t.registrationDate || "").includes("Sep"));
+      let matchesRegistrationPeriod = true;
+      if (registrationPeriodFilter !== "ALL") {
+        const registrationDate = new Date(t.createdAt || t.registrationDate || "");
+        if (Number.isNaN(registrationDate.getTime())) {
+          matchesRegistrationPeriod = false;
+        } else {
+          const now = new Date();
+          if (registrationPeriodFilter === "THIS_YEAR") {
+            matchesRegistrationPeriod = registrationDate.getFullYear() === now.getFullYear();
+          } else if (registrationPeriodFilter === "THIS_MONTH") {
+            matchesRegistrationPeriod = registrationDate.getFullYear() === now.getFullYear()
+              && registrationDate.getMonth() === now.getMonth();
+          } else if (registrationPeriodFilter === "THIS_WEEK") {
+            const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const daysFromMonday = (startOfWeek.getDay() + 6) % 7;
+            startOfWeek.setDate(startOfWeek.getDate() - daysFromMonday);
+            const startOfNextWeek = new Date(startOfWeek);
+            startOfNextWeek.setDate(startOfNextWeek.getDate() + 7);
+            matchesRegistrationPeriod = registrationDate >= startOfWeek && registrationDate < startOfNextWeek;
+          }
+        }
+      }
 
-      return matchesSearch && matchesCategory && matchesStatus && matchesPlan && matchesDate;
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesStatus &&
+        matchesPlan &&
+        matchesRegistrationPeriod
+      );
     });
 
     filtered.sort((a, b) => {
@@ -278,9 +305,21 @@ export default function AdminTenantsPage() {
     });
 
     return filtered;
-  }, [tenants, searchQuery, categoryFilter, statusFilter, planFilter, dateFilter, sortField, sortOrder]);
+  }, [
+    tenants,
+    searchQuery,
+    categoryFilter,
+    statusFilter,
+    planFilter,
+    registrationPeriodFilter,
+    sortField,
+    sortOrder,
+  ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredAndSortedTenants.length / pageSize));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredAndSortedTenants.length / pageSize),
+  );
   const paginatedTenants = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize;
     return filteredAndSortedTenants.slice(startIndex, startIndex + pageSize);
@@ -308,8 +347,10 @@ export default function AdminTenantsPage() {
       const dateStr = r.submissionDate || r.displayDate || "";
       const matchesDate =
         requestDateFilter === "ALL" ||
-        (requestDateFilter === "THIS_MONTH" && (dateStr.includes("2026-10") || dateStr.includes("Oct"))) ||
-        (requestDateFilter === "LAST_MONTH" && (dateStr.includes("2026-09") || dateStr.includes("Sep"))) ||
+        (requestDateFilter === "THIS_MONTH" &&
+          (dateStr.includes("2026-10") || dateStr.includes("Oct"))) ||
+        (requestDateFilter === "LAST_MONTH" &&
+          (dateStr.includes("2026-09") || dateStr.includes("Sep"))) ||
         (requestDateFilter === "OLDER" &&
           !dateStr.includes("2026-10") &&
           !dateStr.includes("Oct") &&
@@ -330,31 +371,28 @@ export default function AdminTenantsPage() {
     });
 
     return filtered;
-  }, [requests, requestSearch, requestCategoryFilter, requestStatusFilter, requestDateFilter, requestSortField, requestSortOrder]);
+  }, [
+    requests,
+    requestSearch,
+    requestCategoryFilter,
+    requestStatusFilter,
+    requestDateFilter,
+    requestSortField,
+    requestSortOrder,
+  ]);
 
-  const requestTotalPages = Math.max(1, Math.ceil(filteredAndSortedRequests.length / requestPageSize));
+  const requestTotalPages = Math.max(
+    1,
+    Math.ceil(filteredAndSortedRequests.length / requestPageSize),
+  );
   const paginatedRequests = useMemo(() => {
     const startIndex = (requestPage - 1) * requestPageSize;
-    return filteredAndSortedRequests.slice(startIndex, startIndex + requestPageSize);
+    return filteredAndSortedRequests.slice(
+      startIndex,
+      startIndex + requestPageSize,
+    );
   }, [filteredAndSortedRequests, requestPage, requestPageSize]);
 
-  const handleSort = (field) => {
-    if (sortField === field) {
-      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setSortField(field);
-      setSortOrder("asc");
-    }
-  };
-
-  const handleRequestSort = (field) => {
-    if (requestSortField === field) {
-      setRequestSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setRequestSortField(field);
-      setRequestSortOrder("asc");
-    }
-  };
 
   const handleViewTenant = async (tenant) => {
     setSelectedTenant(tenant);
@@ -405,10 +443,16 @@ export default function AdminTenantsPage() {
         plan: "Pro",
         status: "Active",
       });
-      showToast("Successfully provisioned " + (res?.data?.tenant?.name || newTenantData.name), "success");
+      showToast(
+        "Successfully provisioned " +
+          (res?.data?.tenant?.name || newTenantData.name),
+        "success",
+      );
       await fetchTenants();
     } catch (err) {
-      const msg = err?.response?.data?.message || "Failed to provision tenant organization.";
+      const msg =
+        err?.response?.data?.message ||
+        "Failed to provision tenant organization.";
       showToast(msg, "error");
     } finally {
       setIsSubmitting(false);
@@ -433,12 +477,13 @@ export default function AdminTenantsPage() {
         status: editFormData.status,
       };
       const res = await tenantService.update(editingTenant.id, payload);
-      const updated = res?.data?.tenant || res?.data?.business || {
-        ...editingTenant,
-        ...payload,
-      };
+      const updated = res?.data?.tenant ||
+        res?.data?.business || {
+          ...editingTenant,
+          ...payload,
+        };
       setTenants((prev) =>
-        prev.map((t) => (t.id === editingTenant.id ? updated : t))
+        prev.map((t) => (t.id === editingTenant.id ? updated : t)),
       );
       if (selectedTenant && selectedTenant.id === editingTenant.id) {
         setSelectedTenant(updated);
@@ -447,7 +492,8 @@ export default function AdminTenantsPage() {
       showToast("Saved updates for " + updated.name, "success");
       await fetchTenants();
     } catch (err) {
-      const msg = err?.response?.data?.message || "Failed to update tenant organization.";
+      const msg =
+        err?.response?.data?.message || "Failed to update tenant organization.";
       showToast(msg, "error");
     } finally {
       setIsSubmitting(false);
@@ -461,10 +507,9 @@ export default function AdminTenantsPage() {
     const nextStatus = type === "SUSPEND" ? "Suspended" : "Active";
     try {
       const res = await tenantService.update(tenant.id, { status: nextStatus });
-      const updated = res?.data?.tenant || res?.data?.business || { ...tenant, status: nextStatus };
-      setTenants((prev) =>
-        prev.map((t) => (t.id === tenant.id ? updated : t))
-      );
+      const updated = res?.data?.tenant ||
+        res?.data?.business || { ...tenant, status: nextStatus };
+      setTenants((prev) => prev.map((t) => (t.id === tenant.id ? updated : t)));
       if (selectedTenant && selectedTenant.id === tenant.id) {
         setSelectedTenant(updated);
       }
@@ -472,11 +517,12 @@ export default function AdminTenantsPage() {
         type === "SUSPEND"
           ? "Suspended workspace: " + tenant.name
           : "Reactivated workspace: " + tenant.name,
-        type === "SUSPEND" ? "warning" : "success"
+        type === "SUSPEND" ? "warning" : "success",
       );
       await fetchTenants();
     } catch (err) {
-      const msg = err?.response?.data?.message || "Failed to update tenant status.";
+      const msg =
+        err?.response?.data?.message || "Failed to update tenant status.";
       showToast(msg, "error");
     } finally {
       setIsSubmitting(false);
@@ -492,25 +538,55 @@ export default function AdminTenantsPage() {
     try {
       if (type === "APPROVE") {
         const res = await tenantService.approveRequest(request.id);
-        const updated = res?.data?.request || { ...request, status: "Approved" };
-        setRequests((prev) => prev.map((r) => (r.id === request.id ? updated : r)));
-        if (selectedRequestDetails && selectedRequestDetails.id === request.id) {
+        const updated = res?.data?.request || {
+          ...request,
+          status: "Approved",
+        };
+        setRequests((prev) =>
+          prev.map((r) => (r.id === request.id ? updated : r)),
+        );
+        if (
+          selectedRequestDetails &&
+          selectedRequestDetails.id === request.id
+        ) {
           setSelectedRequestDetails(updated);
         }
-        showToast(res?.data?.message || "Approved " + request.businessName + " successfully.", "success");
+        showToast(
+          res?.data?.message ||
+            "Approved " + request.businessName + " successfully.",
+          "success",
+        );
         setRequestConfirmAction(null);
       } else if (type === "REJECT") {
-        const res = await tenantService.rejectRequest(request.id, { reason: "Application rejected during administrative verification." });
-        const updated = res?.data?.request || { ...request, status: "Rejected" };
-        setRequests((prev) => prev.map((r) => (r.id === request.id ? updated : r)));
-        if (selectedRequestDetails && selectedRequestDetails.id === request.id) {
+        const res = await tenantService.rejectRequest(request.id, {
+          reason: "Application rejected during administrative verification.",
+        });
+        const updated = res?.data?.request || {
+          ...request,
+          status: "Rejected",
+        };
+        setRequests((prev) =>
+          prev.map((r) => (r.id === request.id ? updated : r)),
+        );
+        if (
+          selectedRequestDetails &&
+          selectedRequestDetails.id === request.id
+        ) {
           setSelectedRequestDetails(updated);
         }
-        showToast(res?.data?.message || "Rejected request for " + request.businessName + ".", "warning");
+        showToast(
+          res?.data?.message ||
+            "Rejected request for " + request.businessName + ".",
+          "warning",
+        );
         setRequestConfirmAction(null);
       }
     } catch (err) {
-      const msg = err?.response?.data?.message || "Failed to " + type.toLowerCase() + " request. Backend service returned an error.";
+      const msg =
+        err?.response?.data?.message ||
+        "Failed to " +
+          type.toLowerCase() +
+          " request. Backend service returned an error.";
       showToast(msg, "error");
     } finally {
       setIsProcessingAction(false);
@@ -518,17 +594,42 @@ export default function AdminTenantsPage() {
   };
 
   const handleExportCSV = () => {
-    const csvHeader = "Tenant ID,Business Name,Owner Name,Category,Email,Contact Number,Registration Date,Subscription Plan,Account Status\n";
+    const csvHeader =
+      "Tenant ID,Business Name,Owner Name,Category,Email,Contact Number,Registration Date,Subscription Plan,Account Status\n";
     const csvRows = filteredAndSortedTenants
-      .map((t) =>
-        '"' + t.id + '","' + t.name + '","' + (t.ownerName || "") + '","' + t.category + '","' + t.email + '","' + (t.phone || "") + '","' + t.registrationDate + '","' + t.plan + '","' + t.status + '"'
+      .map(
+        (t) =>
+          '"' +
+          t.id +
+          '","' +
+          t.name +
+          '","' +
+          (t.ownerName || "") +
+          '","' +
+          t.category +
+          '","' +
+          t.email +
+          '","' +
+          (t.phone || "") +
+          '","' +
+          t.registrationDate +
+          '","' +
+          t.plan +
+          '","' +
+          t.status +
+          '"',
       )
       .join("\n");
-    const blob = new Blob([csvHeader + csvRows], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob([csvHeader + csvRows], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", "assigned-tenants-" + new Date().toISOString().split("T")[0] + ".csv");
+    link.setAttribute(
+      "download",
+      "assigned-tenants-" + new Date().toISOString().split("T")[0] + ".csv",
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -537,17 +638,40 @@ export default function AdminTenantsPage() {
   };
 
   const handleExportRequestsCSV = () => {
-    const csvHeader = "Request ID,Business Name,Owner Name,Business Category,Email,Contact Number,Submission Date,Request Status\n";
+    const csvHeader =
+      "Request ID,Business Name,Owner Name,Business Category,Email,Contact Number,Submission Date,Request Status\n";
     const csvRows = filteredAndSortedRequests
-      .map((r) =>
-        '"' + r.id + '","' + r.businessName + '","' + (r.ownerName || "") + '","' + r.category + '","' + r.email + '","' + (r.phone || "") + '","' + (r.displayDate || r.submissionDate) + '","' + r.status + '"'
+      .map(
+        (r) =>
+          '"' +
+          r.id +
+          '","' +
+          r.businessName +
+          '","' +
+          (r.ownerName || "") +
+          '","' +
+          r.category +
+          '","' +
+          r.email +
+          '","' +
+          (r.phone || "") +
+          '","' +
+          (r.displayDate || r.submissionDate) +
+          '","' +
+          r.status +
+          '"',
       )
       .join("\n");
-    const blob = new Blob([csvHeader + csvRows], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob([csvHeader + csvRows], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", "tenant-requests-" + new Date().toISOString().split("T")[0] + ".csv");
+    link.setAttribute(
+      "download",
+      "tenant-requests-" + new Date().toISOString().split("T")[0] + ".csv",
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -568,7 +692,9 @@ export default function AdminTenantsPage() {
     {
       label: "Active Tenants",
       value: summary.active.toString(),
-      trend: ((summary.active / (summary.total || 1)) * 100).toFixed(0) + "% operational",
+      trend:
+        ((summary.active / (summary.total || 1)) * 100).toFixed(0) +
+        "% operational",
       trendType: "positive",
       icon: CheckCircle2,
       iconBg: "bg-emerald-50 text-emerald-600",
@@ -637,36 +763,71 @@ export default function AdminTenantsPage() {
     <div className="space-y-6">
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 text-white shadow-xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">
-          {toast.type === "success" && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
-          {toast.type === "warning" && <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />}
-          {toast.type === "error" && <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />}
-          {toast.type === "info" && <Clock className="w-4 h-4 text-blue-400 shrink-0" />}
+          {toast.type === "success" && (
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          )}
+          {toast.type === "warning" && (
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+          )}
+          {toast.type === "error" && (
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+          )}
+          {toast.type === "info" && (
+            <Clock className="w-4 h-4 text-blue-400 shrink-0" />
+          )}
           <span>{toast.message}</span>
-          <button onClick={() => setToast(null)} className="ml-2 text-slate-400 hover:text-white cursor-pointer">
+          <button
+            onClick={() => setToast(null)}
+            className="ml-2 text-slate-400 hover:text-white cursor-pointer"
+          >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
       {requestConfirmAction && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-start gap-3.5">
-              <div className={"p-3 rounded-xl shrink-0 " + (requestConfirmAction.type === "REJECT" ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-600")}>
-                {requestConfirmAction.type === "REJECT" ? <AlertTriangle className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
+              <div
+                className={
+                  "p-3 rounded-xl shrink-0 " +
+                  (requestConfirmAction.type === "REJECT"
+                    ? "bg-rose-50 text-rose-600"
+                    : "bg-emerald-50 text-emerald-600")
+                }
+              >
+                {requestConfirmAction.type === "REJECT" ? (
+                  <AlertTriangle className="w-5 h-5" />
+                ) : (
+                  <CheckCircle2 className="w-5 h-5" />
+                )}
               </div>
               <div>
                 <h3 className="font-bold text-slate-900 text-base">
-                  {requestConfirmAction.type === "REJECT" ? "Reject Tenant Request" : "Approve Tenant Request"}
+                  {requestConfirmAction.type === "REJECT"
+                    ? "Reject Tenant Request"
+                    : "Approve Tenant Request"}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                   {requestConfirmAction.type === "REJECT" ? (
                     <>
-                      Are you sure you want to reject the onboarding application for <strong>{requestConfirmAction.request.businessName}</strong> ({requestConfirmAction.request.id})? This will decline workspace creation.
+                      Are you sure you want to reject the onboarding application
+                      for{" "}
+                      <strong>
+                        {requestConfirmAction.request.businessName}
+                      </strong>{" "}
+                      ({requestConfirmAction.request.id})? This will decline
+                      workspace creation.
                     </>
                   ) : (
                     <>
-                      Are you sure you want to approve <strong>{requestConfirmAction.request.businessName}</strong> ({requestConfirmAction.request.id})? A new tenant workspace will be provisioned on GlobeSlot.
+                      Are you sure you want to approve{" "}
+                      <strong>
+                        {requestConfirmAction.request.businessName}
+                      </strong>{" "}
+                      ({requestConfirmAction.request.id})? A new tenant
+                      workspace will be provisioned on GlobeSlot.
                     </>
                   )}
                 </p>
@@ -686,10 +847,21 @@ export default function AdminTenantsPage() {
                 type="button"
                 disabled={isProcessingAction}
                 onClick={handleExecuteRequestAction}
-                className={"inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50 " + (requestConfirmAction.type === "REJECT" ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700")}
+                className={
+                  "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50 " +
+                  (requestConfirmAction.type === "REJECT"
+                    ? "bg-rose-600 hover:bg-rose-700"
+                    : "bg-emerald-600 hover:bg-emerald-700")
+                }
               >
-                {isProcessingAction && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>{requestConfirmAction.type === "REJECT" ? "Confirm Rejection" : "Confirm Approval & Provision"}</span>
+                {isProcessingAction && (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                )}
+                <span>
+                  {requestConfirmAction.type === "REJECT"
+                    ? "Confirm Rejection"
+                    : "Confirm Approval & Provision"}
+                </span>
               </button>
             </div>
           </div>
@@ -697,22 +869,37 @@ export default function AdminTenantsPage() {
       )}
 
       {selectedRequestDetails && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-2xl w-full p-6 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex items-start justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-brand-50 text-brand-700 font-bold flex items-center justify-center text-sm shadow-2xs">
-                  {selectedRequestDetails.businessName.slice(0, 2).toUpperCase()}
+                  {selectedRequestDetails.businessName
+                    .slice(0, 2)
+                    .toUpperCase()}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-slate-900 text-base">{selectedRequestDetails.businessName}</h3>
-                    <span className={"inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold " + (selectedRequestDetails.status === "Approved" ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60" : (selectedRequestDetails.status === "Rejected" ? "bg-rose-50 text-rose-700 border border-rose-200/60" : "bg-amber-50 text-amber-700 border border-amber-200/60"))}>
+                    <h3 className="font-bold text-slate-900 text-base">
+                      {selectedRequestDetails.businessName}
+                    </h3>
+                    <span
+                      className={
+                        "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold " +
+                        (selectedRequestDetails.status === "Approved"
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
+                          : selectedRequestDetails.status === "Rejected"
+                            ? "bg-rose-50 text-rose-700 border border-rose-200/60"
+                            : "bg-amber-50 text-amber-700 border border-amber-200/60")
+                      }
+                    >
                       {selectedRequestDetails.status}
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 font-mono mt-0.5">
-                    {selectedRequestDetails.id} &bull; Submitted {selectedRequestDetails.displayDate || selectedRequestDetails.submissionDate}
+                    {selectedRequestDetails.id} &bull; Submitted{" "}
+                    {selectedRequestDetails.displayDate ||
+                      selectedRequestDetails.submissionDate}
                   </p>
                 </div>
               </div>
@@ -732,16 +919,31 @@ export default function AdminTenantsPage() {
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Business Category</span>
-                    <span className="font-semibold text-slate-800 text-xs mt-0.5 block">{selectedRequestDetails.category}</span>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                      Business Category
+                    </span>
+                    <span className="font-semibold text-slate-800 text-xs mt-0.5 block">
+                      {selectedRequestDetails.category}
+                    </span>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Requested Plan</span>
-                    <span className="font-semibold text-brand-700 text-xs mt-0.5 block">{selectedRequestDetails.plan || "Pro"}</span>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                      Requested Plan
+                    </span>
+                    <span className="font-semibold text-brand-700 text-xs mt-0.5 block">
+                      {selectedRequestDetails.plan || "Pro"}
+                    </span>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Workspace Domain</span>
-                    <span className="font-semibold text-slate-800 text-xs mt-0.5 block truncate">{selectedRequestDetails.registrationDetails?.domain || selectedRequestDetails.businessName.toLowerCase().replace(/[^a-z0-9]/g, "") + ".globeslot.io"}</span>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                      Workspace Domain
+                    </span>
+                    <span className="font-semibold text-slate-800 text-xs mt-0.5 block truncate">
+                      {selectedRequestDetails.registrationDetails?.domain ||
+                        selectedRequestDetails.businessName
+                          .toLowerCase()
+                          .replace(/[^a-z0-9]/g, "") + ".globeslot.io"}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -753,17 +955,30 @@ export default function AdminTenantsPage() {
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Primary Contact / Owner</span>
-                    <p className="font-semibold text-slate-800">{selectedRequestDetails.ownerName}</p>
-                    <p className="text-slate-500 flex items-center gap-1 text-[11px]"><Mail className="w-3 h-3 text-slate-400" /> {selectedRequestDetails.email}</p>
-                    <p className="text-slate-500 flex items-center gap-1 text-[11px]"><Phone className="w-3 h-3 text-slate-400" /> {selectedRequestDetails.phone}</p>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                      Primary Contact / Owner
+                    </span>
+                    <p className="font-semibold text-slate-800">
+                      {selectedRequestDetails.ownerName}
+                    </p>
+                    <p className="text-slate-500 flex items-center gap-1 text-[11px]">
+                      <Mail className="w-3 h-3 text-slate-400" />{" "}
+                      {selectedRequestDetails.email}
+                    </p>
+                    <p className="text-slate-500 flex items-center gap-1 text-[11px]">
+                      <Phone className="w-3 h-3 text-slate-400" />{" "}
+                      {selectedRequestDetails.phone}
+                    </p>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Operating Address</span>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                      Operating Address
+                    </span>
                     <div className="flex items-start gap-1.5 mt-1">
                       <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                       <p className="font-medium text-slate-700 leading-relaxed text-[11px]">
-                        {selectedRequestDetails.businessAddress || "742 Evergreen Terrace, Suite 300, Springfield, OR 97477"}
+                        {selectedRequestDetails.businessAddress ||
+                          "742 Evergreen Terrace, Suite 300, Springfield, OR 97477"}
                       </p>
                     </div>
                   </div>
@@ -776,8 +991,16 @@ export default function AdminTenantsPage() {
                   <span>Requested Appointment Services</span>
                 </h4>
                 <div className="flex flex-wrap gap-1.5">
-                  {(selectedRequestDetails.requestedServices || ["Consultation", "Diagnostic Exam"]).map((svc, i) => (
-                    <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-medium text-[11px] border border-blue-200/50">
+                  {(
+                    selectedRequestDetails.requestedServices || [
+                      "Consultation",
+                      "Diagnostic Exam",
+                    ]
+                  ).map((svc, i) => (
+                    <span
+                      key={i}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-medium text-[11px] border border-blue-200/50"
+                    >
                       <Check className="w-3 h-3 text-blue-500" />
                       {svc}
                     </span>
@@ -791,21 +1014,46 @@ export default function AdminTenantsPage() {
                   <span>Supporting Accreditation & Documents</span>
                 </h4>
                 <div className="space-y-2">
-                  {(selectedRequestDetails.supportingDocuments || [
-                    { name: "Business License.pdf", size: "1.8 MB", verified: true, date: "Oct 2026" }
-                  ]).map((doc, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  {(
+                    selectedRequestDetails.supportingDocuments || [
+                      {
+                        name: "Business License.pdf",
+                        size: "1.8 MB",
+                        verified: true,
+                        date: "Oct 2026",
+                      },
+                    ]
+                  ).map((doc, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100"
+                    >
                       <div className="flex items-center gap-2.5">
                         <div className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600">
                           <FileText className="w-4 h-4 text-brand-700" />
                         </div>
                         <div>
-                          <p className="font-semibold text-slate-800 text-xs">{doc.name}</p>
-                          <p className="text-[10px] text-slate-400">{doc.size} &bull; Uploaded {doc.date}</p>
+                          <p className="font-semibold text-slate-800 text-xs">
+                            {doc.name}
+                          </p>
+                          <p className="text-[10px] text-slate-400">
+                            {doc.size} &bull; Uploaded {doc.date}
+                          </p>
                         </div>
                       </div>
-                      <span className={"inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold " + (doc.verified ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60" : "bg-amber-50 text-amber-700 border border-amber-200/60")}>
-                        {doc.verified ? <ShieldCheck className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                      <span
+                        className={
+                          "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold " +
+                          (doc.verified
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
+                            : "bg-amber-50 text-amber-700 border border-amber-200/60")
+                        }
+                      >
+                        {doc.verified ? (
+                          <ShieldCheck className="w-3 h-3" />
+                        ) : (
+                          <Clock className="w-3 h-3" />
+                        )}
                         {doc.verified ? "Verified" : "Pending Verification"}
                       </span>
                     </div>
@@ -821,25 +1069,48 @@ export default function AdminTenantsPage() {
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-2.5">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Entity Type</span>
-                      <strong className="text-slate-800">{selectedRequestDetails.registrationDetails?.businessType || "Private Corporation"}</strong>
+                      <span className="text-slate-400 block text-[10px]">
+                        Entity Type
+                      </span>
+                      <strong className="text-slate-800">
+                        {selectedRequestDetails.registrationDetails
+                          ?.businessType || "Private Corporation"}
+                      </strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">EIN / Tax ID</span>
-                      <strong className="text-slate-800">{selectedRequestDetails.registrationDetails?.ein || "82-4910291"}</strong>
+                      <span className="text-slate-400 block text-[10px]">
+                        EIN / Tax ID
+                      </span>
+                      <strong className="text-slate-800">
+                        {selectedRequestDetails.registrationDetails?.ein ||
+                          "82-4910291"}
+                      </strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Expected Staff</span>
-                      <strong className="text-slate-800">{selectedRequestDetails.registrationDetails?.expectedStaff || 10} members</strong>
+                      <span className="text-slate-400 block text-[10px]">
+                        Expected Staff
+                      </span>
+                      <strong className="text-slate-800">
+                        {selectedRequestDetails.registrationDetails
+                          ?.expectedStaff || 10}{" "}
+                        members
+                      </strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Est. Monthly Bookings</span>
-                      <strong className="text-slate-800">{selectedRequestDetails.registrationDetails?.expectedMonthlyBookings || 500}</strong>
+                      <span className="text-slate-400 block text-[10px]">
+                        Est. Monthly Bookings
+                      </span>
+                      <strong className="text-slate-800">
+                        {selectedRequestDetails.registrationDetails
+                          ?.expectedMonthlyBookings || 500}
+                      </strong>
                     </div>
                   </div>
                   {selectedRequestDetails.registrationDetails?.description && (
                     <div className="pt-2 border-t border-slate-200/60 text-[11px] text-slate-600 leading-relaxed">
-                      <span className="font-semibold text-slate-700 block text-[10px] uppercase">Application Notes</span>
+                      <span className="font-semibold text-slate-700 block text-[10px] uppercase">
+                        Application Notes
+                      </span>
                       {selectedRequestDetails.registrationDetails.description}
                     </div>
                   )}
@@ -861,7 +1132,10 @@ export default function AdminTenantsPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      setRequestConfirmAction({ type: "REJECT", request: selectedRequestDetails });
+                      setRequestConfirmAction({
+                        type: "REJECT",
+                        request: selectedRequestDetails,
+                      });
                     }}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-semibold transition-colors cursor-pointer"
                   >
@@ -871,7 +1145,10 @@ export default function AdminTenantsPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      setRequestConfirmAction({ type: "APPROVE", request: selectedRequestDetails });
+                      setRequestConfirmAction({
+                        type: "APPROVE",
+                        request: selectedRequestDetails,
+                      });
                     }}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-2xs transition-colors cursor-pointer"
                   >
@@ -886,24 +1163,39 @@ export default function AdminTenantsPage() {
       )}
 
       {confirmationAction && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-start gap-3.5">
-              <div className={"p-3 rounded-xl shrink-0 " + (confirmationAction.type === "SUSPEND" ? "bg-rose-50 text-rose-600" : "bg-blue-50 text-blue-600")}>
+              <div
+                className={
+                  "p-3 rounded-xl shrink-0 " +
+                  (confirmationAction.type === "SUSPEND"
+                    ? "bg-rose-50 text-rose-600"
+                    : "bg-blue-50 text-blue-600")
+                }
+              >
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="font-bold text-slate-900 text-base">
-                  {confirmationAction.type === "SUSPEND" ? "Confirm Workspace Suspension" : "Confirm Workspace Activation"}
+                  {confirmationAction.type === "SUSPEND"
+                    ? "Confirm Workspace Suspension"
+                    : "Confirm Workspace Activation"}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                   {confirmationAction.type === "SUSPEND" ? (
                     <>
-                      Are you sure you want to suspend <strong>{confirmationAction.tenant.name}</strong> ({confirmationAction.tenant.id})? Portal access and online bookings will be paused.
+                      Are you sure you want to suspend{" "}
+                      <strong>{confirmationAction.tenant.name}</strong> (
+                      {confirmationAction.tenant.id})? Portal access and online
+                      bookings will be paused.
                     </>
                   ) : (
                     <>
-                      Reactivate <strong>{confirmationAction.tenant.name}</strong> ({confirmationAction.tenant.id}) to restore operational status and online services.
+                      Reactivate{" "}
+                      <strong>{confirmationAction.tenant.name}</strong> (
+                      {confirmationAction.tenant.id}) to restore operational
+                      status and online services.
                     </>
                   )}
                 </p>
@@ -923,10 +1215,21 @@ export default function AdminTenantsPage() {
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleExecuteConfirmation}
-                className={"inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50 " + (confirmationAction.type === "SUSPEND" ? "bg-rose-600 hover:bg-rose-700" : "bg-brand-700 hover:bg-brand-800")}
+                className={
+                  "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50 " +
+                  (confirmationAction.type === "SUSPEND"
+                    ? "bg-rose-600 hover:bg-rose-700"
+                    : "bg-brand-700 hover:bg-brand-800")
+                }
               >
-                {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>{confirmationAction.type === "SUSPEND" ? "Confirm Suspension" : "Confirm Activation"}</span>
+                {isSubmitting && (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                )}
+                <span>
+                  {confirmationAction.type === "SUSPEND"
+                    ? "Confirm Suspension"
+                    : "Confirm Activation"}
+                </span>
               </button>
             </div>
           </div>
@@ -934,7 +1237,7 @@ export default function AdminTenantsPage() {
       )}
 
       {isAddModalOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -942,11 +1245,18 @@ export default function AdminTenantsPage() {
                   <Building2 className="w-4.5 h-4.5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900 text-base">Add New Tenant Workspace</h3>
-                  <p className="text-xs text-slate-400">Provision organization within assigned scope</p>
+                  <h3 className="font-bold text-slate-900 text-base">
+                    Add New Tenant Workspace
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Provision organization within assigned scope
+                  </p>
                 </div>
               </div>
-              <button onClick={() => setIsAddModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+              <button
+                onClick={() => setIsAddModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -954,24 +1264,38 @@ export default function AdminTenantsPage() {
             <form onSubmit={handleCreateTenant} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Business Name</label>
+                  <label className="font-semibold text-slate-700">
+                    Business Name
+                  </label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. City Health Clinic"
                     value={newTenantData.name}
-                    onChange={(e) => setNewTenantData({ ...newTenantData, name: e.target.value })}
+                    onChange={(e) =>
+                      setNewTenantData({
+                        ...newTenantData,
+                        name: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Owner Name</label>
+                  <label className="font-semibold text-slate-700">
+                    Owner Name
+                  </label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Dr. John Doe"
                     value={newTenantData.ownerName}
-                    onChange={(e) => setNewTenantData({ ...newTenantData, ownerName: e.target.value })}
+                    onChange={(e) =>
+                      setNewTenantData({
+                        ...newTenantData,
+                        ownerName: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900"
                   />
                 </div>
@@ -979,19 +1303,27 @@ export default function AdminTenantsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Business Category</label>
+                  <label className="font-semibold text-slate-700">
+                    Business Category
+                  </label>
                   <ThemedSelect
                     value={newTenantData.category}
-                    onChange={(val) => setNewTenantData({ ...newTenantData, category: val })}
+                    onChange={(val) =>
+                      setNewTenantData({ ...newTenantData, category: val })
+                    }
                     options={MODAL_CATEGORY_OPTIONS}
                     buttonClassName="w-full justify-between h-9 px-3"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Subscription Plan</label>
+                  <label className="font-semibold text-slate-700">
+                    Subscription Plan
+                  </label>
                   <ThemedSelect
                     value={newTenantData.plan}
-                    onChange={(val) => setNewTenantData({ ...newTenantData, plan: val })}
+                    onChange={(val) =>
+                      setNewTenantData({ ...newTenantData, plan: val })
+                    }
                     options={[
                       { value: "Enterprise", label: "Enterprise Tier" },
                       { value: "Pro", label: "Pro Tier" },
@@ -1004,23 +1336,37 @@ export default function AdminTenantsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Email Address</label>
+                  <label className="font-semibold text-slate-700">
+                    Email Address
+                  </label>
                   <input
                     type="email"
                     required
                     placeholder="contact@business.com"
                     value={newTenantData.email}
-                    onChange={(e) => setNewTenantData({ ...newTenantData, email: e.target.value })}
+                    onChange={(e) =>
+                      setNewTenantData({
+                        ...newTenantData,
+                        email: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Contact Number</label>
+                  <label className="font-semibold text-slate-700">
+                    Contact Number
+                  </label>
                   <input
                     type="text"
                     placeholder="+1 (555) 000-0000"
                     value={newTenantData.phone}
-                    onChange={(e) => setNewTenantData({ ...newTenantData, phone: e.target.value })}
+                    onChange={(e) =>
+                      setNewTenantData({
+                        ...newTenantData,
+                        phone: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900"
                   />
                 </div>
@@ -1039,7 +1385,9 @@ export default function AdminTenantsPage() {
                   disabled={isSubmitting}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
                 >
-                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {isSubmitting && (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  )}
                   <span>Provision Tenant</span>
                 </button>
               </div>
@@ -1049,7 +1397,7 @@ export default function AdminTenantsPage() {
       )}
 
       {editingTenant && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -1057,11 +1405,18 @@ export default function AdminTenantsPage() {
                   <Pencil className="w-4.5 h-4.5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900 text-base">Edit Tenant Details</h3>
-                  <p className="text-xs text-slate-400">Update organization info for {editingTenant.id}</p>
+                  <h3 className="font-bold text-slate-900 text-base">
+                    Edit Tenant Details
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Update organization info for {editingTenant.id}
+                  </p>
                 </div>
               </div>
-              <button onClick={() => setEditingTenant(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+              <button
+                onClick={() => setEditingTenant(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1069,21 +1424,32 @@ export default function AdminTenantsPage() {
             <form onSubmit={handleSaveEdit} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Business Name</label>
+                  <label className="font-semibold text-slate-700">
+                    Business Name
+                  </label>
                   <input
                     type="text"
                     required
                     value={editFormData.name}
-                    onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, name: e.target.value })
+                    }
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Owner Name</label>
+                  <label className="font-semibold text-slate-700">
+                    Owner Name
+                  </label>
                   <input
                     type="text"
                     value={editFormData.ownerName}
-                    onChange={(e) => setEditFormData({ ...editFormData, ownerName: e.target.value })}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        ownerName: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900"
                   />
                 </div>
@@ -1091,19 +1457,27 @@ export default function AdminTenantsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Category</label>
+                  <label className="font-semibold text-slate-700">
+                    Category
+                  </label>
                   <ThemedSelect
                     value={editFormData.category}
-                    onChange={(val) => setEditFormData({ ...editFormData, category: val })}
+                    onChange={(val) =>
+                      setEditFormData({ ...editFormData, category: val })
+                    }
                     options={MODAL_CATEGORY_OPTIONS}
                     buttonClassName="w-full justify-between h-9 px-3"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Account Status</label>
+                  <label className="font-semibold text-slate-700">
+                    Account Status
+                  </label>
                   <ThemedSelect
                     value={editFormData.status}
-                    onChange={(val) => setEditFormData({ ...editFormData, status: val })}
+                    onChange={(val) =>
+                      setEditFormData({ ...editFormData, status: val })
+                    }
                     options={[
                       { value: "Active", label: "Active" },
                       { value: "Inactive", label: "Inactive" },
@@ -1116,21 +1490,35 @@ export default function AdminTenantsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Email Address</label>
+                  <label className="font-semibold text-slate-700">
+                    Email Address
+                  </label>
                   <input
                     type="email"
                     required
                     value={editFormData.email}
-                    onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        email: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Contact Number</label>
+                  <label className="font-semibold text-slate-700">
+                    Contact Number
+                  </label>
                   <input
                     type="text"
                     value={editFormData.phone}
-                    onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                    onChange={(e) =>
+                      setEditFormData({
+                        ...editFormData,
+                        phone: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900"
                   />
                 </div>
@@ -1149,7 +1537,9 @@ export default function AdminTenantsPage() {
                   disabled={isSubmitting}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
                 >
-                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {isSubmitting && (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  )}
                   <span>Save Changes</span>
                 </button>
               </div>
@@ -1159,7 +1549,7 @@ export default function AdminTenantsPage() {
       )}
 
       {selectedTenant && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-2xl w-full p-6 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex items-start justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
@@ -1168,12 +1558,24 @@ export default function AdminTenantsPage() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-slate-900 text-lg">{selectedTenant.name}</h3>
-                    <span className={"inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold " + (selectedTenant.status === "Active" ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60" : "bg-amber-50 text-amber-700 border border-amber-200/60")}>
+                    <h3 className="font-bold text-slate-900 text-lg">
+                      {selectedTenant.name}
+                    </h3>
+                    <span
+                      className={
+                        "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold " +
+                        (selectedTenant.status === "Active"
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
+                          : "bg-amber-50 text-amber-700 border border-amber-200/60")
+                      }
+                    >
                       {selectedTenant.status}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400 font-mono mt-0.5">{selectedTenant.id} &bull; Registered {selectedTenant.registrationDate}</p>
+                  <p className="text-xs text-slate-400 font-mono mt-0.5">
+                    {selectedTenant.id} &bull; Registered{" "}
+                    {selectedTenant.registrationDate}
+                  </p>
                 </div>
               </div>
               <button
@@ -1187,55 +1589,109 @@ export default function AdminTenantsPage() {
             <div className="space-y-4 text-xs">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Category</span>
-                  <span className="font-semibold text-slate-800 text-xs mt-0.5 block">{selectedTenant.category}</span>
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                    Category
+                  </span>
+                  <span className="font-semibold text-slate-800 text-xs mt-0.5 block">
+                    {selectedTenant.category}
+                  </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Plan</span>
-                  <span className="font-semibold text-brand-700 text-xs mt-0.5 block">{selectedTenant.plan}</span>
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                    Plan
+                  </span>
+                  <span className="font-semibold text-brand-700 text-xs mt-0.5 block">
+                    {selectedTenant.plan}
+                  </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Branches</span>
-                  <span className="font-semibold text-slate-800 text-xs mt-0.5 block">{selectedTenant.branchesCount || selectedTenant.branches?.length || 1} Registered</span>
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                    Branches
+                  </span>
+                  <span className="font-semibold text-slate-800 text-xs mt-0.5 block">
+                    {selectedTenant.branchesCount ||
+                      selectedTenant.branches?.length ||
+                      1}{" "}
+                    Registered
+                  </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Staff Specialists</span>
-                  <span className="font-semibold text-slate-800 text-xs mt-0.5 block">{selectedTenant.staffCount || selectedTenant.staff?.length || 0} Staff</span>
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">
+                    Staff Specialists
+                  </span>
+                  <span className="font-semibold text-slate-800 text-xs mt-0.5 block">
+                    {selectedTenant.staffCount ||
+                      selectedTenant.staff?.length ||
+                      0}{" "}
+                    Staff
+                  </span>
                 </div>
               </div>
 
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
-                <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider">Owner & Contact Information</h4>
+                <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider">
+                  Owner & Contact Information
+                </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-slate-600">
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Owner Name:</span>
-                    <strong className="text-slate-800">{selectedTenant.ownerName || "Not assigned"}</strong>
+                    <span className="text-slate-400 block text-[10px]">
+                      Owner Name:
+                    </span>
+                    <strong className="text-slate-800">
+                      {selectedTenant.ownerName || "Not assigned"}
+                    </strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Email Address:</span>
-                    <strong className="text-slate-800">{selectedTenant.email}</strong>
+                    <span className="text-slate-400 block text-[10px]">
+                      Email Address:
+                    </span>
+                    <strong className="text-slate-800">
+                      {selectedTenant.email}
+                    </strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Phone Number:</span>
-                    <strong className="text-slate-800">{selectedTenant.phone || "Not specified"}</strong>
+                    <span className="text-slate-400 block text-[10px]">
+                      Phone Number:
+                    </span>
+                    <strong className="text-slate-800">
+                      {selectedTenant.phone || "Not specified"}
+                    </strong>
                   </div>
                 </div>
               </div>
 
               <div>
-                <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider mb-2">Registered Branches</h4>
+                <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider mb-2">
+                  Registered Branches
+                </h4>
                 <div className="space-y-1.5">
-                  {(selectedTenant.branches && selectedTenant.branches.length > 0 ? selectedTenant.branches : [
-                    { id: "BR-1", name: selectedTenant.name + " Main Branch", phone: selectedTenant.phone, status: "Active" }
-                  ]).map((branch, i) => (
-                    <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                  {(selectedTenant.branches &&
+                  selectedTenant.branches.length > 0
+                    ? selectedTenant.branches
+                    : [
+                        {
+                          id: "BR-1",
+                          name: selectedTenant.name + " Main Branch",
+                          phone: selectedTenant.phone,
+                          status: "Active",
+                        },
+                      ]
+                  ).map((branch, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs"
+                    >
                       <div className="flex items-center gap-2">
                         <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                        <span className="font-semibold text-slate-800">{branch.name}</span>
+                        <span className="font-semibold text-slate-800">
+                          {branch.name}
+                        </span>
                       </div>
                       <div className="flex items-center gap-3 text-slate-400">
                         <span>{branch.phone || selectedTenant.phone}</span>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">{branch.status || "Active"}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">
+                          {branch.status || "Active"}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -1243,20 +1699,39 @@ export default function AdminTenantsPage() {
               </div>
 
               <div>
-                <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider mb-2">Assigned Staff Directory</h4>
+                <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider mb-2">
+                  Assigned Staff Directory
+                </h4>
                 <div className="space-y-1.5">
-                  {(selectedTenant.staff && selectedTenant.staff.length > 0 ? selectedTenant.staff : [
-                    { id: "ST-1", name: selectedTenant.ownerName || "Staff Member", designation: "Team Specialist", email: selectedTenant.email }
-                  ]).map((staffMember, i) => (
-                    <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                  {(selectedTenant.staff && selectedTenant.staff.length > 0
+                    ? selectedTenant.staff
+                    : [
+                        {
+                          id: "ST-1",
+                          name: selectedTenant.ownerName || "Staff Member",
+                          designation: "Team Specialist",
+                          email: selectedTenant.email,
+                        },
+                      ]
+                  ).map((staffMember, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs"
+                    >
                       <div className="flex items-center gap-2">
                         <Users className="w-3.5 h-3.5 text-slate-400" />
                         <div>
-                          <p className="font-semibold text-slate-800">{staffMember.name}</p>
-                          <p className="text-[10px] text-slate-400">{staffMember.designation}</p>
+                          <p className="font-semibold text-slate-800">
+                            {staffMember.name}
+                          </p>
+                          <p className="text-[10px] text-slate-400">
+                            {staffMember.designation}
+                          </p>
                         </div>
                       </div>
-                      <span className="text-slate-500 font-mono text-[11px]">{staffMember.email}</span>
+                      <span className="text-slate-500 font-mono text-[11px]">
+                        {staffMember.email}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -1304,12 +1779,21 @@ export default function AdminTenantsPage() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={activeTab === "requests" ? fetchTenantRequests : fetchTenants}
+            onClick={
+              activeTab === "requests" ? fetchTenantRequests : fetchTenants
+            }
             disabled={activeTab === "requests" ? requestsLoading : loading}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
             title="Refresh from platform backend"
           >
-            <RefreshCw className={"w-3.5 h-3.5 " + ((activeTab === "requests" ? requestsLoading : loading) ? "animate-spin" : "")} />
+            <RefreshCw
+              className={
+                "w-3.5 h-3.5 " +
+                ((activeTab === "requests" ? requestsLoading : loading)
+                  ? "animate-spin"
+                  : "")
+              }
+            />
             <span>Refresh</span>
           </button>
 
@@ -1351,9 +1835,18 @@ export default function AdminTenantsPage() {
                     </div>
                     <div className="flex items-center gap-2 mt-2">
                       <span
-                        className={"inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold " + (card.trendType === "positive" ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50" : (card.trendType === "warning" ? "bg-amber-50 text-amber-700 border border-amber-200/50" : "bg-rose-50 text-rose-700 border border-rose-200/50"))}
+                        className={
+                          "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold " +
+                          (card.trendType === "positive"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
+                            : card.trendType === "warning"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200/50"
+                              : "bg-rose-50 text-rose-700 border border-rose-200/50")
+                        }
                       >
-                        {card.trendType === "positive" && <TrendingUp className="w-3 h-3" />}
+                        {card.trendType === "positive" && (
+                          <TrendingUp className="w-3 h-3" />
+                        )}
                         {card.trend}
                       </span>
                     </div>
@@ -1367,7 +1860,7 @@ export default function AdminTenantsPage() {
             <div>
               <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
                 <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-                  <div className="relative flex-1 min-w-[220px] max-w-xs">
+                  <div className="relative flex-1 min-w-55 max-w-xs">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
@@ -1377,7 +1870,7 @@ export default function AdminTenantsPage() {
                         setRequestSearch(e.target.value);
                         setRequestPage(1);
                       }}
-                      className="h-[34px] w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900 placeholder:text-slate-400"
+                      className="h-8.5 w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900 placeholder:text-slate-400"
                     />
                   </div>
 
@@ -1412,7 +1905,7 @@ export default function AdminTenantsPage() {
                   <button
                     type="button"
                     onClick={handleExportRequestsCSV}
-                    className="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-8.5 inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Download className="w-3.5 h-3.5 text-slate-500" />
                     <span>Export CSV</span>
@@ -1420,35 +1913,60 @@ export default function AdminTenantsPage() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-[300px]">
+              <div className="overflow-x-auto no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-75">
                 <table className="w-full text-left text-xs text-slate-600">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                     <tr>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Business Name</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Owner Name</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Business Category</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Email Address</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Contact Number</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Submission Date</th>
-                      <th className="px-4 py-3.5 text-center whitespace-nowrap">Request Status</th>
-                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">
+                        Business Name
+                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">
+                        Owner Name
+                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">
+                        Business Category
+                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">
+                        Email Address
+                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">
+                        Contact Number
+                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">
+                        Submission Date
+                      </th>
+                      <th className="px-4 py-3.5 text-center whitespace-nowrap">
+                        Request Status
+                      </th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">
+                        Actions
+                      </th>
                     </tr>
                   </thead>
 
                   <tbody className="divide-y divide-slate-100">
                     {paginatedRequests.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-12 text-center text-slate-400 text-xs">
+                        <td
+                          colSpan={7}
+                          className="py-12 text-center text-slate-400 text-xs"
+                        >
                           No tenant requests match the specified criteria.
                         </td>
                       </tr>
                     ) : (
                       paginatedRequests.map((req) => (
-                        <tr key={req.id} className="hover:bg-slate-50/70 transition-colors">
+                        <tr
+                          key={req.id}
+                          className="hover:bg-slate-50/70 transition-colors"
+                        >
                           <td className="px-4 py-3.5 font-semibold text-slate-900 whitespace-nowrap">
                             <div>{req.businessName}</div>
-                            <div className="text-[11px] text-slate-400 font-normal truncate max-w-[180px]">
-                              {req.registrationDetails?.domain || (req.businessName.toLowerCase().replace(/[^a-z0-9]/g, "") + ".globeslot.io")}
+                            <div className="text-[11px] text-slate-400 font-normal truncate max-w-45">
+                              {req.registrationDetails?.domain ||
+                                req.businessName
+                                  .toLowerCase()
+                                  .replace(/[^a-z0-9]/g, "") + ".globeslot.io"}
                             </div>
                           </td>
                           <td className="px-4 py-3.5 font-medium text-slate-800 whitespace-nowrap">
@@ -1466,10 +1984,28 @@ export default function AdminTenantsPage() {
                             {req.phone}
                           </td>
                           <td className="px-4 py-3.5 text-slate-500 whitespace-nowrap">
-                            {req.displayDate || (req.submissionDate ? new Date(req.submissionDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Oct 31, 2026")}
+                            {req.displayDate ||
+                              (req.submissionDate
+                                ? new Date(
+                                    req.submissionDate,
+                                  ).toLocaleDateString("en-US", {
+                                    month: "short",
+                                    day: "numeric",
+                                    year: "numeric",
+                                  })
+                                : "Oct 31, 2026")}
                           </td>
                           <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                            <span className={"inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold " + (req.status === "Approved" ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60" : (req.status === "Rejected" ? "bg-rose-50 text-rose-700 border border-rose-200/60" : "bg-amber-50 text-amber-700 border border-amber-200/60"))}>
+                            <span
+                              className={
+                                "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold " +
+                                (req.status === "Approved"
+                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
+                                  : req.status === "Rejected"
+                                    ? "bg-rose-50 text-rose-700 border border-rose-200/60"
+                                    : "bg-amber-50 text-amber-700 border border-amber-200/60")
+                              }
+                            >
                               {req.status}
                             </span>
                           </td>
@@ -1484,9 +2020,15 @@ export default function AdminTenantsPage() {
                                   if (val === "view") {
                                     setSelectedRequestDetails(req);
                                   } else if (val === "approve") {
-                                    setRequestConfirmAction({ type: "APPROVE", request: req });
+                                    setRequestConfirmAction({
+                                      type: "APPROVE",
+                                      request: req,
+                                    });
                                   } else if (val === "reject") {
-                                    setRequestConfirmAction({ type: "REJECT", request: req });
+                                    setRequestConfirmAction({
+                                      type: "REJECT",
+                                      request: req,
+                                    });
                                   }
                                 }}
                                 options={[
@@ -1495,7 +2037,8 @@ export default function AdminTenantsPage() {
                                     label: "View Details",
                                     icon: Eye,
                                     iconClassName: "text-blue-600",
-                                    className: "text-slate-700 hover:bg-blue-50 hover:text-blue-700 font-medium"
+                                    className:
+                                      "text-slate-700 hover:bg-blue-50 hover:text-blue-700 font-medium",
                                   },
                                   ...(req.status === "Pending Review"
                                     ? [
@@ -1504,14 +2047,16 @@ export default function AdminTenantsPage() {
                                           label: "Approve Request",
                                           icon: CheckCircle2,
                                           iconClassName: "text-emerald-600",
-                                          className: "text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 font-medium"
+                                          className:
+                                            "text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 font-medium",
                                         },
                                         {
                                           value: "reject",
                                           label: "Reject Request",
                                           icon: XCircle,
                                           iconClassName: "text-rose-600",
-                                          className: "text-rose-700 hover:bg-rose-50 hover:text-rose-800 font-medium"
+                                          className:
+                                            "text-rose-700 hover:bg-rose-50 hover:text-rose-800 font-medium",
                                         },
                                       ]
                                     : []),
@@ -1529,26 +2074,60 @@ export default function AdminTenantsPage() {
 
             <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
               <div>
-                Showing <strong className="text-slate-700">{filteredAndSortedRequests.length > 0 ? (requestPage - 1) * requestPageSize + 1 : 0}</strong> to{" "}
-                <strong className="text-slate-700">{Math.min(requestPage * requestPageSize, filteredAndSortedRequests.length)}</strong> of{" "}
-                <strong className="text-slate-700">{filteredAndSortedRequests.length}</strong> requests
+                Showing{" "}
+                <strong className="text-slate-700">
+                  {filteredAndSortedRequests.length > 0
+                    ? (requestPage - 1) * requestPageSize + 1
+                    : 0}
+                </strong>{" "}
+                to{" "}
+                <strong className="text-slate-700">
+                  {Math.min(
+                    requestPage * requestPageSize,
+                    filteredAndSortedRequests.length,
+                  )}
+                </strong>{" "}
+                of{" "}
+                <strong className="text-slate-700">
+                  {filteredAndSortedRequests.length}
+                </strong>{" "}
+                requests
               </div>
 
               <div className="flex items-center gap-1 self-end sm:self-auto">
+                <button
+                  type="button"
+                  aria-label="First page"
+                  title="First page"
+                  disabled={requestPage <= 1}
+                  onClick={() => setRequestPage(1)}
+                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronsLeft className="w-3.5 h-3.5" />
+                </button>
                 <button
                   disabled={requestPage === 1}
                   onClick={() => setRequestPage((p) => Math.max(1, p - 1))}
                   className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>Prev</span>
                 </button>
 
-                {Array.from({ length: requestTotalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                {Array.from(
+                  { length: Math.min(2, requestTotalPages) },
+                  (_, idx) =>
+                    Math.min(requestPage, Math.max(requestTotalPages - 1, 1)) +
+                    idx,
+                ).map((pageNum) => (
                   <button
                     key={pageNum}
                     onClick={() => setRequestPage(pageNum)}
-                    className={"px-3 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer " + (requestPage === pageNum ? "bg-brand-700 text-white border-brand-700" : "border-slate-200 text-slate-600 hover:bg-slate-50")}
+                    className={
+                      "px-3 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer " +
+                      (requestPage === pageNum
+                        ? "bg-brand-700 text-white border-brand-700"
+                        : "border-slate-200 text-slate-600 hover:bg-slate-50")
+                    }
                   >
                     {pageNum}
                   </button>
@@ -1556,11 +2135,22 @@ export default function AdminTenantsPage() {
 
                 <button
                   disabled={requestPage >= requestTotalPages}
-                  onClick={() => setRequestPage((p) => Math.min(requestTotalPages, p + 1))}
+                  onClick={() =>
+                    setRequestPage((p) => Math.min(requestTotalPages, p + 1))
+                  }
                   className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
                 >
-                  <span>Next</span>
                   <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Last page"
+                  title="Last page"
+                  disabled={requestPage >= requestTotalPages}
+                  onClick={() => setRequestPage(requestTotalPages)}
+                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronsRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -1591,9 +2181,18 @@ export default function AdminTenantsPage() {
                     </div>
                     <div className="flex items-center gap-2 mt-2">
                       <span
-                        className={"inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold " + (card.trendType === "positive" ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50" : (card.trendType === "warning" ? "bg-amber-50 text-amber-700 border border-amber-200/50" : "bg-rose-50 text-rose-700 border border-rose-200/50"))}
+                        className={
+                          "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold " +
+                          (card.trendType === "positive"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
+                            : card.trendType === "warning"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200/50"
+                              : "bg-rose-50 text-rose-700 border border-rose-200/50")
+                        }
                       >
-                        {card.trendType === "positive" && <TrendingUp className="w-3 h-3" />}
+                        {card.trendType === "positive" && (
+                          <TrendingUp className="w-3 h-3" />
+                        )}
                         {card.trend}
                       </span>
                     </div>
@@ -1606,8 +2205,8 @@ export default function AdminTenantsPage() {
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
             <div>
               <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
-                <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-                  <div className="relative flex-1 min-w-[220px] max-w-xs">
+                <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+                  <div className="relative flex-1 min-w-[280px]">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
@@ -1617,7 +2216,7 @@ export default function AdminTenantsPage() {
                         setSearchQuery(e.target.value);
                         setCurrentPage(1);
                       }}
-                      className="h-[34px] w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900 placeholder:text-slate-400"
+                      className="h-8.5 w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900 placeholder:text-slate-400"
                     />
                   </div>
 
@@ -1650,18 +2249,18 @@ export default function AdminTenantsPage() {
 
                   <ThemedSelect
                     icon={Calendar}
-                    value={dateFilter}
+                    value={registrationPeriodFilter}
                     onChange={(val) => {
-                      setDateFilter(val);
+                      setRegistrationPeriodFilter(val);
                       setCurrentPage(1);
                     }}
-                    options={DATE_FILTER_OPTIONS}
+                    options={REGISTRATION_PERIOD_OPTIONS}
                   />
 
                   <button
                     type="button"
                     onClick={handleExportCSV}
-                    className="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
+                    className="h-8.5 inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Download className="w-3.5 h-3.5 text-slate-500" />
                     <span>Export CSV</span>
@@ -1669,37 +2268,63 @@ export default function AdminTenantsPage() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-[300px]">
+              <div className="overflow-x-auto no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-75">
                 <table className="w-full text-left text-xs text-slate-600">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                     <tr>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Business Name</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Owner Name</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Business Category</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Email Address</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Registration Date</th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">Subscription Plan</th>
-                      <th className="px-4 py-3.5 text-center whitespace-nowrap">Account Status</th>
-                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">
+                        Business Name
+                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">
+                        Owner Name
+                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">
+                        Business Category
+                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">
+                        Email Address
+                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">
+                        Registration Date
+                      </th>
+                      <th className="px-4 py-3.5 whitespace-nowrap">
+                        Subscription Plan
+                      </th>
+                      <th className="px-4 py-3.5 text-center whitespace-nowrap">
+                        Account Status
+                      </th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">
+                        Actions
+                      </th>
                     </tr>
                   </thead>
 
                   <tbody className="divide-y divide-slate-100">
                     {loading ? (
                       <tr>
-                        <td colSpan={9} className="py-16 text-center text-slate-400">
+                        <td
+                          colSpan={9}
+                          className="py-16 text-center text-slate-400"
+                        >
                           <div className="flex flex-col items-center justify-center gap-2">
                             <Loader2 className="w-6 h-6 animate-spin text-brand-600" />
-                            <span className="text-xs font-medium text-slate-500">Loading tenant organizations...</span>
+                            <span className="text-xs font-medium text-slate-500">
+                              Loading tenant organizations...
+                            </span>
                           </div>
                         </td>
                       </tr>
                     ) : paginatedTenants.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="py-16 text-center text-slate-400">
+                        <td
+                          colSpan={9}
+                          className="py-16 text-center text-slate-400"
+                        >
                           <div className="flex flex-col items-center justify-center gap-2">
                             <Building2 className="w-8 h-8 text-slate-300 stroke-[1.5]" />
-                            <p className="text-sm font-semibold text-slate-700">No tenant organizations found</p>
+                            <p className="text-sm font-semibold text-slate-700">
+                              No tenant organizations found
+                            </p>
                             <p className="text-xs text-slate-400 max-w-sm">
                               {tenants.length === 0
                                 ? "No tenant organizations are currently assigned to your administrator account."
@@ -1710,11 +2335,17 @@ export default function AdminTenantsPage() {
                       </tr>
                     ) : (
                       paginatedTenants.map((tenant) => (
-                        <tr key={tenant.id} className="hover:bg-slate-50/70 transition-colors">
+                        <tr
+                          key={tenant.id}
+                          className="hover:bg-slate-50/70 transition-colors"
+                        >
                           <td className="px-4 py-3.5 font-semibold text-slate-900 whitespace-nowrap">
                             <div>{tenant.name}</div>
-                            <div className="text-[11px] text-slate-400 font-normal truncate max-w-[180px]">
-                              {tenant.domain || (tenant.name.toLowerCase().replace(/[^a-z0-9]/g, "") + ".globeslot.io")}
+                            <div className="text-[11px] text-slate-400 font-normal truncate max-w-45">
+                              {tenant.domain ||
+                                tenant.name
+                                  .toLowerCase()
+                                  .replace(/[^a-z0-9]/g, "") + ".globeslot.io"}
                             </div>
                           </td>
                           <td className="px-4 py-3.5 font-medium text-slate-800 whitespace-nowrap">
@@ -1737,7 +2368,16 @@ export default function AdminTenantsPage() {
                             </span>
                           </td>
                           <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                            <span className={"inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold " + (tenant.status === "Active" ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60" : (tenant.status === "Suspended" ? "bg-rose-50 text-rose-700 border border-rose-200/60" : "bg-amber-50 text-amber-700 border border-amber-200/60"))}>
+                            <span
+                              className={
+                                "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold " +
+                                (tenant.status === "Active"
+                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
+                                  : tenant.status === "Suspended"
+                                    ? "bg-rose-50 text-rose-700 border border-rose-200/60"
+                                    : "bg-amber-50 text-amber-700 border border-amber-200/60")
+                              }
+                            >
                               {tenant.status}
                             </span>
                           </td>
@@ -1754,9 +2394,15 @@ export default function AdminTenantsPage() {
                                   } else if (val === "edit") {
                                     handleOpenEdit(tenant);
                                   } else if (val === "suspend") {
-                                    setConfirmationAction({ type: "SUSPEND", tenant });
+                                    setConfirmationAction({
+                                      type: "SUSPEND",
+                                      tenant,
+                                    });
                                   } else if (val === "activate") {
-                                    setConfirmationAction({ type: "ACTIVATE", tenant });
+                                    setConfirmationAction({
+                                      type: "ACTIVATE",
+                                      tenant,
+                                    });
                                   }
                                 }}
                                 options={[
@@ -1765,14 +2411,16 @@ export default function AdminTenantsPage() {
                                     label: "View Details",
                                     icon: Eye,
                                     iconClassName: "text-blue-600",
-                                    className: "text-slate-700 hover:bg-blue-50 hover:text-blue-700 font-medium"
+                                    className:
+                                      "text-slate-700 hover:bg-blue-50 hover:text-blue-700 font-medium",
                                   },
                                   {
                                     value: "edit",
                                     label: "Edit Tenant",
                                     icon: Pencil,
                                     iconClassName: "text-amber-600",
-                                    className: "text-slate-700 hover:bg-amber-50 hover:text-amber-700 font-medium"
+                                    className:
+                                      "text-slate-700 hover:bg-amber-50 hover:text-amber-700 font-medium",
                                   },
                                   tenant.status === "Active"
                                     ? {
@@ -1780,14 +2428,16 @@ export default function AdminTenantsPage() {
                                         label: "Suspend Workspace",
                                         icon: AlertTriangle,
                                         iconClassName: "text-rose-600",
-                                        className: "text-rose-700 hover:bg-rose-50 hover:text-rose-800 font-medium"
+                                        className:
+                                          "text-rose-700 hover:bg-rose-50 hover:text-rose-800 font-medium",
                                       }
                                     : {
                                         value: "activate",
                                         label: "Activate Workspace",
                                         icon: CheckCircle2,
                                         iconClassName: "text-emerald-600",
-                                        className: "text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 font-medium"
+                                        className:
+                                          "text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 font-medium",
                                       },
                                 ]}
                               />
@@ -1803,26 +2453,59 @@ export default function AdminTenantsPage() {
 
             <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
               <div>
-                Showing <strong className="text-slate-700">{filteredAndSortedTenants.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}</strong> to{" "}
-                <strong className="text-slate-700">{Math.min(currentPage * pageSize, filteredAndSortedTenants.length)}</strong> of{" "}
-                <strong className="text-slate-700">{filteredAndSortedTenants.length}</strong> assigned tenants
+                Showing{" "}
+                <strong className="text-slate-700">
+                  {filteredAndSortedTenants.length > 0
+                    ? (currentPage - 1) * pageSize + 1
+                    : 0}
+                </strong>{" "}
+                to{" "}
+                <strong className="text-slate-700">
+                  {Math.min(
+                    currentPage * pageSize,
+                    filteredAndSortedTenants.length,
+                  )}
+                </strong>{" "}
+                of{" "}
+                <strong className="text-slate-700">
+                  {filteredAndSortedTenants.length}
+                </strong>{" "}
+                assigned tenants
               </div>
 
               <div className="flex items-center gap-1 self-end sm:self-auto">
+                <button
+                  type="button"
+                  aria-label="First page"
+                  title="First page"
+                  disabled={currentPage <= 1}
+                  onClick={() => setCurrentPage(1)}
+                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronsLeft className="w-3.5 h-3.5" />
+                </button>
                 <button
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>Prev</span>
                 </button>
 
-                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                {Array.from(
+                  { length: Math.min(2, totalPages) },
+                  (_, idx) =>
+                    Math.min(currentPage, Math.max(totalPages - 1, 1)) + idx,
+                ).map((pageNum) => (
                   <button
                     key={pageNum}
                     onClick={() => setCurrentPage(pageNum)}
-                    className={"px-3 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer " + (currentPage === pageNum ? "bg-brand-700 text-white border-brand-700" : "border-slate-200 text-slate-600 hover:bg-slate-50")}
+                    className={
+                      "px-3 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer " +
+                      (currentPage === pageNum
+                        ? "bg-brand-700 text-white border-brand-700"
+                        : "border-slate-200 text-slate-600 hover:bg-slate-50")
+                    }
                   >
                     {pageNum}
                   </button>
@@ -1830,11 +2513,22 @@ export default function AdminTenantsPage() {
 
                 <button
                   disabled={currentPage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                  }
                   className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
                 >
-                  <span>Next</span>
                   <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Last page"
+                  title="Last page"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setCurrentPage(totalPages)}
+                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronsRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>

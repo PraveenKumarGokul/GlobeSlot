@@ -53,6 +53,9 @@ export default function AdminLayout({ user, onLogout, items }) {
     if (p.includes('/audit-logs')) return permissions.some((x) => x.toLowerCase().includes('audit') || x.toLowerCase().includes('log'))
     if (p.includes('/support')) return permissions.some((x) => x.toLowerCase().includes('support'))
     return true
+  }).map((item) => {
+    const { badge, ...rest } = item
+    return rest
   })
 
   return (

@@ -9,7 +9,6 @@ import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import AdminRolesPermissionsPage from "./pages/AdminRolesPermissionsPage.jsx";
 import AdminServicesPage from "./pages/AdminServicesPage.jsx";
 import AdminSubscriptionsPage from "./pages/AdminSubscriptionsPage.jsx";
-import AdminBillingPage from "./pages/AdminBillingPage.jsx";
 import AdminReportsPage from "./pages/AdminReportsPage.jsx";
 import AdminMonitoringPage from "./pages/AdminMonitoringPage.jsx";
 import AdminSupportPage from "./pages/AdminSupportPage.jsx";
@@ -106,7 +105,6 @@ export const adminRoutes = (
         }
       >
         <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
-        <Route path="billing" element={<AdminBillingPage />} />
       </Route>
       <Route
         element={

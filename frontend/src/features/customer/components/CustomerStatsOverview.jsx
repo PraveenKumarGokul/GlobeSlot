@@ -28,7 +28,7 @@ export default function CustomerStatsOverview({ stats, loading, error }) {
 
         if (to) {
           return (
-            <Link key={stat.label} to={to} className="block focus:outline-none">
+            <Link key={stat.label} to={to} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">
               {content}
             </Link>
           )

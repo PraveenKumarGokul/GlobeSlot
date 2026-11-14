@@ -8,6 +8,8 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   TrendingUp,
   Download,
   Calendar,
@@ -45,12 +47,33 @@ const REQUEST_STATUS_OPTIONS = [
   { value: "Rejected", label: "Rejected" },
 ];
 
-const REQUEST_DATE_OPTIONS = [
-  { value: "ALL", label: "All Submission Dates" },
-  { value: "THIS_MONTH", label: "This Month (Oct 2026)" },
-  { value: "LAST_MONTH", label: "Last Month (Sep 2026)" },
-  { value: "OLDER", label: "Earlier Submissions" },
-];
+function getRequestDateOptions() {
+  const now = new Date();
+  const previousMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  const currentMonthLabel = now.toLocaleString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+  const previousMonthLabel = previousMonth.toLocaleString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+  return [
+    { value: "ALL", label: "All Submission Dates" },
+    { value: "THIS_MONTH", label: `This Month (${currentMonthLabel})` },
+    { value: "LAST_MONTH", label: `Last Month (${previousMonthLabel})` },
+    { value: "OLDER", label: "Earlier Submissions" },
+  ];
+}
+
+function matchesRequestDateRange(dateRange, dateValue) {
+  if (!dateRange || dateRange === "ALL") return true;
+  const submittedAt = new Date(dateValue);
+  if (Number.isNaN(submittedAt.getTime())) return false;
+
+  const now = new Date();
+  const currentMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  const previousMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  if (dateRange === "THIS_MONTH") return submittedAt >= currentMonthStart && submittedAt < nextMonthStart;
+  if (dateRange === "LAST_MONTH") return submittedAt >= previousMonthStart && submittedAt < currentMonthStart;
+  if (dateRange === "OLDER") return submittedAt < previousMonthStart;
+  return true;
+}
 
 export default function AdminTenantRequestsPage() {
   const { user } = useAuth();
@@ -67,6 +90,7 @@ export default function AdminTenantRequestsPage() {
   const [requestSortOrder, setRequestSortOrder] = useState("desc");
   const [requestPage, setRequestPage] = useState(1);
   const requestPageSize = 5;
+  const requestDateOptions = getRequestDateOptions();
 
   const [selectedRequestDetails, setSelectedRequestDetails] = useState(null);
   const [requestConfirmAction, setRequestConfirmAction] = useState(null);
@@ -152,16 +176,7 @@ export default function AdminTenantRequestsPage() {
         requestStatusFilter === "ALL" ||
         r.status.toLowerCase() === requestStatusFilter.toLowerCase();
 
-      const dateStr = r.submissionDate || r.displayDate || "";
-      const matchesDate =
-        requestDateFilter === "ALL" ||
-        (requestDateFilter === "THIS_MONTH" && (dateStr.includes("2026-10") || dateStr.includes("Oct"))) ||
-        (requestDateFilter === "LAST_MONTH" && (dateStr.includes("2026-09") || dateStr.includes("Sep"))) ||
-        (requestDateFilter === "OLDER" &&
-          !dateStr.includes("2026-10") &&
-          !dateStr.includes("Oct") &&
-          !dateStr.includes("2026-09") &&
-          !dateStr.includes("Sep"));
+      const matchesDate = matchesRequestDateRange(requestDateFilter, r.submissionDate || r.displayDate);
 
       return matchesSearch && matchesCategory && matchesStatus && matchesDate;
     });
@@ -324,7 +339,7 @@ export default function AdminTenantRequestsPage() {
       )}
 
       {requestConfirmAction && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-start gap-3.5">
               <div className={"p-3 rounded-xl shrink-0 " + (requestConfirmAction.type === "REJECT" ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-600")}>
@@ -408,7 +423,7 @@ export default function AdminTenantRequestsPage() {
       )}
 
       {selectedRequestDetails && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-2xl w-full p-6 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar">
             <div className="flex items-start justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
@@ -671,8 +686,8 @@ export default function AdminTenantRequestsPage() {
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
           <div>
             <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
-              <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-                <div className="relative flex-1 min-w-[220px] max-w-xs">
+              <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+                <div className="relative flex-1 min-w-70">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
@@ -682,7 +697,7 @@ export default function AdminTenantRequestsPage() {
                       setRequestSearch(e.target.value);
                       setRequestPage(1);
                     }}
-                    className="h-[34px] w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900 placeholder:text-slate-400"
+                    className="h-8.5 w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 text-slate-900 placeholder:text-slate-400"
                   />
                 </div>
 
@@ -711,13 +726,13 @@ export default function AdminTenantRequestsPage() {
                     setRequestDateFilter(val);
                     setRequestPage(1);
                   }}
-                  options={REQUEST_DATE_OPTIONS}
+                  options={requestDateOptions}
                 />
 
                 <button
                   type="button"
                   onClick={handleExportRequestsCSV}
-                  className="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
+                  className="h-8.5 inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Download className="w-3.5 h-3.5 text-slate-500" />
                   <span>Export CSV</span>
@@ -725,7 +740,7 @@ export default function AdminTenantRequestsPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-[300px]">
+            <div className="overflow-x-auto no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-75">
               <table className="w-full text-left text-xs text-slate-600">
                 <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                   <tr>
@@ -759,7 +774,7 @@ export default function AdminTenantRequestsPage() {
                       <tr key={req.id} className="hover:bg-slate-50/70 transition-colors">
                         <td className="px-4 py-3.5 font-semibold text-slate-900 whitespace-nowrap">
                           <div>{req.businessName}</div>
-                          <div className="text-[11px] text-slate-400 font-normal truncate max-w-[180px]">
+                          <div className="text-[11px] text-slate-400 font-normal truncate max-w-45">
                             {req.registrationDetails?.domain || (req.businessName.toLowerCase().replace(/[^a-z0-9]/g, "") + ".globeslot.io")}
                           </div>
                         </td>
@@ -841,16 +856,18 @@ export default function AdminTenantRequestsPage() {
             </div>
 
             <div className="flex items-center gap-1 self-end sm:self-auto">
+              <button type="button" aria-label="First page" title="First page" disabled={requestPage <= 1} onClick={() => setRequestPage(1)} className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"><ChevronsLeft className="w-3.5 h-3.5" /></button>
               <button
                 disabled={requestPage === 1}
                 onClick={() => setRequestPage((p) => Math.max(1, p - 1))}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
+                aria-label="Previous page"
+                title="Previous page"
+                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Prev</span>
               </button>
 
-              {Array.from({ length: requestTotalPages }, (_, idx) => idx + 1).map((pageNum) => (
+              {Array.from({ length: Math.min(2, requestTotalPages) }, (_, idx) => Math.min(requestPage, Math.max(requestTotalPages - 1, 1)) + idx).map((pageNum) => (
                 <button
                   key={pageNum}
                   onClick={() => setRequestPage(pageNum)}
@@ -863,11 +880,13 @@ export default function AdminTenantRequestsPage() {
               <button
                 disabled={requestPage >= requestTotalPages}
                 onClick={() => setRequestPage((p) => Math.min(requestTotalPages, p + 1))}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
+                aria-label="Next page"
+                title="Next page"
+                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center transition-colors cursor-pointer"
               >
-                <span>Next</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
+              <button type="button" aria-label="Last page" title="Last page" disabled={requestPage >= requestTotalPages} onClick={() => setRequestPage(requestTotalPages)} className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"><ChevronsRight className="w-3.5 h-3.5" /></button>
             </div>
           </div>
         </div>

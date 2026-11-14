@@ -147,7 +147,7 @@ export default function CustomerDashboardPage() {
   const greeting = userName ? `Welcome, ${userName}` : 'Welcome'
 
   return (
-    <div className="mx-auto max-w-7xl space-y-7 pb-10">
+    <div className="customer-dashboard mx-auto max-w-7xl space-y-7 pb-10">
       <CustomerWelcomeHero
         greeting={greeting}
         loading={loading}

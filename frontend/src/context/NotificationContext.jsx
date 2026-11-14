@@ -13,6 +13,21 @@ export function NotificationProvider({ children }) {
   const [connected, setConnected] = useState(false)
   const eventSourceRef = useRef(null)
   const currentUserIdRef = useRef(null)
+  const notificationIdsRef = useRef(new Set())
+
+  const addNotification = useCallback((item) => {
+    const notification = {
+      ...item,
+      id: item?.id || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      createdAt: item?.createdAt || new Date().toISOString(),
+      read: Boolean(item?.read || item?.isRead),
+      isRead: Boolean(item?.read || item?.isRead)
+    }
+    if (notificationIdsRef.current.has(notification.id)) return
+    notificationIdsRef.current.add(notification.id)
+    setNotifications((current) => [notification, ...current])
+    if (!notification.read) setUnreadCount((count) => count + 1)
+  }, [])
 
   const fetchNotifications = useCallback(async () => {
     if (!user) {
@@ -27,6 +42,7 @@ export function NotificationProvider({ children }) {
       const response = await api.get('/notifications')
       const data = response?.data || {}
       const items = Array.isArray(data.notifications) ? data.notifications : []
+      notificationIdsRef.current = new Set(items.map((item) => item.id).filter(Boolean))
       setNotifications(items)
       setUnreadCount(typeof data.unreadCount === 'number' ? data.unreadCount : items.filter((n) => !n.isRead && !n.read).length)
     } catch (err) {
@@ -40,6 +56,7 @@ export function NotificationProvider({ children }) {
     const currentId = user?.id || user?.uid || null
     if (currentUserIdRef.current !== currentId) {
       currentUserIdRef.current = currentId
+      notificationIdsRef.current.clear()
       setNotifications([])
       setUnreadCount(0)
       if (eventSourceRef.current) {
@@ -80,14 +97,7 @@ export function NotificationProvider({ children }) {
           if (payload.type === 'CONNECTED') {
             setConnected(true)
           } else if (payload.type === 'NOTIFICATION' && payload.data) {
-            const incoming = payload.data
-            setNotifications((prev) => {
-              if (prev.some((item) => item.id === incoming.id || (incoming.idempotencyKey && item.idempotencyKey === incoming.idempotencyKey))) {
-                return prev
-              }
-              return [incoming, ...prev]
-            })
-            setUnreadCount((count) => count + 1)
+            addNotification(payload.data)
           }
         } catch {
           void 0
@@ -107,21 +117,34 @@ export function NotificationProvider({ children }) {
       }
       setConnected(false)
     }
-  }, [user])
+  }, [user, addNotification])
 
-  const addNotification = useCallback((item) => {
-    const notification = {
-      ...item,
-      id: item?.id || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      createdAt: item?.createdAt || new Date().toISOString(),
-      read: Boolean(item?.read || item?.isRead),
-      isRead: Boolean(item?.read || item?.isRead)
+  useEffect(() => {
+    const role = String(user?.role || user?.user?.role || "").toUpperCase()
+    if (!user || (role !== "ADMIN" && role !== "SUPER_ADMIN")) return undefined
+
+    let active = true
+    const handleAdminActivity = async (event) => {
+      const activity = event?.detail
+      if (!activity?.title || !activity?.message || !activity?.actionUrl) return
+      try {
+        const response = await api.post("/notifications/admin-activity", activity)
+        if (active && response?.data?.notification) {
+          addNotification(response.data.notification)
+        }
+      } catch (err) {
+        if (active) {
+          setError(err?.response?.data?.message || "Failed to save the admin activity notification.")
+        }
+      }
     }
-    setNotifications((current) => [notification, ...current])
-    if (!notification.read) {
-      setUnreadCount((c) => c + 1)
+
+    window.addEventListener("admin:activity", handleAdminActivity)
+    return () => {
+      active = false
+      window.removeEventListener("admin:activity", handleAdminActivity)
     }
-  }, [])
+  }, [user, addNotification])
 
   const markAsRead = useCallback(async (id) => {
     setNotifications((current) =>

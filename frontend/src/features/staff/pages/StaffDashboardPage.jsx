@@ -1460,10 +1460,10 @@ export default function StaffDashboardPage() {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      <div className="bg-primary text-white rounded-2xl p-5 sm:p-6 shadow-2xs">
+      <div className="dashboard-welcome-banner bg-brand-700 text-white rounded-2xl p-5 sm:p-6 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-accent-violet">
               {greeting}, {staffName}
             </h1>
             <p className="text-xs sm:text-sm text-white/85 mt-1 max-w-2xl">

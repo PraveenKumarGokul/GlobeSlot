@@ -1,6 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
+import authService from "../../../services/authService.js";
 import {
   ShieldCheck,
   Shield,
@@ -20,7 +21,21 @@ import {
   Briefcase,
   X,
   Check,
+  RotateCw,
 } from "lucide-react";
+
+const ICON_MAP = {
+  Layers,
+  Building2,
+  Users,
+  CalendarDays,
+  Briefcase,
+  CreditCard,
+  FileText,
+  BarChart3,
+  Bell,
+  Settings
+};
 
 const SUMMARY_CARDS = [
   {
@@ -472,12 +487,74 @@ export default function AdminRolesPermissionsPage() {
   const [selectedRoleFilter, setSelectedRoleFilter] = useState("ALL");
   const [selectedRoleDetails, setSelectedRoleDetails] = useState(null);
   const [selectedModuleModal, setSelectedModuleModal] = useState(null);
+  const [rolesData, setRolesData] = useState(ROLES_DATA);
+  const [permissionsModules, setPermissionsModules] = useState(PERMISSIONS_MODULES);
+  const [summaryData, setSummaryData] = useState(SUMMARY_CARDS);
+  const [loading, setLoading] = useState(false);
+  const [roleDetailsLoading, setRoleDetailsLoading] = useState(false);
+
+  const fetchOverview = async (params = {}) => {
+    try {
+      setLoading(true);
+      const res = await authService.getAdminRolesPermissions(params);
+      if (!res?.data) return;
+
+      const { roles, modules, summary } = res.data;
+      if (Array.isArray(roles) && roles.length > 0) {
+        setRolesData(roles);
+      }
+      if (Array.isArray(modules) && modules.length > 0) {
+        setPermissionsModules(modules);
+      }
+      if (summary?.summaryCards && Array.isArray(summary.summaryCards)) {
+        const iconMap = {
+          Shield,
+          ShieldCheck,
+          Users,
+          KeyRound
+        };
+        setSummaryData(
+          summary.summaryCards.map((sc) => ({
+            ...sc,
+            icon: iconMap[sc.icon] || Shield
+          }))
+        );
+      }
+    } catch {
+      // Fallback silently to static baseline configuration
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchOverview();
+  }, []);
+
+  const handleOpenRoleDetails = async (role) => {
+    try {
+      setSelectedRoleDetails(role);
+      setRoleDetailsLoading(true);
+      const res = await authService.getAdminRoleDetails(role.id);
+      if (res?.data?.role) {
+        setSelectedRoleDetails((prev) => ({
+          ...prev,
+          ...res.data.role,
+          permissionsByModule: res.data.permissionsByModule
+        }));
+      }
+    } catch {
+      // Keep existing role details
+    } finally {
+      setRoleDetailsLoading(false);
+    }
+  };
 
   const filteredModules = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    if (!q) return PERMISSIONS_MODULES;
+    if (!q) return permissionsModules;
 
-    return PERMISSIONS_MODULES.map((mod) => {
+    return permissionsModules.map((mod) => {
       const matchModName = mod.name.toLowerCase().includes(q);
       const matchModDesc = mod.description.toLowerCase().includes(q);
       const matchedPerms = mod.permissions.filter(
@@ -495,7 +572,7 @@ export default function AdminRolesPermissionsPage() {
         permissions: matchedPerms
       };
     }).filter(Boolean);
-  }, [searchQuery]);
+  }, [searchQuery, permissionsModules]);
 
   const activeColumns = useMemo(() => {
     if (selectedRoleFilter === "ALL") {
@@ -506,9 +583,9 @@ export default function AdminRolesPermissionsPage() {
 
   const getRolePermissionCount = (roleName) => {
     let count = 0;
-    PERMISSIONS_MODULES.forEach((mod) => {
+    permissionsModules.forEach((mod) => {
       mod.permissions.forEach((perm) => {
-        if (perm.roles[roleName]) count += 1;
+        if (perm.roles && perm.roles[roleName]) count += 1;
       });
     });
     return count;
@@ -527,6 +604,15 @@ export default function AdminRolesPermissionsPage() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => fetchOverview()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-60"
+          >
+            <RotateCw className={"w-3.5 h-3.5 text-slate-500 " + (loading ? "animate-spin" : "")} />
+            <span>{loading ? "Refreshing..." : "Sync Matrix"}</span>
+          </button>
           <Link
             to="/admin/users"
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-all cursor-pointer"
@@ -538,7 +624,7 @@ export default function AdminRolesPermissionsPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {SUMMARY_CARDS.map((card, idx) => {
+        {summaryData.map((card, idx) => {
           const IconComponent = card.icon;
           return (
             <div
@@ -579,12 +665,12 @@ export default function AdminRolesPermissionsPage() {
             </p>
           </div>
           <span className="text-xs text-slate-400 font-medium self-start sm:self-auto">
-            5 Configured Roles
+            {rolesData.length} Configured Roles
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3.5 mt-4">
-          {ROLES_DATA.map((role) => {
+          {rolesData.map((role) => {
             const permCount = getRolePermissionCount(role.name);
             return (
               <div
@@ -617,7 +703,7 @@ export default function AdminRolesPermissionsPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setSelectedRoleDetails(role)}
+                    onClick={() => handleOpenRoleDetails(role)}
                     className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer inline-flex items-center gap-1"
                   >
                     <span>Details</span>
@@ -670,7 +756,7 @@ export default function AdminRolesPermissionsPage() {
               </div>
             ) : (
               filteredModules.map((module) => {
-                const ModuleIcon = module.icon;
+                const ModuleIcon = module.icon || ICON_MAP[module.iconName] || Layers;
                 return (
                   <div key={module.id} className="p-5">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3.5 gap-2">
@@ -688,15 +774,6 @@ export default function AdminRolesPermissionsPage() {
                           <p className="text-xs text-slate-500">{module.description}</p>
                         </div>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setSelectedModuleModal(module)}
-                        className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer shrink-0 self-start sm:self-auto inline-flex items-center gap-1"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>View Permissions</span>
-                      </button>
                     </div>
 
                     <div className="overflow-x-auto no-scrollbar scrollbar-none border border-slate-200/80 rounded-xl">

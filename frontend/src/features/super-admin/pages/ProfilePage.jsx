@@ -11,6 +11,7 @@ import {
   Globe2,
   KeyRound,
   Lock,
+  LogOut,
   Mail,
   Phone,
   RotateCw,
@@ -64,6 +65,8 @@ export default function ProfilePage() {
   const [serverProfile, setServerProfile] = useState(null);
   const [copiedId, setCopiedId] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isSessionsLoading, setIsSessionsLoading] = useState(true);
+  const [endingSessionId, setEndingSessionId] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
@@ -81,7 +84,7 @@ export default function ProfilePage() {
   const fileInputRef = useRef(null);
 
   const [editForm, setEditForm] = useState({
-    fullName: user?.fullName || "Super Administrator",
+    fullName: user?.fullName || "Administrator",
     phone: localDetails.phone || user?.phone || "+1 (555) 901-2044",
     jobTitle: localDetails.jobTitle || "Chief Systems Architect",
     location: localDetails.location || "San Francisco, CA (UTC-7)",
@@ -134,6 +137,8 @@ export default function ProfilePage() {
         }
       } catch (err) {
         void err;
+      } finally {
+        if (active) setIsSessionsLoading(false);
       }
     }
     fetchSuperAdminProfile();
@@ -156,6 +161,7 @@ export default function ProfilePage() {
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
+    setIsSessionsLoading(true);
     setErrorMessage(null);
     try {
       const res = await authService.getProfile();
@@ -178,9 +184,30 @@ export default function ProfilePage() {
       );
       setTimeout(() => setErrorMessage(null), 4000);
     } finally {
+      setIsSessionsLoading(false);
       setTimeout(() => setIsRefreshing(false), 400);
     }
   }, [refreshUser, syncFormFromProfile]);
+
+  const handleEndSession = async (session) => {
+    if (!session?.id || !session.canRevoke) return;
+    setEndingSessionId(session.id);
+    setErrorMessage(null);
+    try {
+      await authService.endAdminSession(session.id);
+      const res = await authService.getProfile();
+      const data = res?.data?.profile || res?.data?.data || res?.data;
+      if (data) syncFormFromProfile(data);
+      setSaveStatus("Administrative session ended.");
+      setTimeout(() => setSaveStatus(null), 3000);
+    } catch (err) {
+      setErrorMessage(
+        err?.response?.data?.message || err?.message || "Failed to end session.",
+      );
+    } finally {
+      setEndingSessionId(null);
+    }
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -345,7 +372,7 @@ export default function ProfilePage() {
       await authService.changePassword({ newPassword });
 
       setPasswordSuccess(
-        "Super Admin password updated successfully in Firebase Authentication.",
+        "Administrator password updated successfully in Firebase Authentication.",
       );
       setNewPassword("");
       setConfirmPassword("");
@@ -364,62 +391,32 @@ export default function ProfilePage() {
     }
   };
 
+  const isSuperAdminProfile = String(serverProfile?.role || user?.role || "").toUpperCase() === "SUPER_ADMIN";
   const displayName =
     serverProfile?.fullName ||
     editForm.fullName ||
     user?.fullName ||
-    "Super Administrator";
+    (isSuperAdminProfile ? "Super Administrator" : "Administrator");
   const displayEmail =
-    serverProfile?.email || user?.email || "superadmin@globeslot.io";
+    serverProfile?.email || user?.email || "Email not available";
   const displayId =
     serverProfile?.id ||
     user?.id ||
     user?.superAdmin?.id ||
-    "sa-root-platform-001";
+    "ID unavailable";
   const displayAvatar =
     editForm.avatar || serverProfile?.avatar || serverProfile?.photoURL || "";
   const initials = initialsFor(displayName);
-
-  const defaultSessions = [
-    {
-      id: "sess-1",
-      device: "Windows 11 • Chrome Desktop",
-      ip: "192.168.1.1 (Current)",
-      location: "Localhost Developer Gateway",
-      lastActive: "Just now",
-      status: "Active Session",
-      isCurrent: true,
-    },
-    {
-      id: "sess-2",
-      device: "macOS Sonoma • Safari",
-      ip: "142.250.190.46",
-      location: "San Francisco, United States",
-      lastActive: "2 days ago",
-      status: "Closed",
-      isCurrent: false,
-    },
-    {
-      id: "sess-3",
-      device: "iOS 17 • Mobile Safari",
-      ip: "172.56.21.89",
-      location: "New York, United States",
-      lastActive: "Oct 28, 2026",
-      status: "Expired",
-      isCurrent: false,
-    },
-  ];
-
-  const sessionsToDisplay =
-    Array.isArray(serverProfile?.sessions) && serverProfile.sessions.length > 0
-      ? serverProfile.sessions
-      : defaultSessions;
+  const sessionsToDisplay = Array.isArray(serverProfile?.sessions) ? serverProfile.sessions : [];
+  const activeSessionsCount = sessionsToDisplay.filter((session) => ["Current", "Active"].includes(session.status)).length;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="admin-profile-page space-y-6 max-w-7xl mx-auto pb-12">
       <PageHeader
-        title="Super Admin Profile"
-        description="Platform administrator root credentials, authority clearance, and security status"
+        title={isSuperAdminProfile ? "Super Admin Profile" : "Admin Profile"}
+        description={isSuperAdminProfile
+          ? "Platform administrator credentials, authority clearance, and security status"
+          : "Administrator profile details, account access, and active sessions"}
       >
         <div className="flex items-center gap-2">
           <button
@@ -429,14 +426,14 @@ export default function ProfilePage() {
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-all active:scale-98 cursor-pointer disabled:opacity-60"
           >
             <RotateCw
-              className={`w-3.5 h-3.5 text-slate-500 ${isRefreshing ? "animate-spin text-blue-600" : ""}`}
+              className={`w-3.5 h-3.5 text-slate-500 ${isRefreshing ? "animate-spin text-brand-600" : ""}`}
             />
             <span>{isRefreshing ? "Syncing..." : "Sync Credentials"}</span>
           </button>
           <button
             type="button"
             onClick={() => setIsEditing(!isEditing)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 cursor-pointer"
           >
             <Sliders className="w-3.5 h-3.5" />
             <span>{isEditing ? "Cancel Edit" : "Edit Profile"}</span>
@@ -459,7 +456,7 @@ export default function ProfilePage() {
       )}
 
       <div className="p-6 sm:p-8 bg-white rounded-2xl border border-slate-200/80 shadow-2xs relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-linear-to-bl from-blue-50/80 via-indigo-50/30 to-transparent rounded-full -mr-20 -mt-20 pointer-events-none" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-linear-to-bl from-brand-50/80 via-brand-100/30 to-transparent rounded-full -mr-20 -mt-20 pointer-events-none" />
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
@@ -476,10 +473,10 @@ export default function ProfilePage() {
                 <img
                   src={displayAvatar}
                   alt={displayName}
-                  className="w-20 h-20 rounded-2xl object-cover shadow-md shadow-blue-500/20 ring-4 ring-white"
+                  className="w-20 h-20 rounded-2xl object-cover shadow-md shadow-brand-500/20 ring-4 ring-white"
                 />
               ) : (
-                <div className="w-20 h-20 rounded-2xl bg-linear-to-tr from-blue-600 via-indigo-600 to-sky-500 flex items-center justify-center text-white text-2xl font-extrabold tracking-tight shadow-md shadow-blue-500/20 ring-4 ring-white">
+                <div className="w-20 h-20 rounded-2xl bg-linear-to-tr from-brand-600 via-brand-500 to-brand-700 flex items-center justify-center text-white text-2xl font-extrabold tracking-tight shadow-md shadow-brand-500/20 ring-4 ring-white">
                   {initials}
                 </div>
               )}
@@ -507,13 +504,13 @@ export default function ProfilePage() {
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
                   {displayName}
                 </h2>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60 uppercase tracking-wide">
-                  <Shield className="w-3 h-3 text-blue-600" />
-                  Super Admin
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200/60 uppercase tracking-wide">
+                  <Shield className="w-3 h-3 text-brand-600" />
+                  {isSuperAdminProfile ? "Super Admin" : "Platform Admin"}
                 </span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  Root Authority Active
+                  {isSuperAdminProfile ? "Root Authority Active" : serverProfile?.status || "Active"}
                 </span>
               </div>
 
@@ -530,7 +527,7 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={handleCopyId}
-                    className="ml-1 hover:text-blue-600 transition-colors cursor-pointer"
+                    className="ml-1 hover:text-brand-600 transition-colors cursor-pointer"
                     title="Copy Admin ID"
                   >
                     {copiedId ? (
@@ -554,7 +551,7 @@ export default function ProfilePage() {
         <div className="p-6 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+              <div className="p-2 rounded-xl bg-brand-50 text-brand-600">
                 <UserRound className="w-4.5 h-4.5" />
               </div>
               <div>
@@ -574,9 +571,9 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => setIsEditing(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold border border-blue-200/60 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-bold border border-brand-200/60 transition-colors cursor-pointer"
                 >
-                  <Sliders className="w-3 h-3 text-blue-600" />
+                  <Sliders className="w-3 h-3 text-brand-600" />
                   <span>Edit Details</span>
                 </button>
               )}
@@ -596,7 +593,7 @@ export default function ProfilePage() {
                   onChange={(e) =>
                     setEditForm({ ...editForm, fullName: e.target.value })
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 text-xs font-medium"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 text-slate-900 text-xs font-medium"
                 />
               </div>
 
@@ -610,7 +607,7 @@ export default function ProfilePage() {
                   onChange={(e) =>
                     setEditForm({ ...editForm, jobTitle: e.target.value })
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 text-xs font-medium"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 text-slate-900 text-xs font-medium"
                 />
               </div>
 
@@ -625,7 +622,7 @@ export default function ProfilePage() {
                     onChange={(e) =>
                       setEditForm({ ...editForm, phone: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 text-xs font-medium"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 text-slate-900 text-xs font-medium"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -638,7 +635,7 @@ export default function ProfilePage() {
                     onChange={(e) =>
                       setEditForm({ ...editForm, location: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 text-xs font-medium"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 text-slate-900 text-xs font-medium"
                   />
                 </div>
               </div>
@@ -667,7 +664,7 @@ export default function ProfilePage() {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold shadow-2xs cursor-pointer disabled:opacity-60"
                 >
                   {isSaving ? "Saving..." : "Save Profile"}
                 </button>
@@ -699,8 +696,8 @@ export default function ProfilePage() {
                 <span className="font-medium text-slate-500">
                   Assigned Role
                 </span>
-                <span className="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200/50">
-                  Super Administrator (Root)
+                <span className="font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded border border-brand-200/50">
+                  {serverProfile?.roleLabel || (isSuperAdminProfile ? "Super Administrator (Root)" : "Administrator")}
                 </span>
               </div>
               <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50/70 border border-slate-100">
@@ -719,7 +716,7 @@ export default function ProfilePage() {
         <div className="p-6 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+              <div className="p-2 rounded-xl bg-brand-50 text-brand-600">
                 <ShieldCheck className="w-4.5 h-4.5" />
               </div>
               <div>
@@ -741,9 +738,9 @@ export default function ProfilePage() {
                 setConfirmPassword("");
                 setIsPasswordModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border border-indigo-200/60 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-bold border border-brand-200/60 transition-colors cursor-pointer"
             >
-              <KeyRound className="w-3 h-3 text-indigo-600" />
+              <KeyRound className="w-3 h-3 text-brand-600" />
               <span>Update Password</span>
             </button>
           </div>
@@ -752,11 +749,11 @@ export default function ProfilePage() {
             <div className="p-3.5 rounded-xl border border-slate-100 bg-slate-50/70 space-y-2">
               <div className="flex items-center justify-between font-medium">
                 <span className="text-slate-600 flex items-center gap-1.5">
-                  <UserCheck className="w-3.5 h-3.5 text-blue-600" />
+                  <UserCheck className="w-3.5 h-3.5 text-brand-600" />
                   Multi-Factor Authentication (MFA)
                 </span>
                 <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                  Hardware & Authenticator
+                  {serverProfile?.mfaType || "Not configured"}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
@@ -768,11 +765,11 @@ export default function ProfilePage() {
             <div className="p-3.5 rounded-xl border border-slate-100 bg-slate-50/70 space-y-2">
               <div className="flex items-center justify-between font-medium">
                 <span className="text-slate-600 flex items-center gap-1.5">
-                  <Server className="w-3.5 h-3.5 text-indigo-600" />
+                  <Server className="w-3.5 h-3.5 text-brand-600" />
                   Tenant Management Scope
                 </span>
-                <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
-                  All Multi-Tenant Partitions
+                <span className="font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded">
+                  {serverProfile?.tenantScope || "Assigned platform scope"}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
@@ -804,7 +801,7 @@ export default function ProfilePage() {
                   Idle Session Lock
                 </span>
                 <span className="font-bold text-slate-800">
-                  30 Minutes Inactivity
+                  {serverProfile?.idleSessionLock || "Managed by policy"}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
@@ -817,19 +814,30 @@ export default function ProfilePage() {
       </div>
 
       <div className="p-6 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
             <h3 className="font-bold text-slate-900 text-sm">
               Recent Administrative Sessions
             </h3>
             <p className="text-xs text-slate-400">
-              Active login instances, network IP identifiers, and security
-              events
+              Recent sign-ins recorded for this administrator account
             </p>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">
-            {sessionsToDisplay.length} Active Sessions
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-100">
+              {activeSessionsCount} Active {activeSessionsCount === 1 ? "Session" : "Sessions"}
+            </span>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={isRefreshing || isSessionsLoading}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer disabled:opacity-50"
+              aria-label="Refresh administrative sessions"
+            >
+              <RotateCw className={`w-3.5 h-3.5 ${isRefreshing || isSessionsLoading ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -838,42 +846,72 @@ export default function ProfilePage() {
               <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase text-[10px] tracking-wider">
                 <th className="py-2.5 px-3">Device / Platform</th>
                 <th className="py-2.5 px-3">IP Address</th>
-                <th className="py-2.5 px-3">Location</th>
                 <th className="py-2.5 px-3">Last Active</th>
-                <th className="py-2.5 px-3 text-right">Status</th>
+                <th className="py-2.5 px-3">Status</th>
+                <th className="py-2.5 px-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
-              {sessionsToDisplay.map((sess) => (
+              {isSessionsLoading ? (
+                <tr>
+                  <td colSpan={5} className="py-8 px-3 text-center text-slate-400">
+                    Loading administrative sessions…
+                  </td>
+                </tr>
+              ) : sessionsToDisplay.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-8 px-3 text-center text-slate-400">
+                    No administrative sessions have been recorded yet.
+                  </td>
+                </tr>
+              ) : sessionsToDisplay.map((sess) => (
                 <tr
                   key={sess.id}
                   className="hover:bg-slate-50/60 transition-colors"
                 >
-                  <td className="py-3 px-3 flex items-center gap-2 text-slate-900">
-                    <div
-                      className={`w-2 h-2 rounded-full ${
-                        sess.isCurrent ? "bg-emerald-500" : "bg-slate-300"
-                      }`}
-                    />
-                    <span>{sess.device}</span>
+                  <td className="py-3 px-3 text-slate-900">
+                    <div className="flex items-center gap-2">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${sess.status === "Current" || sess.status === "Active" ? "bg-emerald-500" : sess.status === "Ended" ? "bg-rose-500" : "bg-slate-400"}`} />
+                      <span>{sess.device}</span>
+                    </div>
                   </td>
                   <td className="py-3 px-3 font-mono text-slate-600">
-                    {sess.ip}
+                    {sess.ipAddress || "Unavailable"}
                   </td>
-                  <td className="py-3 px-3 text-slate-500">{sess.location}</td>
-                  <td className="py-3 px-3 text-slate-500">
-                    {sess.lastActive}
+                  <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
+                    {sess.lastActiveAt
+                      ? new Date(sess.lastActiveAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+                      : "Unavailable"}
                   </td>
-                  <td className="py-3 px-3 text-right">
+                  <td className="py-3 px-3">
                     <span
                       className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        sess.isCurrent
+                        sess.status === "Current" || sess.status === "Active"
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
-                          : "bg-slate-100 text-slate-600 border border-slate-200"
+                          : sess.status === "Ended"
+                            ? "bg-rose-50 text-rose-700 border border-rose-200/60"
+                            : "bg-slate-100 text-slate-600 border border-slate-200"
                       }`}
                     >
                       {sess.status}
                     </span>
+                  </td>
+                  <td className="py-3 px-3 text-right">
+                    {sess.canRevoke ? (
+                      <button
+                        type="button"
+                        onClick={() => handleEndSession(sess)}
+                        disabled={endingSessionId === sess.id}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer disabled:opacity-50"
+                        title={`End session on ${sess.device}`}
+                        aria-label={`End session on ${sess.device}`}
+                      >
+                        {endingSessionId === sess.id ? <RotateCw className="w-3 h-3 animate-spin" /> : <LogOut className="w-3 h-3" />}
+                        End
+                      </button>
+                    ) : (
+                      <span className="text-slate-400">—</span>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -887,12 +925,12 @@ export default function ProfilePage() {
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                <div className="p-2 rounded-xl bg-brand-50 text-brand-600">
                   <Lock className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 text-sm">
-                    Update Root Password
+                    Update Password
                   </h3>
                   <p className="text-xs text-slate-400">
                     Secure update handled via Firebase Authentication
@@ -935,7 +973,7 @@ export default function ProfilePage() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Enter at least 6 characters"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 text-slate-900 text-xs font-medium pr-10"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 text-slate-900 text-xs font-medium pr-10"
                   />
                   <button
                     type="button"
@@ -962,7 +1000,7 @@ export default function ProfilePage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter new password"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 text-slate-900 text-xs font-medium"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 text-slate-900 text-xs font-medium"
                 />
               </div>
 
@@ -978,7 +1016,7 @@ export default function ProfilePage() {
                 <button
                   type="submit"
                   disabled={isChangingPassword}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-2xs cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold shadow-2xs cursor-pointer disabled:opacity-60"
                 >
                   {isChangingPassword ? "Updating..." : "Update Password"}
                 </button>

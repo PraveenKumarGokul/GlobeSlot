@@ -1,4 +1,5 @@
 const prisma = require("../../../lib/prisma");
+const { formatTenantAssociation } = require("../users/user-formatters");
 
 function getDateRangeStartDate(rangeKey) {
   const now = new Date();
@@ -56,6 +57,9 @@ async function getDashboardData(query = {}) {
       include: {
         adminProfile: true,
         superAdmin: true,
+        businessMember: { include: { business: { select: { id: true, name: true } } } },
+        staffProfiles: { include: { business: { select: { id: true, name: true } } } },
+        customers: { include: { business: { select: { id: true, name: true } } } },
       },
       orderBy: { createdAt: "desc" },
     }),
@@ -354,21 +358,23 @@ async function getDashboardData(query = {}) {
         ? "Staff"
         : "Customer Account";
 
-    const joinedDate = u.createdAt
-      ? new Date(u.createdAt).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        })
-      : "Nov 05, 2026";
+    const rawStatus = String(u.adminProfile?.status || (u.isActive ? "ACTIVE" : "SUSPENDED")).trim().toUpperCase();
+    const status = !u.isActive || ["SUSPENDED", "INACTIVE"].includes(rawStatus)
+      ? "Suspended"
+      : rawStatus === "AWAY"
+        ? "Away"
+        : ["DO NOT DISTURB", "DND"].includes(rawStatus)
+          ? "Do Not Disturb"
+          : rawStatus === "LEAVE" ? "Leave" : "Active";
 
     return {
       id: u.id,
-      name: u.fullName || u.email?.split("@")[0] || "User",
+      name: u.fullName || "Name not provided",
       email: u.email,
       role: roleLabel,
       rawRole: u.role,
-      status: u.isActive ? "Active" : "Suspended",
+      tenant: formatTenantAssociation(u),
+      status,
       joinedDate,
     };
   });

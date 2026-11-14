@@ -263,7 +263,7 @@ export default function SuperAdminDashboardPage() {
   }, [linePath, normalizedGrowthPoints]);
 
   return (
-    <div className="space-y-6">
+    <div className="super-admin-dashboard space-y-6">
       {toastMessage && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 text-white shadow-xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -382,15 +382,12 @@ export default function SuperAdminDashboardPage() {
         </div>
       )}
 
-      <div className="bg-[#6D28D9] rounded-2xl p-6 sm:p-8 text-white shadow-sm">
+      <div className="dashboard-welcome-banner bg-brand-700 rounded-2xl p-6 sm:p-8 text-white shadow-sm">
         <div className="space-y-2">
-          <h2
-            className="text-2xl sm:text-3xl font-bold tracking-tight text-white"
-            style={{ color: "#ffffff" }}
-          >
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-accent-violet">
             Welcome, {adminRoleLabel}
           </h2>
-          <p className="text-sm sm:text-base text-[#EDE9FE] leading-relaxed">
+          <p className="text-sm sm:text-base text-white/85 leading-relaxed">
             Monitor multi-tenant infrastructure, evaluate pending tenant
             onboarding requests, and audit real-time system metrics across all
             clusters.
@@ -444,7 +441,7 @@ export default function SuperAdminDashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-80">
+        <div className="tenant-growth-card bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-80">
           <div>
             <div className="flex items-center justify-between">
               <div>
@@ -487,8 +484,8 @@ export default function SuperAdminDashboardPage() {
                   x2="0"
                   y2="1"
                 >
-                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="#2563eb" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="var(--primary-violet)" stopOpacity="0.25" />
+                  <stop offset="100%" stopColor="var(--primary-violet)" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
 
@@ -497,7 +494,7 @@ export default function SuperAdminDashboardPage() {
                 y1="25"
                 x2="100"
                 y2="25"
-                stroke="#f1f5f9"
+                stroke="var(--border-std)"
                 strokeWidth="1"
                 strokeDasharray="2 2"
                 vectorEffect="non-scaling-stroke"
@@ -507,7 +504,7 @@ export default function SuperAdminDashboardPage() {
                 y1="55"
                 x2="100"
                 y2="55"
-                stroke="#f1f5f9"
+                stroke="var(--border-std)"
                 strokeWidth="1"
                 strokeDasharray="2 2"
                 vectorEffect="non-scaling-stroke"
@@ -517,7 +514,7 @@ export default function SuperAdminDashboardPage() {
                 y1="85"
                 x2="100"
                 y2="85"
-                stroke="#f1f5f9"
+                stroke="var(--border-std)"
                 strokeWidth="1"
                 strokeDasharray="2 2"
                 vectorEffect="non-scaling-stroke"
@@ -527,7 +524,7 @@ export default function SuperAdminDashboardPage() {
               <path
                 d={linePath}
                 fill="none"
-                stroke="#2563eb"
+                stroke="var(--primary-violet)"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -541,7 +538,7 @@ export default function SuperAdminDashboardPage() {
                     y1={pt.pctY}
                     x2={pt.pctX}
                     y2={pt.pctY}
-                    stroke="#2563eb"
+                    stroke="var(--primary-violet)"
                     strokeWidth={activeGrowthPoint?.month === pt.month ? 10 : 8}
                     strokeLinecap="round"
                     vectorEffect="non-scaling-stroke"
@@ -554,7 +551,7 @@ export default function SuperAdminDashboardPage() {
                     y1={pt.pctY}
                     x2={pt.pctX}
                     y2={pt.pctY}
-                    stroke="#ffffff"
+                    stroke="var(--white-surface)"
                     strokeWidth={activeGrowthPoint?.month === pt.month ? 5 : 4}
                     strokeLinecap="round"
                     vectorEffect="non-scaling-stroke"
@@ -859,11 +856,11 @@ export default function SuperAdminDashboardPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between">
+        <div className="subscription-overview-card bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                <div className="p-2 rounded-xl bg-brand-50 text-brand-600">
                   <PieChart className="w-4 h-4" />
                 </div>
                 <div>
@@ -888,9 +885,7 @@ export default function SuperAdminDashboardPage() {
                       <div className="flex items-center justify-between text-xs">
                         <div className="flex items-center gap-2">
                           <span
-                            className={`w-2.5 h-2.5 rounded-full ${
-                              plan.bgClass || "bg-blue-500"
-                            }`}
+                            className="w-2.5 h-2.5 rounded-full bg-brand-500"
                           />
                           <span className="font-semibold text-slate-800">
                             {plan.name}
@@ -910,7 +905,7 @@ export default function SuperAdminDashboardPage() {
                           className="h-2 rounded-full transition-all duration-500"
                           style={{
                             width: `${plan.percent || 0}%`,
-                            backgroundColor: plan.color || "#3b82f6",
+                            backgroundColor: "var(--primary-violet)",
                           }}
                         />
                       </div>
@@ -942,16 +937,16 @@ export default function SuperAdminDashboardPage() {
                   </strong>
                 </div>
 
-                <div className="p-3 rounded-xl bg-violet-50/70 border border-violet-100 flex items-center justify-between">
+                <div className="subscription-run-rate p-3 rounded-xl bg-brand-50 border border-violet-100 flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <span className="text-violet-700 block text-[10px] uppercase font-bold">
+                    <span className="text-brand-600 block text-[10px] uppercase font-bold">
                       Monthly Run Rate
                     </span>
-                    <span className="text-violet-600/80 text-[11px] font-medium">
+                    <span className="text-brand-500 text-[11px] font-medium">
                       Gross recurring volume
                     </span>
                   </div>
-                  <strong className="text-violet-950 font-bold text-base">
+                  <strong className="text-slate-900 font-bold text-base">
                     $
                     {dashboardSummary?.monthlyRevenueDollars
                       ? dashboardSummary.monthlyRevenueDollars.toLocaleString()
@@ -971,7 +966,7 @@ export default function SuperAdminDashboardPage() {
             </Link>
             <Link
               to="/super-admin/subscriptions"
-              className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors"
+              className="px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-2xs transition-colors"
             >
               Manage Plans
             </Link>
@@ -1001,7 +996,16 @@ export default function SuperAdminDashboardPage() {
             </span>
           </div>
 
-          <div className="divide-y divide-slate-100 py-1">
+          <div className="overflow-x-auto">
+            <div className="min-w-[760px]">
+              <div className="grid grid-cols-[minmax(105px,0.8fr)_minmax(190px,1.6fr)_minmax(110px,0.8fr)_minmax(150px,1.2fr)_minmax(90px,0.6fr)] gap-3 py-2.5 border-b border-slate-100 text-[10px] uppercase tracking-wide font-semibold text-slate-400">
+                <span>User ID</span>
+                <span>User</span>
+                <span>Platform Role</span>
+                <span>Tenant Association</span>
+                <span>Status</span>
+              </div>
+              <div className="divide-y divide-slate-100">
             {dashboardUsers.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs">
                 No platform users found.
@@ -1010,23 +1014,31 @@ export default function SuperAdminDashboardPage() {
               dashboardUsers.slice(0, 5).map((u) => (
                 <div
                   key={u.id}
-                  className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                  className="grid grid-cols-[minmax(105px,0.8fr)_minmax(190px,1.6fr)_minmax(110px,0.8fr)_minmax(150px,1.2fr)_minmax(90px,0.6fr)] items-center gap-3 py-3 text-xs"
                 >
+                  <div className="min-w-0 truncate font-mono text-[10px] text-slate-600" title={u.id}>
+                    {u.id || "ID unavailable"}
+                  </div>
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-bold flex items-center justify-center text-xs shrink-0">
-                      {(u.name || "U").charAt(0).toUpperCase()}
+                      {(u.name || "U")
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((part) => part.charAt(0).toUpperCase())
+                        .join("")}
                     </div>
                     <div className="min-w-0">
                       <div className="font-semibold text-slate-900 truncate">
-                        {u.name}
+                        {u.name || "Name not provided"}
                       </div>
                       <div className="text-[11px] text-slate-400 truncate">
-                        {u.email}
+                        {u.email || "Email not available"}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="min-w-0">
                     <span
                       className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
                         u.rawRole === "SUPER_ADMIN"
@@ -1042,11 +1054,22 @@ export default function SuperAdminDashboardPage() {
                     >
                       {u.role}
                     </span>
+                  </div>
+                  <div className="min-w-0 truncate text-slate-600" title={u.tenant || "Tenant not assigned"}>
+                    {u.tenant || "Tenant not assigned"}
+                  </div>
+                  <div>
                     <span
                       className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
                         u.status === "Active"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-slate-100 text-slate-600"
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
+                          : u.status === "Away"
+                            ? "bg-amber-50 text-amber-700 border border-amber-200/60"
+                            : u.status === "Leave"
+                              ? "bg-indigo-50 text-indigo-700 border border-indigo-200/60"
+                              : u.status === "Do Not Disturb" || u.status === "Suspended"
+                                ? "bg-rose-50 text-rose-700 border border-rose-200/60"
+                                : "bg-slate-100 text-slate-700 border border-slate-200"
                       }`}
                     >
                       {u.status}
@@ -1055,6 +1078,8 @@ export default function SuperAdminDashboardPage() {
                 </div>
               ))
             )}
+              </div>
+            </div>
           </div>
         </div>
 

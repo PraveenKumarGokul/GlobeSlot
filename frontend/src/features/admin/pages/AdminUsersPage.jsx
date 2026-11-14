@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import authService from "../../../services/authService.js";
 import { tenantService } from "../../../services/tenantService.js";
@@ -8,7 +7,6 @@ import {
   Users,
   Search,
   Plus,
-  ShieldCheck,
   UserCheck,
   Building2,
   Lock,
@@ -21,18 +19,11 @@ import {
   RefreshCw,
   TrendingUp,
   Download,
-  Calendar,
-  Mail,
-  Phone,
-  Shield,
-  ArrowUpDown,
-  Filter,
   UserX,
   ChevronLeft,
   ChevronRight,
-  Briefcase,
-  Layers,
-  Sparkles,
+  ChevronsLeft,
+  ChevronsRight,
   Loader2
 } from "lucide-react";
 
@@ -169,8 +160,16 @@ export default function AdminUsersPage() {
   }, [roleFilter, statusFilter, tenantFilter, searchQuery]);
 
   useEffect(() => {
-    fetchUsers();
-    fetchTenants();
+    let ignore = false;
+    Promise.resolve().then(() => {
+      if (!ignore) {
+        fetchUsers();
+        fetchTenants();
+      }
+    });
+    return () => {
+      ignore = true;
+    };
   }, [fetchUsers, fetchTenants]);
 
   const tenantOptions = useMemo(() => {
@@ -277,6 +276,10 @@ export default function AdminUsersPage() {
 
   const pageSize = 5;
   const totalPages = Math.ceil(sortedUsers.length / pageSize) || 1;
+  const visiblePages = Array.from(
+    { length: Math.min(2, totalPages) },
+    (_, index) => Math.min(Math.max(1, currentPage - (currentPage === totalPages ? 1 : 0)) + index, totalPages)
+  );
   const paginatedUsers = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return sortedUsers.slice(start, start + pageSize);
@@ -564,8 +567,8 @@ export default function AdminUsersPage() {
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
         <div>
           <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-              <div className="relative flex-1 min-w-[200px] max-w-xs">
+            <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+              <div className="relative flex-1 min-w-[280px]">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -575,7 +578,7 @@ export default function AdminUsersPage() {
                     setSearchQuery(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="h-[34px] w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
+                  className="h-8.5 w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
                 />
               </div>
 
@@ -609,7 +612,7 @@ export default function AdminUsersPage() {
               <button
                 type="button"
                 onClick={handleExportCSV}
-                className="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
+                className="h-8.5 inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Download className="w-3.5 h-3.5 text-slate-500" />
                 <span>Export CSV</span>
@@ -617,7 +620,7 @@ export default function AdminUsersPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-[300px]">
+          <div className="overflow-x-auto no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-75">
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                 <tr>
@@ -711,7 +714,7 @@ export default function AdminUsersPage() {
                       <td className="px-4 py-3.5 text-slate-800 font-medium whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
                           <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate max-w-[160px]">{user.tenant}</span>
+                          <span className="truncate max-w-40">{user.tenant}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-slate-500 whitespace-nowrap">
@@ -830,6 +833,16 @@ export default function AdminUsersPage() {
           <div className="flex items-center gap-1.5 self-end sm:self-auto">
             <button
               type="button"
+              aria-label="First page"
+              onClick={() => setCurrentPage(1)}
+              disabled={currentPage === 1}
+              className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
+            >
+              <ChevronsLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              aria-label="Previous page"
+              type="button"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
               className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
@@ -837,7 +850,7 @@ export default function AdminUsersPage() {
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+            {visiblePages.map((page) => (
               <button
                 key={page}
                 type="button"
@@ -853,6 +866,7 @@ export default function AdminUsersPage() {
             ))}
 
             <button
+              aria-label="Next page"
               type="button"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
@@ -860,12 +874,21 @@ export default function AdminUsersPage() {
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
+            <button
+              type="button"
+              aria-label="Last page"
+              onClick={() => setCurrentPage(totalPages)}
+              disabled={currentPage === totalPages}
+              className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
+            >
+              <ChevronsRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       </div>
 
       {selectedUser && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95">
             <button
               type="button"
@@ -916,7 +939,7 @@ export default function AdminUsersPage() {
               <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider block mb-2">
                 Authorized Permissions ({selectedUser.permissions?.length || 0})
               </span>
-              <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto no-scrollbar [scrollbar-width:none]">
+              <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto no-scrollbar scrollbar-none">
                 {selectedUser.permissions?.map((perm, i) => (
                   <span
                     key={i}
@@ -956,8 +979,8 @@ export default function AdminUsersPage() {
       )}
 
       {(isAddModalOpen || editUser) && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none]">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar scrollbar-none">
             <button
               type="button"
               onClick={() => {
@@ -1125,7 +1148,7 @@ export default function AdminUsersPage() {
                     Role Permissions ({formData.permissions.length} selected)
                   </h4>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200/80 no-scrollbar [scrollbar-width:none]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200/80 no-scrollbar scrollbar-none">
                   {AVAILABLE_PERMISSIONS.map((perm) => {
                     const isChecked = formData.permissions.includes(perm);
                     return (
@@ -1177,7 +1200,7 @@ export default function AdminUsersPage() {
       )}
 
       {confirmationAction && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 text-center animate-in fade-in zoom-in-95">
             <div className={"w-12 h-12 rounded-full mx-auto flex items-center justify-center mb-3 " + (
               confirmationAction.type === "SUSPEND"

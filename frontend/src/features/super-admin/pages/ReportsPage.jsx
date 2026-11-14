@@ -353,6 +353,15 @@ export default function ReportsPage() {
   const [backendCategoryOptions, setBackendCategoryOptions] = useState(ANALYTICS_CATEGORY_OPTIONS);
   const [backendMetrics, setBackendMetrics] = useState(null);
 
+  const storedUser = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("globeslot_user") || "null");
+    } catch {
+      return null;
+    }
+  })();
+  const userRole = (storedUser?.role || storedUser?.user?.role || "").toUpperCase();
+
   const triggerAnalyticsToast = (message, type = "success") => {
     setAnalyticsToast({ message, type });
     setTimeout(() => {
@@ -363,9 +372,11 @@ export default function ReportsPage() {
   useEffect(() => {
     let isMounted = true;
 
-    const fetchAnalytics = tenantService.getSuperAdminAnalytics
-      ? tenantService.getSuperAdminAnalytics({ period: analyticsPeriod })
-      : Promise.resolve(null);
+    const fetchAnalytics = userRole === "ADMIN" && tenantService.getAdminAnalytics
+      ? tenantService.getAdminAnalytics({ period: analyticsPeriod })
+      : tenantService.getSuperAdminAnalytics
+        ? tenantService.getSuperAdminAnalytics({ period: analyticsPeriod })
+        : Promise.resolve(null);
 
     Promise.allSettled([fetchAnalytics])
       .then(([res]) => {
@@ -412,8 +423,13 @@ export default function ReportsPage() {
     }
 
     try {
-      if (tenantService.exportSuperAdminAnalytics) {
-        const res = await tenantService.exportSuperAdminAnalytics({
+      const exportMethod =
+        (userRole === "ADMIN" ? tenantService.exportAdminAnalytics : null) ||
+        tenantService.exportSuperAdminAnalytics ||
+        tenantService.exportAdminAnalytics;
+
+      if (exportMethod) {
+        const res = await exportMethod({
           period: analyticsPeriod,
           format: "csv",
         });

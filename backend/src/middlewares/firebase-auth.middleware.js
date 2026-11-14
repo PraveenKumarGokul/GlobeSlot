@@ -1,4 +1,5 @@
 const firebaseConfig = require("../config/firebase");
+const { recordAdminSession } = require("../modules/super-admin/profile/admin-sessions.service");
 
 async function verifyWithIdentityToolkit(token) {
   const apiKey = firebaseConfig.firebaseClientConfig.apiKey;
@@ -121,6 +122,20 @@ function createFirebaseAuthMiddleware(getAuth = () => firebaseConfig.auth) {
           : (dbUser.adminProfile?.permissions ? [dbUser.adminProfile.permissions] : []),
         dbUser,
       };
+
+      if (["ADMIN", "SUPER_ADMIN"].includes(dbUser.role)) {
+        try {
+          const sessionResult = await recordAdminSession(dbUser, decodedIdentity || req.user, req);
+          if (sessionResult?.revoked) {
+            const revokedError = new Error("This administrative session has been ended. Sign in again to continue.");
+            revokedError.statusCode = 401;
+            return next(revokedError);
+          }
+        } catch (sessionError) {
+          console.error("Failed to record administrative session activity.", sessionError.message);
+        }
+      }
+
       return next();
     }
 

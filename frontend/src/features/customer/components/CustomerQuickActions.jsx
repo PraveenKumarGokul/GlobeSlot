@@ -75,7 +75,7 @@ export default function CustomerQuickActions() {
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="font-semibold text-slate-900 text-sm group-hover:text-[#6D28D9] transition-colors">
+                    <span className="font-semibold text-slate-900 text-sm group-hover:text-brand-700 transition-colors">
                       {act.title}
                     </span>
                   </div>
@@ -84,7 +84,7 @@ export default function CustomerQuickActions() {
                   </p>
                 </div>
               </div>
-              <ArrowUpRight className="h-4 w-4 text-slate-300 group-hover:text-[#6D28D9] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+              <ArrowUpRight className="h-4 w-4 text-slate-300 group-hover:text-brand-700 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
             </Link>
           );
         })}

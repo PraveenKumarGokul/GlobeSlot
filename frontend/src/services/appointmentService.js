@@ -29,7 +29,10 @@ export const appointmentService = {
   getCustomerDashboard: (params) => api.get('/customer/dashboard', { params }),
   rescheduleCustomerAppointment: (id, data) => api.put(`/customer/appointments/${id}`, data),
   cancelCustomerAppointment: (id, data) => api.post(`/customer/appointments/${id}/cancel`, data),
-  updateCustomerAppointmentStatus: (id, status, extra = {}) => api.patch(`/customer/appointments/${id}/status`, { status, ...extra })
+  updateCustomerAppointmentStatus: (id, status, extra = {}) => api.patch(`/customer/appointments/${id}/status`, { status, ...extra }),
+  getAdminAppointments: (params) => api.get('/admin/appointments', { params }),
+  getAdminAppointmentStats: (params) => api.get('/admin/appointments/stats', { params }),
+  getAdminAppointmentById: (id) => api.get(`/admin/appointments/${id}`)
 }
 
 export default appointmentService

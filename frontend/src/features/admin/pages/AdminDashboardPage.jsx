@@ -1,15 +1,16 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth.js";
 import api from "../../../services/api.js";
+import { emitAdminActivityNotification } from "../../../utils/adminActivityNotifications.js";
 import {
   AlertCircle,
   Building2,
-  Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  CreditCard,
+  ChevronsLeft,
+  ChevronsRight,
   ExternalLink,
   Eye,
   Search,
@@ -18,164 +19,9 @@ import {
   Receipt,
   ArrowRight,
   RefreshCw,
-  Clock,
   AlertTriangle,
 } from "lucide-react";
 import ThemedSelect from "../components/ThemedSelect.jsx";
-
-const initialTenants = [
-  {
-    id: "TEN-8841",
-    name: "Wellness Health",
-    domain: "wellnesshealth.globeslot.io",
-    contact: "Dr. Evelyn Reed",
-    email: "evelyn@wellnesshealth.com",
-    plan: "Enterprise",
-    status: "Active",
-    usersCount: 42,
-    registrationDate: "Oct 14, 2026",
-  },
-  {
-    id: "TEN-8835",
-    name: "Studio North",
-    domain: "studionorth.globeslot.io",
-    contact: "Marcus Vance",
-    email: "marcus@studionorth.design",
-    plan: "Pro",
-    status: "Active",
-    usersCount: 19,
-    registrationDate: "Oct 11, 2026",
-  },
-  {
-    id: "TEN-8828",
-    name: "Horizon Dental",
-    domain: "horizondental.globeslot.io",
-    contact: "Dr. Clara Thorne",
-    email: "clara@horizondental.org",
-    plan: "Pro",
-    status: "Pending",
-    usersCount: 14,
-    registrationDate: "Oct 25, 2026",
-  },
-  {
-    id: "TEN-8812",
-    name: "Atlas Consulting",
-    domain: "atlasconsulting.globeslot.io",
-    contact: "Julian Drake",
-    email: "julian@atlasconsulting.io",
-    plan: "Enterprise",
-    status: "Suspended",
-    usersCount: 56,
-    registrationDate: "Sep 29, 2026",
-  },
-  {
-    id: "TEN-8804",
-    name: "Bloom Wellness",
-    domain: "bloomwellness.globeslot.io",
-    contact: "Maya Patel",
-    email: "maya@bloomwellness.com",
-    plan: "Starter",
-    status: "Active",
-    usersCount: 8,
-    registrationDate: "Sep 18, 2026",
-  },
-  {
-    id: "TEN-8796",
-    name: "Apex Legal Solutions",
-    domain: "apexlegal.globeslot.io",
-    contact: "Robert Sterling",
-    email: "r.sterling@apexlegal.com",
-    plan: "Enterprise",
-    status: "Active",
-    usersCount: 38,
-    registrationDate: "Sep 08, 2026",
-  },
-  {
-    id: "TEN-8788",
-    name: "Nova Dental Specialists",
-    domain: "novadental.globeslot.io",
-    contact: "Dr. Kevin Zhao",
-    email: "kevin@novadental.com",
-    plan: "Pro",
-    status: "Pending",
-    usersCount: 11,
-    registrationDate: "Oct 26, 2026",
-  },
-  {
-    id: "TEN-8774",
-    name: "Beacon Veterinary Care",
-    domain: "beaconvet.globeslot.io",
-    contact: "Sarah Jenkins",
-    email: "s.jenkins@beaconvet.net",
-    plan: "Starter",
-    status: "Suspended",
-    usersCount: 6,
-    registrationDate: "Aug 24, 2026",
-  },
-  {
-    id: "TEN-8761",
-    name: "Zenith Therapy Collective",
-    domain: "zeniththerapy.globeslot.io",
-    contact: "Amara Finch",
-    email: "amara@zeniththerapy.org",
-    plan: "Pro",
-    status: "Active",
-    usersCount: 22,
-    registrationDate: "Aug 12, 2026",
-  },
-  {
-    id: "TEN-8750",
-    name: "Aura Aesthetics Clinic",
-    domain: "auraaesthetics.globeslot.io",
-    contact: "Dr. Liam Thorne",
-    email: "liam@auraaesthetics.io",
-    plan: "Enterprise",
-    status: "Active",
-    usersCount: 31,
-    registrationDate: "Jul 30, 2026",
-  },
-];
-
-const initialApprovals = [
-  {
-    id: "TEN-8828",
-    businessName: "Horizon Dental Specialists",
-    contactName: "Dr. Clara Thorne",
-    email: "clara@horizondental.org",
-    plan: "Pro Plan ($149/mo)",
-    submittedAt: "18 mins ago",
-    emailVerified: true,
-  },
-  {
-    id: "TEN-8788",
-    businessName: "Nova Dental Specialists",
-    contactName: "Dr. Kevin Zhao",
-    email: "kevin@novadental.com",
-    plan: "Pro Plan ($149/mo)",
-    submittedAt: "2 hours ago",
-    emailVerified: true,
-  },
-  {
-    id: "TEN-8862",
-    businessName: "Summit Physical Therapy",
-    contactName: "David Miller",
-    email: "david@summitpt.org",
-    plan: "Enterprise ($499/mo)",
-    submittedAt: "5 hours ago",
-    emailVerified: false,
-  },
-];
-
-
-
-const appointmentBars = [
-  { month: "May", volume: "2,100", heightPercent: 44 },
-  { month: "Jun", volume: "2,850", heightPercent: 58 },
-  { month: "Jul", volume: "3,400", heightPercent: 68 },
-  { month: "Aug", volume: "4,120", heightPercent: 80 },
-  { month: "Sep", volume: "4,950", heightPercent: 92 },
-  { month: "Oct", volume: "5,430", heightPercent: 100 },
-];
 
 const STATUS_FILTER_OPTIONS = [
   { value: "ALL", label: "All Statuses" },
@@ -191,100 +37,6 @@ const PLAN_FILTER_OPTIONS = [
   { value: "STARTER", label: "Starter" },
 ];
 
-const initialTransactions = [
-  {
-    id: "TXN-7041",
-    tenant: "Wellness Health",
-    amount: "$499.00",
-    date: "Nov 02, 2026",
-    status: "Completed",
-    method: "Mastercard •••• 4118",
-  },
-  {
-    id: "TXN-7040",
-    tenant: "Studio North",
-    amount: "$149.00",
-    date: "Nov 01, 2026",
-    status: "Completed",
-    method: "Visa •••• 8820",
-  },
-  {
-    id: "TXN-7039",
-    tenant: "Horizon Dental",
-    amount: "$149.00",
-    date: "Oct 31, 2026",
-    status: "Pending",
-    method: "Direct Bank ACH",
-  },
-  {
-    id: "TXN-7038",
-    tenant: "Apex Legal Solutions",
-    amount: "$499.00",
-    date: "Oct 30, 2026",
-    status: "Completed",
-    method: "Visa •••• 3021",
-  },
-  {
-    id: "TXN-7037",
-    tenant: "Aura Aesthetics Clinic",
-    amount: "$499.00",
-    date: "Oct 29, 2026",
-    status: "Completed",
-    method: "Amex •••• 9912",
-  },
-];
-
-const initialActivities = [
-  {
-    id: "ACT-1",
-    action: "Tenant Approved",
-    summary: "Horizon Dental onboarded into Pro tier",
-    actorName: "Super Admin",
-    timestamp: "18m ago",
-    type: "tenant",
-  },
-  {
-    id: "ACT-2",
-    action: "Permission Assigned",
-    summary: "Granted Service Management to Admin Operator",
-    actorName: "Alex Morgan",
-    timestamp: "1h ago",
-    type: "security",
-  },
-  {
-    id: "ACT-3",
-    action: "Subscription Renewed",
-    summary: "Wellness Health Enterprise tier renewed",
-    actorName: "Billing System",
-    timestamp: "3h ago",
-    type: "billing",
-  },
-  {
-    id: "ACT-4",
-    action: "Appointment Threshold",
-    summary: "Apex Legal recorded 250 bookings today",
-    actorName: "Platform Monitor",
-    timestamp: "5h ago",
-    type: "appointment",
-  },
-  {
-    id: "ACT-5",
-    action: "Service Activated",
-    summary: "Dental Hygiene Consultation marked active",
-    actorName: "Admin Operator",
-    timestamp: "6h ago",
-    type: "service",
-  },
-  {
-    id: "ACT-6",
-    action: "Security Audit",
-    summary: "Monthly compliance review verified 0 violations",
-    actorName: "System Daemon",
-    timestamp: "1d ago",
-    type: "security",
-  },
-];
-
 export default function AdminDashboardPage() {
   const { user: authUser } = useAuth();
   const location = useLocation();
@@ -292,61 +44,45 @@ export default function AdminDashboardPage() {
     (authUser?.role || "").toUpperCase() === "ADMIN" ||
     location.pathname.startsWith("/admin");
   const tenantBasePath = "/admin/tenants";
-  const requestBasePath = "/admin/tenant-requests";
-
-  const adminName =
-    authUser?.name ||
-    authUser?.fullName ||
-    (isSubAdmin ? "Admin Operator" : "Alex Morgan");
-  const adminEmail =
-    authUser?.email ||
-    (isSubAdmin ? "admin@globeslot.com" : "alex.morgan@globeslot.com");
-  const adminRoleLabel = "Admin Operator";
-  const accountId = authUser?.id || authUser?.uid || "ADM-0842";
-  const assignedSuperAdmin = "Alex Morgan";
 
   const [dashboardData, setDashboardData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState(null);
-  const [lastRefreshed, setLastRefreshed] = useState("Just now");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [planFilter, setPlanFilter] = useState("ALL");
   const [currentPage, setCurrentPage] = useState(1);
-  const [tenants, setTenants] = useState(initialTenants);
-  const [approvals] = useState(initialApprovals);
+  const [tenants, setTenants] = useState([]);
   const [selectedTenant, setSelectedTenant] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
   const [activeBar, setActiveBar] = useState(null);
   const itemsPerPage = 5;
 
+  const adminRole = String(dashboardData?.adminProfile?.role || authUser?.role || "").toUpperCase();
+  const userRoleLabel = adminRole
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0) + part.slice(1).toLowerCase())
+    .join(" ");
+  const roleCapsuleLabel = adminRole === "ADMIN"
+    ? "Platform Operator"
+    : adminRole === "SUPER_ADMIN"
+      ? "Super Admin"
+      : adminRole.replaceAll("_", " ");
+  const assignedByName = dashboardData?.adminProfile?.assignedByName;
 
-  const fetchDashboardData = async () => {
+
+  const fetchDashboardData = useCallback(async () => {
     if (!isSubAdmin) return;
     setLoading(true);
     setApiError(null);
     try {
       const response = await api.get("/admin/dashboard-overview");
       if (response?.data?.data) {
-        setDashboardData(response.data.data);
-        if (
-          Array.isArray(response.data.data.tenants) &&
-          response.data.data.tenants.length > 0
-        ) {
-          const dbList = response.data.data.tenants;
-          setTenants((prev) => {
-            const existingIds = new Set(dbList.map((x) => x.id));
-            const remaining = prev.filter((x) => !existingIds.has(x.id));
-            return [...dbList, ...remaining];
-          });
-        }
-        setLastRefreshed(
-          new Date().toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-        );
+        const responseData = response.data.data;
+        setDashboardData(responseData);
+        setTenants(Array.isArray(responseData.tenants) ? responseData.tenants : []);
       }
     } catch (err) {
       setApiError(
@@ -356,7 +92,26 @@ export default function AdminDashboardPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isSubAdmin]);
+
+  useEffect(() => {
+    let ignore = false;
+    Promise.resolve().then(() => {
+      if (!ignore) {
+        fetchDashboardData();
+      }
+    });
+    const refreshDashboard = () => {
+      if (document.visibilityState === "visible") fetchDashboardData();
+    };
+    const timer = window.setInterval(refreshDashboard, 60_000);
+    window.addEventListener("focus", refreshDashboard);
+    return () => {
+      ignore = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshDashboard);
+    };
+  }, [fetchDashboardData]);
 
 
   const summaryStats = useMemo(() => {
@@ -367,7 +122,7 @@ export default function AdminDashboardPage() {
         value:
           s?.assignedTenants?.value !== undefined
             ? String(s.assignedTenants.value)
-            : "36",
+            : "—",
         change: s?.assignedTenants?.change || "+12.5%",
         description: "Allocated by Super Admin",
         icon: Building2,
@@ -379,7 +134,7 @@ export default function AdminDashboardPage() {
         value:
           s?.activeTenants?.value !== undefined
             ? String(s.activeTenants.value)
-            : "32",
+            : "—",
         change: s?.activeTenants?.change || "+8.3%",
         description: "Operational workspaces",
         icon: CheckCircle2,
@@ -391,36 +146,12 @@ export default function AdminDashboardPage() {
         value:
           s?.pendingRequests?.value !== undefined
             ? String(s.pendingRequests.value)
-            : "4",
+            : "—",
         change: s?.pendingRequests?.change || "Action needed",
         description: "Awaiting approval",
         icon: AlertCircle,
         iconBg: "bg-amber-50 text-amber-600",
         isNegative: true,
-      },
-      {
-        label: "Total Appointments",
-        value:
-          s?.totalAppointments?.value !== undefined
-            ? Number(s.totalAppointments.value).toLocaleString()
-            : "3,420",
-        change: s?.totalAppointments?.change || "+18.4%",
-        description: "Across assigned tenants",
-        icon: Calendar,
-        iconBg: "bg-teal-50 text-teal-700",
-        isPositive: true,
-      },
-      {
-        label: "Active Subscriptions",
-        value:
-          s?.activeSubscriptions?.value !== undefined
-            ? String(s.activeSubscriptions.value)
-            : "34",
-        change: s?.activeSubscriptions?.change || "+6.2%",
-        description: "Enterprise & Pro tiers",
-        icon: CreditCard,
-        iconBg: "bg-purple-50 text-purple-600",
-        isPositive: true,
       },
       {
         label: "Total Transactions",
@@ -452,6 +183,14 @@ export default function AdminDashboardPage() {
       ),
     );
     showToast("Tenant " + id + " status updated to " + newStatus);
+    emitAdminActivityNotification({
+      title: "Tenant status updated",
+      message: `Tenant ${id} status updated to ${newStatus}.`,
+      actionUrl: "/admin/tenants",
+      entityType: "TENANT",
+      category: "Admin Activity",
+      severity: "success",
+    });
   };
 
   const filteredTenants = useMemo(() => {
@@ -476,27 +215,33 @@ export default function AdminDashboardPage() {
     1,
     Math.ceil(filteredTenants.length / itemsPerPage),
   );
+  const paginationStartPage = Math.min(currentPage, Math.max(totalPages - 1, 1));
+  const visiblePageNumbers = Array.from(
+    { length: Math.min(totalPages, 2) },
+    (_, index) => paginationStartPage + index,
+  );
   const paginatedTenants = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
     return filteredTenants.slice(startIndex, startIndex + itemsPerPage);
   }, [filteredTenants, currentPage]);
 
 
-  const displayTransactions =
-    dashboardData?.transactions && dashboardData.transactions.length > 0
-      ? dashboardData.transactions
-      : initialTransactions;
-
-  const displayActivities =
-    dashboardData?.activities && dashboardData.activities.length > 0
-      ? dashboardData.activities
-      : initialActivities;
-
-  const subscriptionOverview = dashboardData?.subscriptionOverview || {
-    active: 34,
-    expiring: 2,
-    expired: 3,
-  };
+  const subscriptionOverview = dashboardData?.subscriptionOverview;
+  const subscriptionPlans = Array.isArray(subscriptionOverview?.plans)
+    ? subscriptionOverview.plans
+    : [];
+  const subscriptionPlanColors = [
+    { text: "text-brand-700", bar: "bg-brand-600" },
+    { text: "text-brand-600", bar: "bg-brand-500" },
+    { text: "text-brand-500", bar: "bg-brand-700" },
+  ];
+  const appointmentTrend = dashboardData?.appointmentTrends;
+  const appointmentBars = Array.isArray(appointmentTrend?.months)
+    ? appointmentTrend.months
+    : [];
+  const appointmentGrowthLabel = appointmentTrend?.growthPercent == null
+    ? (appointmentTrend?.months?.[5]?.count > 0 ? "New activity" : "No change")
+    : `${appointmentTrend.growthPercent > 0 ? "+" : ""}${appointmentTrend.growthPercent}% vs last month`;
 
   return (
     <div className="space-y-6">
@@ -643,79 +388,30 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      <div className="relative overflow-hidden bg-[#6D28D9] rounded-2xl p-6 sm:p-7 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <div className="space-y-2">
+      <div className="dashboard-welcome-banner relative overflow-hidden bg-brand-700 rounded-2xl p-7 sm:p-8 text-white shadow-sm">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-semibold border border-white/20">
-              {adminRoleLabel}
-            </span>
-            {isSubAdmin && (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-medium">
-                Assigned by Super Admin: {assignedSuperAdmin}
+            {roleCapsuleLabel && (
+              <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
+                {roleCapsuleLabel}
               </span>
             )}
-            <span className="text-xs text-[#EDE9FE] font-mono">
-              {adminEmail}
-            </span>
-            {accountId && (
-              <span className="text-[10px] text-[#C4B5FD] font-mono bg-white/10 px-2 py-0.5 rounded">
-                ID: {String(accountId).slice(0, 8)}
+            {assignedByName && (
+              <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-white/85">
+                Assigned by: {assignedByName}
               </span>
             )}
           </div>
-
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white !text-white" style={{ color: '#ffffff' }}>
-            Welcome back, {adminName}
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-accent-violet">
+            Welcome{userRoleLabel ? `, ${userRoleLabel}` : ""}
           </h2>
-          <p className="text-sm text-[#EDE9FE] max-w-2xl leading-relaxed">
-            {isSubAdmin
-              ? "Manage your assigned multi-tenant organizations, evaluate pending onboarding requests, and monitor live platform appointments and transaction activities."
-              : "Monitor multi-tenant infrastructure, evaluate pending tenant onboarding requests, and audit real-time system metrics across all clusters."}
+          <p className="max-w-3xl text-base sm:text-lg leading-relaxed text-white/85">
+            Review tenant requests and monitor platform activity from your admin dashboard.
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            onClick={fetchDashboardData}
-            disabled={loading}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition-all border border-white/20 cursor-pointer disabled:opacity-50"
-            title="Refresh dashboard metrics"
-          >
-            <RefreshCw
-              className={"w-3.5 h-3.5 " + (loading ? "animate-spin" : "")}
-            />
-            <span>{loading ? "Syncing..." : "Sync Data"}</span>
-          </button>
-
-          <Link
-            to={requestBasePath}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#6D28D9] text-sm font-semibold hover:bg-[#F5F3FF] transition-all shadow-sm"
-          >
-            <span>
-              {isSubAdmin ? "Review Requests" : "Review Pending Approvals"}
-            </span>
-            <span className="px-2 py-0.5 rounded-full bg-[#EDE9FE] text-[#6D28D9] text-xs font-bold">
-              {approvals.length}
-            </span>
-          </Link>
-        </div>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-        <div className="flex items-center gap-2">
-          <span className="font-semibold text-slate-700">Admin Overview</span>
-          <span>•</span>
-          <span>Last synchronized: {lastRefreshed}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200/50">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Active Role Authorization
-          </span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {summaryStats.map((stat, idx) => {
           const Icon = stat.icon;
           return (
@@ -724,7 +420,7 @@ export default function AdminDashboardPage() {
               className="p-4 sm:p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate mr-1">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1">
                   {stat.label}
                 </span>
                 <div
@@ -764,8 +460,8 @@ export default function AdminDashboardPage() {
 
 
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-85 lg:col-span-2">
+      <div className="admin-report-analytics grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="admin-analytics-card admin-appointment-trends-card bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-85 lg:col-span-2">
           <div>
             <div className="flex items-center justify-between">
               <div>
@@ -773,21 +469,31 @@ export default function AdminDashboardPage() {
                   Appointment Activity & Booking Trends
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Assigned tenant appointment volume over the last 6 months
+                  Monthly bookings across all tenants · last 6 months
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200/50">
-                <TrendingUp className="w-3.5 h-3.5" />
-                +24.6% growth
-              </span>
+              {appointmentTrend && (
+                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${
+                  appointmentTrend.growthPercent == null
+                    ? "bg-slate-50 text-slate-600 border-slate-200"
+                    : appointmentTrend.growthPercent < 0
+                      ? "bg-rose-50 text-rose-700 border-rose-200/50"
+                      : "bg-brand-50 text-brand-700 border-brand-100"
+                }`}>
+                  <TrendingUp className="w-3.5 h-3.5" />
+                  {appointmentGrowthLabel}
+                </span>
+              )}
             </div>
 
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-2xl font-bold tracking-tight text-slate-900">
-                3,420
+                {appointmentTrend
+                  ? Number(appointmentTrend.total || 0).toLocaleString()
+                  : loading ? "—" : "0"}
               </span>
               <span className="text-xs text-slate-400 font-medium">
-                appointments booked across assigned organizations
+                bookings in the last 6 months
               </span>
             </div>
           </div>
@@ -819,12 +525,17 @@ export default function AdminDashboardPage() {
                       "w-full max-w-9.5 rounded-t-md transition-all duration-200 " +
                       (isActive
                         ? "bg-brand-700 shadow-sm"
-                        : "bg-teal-600/80 group-hover:bg-brand-700")
+                        : "bg-brand-500/80 group-hover:bg-brand-700")
                     }
                   />
                 </div>
               );
             })}
+            {!loading && appointmentBars.length > 0 && appointmentTrend.total === 0 && (
+              <p className="absolute inset-0 flex items-center justify-center text-xs text-slate-400">
+                No bookings in this period
+              </p>
+            )}
           </div>
 
           <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400 font-medium px-2">
@@ -834,7 +545,7 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-85">
+        <div className="admin-analytics-card admin-subscription-overview-card bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between h-85">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
@@ -860,7 +571,7 @@ export default function AdminDashboardPage() {
                   Active
                 </span>
                 <div className="text-lg font-bold text-emerald-700 mt-0.5">
-                  {subscriptionOverview.active}
+                  {subscriptionOverview?.active ?? (loading ? "—" : 0)}
                 </div>
               </div>
               <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-100">
@@ -868,7 +579,7 @@ export default function AdminDashboardPage() {
                   Expiring
                 </span>
                 <div className="text-lg font-bold text-amber-700 mt-0.5">
-                  {subscriptionOverview.expiring}
+                  {subscriptionOverview?.expiring ?? (loading ? "—" : 0)}
                 </div>
               </div>
               <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-100">
@@ -876,59 +587,46 @@ export default function AdminDashboardPage() {
                   Expired
                 </span>
                 <div className="text-lg font-bold text-rose-700 mt-0.5">
-                  {subscriptionOverview.expired}
+                  {subscriptionOverview?.expired ?? (loading ? "—" : 0)}
                 </div>
               </div>
             </div>
           </div>
 
           <div className="space-y-3 my-auto">
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-700">
-                  Enterprise Tier
-                </span>
-                <span className="font-bold text-purple-700">
-                  18 accounts (52%)
-                </span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                <div className="bg-purple-600 h-1.5 rounded-full w-[52%]" />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-700">
-                  Professional Tier
-                </span>
-                <span className="font-bold text-blue-700">
-                  12 accounts (35%)
-                </span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                <div className="bg-blue-600 h-1.5 rounded-full w-[35%]" />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-700">Starter Tier</span>
-                <span className="font-bold text-slate-600">
-                  4 accounts (13%)
-                </span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                <div className="bg-slate-500 h-1.5 rounded-full w-[13%]" />
-              </div>
-            </div>
+            {subscriptionPlans.map((plan, index) => {
+              const percentage = subscriptionOverview?.active
+                ? Math.round((plan.count / subscriptionOverview.active) * 100)
+                : 0;
+              const colors = subscriptionPlanColors[index % subscriptionPlanColors.length];
+              return (
+                <div className="space-y-1" key={plan.name}>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-medium text-slate-700 truncate">
+                      {plan.name}
+                    </span>
+                    <span className={`font-bold ${colors.text} whitespace-nowrap`}>
+                      {plan.count} accounts ({percentage}%)
+                    </span>
+                  </div>
+                  <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                    <div
+                      className={`${colors.bar} h-1.5 rounded-full`}
+                      style={{ width: `${percentage}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+            {!loading && subscriptionPlans.length === 0 && (
+              <p className="py-3 text-center text-xs text-slate-400">
+                No active subscriptions
+              </p>
+            )}
           </div>
 
           <div className="pt-2.5 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
-            <span>Renewal alert status</span>
-            <span className="font-semibold text-emerald-600 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> 94% Retention
-            </span>
+            <span>Expiring subscriptions are due within 14 days</span>
           </div>
         </div>
       </div>
@@ -951,8 +649,8 @@ export default function AdminDashboardPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
+            <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:ml-6">
+              <div className="relative flex-1 min-w-[280px] max-w-[520px]">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -962,7 +660,7 @@ export default function AdminDashboardPage() {
                     setSearchQuery(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-transparent text-slate-900 placeholder:text-slate-400 w-52 sm:w-56"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-transparent text-slate-900 placeholder:text-slate-400"
                 />
               </div>
 
@@ -1148,189 +846,46 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="flex items-center gap-1 self-end sm:self-auto">
+            <button type="button" aria-label="First page" title="First page" disabled={currentPage <= 1} onClick={() => setCurrentPage(1)} className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"><ChevronsLeft className="w-3.5 h-3.5" /></button>
             <button
+              aria-label="Previous page"
+              title="Previous page"
               disabled={currentPage === 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
+              className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
-              <span>Prev</span>
             </button>
 
-            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
-              (pageNum) => (
-                <button
-                  key={pageNum}
-                  onClick={() => setCurrentPage(pageNum)}
-                  className={
-                    "px-3 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer " +
-                    (currentPage === pageNum
-                      ? "bg-brand-700 text-white border-brand-700"
-                      : "border-slate-200 text-slate-600 hover:bg-slate-50")
-                  }
-                >
-                  {pageNum}
-                </button>
-              ),
-            )}
+            {visiblePageNumbers.map((pageNum) => (
+              <button
+                key={pageNum}
+                onClick={() => setCurrentPage(pageNum)}
+                className={
+                  "px-3 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer " +
+                  (currentPage === pageNum
+                    ? "bg-brand-700 text-white border-brand-700"
+                    : "border-slate-200 text-slate-600 hover:bg-slate-50")
+                }
+              >
+                {pageNum}
+              </button>
+            ))}
 
             <button
+              aria-label="Next page"
+              title="Next page"
               disabled={currentPage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
+              className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
             >
-              <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
+            <button type="button" aria-label="Last page" title="Last page" disabled={currentPage >= totalPages} onClick={() => setCurrentPage(totalPages)} className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"><ChevronsRight className="w-3.5 h-3.5" /></button>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm">
-                  Recent Transactions
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Assigned tenant billing & payments
-                </p>
-              </div>
-              <Link
-                to="/admin/billing"
-                className="text-xs font-semibold text-brand-700 hover:underline inline-flex items-center gap-1"
-              >
-                <span>View All Invoices</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            <div className="overflow-x-auto mt-2">
-              <table className="w-full text-left text-xs text-slate-600">
-                <thead className="text-[10px] uppercase font-bold text-slate-400 border-b border-slate-100">
-                  <tr>
-                    <th className="py-2">Transaction ID</th>
-                    <th className="py-2">Tenant Name</th>
-                    <th className="py-2 text-right">Amount</th>
-                    <th className="py-2 text-center">Payment Date</th>
-                    <th className="py-2 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {displayTransactions.map((tx) => (
-                    <tr
-                      key={tx.id}
-                      className="hover:bg-slate-50/70 transition-colors"
-                    >
-                      <td className="py-2.5 font-mono text-[11px] text-slate-700">
-                        {tx.id.length > 12 ? tx.id.slice(0, 8) + "..." : tx.id}
-                      </td>
-                      <td className="py-2.5 font-semibold text-slate-900">
-                        {tx.tenant || tx.tenantName}
-                      </td>
-                      <td className="py-2.5 font-bold text-slate-900 text-right">
-                        {tx.amount}
-                      </td>
-                      <td className="py-2.5 text-center text-slate-500 text-[11px]">
-                        {tx.date ||
-                          (tx.paymentDate
-                            ? new Date(tx.paymentDate).toLocaleDateString()
-                            : "Recent")}
-                      </td>
-                      <td className="py-2.5 text-right">
-                        <span
-                          className={
-                            "inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold " +
-                            (tx.status === "Completed" ||
-                            tx.paymentStatus === "Completed"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
-                              : tx.status === "Pending" ||
-                                  tx.paymentStatus === "Pending"
-                                ? "bg-amber-50 text-amber-700 border border-amber-200/50"
-                                : "bg-rose-50 text-rose-700 border border-rose-200/50")
-                          }
-                        >
-                          {tx.status || tx.paymentStatus}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
-            <span>Settled across verified gateways</span>
-            <span className="font-semibold text-slate-700">
-              Monthly Volume: $18,450
-            </span>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="font-bold text-slate-900 text-sm">
-                  Recent Activities
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Administrative actions, tenant updates & operational
-                  notifications
-                </p>
-              </div>
-              <Link
-                to="/admin/audit-logs"
-                className="text-xs font-semibold text-brand-700 hover:underline inline-flex items-center gap-1"
-              >
-                <span>Audit Logs</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            <div className="divide-y divide-slate-100 mt-2">
-              {displayActivities.map((act) => (
-                <div
-                  key={act.id}
-                  className="py-2.5 flex items-start gap-3 text-xs"
-                >
-                  <div className="p-1.5 rounded-lg shrink-0 mt-0.5 bg-brand-50 text-brand-700">
-                    <Clock className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 truncate">
-                        <span className="font-semibold text-slate-900 truncate">
-                          {act.action}
-                        </span>
-                        <span className="text-[10px] font-medium text-slate-400">
-                          by {act.actorName}
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-slate-400 shrink-0 font-medium">
-                        {act.timestamp || act.time}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">
-                      {act.summary || act.message}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
-            <span>Operational audit trail active</span>
-            <span className="font-semibold text-emerald-600 flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3" /> Integrity Verified
-            </span>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

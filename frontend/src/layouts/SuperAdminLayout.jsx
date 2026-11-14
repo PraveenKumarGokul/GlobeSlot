@@ -55,8 +55,14 @@ export default function SuperAdminLayout({ user, onLogout, items }) {
         if (p.includes('/audit-logs')) return permissions.some((x) => x.toLowerCase().includes('audit') || x.toLowerCase().includes('log'))
         if (p.includes('/support')) return permissions.some((x) => x.toLowerCase().includes('support'))
         return true
+      }).map((item) => {
+        const { badge, ...rest } = item
+        return rest
       })
-    : (items || superAdminNavigation)
+    : (items || superAdminNavigation).map((item) => {
+        const { badge, ...rest } = item
+        return rest
+      })
 
   const roleDashboardTitle = isSubAdmin ? 'Admin Dashboard' : 'Super Admin Dashboard'
 

@@ -323,25 +323,25 @@ export default function TenantAdminDashboardPage() {
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-6 pb-8">
-      <section aria-label="Tenant dashboard overview" className="tenant-admin-hero grid items-center gap-7 overflow-hidden rounded-2xl bg-linear-to-r from-blue-600 to-blue-500 p-6 text-white shadow-xl shadow-blue-600/10 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
+      <section aria-label="Tenant dashboard overview" className="dashboard-welcome-banner tenant-admin-hero grid items-center gap-7 overflow-hidden rounded-2xl bg-brand-700 p-6 text-white shadow-xl sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-100">
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/80">
               <Activity className="h-4 w-4" aria-hidden="true" />
               Workspace overview
             </span>
             <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-medium text-white">{workspaceTitle}</span>
-            <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-medium text-blue-100">{roleLabel}</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-medium text-white/85">{roleLabel}</span>
           </div>
-          <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">Welcome back, {adminName}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-blue-50 sm:text-base">Your appointment and operations overview for {monthLabel}.</p>
-          {adminEmail && <p className="mt-2 break-all text-xs text-blue-100/90">{adminEmail}</p>}
+          <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-accent-violet sm:text-3xl md:text-4xl">Welcome back, {adminName}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">Your appointment and operations overview for {monthLabel}.</p>
+          {adminEmail && <p className="mt-2 break-all text-xs text-white/75">{adminEmail}</p>}
           <div className="mt-5 flex flex-wrap gap-2.5">
             <button type="button" onClick={loadAppointments} disabled={loading} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-white/20 disabled:cursor-wait disabled:opacity-55">
               <RotateCw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden="true" />
               {loading ? "Refreshing…" : "Refresh"}
             </button>
-            <Link to="/tenant-admin/appointments" className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50">
+            <Link to="/tenant-admin/appointments" className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-brand-700 shadow-sm transition hover:bg-brand-50">
               Manage appointments <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -355,9 +355,9 @@ export default function TenantAdminDashboardPage() {
             { title: "Staff today", value: loading || error ? "—" : staffToday.length, icon: Users },
           ].map(({ title, value, icon: Icon }) => (
             <article key={title} className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
-              <Icon className="h-4 w-4 text-blue-100" aria-hidden="true" />
+              <Icon className="h-4 w-4 text-white/80" aria-hidden="true" />
               <strong className="mt-1 text-xl font-bold text-white sm:text-2xl">{loading || error ? "—" : value}</strong>
-              <span className="text-[11px] font-medium text-blue-100">{title}</span>
+              <span className="text-[11px] font-medium text-white/80">{title}</span>
             </article>
           ))}
         </div>

@@ -36,6 +36,10 @@
   color: #fff !important;
 }
 
+.tenant-admin-pages .dashboard-welcome-banner :is(h1, h2, h3) {
+  color: var(--accent-violet) !important;
+}
+
 .tenant-admin-pages .tenant-admin-page-header:not(.no-underline) h1::after {
   display: block;
   width: 2.25rem;

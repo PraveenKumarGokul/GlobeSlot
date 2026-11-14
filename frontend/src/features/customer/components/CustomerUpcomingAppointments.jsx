@@ -16,7 +16,7 @@ export default function CustomerUpcomingAppointments({ upcoming = [], loading, e
         </div>
         <Link
           to="/customer/bookings?status=Upcoming"
-          className="text-xs font-semibold text-[#6D28D9] hover:text-[#5B21B6] inline-flex items-center gap-1 transition-colors"
+          className="text-xs font-semibold text-brand-700 hover:text-brand-800 inline-flex items-center gap-1 transition-colors"
         >
           <span>View all bookings</span>
           <ArrowRight className="h-3.5 w-3.5" />
@@ -49,7 +49,7 @@ export default function CustomerUpcomingAppointments({ upcoming = [], loading, e
                     <span className="text-[11px] font-mono text-slate-400">#{String(item.id).slice(-6)}</span>
                   )}
                 </div>
-                <h4 className="font-semibold text-sm text-slate-900 group-hover:text-[#6D28D9] transition-colors">
+                <h4 className="font-semibold text-sm text-slate-900 group-hover:text-brand-700 transition-colors">
                   {item.service || 'Service Consultation'}
                 </h4>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
@@ -85,7 +85,7 @@ export default function CustomerUpcomingAppointments({ upcoming = [], loading, e
             </p>
             <Link
               to="/customer/new-appointment"
-              className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#6D28D9] text-white text-xs font-semibold hover:bg-[#5B21B6] transition-colors shadow-xs"
+              className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-700 text-white text-xs font-semibold hover:bg-brand-800 transition-colors shadow-xs"
             >
               <CalendarPlus className="h-3.5 w-3.5" />
               <span>Book Appointment</span>

@@ -967,3 +967,338 @@ body:has(.modal-backdrop-active) main {
   z-index: 99999 !important;
 }
 
+:is(.dark, [data-theme="dark"]) .customer-dashboard :is([class~="bg-slate-50/50"], [class~="bg-slate-50/60"]) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-dashboard :is([class~="border-slate-100"], [class~="border-slate-200/60"], [class~="border-slate-200/80"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-dashboard [class~="text-slate-300"] {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-dashboard [class~="hover:bg-violet-50/30"]:hover {
+  background-color: color-mix(in srgb, var(--primary-violet) 12%, var(--soft-bg)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .dashboard-welcome-banner,
+:is(.dark, [data-theme="dark"]) .tenant-admin-pages .dashboard-welcome-banner {
+  background-color: var(--surface-raised, #2B1922) !important;
+  border: 1px solid var(--border-std);
+}
+
+:is(.dark, [data-theme="dark"]) .super-admin-dashboard table thead {
+  border-bottom: 1px solid var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admin-dashboard table tbody > tr + tr {
+  border-top: 1px solid var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admin-dashboard :is(.tenant-growth-card, .subscription-overview-card) {
+  background-color: var(--surface-raised) !important;
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admin-dashboard :is(.tenant-growth-card, .subscription-overview-card) :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admin-dashboard :is(.tenant-growth-card, .subscription-overview-card) :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admin-dashboard :is(.tenant-growth-card, .subscription-overview-card) :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admin-dashboard :is(.tenant-growth-card, .subscription-overview-card) :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/80"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admin-dashboard .subscription-overview-card [class~="bg-slate-50"] {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admin-dashboard .subscription-overview-card [class~="bg-violet-50/70"] {
+  background-color: color-mix(in srgb, var(--primary-violet) 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admin-dashboard .subscription-overview-card [class~="border-violet-100"] {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admin-dashboard .subscription-overview-card .subscription-run-rate {
+  background-color: var(--soft-bg) !important;
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admin-dashboard .subscription-overview-card .subscription-run-rate strong {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-analytics-card {
+  background-color: var(--surface-raised) !important;
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-analytics-card :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-analytics-card :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-analytics-card :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-analytics-card :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/80"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-subscription-overview-card [class~="bg-slate-100"] {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-subscription-overview-card [class~="bg-emerald-50"] {
+  background-color: color-mix(in srgb, #22c55e 12%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-subscription-overview-card [class~="bg-amber-50"] {
+  background-color: color-mix(in srgb, #f59e0b 12%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-subscription-overview-card [class~="bg-rose-50"] {
+  background-color: color-mix(in srgb, #f43f5e 12%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-subscription-overview-card :is([class~="border-emerald-100"], [class~="border-amber-100"], [class~="border-rose-100"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-subscription-overview-card :is([class~="text-emerald-800"], [class~="text-emerald-700"]) {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-subscription-overview-card :is([class~="text-amber-800"], [class~="text-amber-700"]) {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-subscription-overview-card :is([class~="text-rose-800"], [class~="text-rose-700"]) {
+  color: #fda4af !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-appointment-trends-card [class~="bg-rose-50"] {
+  background-color: color-mix(in srgb, #f43f5e 15%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-report-analytics .admin-appointment-trends-card [class~="text-rose-700"] {
+  color: #fda4af !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics {
+  background-color: var(--surface-raised) !important;
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-emerald-100"], [class~="border-blue-100"], [class~="border-amber-100"], [class~="border-rose-100"], [class~="border-emerald-200"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics [class~="bg-emerald-50"],
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics [class~="bg-emerald-50/60"] {
+  background-color: color-mix(in srgb, #22c55e 12%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics [class~="bg-blue-50/60"] {
+  background-color: color-mix(in srgb, #3b82f6 12%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics [class~="bg-amber-50/60"] {
+  background-color: color-mix(in srgb, #f59e0b 12%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics [class~="bg-rose-50/60"] {
+  background-color: color-mix(in srgb, #f43f5e 12%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics :is([class~="text-emerald-700"], [class~="text-emerald-600"]) {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics [class~="text-blue-600"] {
+  color: #93c5fd !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics [class~="text-amber-600"] {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-appointment-status-analytics [class~="text-rose-600"] {
+  color: #fda4af !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page [class~="bg-white"] {
+  background-color: var(--surface-raised) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/80"], [class~="border-slate-300"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-200"]) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="bg-blue-50"], [class~="bg-blue-50/60"], [class~="bg-blue-100"]) {
+  background-color: color-mix(in srgb, #3b82f6 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="bg-purple-50"], [class~="bg-purple-50/60"]) {
+  background-color: color-mix(in srgb, #a855f7 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="bg-teal-50"], [class~="bg-teal-50/60"]) {
+  background-color: color-mix(in srgb, #14b8a6 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="bg-emerald-50"], [class~="bg-emerald-50/60"]) {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="bg-amber-50"], [class~="bg-amber-50/60"], [class~="bg-amber-100"]) {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="bg-rose-50"], [class~="bg-rose-50/60"], [class~="bg-rose-100"]) {
+  background-color: color-mix(in srgb, #f43f5e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="bg-indigo-50"], [class~="bg-indigo-50/60"]) {
+  background-color: color-mix(in srgb, #6366f1 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page [class~="bg-red-50"] {
+  background-color: color-mix(in srgb, #ef4444 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="border-blue-100"], [class~="border-blue-200"], [class~="border-blue-200/60"], [class~="border-blue-300"], [class~="border-purple-100"], [class~="border-purple-200/60"], [class~="border-teal-200/60"], [class~="border-emerald-100"], [class~="border-emerald-200"], [class~="border-emerald-200/60"], [class~="border-amber-100"], [class~="border-amber-200"], [class~="border-amber-200/60"], [class~="border-amber-300"], [class~="border-rose-100"], [class~="border-rose-200"], [class~="border-rose-200/60"], [class~="border-rose-300"], [class~="border-indigo-200"], [class~="border-indigo-200/60"], [class~="border-red-200/60"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="text-blue-700"], [class~="text-blue-600"]) {
+  color: #93c5fd !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page [class~="text-indigo-700"] {
+  color: #a5b4fc !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page [class~="text-red-700"] {
+  color: #fca5a5 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="text-purple-700"], [class~="text-purple-600"]) {
+  color: #d8b4fe !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="text-teal-700"], [class~="text-teal-600"]) {
+  color: #5eead4 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="text-emerald-700"], [class~="text-emerald-600"]) {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="text-amber-700"], [class~="text-amber-600"]) {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="text-rose-700"], [class~="text-rose-600"]) {
+  color: #fda4af !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-announcements-page :is([class~="hover:bg-slate-50"], [class~="hover:bg-slate-100"]):hover {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page [class~="bg-white"] {
+  background-color: var(--surface-raised) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/70"], [class~="border-slate-200/80"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page :is([class~="bg-slate-50"], [class~="bg-slate-50/70"], [class~="bg-slate-100"], [class~="bg-slate-200"]) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page [class~="ring-white"] {
+  --tw-ring-color: var(--surface-raised) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page :is([class~="bg-emerald-50"], [class~="bg-emerald-50/60"]) {
+  background-color: color-mix(in srgb, #22c55e 13%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page :is([class~="bg-red-50"], [class~="bg-rose-50"]) {
+  background-color: color-mix(in srgb, #f43f5e 13%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page :is([class~="border-emerald-200"], [class~="border-red-200"], [class~="border-slate-200"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page :is([class~="text-emerald-800"], [class~="text-emerald-700"], [class~="text-emerald-600"]) {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page :is([class~="text-red-800"], [class~="text-red-600"], [class~="text-rose-600"]) {
+  color: #fda4af !important;
+}
+
+:is(.dark, [data-theme="dark"]) .admin-profile-page :is([class~="hover:bg-slate-50"], [class~="hover:bg-slate-100"]):hover {
+  background-color: var(--soft-bg) !important;
+}
+

@@ -1,4 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
+import { tenantService } from "../../../services/tenantService.js";
+import { emitAdminActivityNotification } from "../../../utils/adminActivityNotifications.js";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import {
   Search,
@@ -12,12 +14,12 @@ import {
   Building2,
   Users,
   Paperclip,
-  Eye,
   Archive,
   ArchiveRestore,
-  Trash2,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Sparkles,
   FileText,
   Stethoscope,
@@ -26,201 +28,10 @@ import {
   Briefcase,
   Pill,
   Download,
-  ArchiveRestoreIcon,
+  Pencil,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
-
-const INITIAL_ANNOUNCEMENTS = [
-  {
-    id: "ANN-101",
-    title: "GlobeSlot v2.4 Platform Release & Architecture Upgrades",
-    author: "Super Admin (Alex Morgan)",
-    targetAudience: "All Tenants",
-    tenantName: "All Tenants",
-    businessName: "Platform-Wide",
-    category: "Clinics",
-    type: "Feature Release",
-    createdDate: "Nov 02, 2026",
-    publishDate: "Nov 02, 2026, 09:00 AM",
-    expiryDate: "Dec 31, 2026",
-    status: "Published",
-    priority: "Normal",
-    description:
-      "GlobeSlot v2.4 brings dedicated operational roles for platform administrators, granular permission-based route protection, and optimized multi-tenant appointment routing across all healthcare and service networks.",
-    attachment: "globeslot-v2.4-release-notes.pdf",
-    attachmentSize: "2.4 MB",
-  },
-  {
-    id: "ANN-102",
-    title: "Scheduled Neon PostgreSQL Maintenance Window",
-    author: "Super Admin (Alex Morgan)",
-    targetAudience: "All Tenants",
-    tenantName: "All Tenants",
-    businessName: "Platform-Wide",
-    category: "Hospitals",
-    type: "Maintenance Window",
-    createdDate: "Oct 28, 2026",
-    publishDate: "Nov 08, 2026, 02:00 AM",
-    expiryDate: "Nov 08, 2026, 04:00 AM",
-    status: "Scheduled",
-    priority: "High",
-    description:
-      "Planned database cluster indexing will take place on Sunday, Nov 08 at 02:00 AM UTC. Estimated duration is 15 minutes with zero expected data disruption.",
-    attachment: "maintenance-window-checklist.pdf",
-    attachmentSize: "840 KB",
-  },
-  {
-    id: "ANN-103",
-    title: "Security Advisory: Two-Factor Authentication Policy",
-    author: "Super Admin (Alex Morgan)",
-    targetAudience: "Healthcare Staff",
-    tenantName: "Apex Health Partners",
-    businessName: "Nova Dental Care",
-    category: "Clinics",
-    type: "Security Advisory",
-    createdDate: "Oct 20, 2026",
-    publishDate: "Oct 20, 2026, 10:00 AM",
-    expiryDate: "Dec 01, 2026",
-    status: "Published",
-    priority: "Urgent",
-    description:
-      "All administrative accounts operating under Global Platform Operations and assigned clinical practitioners are required to maintain active multi-factor authentication (MFA) credentials.",
-    attachment: "mfa-enrollment-guide.pdf",
-    attachmentSize: "1.2 MB",
-  },
-  {
-    id: "ANN-104",
-    title: "Emergency Network Protocol for Outpatient Admissions",
-    author: "Regional Operations (Sarah Connor)",
-    targetAudience: "Healthcare Staff",
-    tenantName: "St. Jude Medical Network",
-    businessName: "St. Jude Outpatient Hospital",
-    category: "Hospitals",
-    type: "Emergency Alert",
-    createdDate: "Nov 03, 2026",
-    publishDate: "Nov 03, 2026, 07:30 AM",
-    expiryDate: "Nov 10, 2026",
-    status: "Published",
-    priority: "Urgent",
-    description:
-      "Urgent advisory regarding temporary patient check-in protocols during hospital wing ventilation sanitation. Direct all walk-in triage through entrance 4B.",
-    attachment: "triage-protocol-2026.pdf",
-    attachmentSize: "3.1 MB",
-  },
-  {
-    id: "ANN-105",
-    title: "Draft: Holiday Operating Hours & Station Capacity Allocation",
-    author: "Operations Lead",
-    targetAudience: "All Users",
-    tenantName: "Summit Enterprise Group",
-    businessName: "Apex Auto Service Hub",
-    category: "Shops",
-    type: "Policy Update",
-    createdDate: "Nov 01, 2026",
-    publishDate: "Nov 25, 2026, 08:00 AM",
-    expiryDate: "Jan 05, 2027",
-    status: "Draft",
-    priority: "Normal",
-    description:
-      "Draft guidelines for shop station schedules, staff overtime approvals, and customer queuing allocations during the Thanksgiving and Winter holiday period.",
-    attachment: "holiday-schedule-template.xlsx",
-    attachmentSize: "520 KB",
-  },
-  {
-    id: "ANN-106",
-    title: "Prescription Syncing API Deprecation & Upgrade Path",
-    author: "API Integrations Team",
-    targetAudience: "Specific Tenants",
-    tenantName: "GreenCross Healthcare",
-    businessName: "GreenCross Pharmacy Hub",
-    category: "Pharmacies",
-    type: "Feature Release",
-    createdDate: "Oct 25, 2026",
-    publishDate: "Nov 15, 2026, 06:00 AM",
-    expiryDate: "Dec 15, 2026",
-    status: "Scheduled",
-    priority: "High",
-    description:
-      "Legacy pharmacy dispensing endpoints (v1.2) will sunset on Dec 15. All dispensary desks must update to the FHIR-compatible v2.0 endpoint by the scheduled date.",
-    attachment: "fhir-v2-migration-docs.pdf",
-    attachmentSize: "4.5 MB",
-  },
-  {
-    id: "ANN-107",
-    title: "Quarterly Compliance Audit Documentation Reminder",
-    author: "Compliance Officer",
-    targetAudience: "Specific Tenants",
-    tenantName: "Horizon Global Tech",
-    businessName: "Atlas Cloud Solutions",
-    category: "Service Desks",
-    type: "Policy Update",
-    createdDate: "Oct 15, 2026",
-    publishDate: "Oct 15, 2026, 09:00 AM",
-    expiryDate: "Oct 31, 2026",
-    status: "Archived",
-    priority: "Normal",
-    description:
-      "Reminder for enterprise IT desks to upload customer data retention certificates and SLA compliance reports for the Q3 audit cycle.",
-    attachment: "sla-compliance-checklist.docx",
-    attachmentSize: "610 KB",
-  },
-  {
-    id: "ANN-108",
-    title: "Draft: Winter Flu Vaccination Drive Booking Incentives",
-    author: "Community Health Liaison",
-    targetAudience: "End Customers",
-    tenantName: "VitalCare Diagnostics",
-    businessName: "VitalCare Labs Main",
-    category: "Clinics",
-    type: "General Broadcast",
-    createdDate: "Nov 04, 2026",
-    publishDate: "Nov 10, 2026, 09:00 AM",
-    expiryDate: "Dec 20, 2026",
-    status: "Draft",
-    priority: "Normal",
-    description:
-      "Patient advisory offering priority booking slots and complimentary consultation vouchers for families scheduling seasonal influenza vaccines.",
-    attachment: "vaccine-campaign-flyer.pdf",
-    attachmentSize: "1.8 MB",
-  },
-  {
-    id: "ANN-109",
-    title: "Front Desk Queue Optimization Best Practices",
-    author: "Customer Experience Team",
-    targetAudience: "Front Desk Operators",
-    tenantName: "Apex Health Partners",
-    businessName: "Nova Dental Care",
-    category: "Clinics",
-    type: "General Broadcast",
-    createdDate: "Oct 29, 2026",
-    publishDate: "Oct 29, 2026, 08:30 AM",
-    expiryDate: "Nov 30, 2026",
-    status: "Published",
-    priority: "Normal",
-    description:
-      "Standard operating procedures for managing check-in kiosks, handling walk-in delays, and dispatching SMS wait-time notifications to patients.",
-    attachment: "queue-management-sop.pdf",
-    attachmentSize: "920 KB",
-  },
-  {
-    id: "ANN-110",
-    title: "SMS Gateway Routing Optimization Notice",
-    author: "Platform Infrastructure",
-    targetAudience: "All Tenants",
-    tenantName: "All Tenants",
-    businessName: "Platform-Wide",
-    category: "Service Desks",
-    type: "Maintenance Window",
-    createdDate: "Oct 18, 2026",
-    publishDate: "Oct 18, 2026, 11:00 AM",
-    expiryDate: "Oct 25, 2026",
-    status: "Archived",
-    priority: "Normal",
-    description:
-      "Completed failover test on secondary Twilio SMS gateway cluster with zero message latency impact across all tenant booking notifications.",
-    attachment: null,
-    attachmentSize: null,
-  },
-];
 
 const CATEGORY_STYLES = {
   Clinics: {
@@ -299,16 +110,6 @@ const CATEGORY_FILTER_OPTIONS = [
   { value: "Pharmacies", label: "Pharmacies" },
 ];
 
-const TENANT_FILTER_OPTIONS = [
-  { value: "ALL", label: "All Tenants" },
-  { value: "Apex Health Partners", label: "Apex Health Partners" },
-  { value: "St. Jude Medical Network", label: "St. Jude Medical Network" },
-  { value: "Summit Enterprise Group", label: "Summit Enterprise Group" },
-  { value: "Horizon Global Tech", label: "Horizon Global Tech" },
-  { value: "GreenCross Healthcare", label: "GreenCross Healthcare" },
-  { value: "VitalCare Diagnostics", label: "VitalCare Diagnostics" },
-];
-
 const TYPE_FILTER_OPTIONS = [
   { value: "ALL", label: "All Announcement Types" },
   { value: "Feature Release", label: "Feature Release" },
@@ -337,16 +138,6 @@ const MODAL_AUDIENCE_OPTIONS = [
   { value: "End Customers", label: "End Customers" },
 ];
 
-const MODAL_TENANT_OPTIONS = [
-  { value: "All Tenants", label: "All Assigned Tenants" },
-  { value: "Apex Health Partners", label: "Apex Health Partners" },
-  { value: "St. Jude Medical Network", label: "St. Jude Medical Network" },
-  { value: "Summit Enterprise Group", label: "Summit Enterprise Group" },
-  { value: "Horizon Global Tech", label: "Horizon Global Tech" },
-  { value: "GreenCross Healthcare", label: "GreenCross Healthcare" },
-  { value: "VitalCare Diagnostics", label: "VitalCare Diagnostics" },
-];
-
 const MODAL_CATEGORY_OPTIONS = [
   { value: "Clinics", label: "Clinics" },
   { value: "Hospitals", label: "Hospitals" },
@@ -355,8 +146,30 @@ const MODAL_CATEGORY_OPTIONS = [
   { value: "Pharmacies", label: "Pharmacies" },
 ];
 
+function toDatetimeLocal(date) {
+  if (!date) return "";
+  try {
+    const d = new Date(date);
+    if (isNaN(d.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  } catch {
+    return "";
+  }
+}
+
 export default function AdminAnnouncementsPage() {
-  const [announcements, setAnnouncements] = useState(INITIAL_ANNOUNCEMENTS);
+  const [announcements, setAnnouncements] = useState([]);
+  const [summary, setSummary] = useState({
+    total: 0,
+    published: 0,
+    scheduled: 0,
+    drafts: 0,
+    archived: 0,
+  });
+  const [availableTenants, setAvailableTenants] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
 
   const [announcementSearch, setAnnouncementSearch] = useState("");
@@ -366,10 +179,14 @@ export default function AdminAnnouncementsPage() {
   const [tenantFilter, setTenantFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalFiltered, setTotalFiltered] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const pageSize = 6;
 
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingAnnouncement, setEditingAnnouncement] = useState(null);
   const [previewAnnouncement, setPreviewAnnouncement] = useState(null);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
 
   const [formTitle, setFormTitle] = useState("");
   const [formDescription, setFormDescription] = useState("");
@@ -379,8 +196,12 @@ export default function AdminAnnouncementsPage() {
   const [formBusiness, setFormBusiness] = useState("Platform-Wide");
   const [formCategory, setFormCategory] = useState("Clinics");
   const [formPriority, setFormPriority] = useState("Normal");
-  const [formPublishDate, setFormPublishDate] = useState("2026-11-04T19:00");
-  const [formExpiryDate, setFormExpiryDate] = useState("2026-12-04T23:59");
+  const [formPublishDate, setFormPublishDate] = useState(() => toDatetimeLocal(new Date()));
+  const [formExpiryDate, setFormExpiryDate] = useState(() => {
+    const future = new Date();
+    future.setDate(future.getDate() + 30);
+    return toDatetimeLocal(future);
+  });
   const [formAttachmentName, setFormAttachmentName] = useState("");
   const [formAttachmentSize, setFormAttachmentSize] = useState("");
 
@@ -389,54 +210,99 @@ export default function AdminAnnouncementsPage() {
     setTimeout(() => setToastMessage(""), 3500);
   };
 
-  const summary = useMemo(() => {
-    return {
-      total: announcements.length,
-      published: announcements.filter((a) => a.status === "Published").length,
-      scheduled: announcements.filter((a) => a.status === "Scheduled").length,
-      drafts: announcements.filter((a) => a.status === "Draft").length,
-      archived: announcements.filter((a) => a.status === "Archived").length,
-    };
-  }, [announcements]);
+  const tenantFilterOptions = useMemo(() => {
+    return [
+      { value: "ALL", label: "All Tenants" },
+      ...availableTenants.map((t) => ({ value: t.name, label: t.name })),
+    ];
+  }, [availableTenants]);
 
-  const filteredAnnouncements = useMemo(() => {
-    return announcements.filter((item) => {
-      if (statusFilter !== "ALL" && item.status !== statusFilter) return false;
-      if (audienceFilter !== "ALL" && item.targetAudience !== audienceFilter)
-        return false;
-      if (categoryFilter !== "ALL" && item.category !== categoryFilter)
-        return false;
-      if (tenantFilter !== "ALL" && item.tenantName !== tenantFilter)
-        return false;
-      if (typeFilter !== "ALL" && item.type !== typeFilter) return false;
-      if (announcementSearch.trim()) {
-        const q = announcementSearch.toLowerCase();
-        const inTitle = item.title.toLowerCase().includes(q);
-        const inDesc = item.description.toLowerCase().includes(q);
-        const inTenant = item.tenantName.toLowerCase().includes(q);
-        const inBusiness = item.businessName.toLowerCase().includes(q);
-        if (!inTitle && !inDesc && !inTenant && !inBusiness) return false;
+  const modalTenantOptions = useMemo(() => {
+    return [
+      { value: "All Tenants", label: "All Assigned Tenants" },
+      ...availableTenants.map((t) => ({ value: t.name, label: t.name })),
+    ];
+  }, [availableTenants]);
+
+  const fetchTenants = useCallback(async () => {
+    try {
+      const res = await tenantService.getAdminAnnouncementTenants();
+      const list = res.data?.tenants || res.data?.data || [];
+      setAvailableTenants(list);
+    } catch {
+      // Fallback silently
+    }
+  }, []);
+
+  const fetchAnnouncements = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const params = {
+        search: announcementSearch.trim() || undefined,
+        status: statusFilter !== "ALL" ? statusFilter : undefined,
+        audience: audienceFilter !== "ALL" ? audienceFilter : undefined,
+        tenant: tenantFilter !== "ALL" ? tenantFilter : undefined,
+        category: categoryFilter !== "ALL" ? categoryFilter : undefined,
+        type: typeFilter !== "ALL" ? typeFilter : undefined,
+        page: currentPage,
+        limit: pageSize,
+      };
+
+      const res = await tenantService.getAdminAnnouncements(params);
+      const data = res.data || {};
+      setAnnouncements(data.announcements || []);
+      if (data.summary) {
+        setSummary(data.summary);
       }
-      return true;
-    });
+      if (data.pagination) {
+        setTotalFiltered(data.pagination.total ?? 0);
+        setTotalPages(data.pagination.totalPages ?? 1);
+      }
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to load announcements.");
+    } finally {
+      setIsLoading(false);
+    }
   }, [
-    announcements,
+    announcementSearch,
     statusFilter,
     audienceFilter,
-    categoryFilter,
     tenantFilter,
+    categoryFilter,
     typeFilter,
-    announcementSearch,
+    currentPage,
+    pageSize,
   ]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredAnnouncements.length / pageSize),
+  useEffect(() => {
+    let isCancelled = false;
+    Promise.resolve().then(() => {
+      if (!isCancelled) {
+        fetchTenants();
+      }
+    });
+    return () => {
+      isCancelled = true;
+    };
+  }, [fetchTenants]);
+
+  useEffect(() => {
+    let isCancelled = false;
+    Promise.resolve().then(() => {
+      if (!isCancelled) {
+        fetchAnnouncements();
+      }
+    });
+    return () => {
+      isCancelled = true;
+    };
+  }, [fetchAnnouncements]);
+
+  const totalPagesCount = Math.max(1, totalPages);
+  const visiblePageNumbers = Array.from(
+    { length: Math.min(2, totalPagesCount) },
+    (_, index) => Math.min(currentPage, Math.max(totalPagesCount - 1, 1)) + index,
   );
-  const paginatedAnnouncements = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredAnnouncements.slice(start, start + pageSize);
-  }, [filteredAnnouncements, currentPage]);
 
   const hasActiveAnnouncementFilters =
     statusFilter !== "ALL" ||
@@ -456,7 +322,43 @@ export default function AdminAnnouncementsPage() {
     setCurrentPage(1);
   };
 
-  const handleCreateAnnouncement = (targetStatus = "Published") => {
+  const handleOpenCreateModal = () => {
+    setEditingAnnouncement(null);
+    setFormTitle("");
+    setFormDescription("");
+    setFormType("General Broadcast");
+    setFormAudience("All Tenants");
+    setFormTenant("All Tenants");
+    setFormBusiness("Platform-Wide");
+    setFormCategory("Clinics");
+    setFormPriority("Normal");
+    setFormPublishDate(toDatetimeLocal(new Date()));
+    const future = new Date();
+    future.setDate(future.getDate() + 30);
+    setFormExpiryDate(toDatetimeLocal(future));
+    setFormAttachmentName("");
+    setFormAttachmentSize("");
+    setShowCreateModal(true);
+  };
+
+  const handleOpenEditModal = (item) => {
+    setEditingAnnouncement(item);
+    setFormTitle(item.title || "");
+    setFormDescription(item.description || item.content || "");
+    setFormType(item.type || "General Broadcast");
+    setFormAudience(item.targetAudience || "All Tenants");
+    setFormTenant(item.tenantName || "All Tenants");
+    setFormBusiness(item.businessName || "Platform-Wide");
+    setFormCategory(item.category || "Clinics");
+    setFormPriority(item.priority || "Normal");
+    setFormPublishDate(item.scheduledAt ? toDatetimeLocal(item.scheduledAt) : toDatetimeLocal(new Date()));
+    setFormExpiryDate(item.expiresAt ? toDatetimeLocal(item.expiresAt) : "");
+    setFormAttachmentName(item.attachment || "");
+    setFormAttachmentSize(item.attachmentSize || "");
+    setShowCreateModal(true);
+  };
+
+  const handleSaveAnnouncement = async (targetStatus = "Published") => {
     if (!formTitle.trim()) {
       showToast("Please enter an announcement title.");
       return;
@@ -466,107 +368,168 @@ export default function AdminAnnouncementsPage() {
       return;
     }
 
-    const nextId = "ANN-" + String(Math.floor(100 + Math.random() * 900));
-    const now = new Date();
-    const createdStr = now.toLocaleDateString("en-US", {
-      month: "short",
-      day: "2-digit",
-      year: "numeric",
-    });
-    const publishDateObj = new Date(formPublishDate);
-    const pubStr =
-      publishDateObj.toLocaleDateString("en-US", {
-        month: "short",
-        day: "2-digit",
-        year: "numeric",
-      }) +
-      ", " +
-      publishDateObj.toLocaleTimeString("en-US", {
-        hour: "2-digit",
-        minute: "2-digit",
+    try {
+      setIsSubmitting(true);
+      const publishDateObj = formPublishDate ? new Date(formPublishDate) : new Date();
+      const expiryDateObj = formExpiryDate ? new Date(formExpiryDate) : null;
+
+      let finalStatus = targetStatus;
+      if (targetStatus === "Published" && publishDateObj > new Date()) {
+        finalStatus = "Scheduled";
+      }
+
+      const payload = {
+        title: formTitle.trim(),
+        description: formDescription.trim(),
+        content: formDescription.trim(),
+        type: formType,
+        targetAudience: formAudience,
+        audience: formAudience,
+        tenantName: formTenant,
+        tenant: formTenant,
+        businessName: formBusiness,
+        business: formBusiness,
+        category: formCategory,
+        priority: formPriority,
+        publishDate: publishDateObj.toISOString(),
+        scheduledAt: publishDateObj.toISOString(),
+        expiryDate: expiryDateObj ? expiryDateObj.toISOString() : null,
+        expiresAt: expiryDateObj ? expiryDateObj.toISOString() : null,
+        attachment: formAttachmentName.trim() || null,
+        attachmentSize: formAttachmentSize.trim() || null,
+        status: finalStatus,
+      };
+
+      if (editingAnnouncement) {
+        await tenantService.updateAdminAnnouncement(editingAnnouncement.id, payload);
+        showToast("Announcement updated successfully.");
+        emitAdminActivityNotification({
+          title: "Announcement updated",
+          message: `“${payload.title}” was updated.`,
+          actionUrl: "/admin/announcements",
+          entityType: "ANNOUNCEMENT",
+          category: "Admin Activity",
+          severity: "success",
+        });
+      } else {
+        const res = await tenantService.createAdminAnnouncement(payload);
+        const code = res.data?.announcement?.id || res.data?.announcement?.announcementCode || "Notice";
+        showToast(`Announcement ${code} created successfully (${finalStatus}).`);
+        emitAdminActivityNotification({
+          title: `Announcement ${finalStatus.toLowerCase()}`,
+          message: `“${payload.title}” was ${finalStatus.toLowerCase()}.`,
+          actionUrl: "/admin/announcements",
+          entityType: "ANNOUNCEMENT",
+          category: "Admin Activity",
+          severity: "success",
+        });
+      }
+
+      setShowCreateModal(false);
+      setEditingAnnouncement(null);
+      await fetchAnnouncements();
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to save announcement.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleToggleArchive = async (announcementId) => {
+    try {
+      const res = await tenantService.toggleArchiveAdminAnnouncement(announcementId);
+      const updated = res.data?.announcement;
+      const nextStatus = updated?.status || "Updated";
+      showToast("Announcement status updated.");
+
+      setAnnouncements((prev) =>
+        prev.map((item) => (item.id === announcementId ? { ...item, status: nextStatus } : item))
+      );
+
+      if (previewAnnouncement?.id === announcementId) {
+        setPreviewAnnouncement((prev) => (prev ? { ...prev, status: nextStatus } : null));
+      }
+
+      emitAdminActivityNotification({
+        title: `Announcement ${nextStatus.toLowerCase()}`,
+        message: `“${updated?.title || announcementId}” was ${nextStatus.toLowerCase()}.`,
+        actionUrl: "/admin/announcements",
+        entityType: "ANNOUNCEMENT",
+        category: "Admin Activity",
+        severity: "success",
       });
 
-    const expDateObj = new Date(formExpiryDate);
-    const expStr = expDateObj.toLocaleDateString("en-US", {
-      month: "short",
-      day: "2-digit",
-      year: "numeric",
-    });
-
-    let finalStatus = targetStatus;
-    if (targetStatus === "Published" && publishDateObj > now) {
-      finalStatus = "Scheduled";
+      await fetchAnnouncements();
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to update announcement status.");
     }
-
-    const newEntry = {
-      id: nextId,
-      title: formTitle.trim(),
-      author: "Admin (Current Session)",
-      targetAudience: formAudience,
-      tenantName: formTenant,
-      businessName: formBusiness,
-      category: formCategory,
-      type: formType,
-      createdDate: createdStr,
-      publishDate: pubStr,
-      expiryDate: expStr,
-      status: finalStatus,
-      priority: formPriority,
-      description: formDescription.trim(),
-      attachment: formAttachmentName.trim() ? formAttachmentName.trim() : null,
-      attachmentSize: formAttachmentSize.trim()
-        ? formAttachmentSize.trim()
-        : null,
-    };
-
-    setAnnouncements([newEntry, ...announcements]);
-    setShowCreateModal(false);
-    setFormTitle("");
-    setFormDescription("");
-    setFormAttachmentName("");
-    setFormAttachmentSize("");
-    setCurrentPage(1);
-    showToast(
-      "Announcement " + nextId + " created successfully (" + finalStatus + ").",
-    );
   };
 
-  const handleToggleArchive = (announcementId) => {
-    setAnnouncements((prev) =>
-      prev.map((item) => {
-        if (item.id === announcementId) {
-          const nextStatus =
-            item.status === "Archived" ? "Published" : "Archived";
-          return { ...item, status: nextStatus };
-        }
-        return item;
-      }),
-    );
-    if (previewAnnouncement?.id === announcementId) {
-      setPreviewAnnouncement((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: prev.status === "Archived" ? "Published" : "Archived",
-            }
-          : null,
-      );
+  const handlePublishAnnouncement = async (announcementId) => {
+    try {
+      setIsSubmitting(true);
+      const res = await tenantService.publishAdminAnnouncement(announcementId);
+      const updated = res.data?.announcement || res.data?.data;
+      const nextStatus = updated?.status || "Published";
+
+      if (updated) {
+        setAnnouncements((prev) =>
+          prev.map((item) => item.id === announcementId ? { ...item, ...updated } : item)
+        );
+        setPreviewAnnouncement((prev) =>
+          prev?.id === announcementId ? { ...prev, ...updated } : prev
+        );
+      }
+
+      showToast(nextStatus === "Published" ? "Announcement published." : `Announcement is ${nextStatus.toLowerCase()}.`);
+      emitAdminActivityNotification({
+        title: `Announcement ${nextStatus.toLowerCase()}`,
+        message: `“${updated?.title || previewAnnouncement?.title || announcementId}” was ${nextStatus.toLowerCase()}.`,
+        actionUrl: "/admin/announcements",
+        entityType: "ANNOUNCEMENT",
+        category: "Admin Activity",
+        severity: "success",
+      });
+
+      await fetchAnnouncements();
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to publish announcement.");
+    } finally {
+      setIsSubmitting(false);
     }
-    showToast("Announcement status updated.");
   };
 
-  const handleDeleteAnnouncement = (announcementId) => {
-    setAnnouncements((prev) =>
-      prev.filter((item) => item.id !== announcementId),
-    );
-    if (previewAnnouncement?.id === announcementId) {
-      setPreviewAnnouncement(null);
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetId) return;
+    try {
+      setIsSubmitting(true);
+      await tenantService.deleteAdminAnnouncement(deleteTargetId);
+      showToast("Announcement removed from registry.");
+
+      if (previewAnnouncement?.id === deleteTargetId) {
+        setPreviewAnnouncement(null);
+      }
+      setDeleteTargetId(null);
+
+      emitAdminActivityNotification({
+        title: "Announcement deleted",
+        message: `Announcement ${deleteTargetId} was removed.`,
+        actionUrl: "/admin/announcements",
+        entityType: "ANNOUNCEMENT",
+        category: "Admin Activity",
+        severity: "success",
+      });
+
+      await fetchAnnouncements();
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to delete announcement.");
+    } finally {
+      setIsSubmitting(false);
     }
-    showToast("Announcement removed from registry.");
   };
 
   return (
-    <div className="space-y-6">
+    <div className="admin-announcements-page space-y-6">
       {toastMessage && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 text-white shadow-xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -596,8 +559,16 @@ export default function AdminAnnouncementsPage() {
         <div className="flex items-center gap-2.5 self-start sm:self-auto">
           <button
             type="button"
-            onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+            onClick={fetchAnnouncements}
+            className="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer shadow-2xs"
+            title="Refresh announcements"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin text-blue-600" : ""}`} />
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenCreateModal}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Create Announcement</span>
@@ -713,9 +684,9 @@ export default function AdminAnnouncementsPage() {
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col justify-between">
         <div>
-          <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-              <div className="relative flex-1 min-w-55 max-w-xs">
+          <div className="p-4 border-b border-slate-100 flex flex-nowrap items-center gap-4 min-w-0 relative z-20">
+            <div className="grid flex-1 min-w-0 grid-cols-[minmax(0,1.8fr)_repeat(5,minmax(0,1fr))] items-center gap-3">
+              <div className="relative min-w-0">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -725,7 +696,7 @@ export default function AdminAnnouncementsPage() {
                     setAnnouncementSearch(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="h-8.5 w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400 transition-all"
+                  className="h-8.5 w-full min-w-0 pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 text-slate-900 placeholder:text-slate-400 transition-all"
                 />
               </div>
 
@@ -737,7 +708,8 @@ export default function AdminAnnouncementsPage() {
                   setCurrentPage(1);
                 }}
                 options={STATUS_FILTER_OPTIONS}
-                buttonClassName="h-8.5 text-xs rounded-xl"
+                className="w-full min-w-0"
+                buttonClassName="w-full h-8.5 text-xs rounded-xl"
               />
 
               <ThemedSelect
@@ -748,7 +720,8 @@ export default function AdminAnnouncementsPage() {
                   setCurrentPage(1);
                 }}
                 options={AUDIENCE_FILTER_OPTIONS}
-                buttonClassName="h-8.5 text-xs rounded-xl"
+                className="w-full min-w-0"
+                buttonClassName="w-full h-8.5 text-xs rounded-xl"
               />
 
               <ThemedSelect
@@ -758,8 +731,9 @@ export default function AdminAnnouncementsPage() {
                   setTenantFilter(val);
                   setCurrentPage(1);
                 }}
-                options={TENANT_FILTER_OPTIONS}
-                buttonClassName="h-8.5 text-xs rounded-xl"
+                options={tenantFilterOptions}
+                className="w-full min-w-0"
+                buttonClassName="w-full h-8.5 text-xs rounded-xl"
               />
 
               <ThemedSelect
@@ -770,7 +744,8 @@ export default function AdminAnnouncementsPage() {
                   setCurrentPage(1);
                 }}
                 options={TYPE_FILTER_OPTIONS}
-                buttonClassName="h-8.5 text-xs rounded-xl"
+                className="w-full min-w-0"
+                buttonClassName="w-full h-8.5 text-xs rounded-xl"
               />
 
               <ThemedSelect
@@ -781,11 +756,12 @@ export default function AdminAnnouncementsPage() {
                   setCurrentPage(1);
                 }}
                 options={CATEGORY_FILTER_OPTIONS}
-                buttonClassName="h-8.5 text-xs rounded-xl"
+                className="w-full min-w-0"
+                buttonClassName="w-full h-8.5 text-xs rounded-xl"
               />
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               {hasActiveAnnouncementFilters && (
                 <button
                   type="button"
@@ -808,17 +784,24 @@ export default function AdminAnnouncementsPage() {
                   <th className="px-4 py-3">Tenant / Business</th>
                   <th className="px-4 py-3">Announcement Type</th>
                   <th className="px-4 py-3">Created Date</th>
-                  <th className="px-4 py-3">Publish Date</th>
                   <th className="px-4 py-3">Expiry Date</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
-                {paginatedAnnouncements.length === 0 ? (
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-16 text-center text-slate-400">
+                      <div className="flex flex-col items-center justify-center max-w-xs mx-auto space-y-2">
+                        <Loader2 className="w-7 h-7 text-blue-600 animate-spin" />
+                        <span className="font-semibold text-slate-600">Loading registry...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : announcements.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={9}
+                      colSpan={7}
                       className="px-4 py-12 text-center text-slate-400"
                     >
                       <div className="flex flex-col items-center justify-center max-w-xs mx-auto">
@@ -843,7 +826,7 @@ export default function AdminAnnouncementsPage() {
                     </td>
                   </tr>
                 ) : (
-                  paginatedAnnouncements.map((item) => {
+                  announcements.map((item) => {
                     const typeConfig =
                       TYPE_STYLES[item.type] ||
                       TYPE_STYLES["General Broadcast"];
@@ -877,29 +860,22 @@ export default function AdminAnnouncementsPage() {
                     return (
                       <tr
                         key={item.id}
-                        className="hover:bg-slate-50/80 transition-colors group"
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Open announcement: ${item.title}`}
+                        onClick={() => setPreviewAnnouncement(item)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            setPreviewAnnouncement(item);
+                          }
+                        }}
+                        className="hover:bg-slate-50/80 transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
                       >
                         <td className="px-4 py-3.5 max-w-xs">
-                          <div className="flex flex-col">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                                {item.title}
-                              </span>
-                              {item.priority === "Urgent" && (
-                                <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
-                                  Urgent
-                                </span>
-                              )}
-                              {item.priority === "High" && (
-                                <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">
-                                  High
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
-                              {item.description}
-                            </span>
-                          </div>
+                          <span className="font-bold text-slate-900 group-hover:text-brand-600 transition-colors">
+                            {item.title}
+                          </span>
                         </td>
 
                         <td className="px-4 py-3.5 whitespace-nowrap">
@@ -947,10 +923,6 @@ export default function AdminAnnouncementsPage() {
                           {item.createdDate}
                         </td>
 
-                        <td className="px-4 py-3.5 whitespace-nowrap text-slate-700 font-medium">
-                          {item.publishDate}
-                        </td>
-
                         <td className="px-4 py-3.5 whitespace-nowrap text-slate-500">
                           {item.expiryDate}
                         </td>
@@ -971,42 +943,6 @@ export default function AdminAnnouncementsPage() {
                           </span>
                         </td>
 
-                        <td className="px-4 py-3.5 whitespace-nowrap text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setPreviewAnnouncement(item)}
-                              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition-colors cursor-pointer"
-                              title="Preview Announcement"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleArchive(item.id)}
-                              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-amber-600 hover:bg-slate-50 transition-colors cursor-pointer"
-                              title={
-                                item.status === "Archived"
-                                  ? "Unarchive"
-                                  : "Archive"
-                              }
-                            >
-                              {item.status === "Archived" ? (
-                                <ArchiveRestoreIcon className="w-3.5 h-3.5 text-emerald-600" />
-                              ) : (
-                                <Archive className="w-3.5 h-3.5" />
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteAnnouncement(item.id)}
-                              className="p-1.5 rounded-lg border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                              title="Delete Announcement"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
                       </tr>
                     );
                   })
@@ -1020,22 +956,32 @@ export default function AdminAnnouncementsPage() {
           <div>
             Showing{" "}
             <span className="font-semibold text-slate-800">
-              {filteredAnnouncements.length === 0
+              {totalFiltered === 0
                 ? 0
                 : (currentPage - 1) * pageSize + 1}
             </span>{" "}
             to{" "}
             <span className="font-semibold text-slate-800">
-              {Math.min(currentPage * pageSize, filteredAnnouncements.length)}
+              {Math.min(currentPage * pageSize, totalFiltered)}
             </span>{" "}
             of{" "}
             <span className="font-semibold text-slate-800">
-              {filteredAnnouncements.length}
+              {totalFiltered}
             </span>{" "}
             announcements
           </div>
 
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="First page"
+              title="First page"
+              disabled={currentPage <= 1}
+              onClick={() => setCurrentPage(1)}
+              className="p-1.5 rounded-lg border border-slate-200 hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer text-slate-600"
+            >
+              <ChevronsLeft className="w-4 h-4" />
+            </button>
             <button
               type="button"
               disabled={currentPage === 1}
@@ -1044,16 +990,38 @@ export default function AdminAnnouncementsPage() {
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="px-2 font-medium text-slate-700">
-              {currentPage} of {totalPages}
-            </span>
+            {visiblePageNumbers.map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                aria-current={currentPage === pageNumber ? "page" : undefined}
+                onClick={() => setCurrentPage(pageNumber)}
+                className={`w-8 h-8 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                  currentPage === pageNumber
+                    ? "bg-brand-600 text-white border-brand-600"
+                    : "border-slate-200 text-slate-700 hover:bg-white"
+                }`}
+              >
+                {pageNumber}
+              </button>
+            ))}
             <button
               type="button"
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPagesCount}
+              onClick={() => setCurrentPage((p) => Math.min(totalPagesCount, p + 1))}
               className="p-1.5 rounded-lg border border-slate-200 hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer text-slate-600"
             >
               <ChevronRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="Last page"
+              title="Last page"
+              disabled={currentPage >= totalPagesCount}
+              onClick={() => setCurrentPage(totalPagesCount)}
+              className="p-1.5 rounded-lg border border-slate-200 hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer text-slate-600"
+            >
+              <ChevronsRight className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -1069,7 +1037,7 @@ export default function AdminAnnouncementsPage() {
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 text-base">
-                    Create New Announcement
+                    {editingAnnouncement ? "Edit Announcement" : "Create New Announcement"}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Compose a broadcast notification for tenant networks,
@@ -1079,7 +1047,10 @@ export default function AdminAnnouncementsPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setShowCreateModal(false)}
+                onClick={() => {
+                  setShowCreateModal(false);
+                  setEditingAnnouncement(null);
+                }}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -1096,7 +1067,7 @@ export default function AdminAnnouncementsPage() {
                   placeholder="e.g. Scheduled System Upgrade & Maintenance Window"
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
-                  className="w-full h-9 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
+                  className="w-full h-9 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 text-slate-900 placeholder:text-slate-400"
                 />
               </div>
 
@@ -1110,7 +1081,7 @@ export default function AdminAnnouncementsPage() {
                   placeholder="Enter detailed announcement message, action items, or maintenance window expectations..."
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
-                  className="w-full p-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400 leading-relaxed"
+                  className="w-full p-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 text-slate-900 placeholder:text-slate-400 leading-relaxed"
                 />
               </div>
 
@@ -1151,21 +1122,15 @@ export default function AdminAnnouncementsPage() {
                     value={formTenant}
                     onChange={(val) => {
                       setFormTenant(val);
-                      if (val === "Apex Health Partners")
-                        setFormBusiness("Nova Dental Care");
-                      else if (val === "St. Jude Medical Network")
-                        setFormBusiness("St. Jude Outpatient Hospital");
-                      else if (val === "Summit Enterprise Group")
-                        setFormBusiness("Apex Auto Service Hub");
-                      else if (val === "Horizon Global Tech")
-                        setFormBusiness("Atlas Cloud Solutions");
-                      else if (val === "GreenCross Healthcare")
-                        setFormBusiness("GreenCross Pharmacy Hub");
-                      else if (val === "VitalCare Diagnostics")
-                        setFormBusiness("VitalCare Labs Main");
-                      else setFormBusiness("Platform-Wide");
+                      const matched = availableTenants.find((t) => t.name === val);
+                      if (matched) {
+                        setFormBusiness(matched.name);
+                        setFormCategory(matched.category || "Clinics");
+                      } else {
+                        setFormBusiness("Platform-Wide");
+                      }
                     }}
-                    options={MODAL_TENANT_OPTIONS}
+                    options={modalTenantOptions}
                     className="w-full"
                     buttonClassName="w-full h-9 justify-between"
                     menuClassName="w-full"
@@ -1221,7 +1186,7 @@ export default function AdminAnnouncementsPage() {
                     type="datetime-local"
                     value={formPublishDate}
                     onChange={(e) => setFormPublishDate(e.target.value)}
-                    className="w-full h-9 px-3 text-xs rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full h-9 px-3 text-xs rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600"
                   />
                 </div>
 
@@ -1233,7 +1198,7 @@ export default function AdminAnnouncementsPage() {
                     type="datetime-local"
                     value={formExpiryDate}
                     onChange={(e) => setFormExpiryDate(e.target.value)}
-                    className="w-full h-9 px-3 text-xs rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full h-9 px-3 text-xs rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600"
                   />
                 </div>
 
@@ -1251,7 +1216,7 @@ export default function AdminAnnouncementsPage() {
                         if (!formAttachmentSize && e.target.value)
                           setFormAttachmentSize("1.4 MB");
                       }}
-                      className="w-full h-9 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
+                      className="w-full h-9 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 text-slate-900 placeholder:text-slate-400"
                     />
                     <label className="h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer shrink-0">
                       <Paperclip className="w-3.5 h-3.5" />
@@ -1277,8 +1242,12 @@ export default function AdminAnnouncementsPage() {
             <div className="flex items-center justify-between pt-3 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => setShowCreateModal(false)}
+                onClick={() => {
+                  setShowCreateModal(false);
+                  setEditingAnnouncement(null);
+                }}
                 className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                disabled={isSubmitting}
               >
                 Cancel
               </button>
@@ -1286,18 +1255,24 @@ export default function AdminAnnouncementsPage() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => handleCreateAnnouncement("Draft")}
-                  className="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+                  onClick={() => handleSaveAnnouncement("Draft")}
+                  className="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  disabled={isSubmitting}
                 >
                   Save as Draft
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleCreateAnnouncement("Published")}
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5"
+                  onClick={() => handleSaveAnnouncement("Published")}
+                  className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                  disabled={isSubmitting}
                 >
-                  <Megaphone className="w-3.5 h-3.5" />
-                  <span>Publish Announcement</span>
+                  {isSubmitting ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Megaphone className="w-3.5 h-3.5" />
+                  )}
+                  <span>{editingAnnouncement ? "Update Announcement" : "Publish Announcement"}</span>
                 </button>
               </div>
             </div>
@@ -1443,29 +1418,91 @@ export default function AdminAnnouncementsPage() {
             </div>
 
             <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => handleToggleArchive(previewAnnouncement.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
-              >
-                {previewAnnouncement.status === "Archived" ? (
-                  <ArchiveRestore className="w-3.5 h-3.5 text-emerald-600" />
-                ) : (
-                  <Archive className="w-3.5 h-3.5 text-slate-400" />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleToggleArchive(previewAnnouncement.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                >
+                  {previewAnnouncement.status === "Archived" ? (
+                    <ArchiveRestore className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <Archive className="w-3.5 h-3.5 text-slate-400" />
+                  )}
+                  <span>
+                    {previewAnnouncement.status === "Archived"
+                      ? "Restore to Active"
+                      : "Archive Announcement"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const toEdit = previewAnnouncement;
+                    setPreviewAnnouncement(null);
+                    handleOpenEditModal(toEdit);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-indigo-700 hover:bg-indigo-50 text-xs font-semibold cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Edit</span>
+                </button>
+                {["Draft", "Scheduled"].includes(previewAnnouncement.status) && (
+                  <button
+                    type="button"
+                    onClick={() => handlePublishAnnouncement(previewAnnouncement.id)}
+                    disabled={isSubmitting}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Megaphone className="w-3.5 h-3.5" />}
+                    <span>Publish</span>
+                  </button>
                 )}
-                <span>
-                  {previewAnnouncement.status === "Archived"
-                    ? "Restore to Active"
-                    : "Archive Announcement"}
-                </span>
-              </button>
+              </div>
 
               <button
                 type="button"
                 onClick={() => setPreviewAnnouncement(null)}
-                className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold cursor-pointer"
               >
                 Close Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteTargetId && (
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-5 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="font-bold text-slate-900 text-sm">Delete Announcement</h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Are you sure you want to delete this announcement? This action cannot be undone.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setDeleteTargetId(null)}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                disabled={isSubmitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-2xs cursor-pointer flex items-center gap-1.5"
+                disabled={isSubmitting}
+              >
+                {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Confirm Delete</span>
               </button>
             </div>
           </div>

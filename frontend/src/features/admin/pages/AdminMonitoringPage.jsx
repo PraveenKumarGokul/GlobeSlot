@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import appointmentService from "../../../services/appointmentService.js";
 import {
@@ -18,259 +18,17 @@ import {
   Download,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Sparkles,
-  ArrowUpDown,
   Stethoscope,
   ShoppingBag,
   Activity,
   Pill,
-  Briefcase
+  Briefcase,
+  Loader2,
+  AlertCircle
 } from "lucide-react";
-
-const INITIAL_APPOINTMENTS = [
-  {
-    id: "APT-9101",
-    customerName: "Alex Morgan",
-    customerEmail: "alex.morgan@example.com",
-    customerPhone: "+1 (555) 234-8901",
-    businessName: "Nova Dental Care",
-    category: "Clinics",
-    serviceName: "Routine Dental Cleaning & Exam",
-    assignedStaff: "Dr. Kevin Zhao",
-    staffRole: "Lead Dental Surgeon",
-    appointmentDate: "Nov 04, 2026",
-    time: "09:30 AM - 10:15 AM",
-    duration: "45 mins",
-    bookingStatus: "Confirmed",
-    location: "Downtown Clinic, Floor 3, Suite 302",
-    price: "$85.00",
-    paymentStatus: "Paid",
-    paymentMethod: "Visa ending in 4128",
-    notes: "Patient requests fluoride treatment if covered by standard booking.",
-    history: [
-      { action: "Booking Created", time: "Oct 28, 2026, 04:15 PM", actor: "Alex Morgan (Customer Portal)" },
-      { action: "Payment Settled", time: "Oct 28, 2026, 04:16 PM", actor: "Stripe Payment Gateway" },
-      { action: "Provider Confirmed", time: "Oct 29, 2026, 09:00 AM", actor: "Dr. Kevin Zhao" }
-    ]
-  },
-  {
-    id: "APT-9102",
-    customerName: "Sarah Connor",
-    customerEmail: "sarah.connor@example.com",
-    customerPhone: "+1 (555) 345-6712",
-    businessName: "St. Jude Outpatient Hospital",
-    category: "Hospitals",
-    serviceName: "Diagnostic Cardiology Consultation",
-    assignedStaff: "Dr. Robert Sterling",
-    staffRole: "Chief Cardiologist",
-    appointmentDate: "Nov 04, 2026",
-    time: "10:30 AM - 11:30 AM",
-    duration: "60 mins",
-    bookingStatus: "Pending",
-    location: "Pavilion A, Cardiology Wing, Room 104",
-    price: "$150.00",
-    paymentStatus: "Authorized",
-    paymentMethod: "Mastercard ending in 8820",
-    notes: "Referral from general physician Dr. Eleanor Vance.",
-    history: [
-      { action: "Booking Created", time: "Nov 01, 2026, 11:20 AM", actor: "Sarah Connor (Patient App)" },
-      { action: "Awaiting Staff Acceptance", time: "Nov 01, 2026, 11:20 AM", actor: "System Daemon" }
-    ]
-  },
-  {
-    id: "APT-9103",
-    customerName: "David Miller",
-    customerEmail: "david.m@example.com",
-    customerPhone: "+1 (555) 890-1234",
-    businessName: "Apex Auto Service Desk",
-    category: "Shops",
-    serviceName: "Vehicle Diagnostic & Brake Inspection",
-    assignedStaff: "Trevor Vance",
-    staffRole: "Senior Master Technician",
-    appointmentDate: "Nov 04, 2026",
-    time: "11:00 AM - 12:00 PM",
-    duration: "60 mins",
-    bookingStatus: "Completed",
-    location: "Bay 4, Central Automotive Hub",
-    price: "$120.00",
-    paymentStatus: "Paid",
-    paymentMethod: "Apple Pay",
-    notes: "Customer reported slight brake squeal at low speeds.",
-    history: [
-      { action: "Booking Created", time: "Oct 30, 2026, 02:00 PM", actor: "David Miller" },
-      { action: "Staff Checked-In", time: "Nov 04, 2026, 10:55 AM", actor: "Trevor Vance" },
-      { action: "Service Completed", time: "Nov 04, 2026, 11:58 AM", actor: "Trevor Vance" }
-    ]
-  },
-  {
-    id: "APT-9104",
-    customerName: "Maya Patel",
-    customerEmail: "maya.patel@example.com",
-    customerPhone: "+1 (555) 789-0123",
-    businessName: "Atlas IT Service Desk",
-    category: "Service Desks",
-    serviceName: "Enterprise SSO Integration Setup",
-    assignedStaff: "Alicia Zhang",
-    staffRole: "Solutions Architect",
-    appointmentDate: "Nov 04, 2026",
-    time: "01:30 PM - 02:30 PM",
-    duration: "60 mins",
-    bookingStatus: "Confirmed",
-    location: "Remote Session / Video Conference",
-    price: "$95.00",
-    paymentStatus: "Paid",
-    paymentMethod: "Direct Corporate Invoicing",
-    notes: "Requires Okta SAML metadata XML prior to call.",
-    history: [
-      { action: "Ticket Created", time: "Nov 02, 2026, 09:10 AM", actor: "Maya Patel" },
-      { action: "Session Scheduled", time: "Nov 02, 2026, 10:00 AM", actor: "Alicia Zhang" }
-    ]
-  },
-  {
-    id: "APT-9105",
-    customerName: "Robert Sterling",
-    customerEmail: "r.sterling@example.com",
-    customerPhone: "+1 (555) 456-7890",
-    businessName: "Bloom Wellness Pharmacy",
-    category: "Pharmacies",
-    serviceName: "Prescription Medication Therapy Review",
-    assignedStaff: "Marcus Lin, PharmD",
-    staffRole: "Clinical Pharmacist",
-    appointmentDate: "Nov 04, 2026",
-    time: "02:45 PM - 03:15 PM",
-    duration: "30 mins",
-    bookingStatus: "Confirmed",
-    location: "Consultation Booth B, Pharmacy Main",
-    price: "$35.00",
-    paymentStatus: "Paid",
-    paymentMethod: "HSA / FSA Card ending in 9012",
-    notes: "Reconciliation of current blood pressure therapy.",
-    history: [
-      { action: "Booking Created", time: "Nov 02, 2026, 01:45 PM", actor: "Robert Sterling" },
-      { action: "Pharmacist Assigned", time: "Nov 02, 2026, 02:00 PM", actor: "Marcus Lin, PharmD" }
-    ]
-  },
-  {
-    id: "APT-9106",
-    customerName: "Emily Watson",
-    customerEmail: "emily.watson@example.com",
-    customerPhone: "+1 (555) 678-9012",
-    businessName: "Nova Dental Care",
-    category: "Clinics",
-    serviceName: "Teeth Whitening & Enamel Polish",
-    assignedStaff: "Dr. Kevin Zhao",
-    staffRole: "Lead Dental Surgeon",
-    appointmentDate: "Nov 05, 2026",
-    time: "10:00 AM - 11:00 AM",
-    duration: "60 mins",
-    bookingStatus: "Cancelled",
-    location: "Downtown Clinic, Floor 3, Suite 302",
-    price: "$140.00",
-    paymentStatus: "Refunded",
-    paymentMethod: "Visa ending in 3021",
-    notes: "Cancelled by patient due to scheduling conflict. Full refund issued.",
-    history: [
-      { action: "Booking Created", time: "Oct 29, 2026, 08:30 AM", actor: "Emily Watson" },
-      { action: "Cancellation Requested", time: "Nov 03, 2026, 05:00 PM", actor: "Emily Watson" },
-      { action: "Refund Processed", time: "Nov 03, 2026, 05:05 PM", actor: "Billing Engine" }
-    ]
-  },
-  {
-    id: "APT-9107",
-    customerName: "Michael Chen",
-    customerEmail: "michael.chen@example.com",
-    customerPhone: "+1 (555) 321-7654",
-    businessName: "St. Jude Outpatient Hospital",
-    category: "Hospitals",
-    serviceName: "Orthopedic Knee Examination",
-    assignedStaff: "Dr. Clara Thorne",
-    staffRole: "Orthopedic Specialist",
-    appointmentDate: "Nov 05, 2026",
-    time: "11:30 AM - 12:15 PM",
-    duration: "45 mins",
-    bookingStatus: "Confirmed",
-    location: "Pavilion B, Orthopedics Room 210",
-    price: "$130.00",
-    paymentStatus: "Paid",
-    paymentMethod: "Visa ending in 5543",
-    notes: "Patient reports right knee swelling after running.",
-    history: [
-      { action: "Booking Created", time: "Nov 03, 2026, 09:30 AM", actor: "Michael Chen" },
-      { action: "Specialist Assigned", time: "Nov 03, 2026, 11:00 AM", actor: "Dr. Clara Thorne" }
-    ]
-  },
-  {
-    id: "APT-9108",
-    customerName: "Lucas Wright",
-    customerEmail: "lucas.w@example.com",
-    customerPhone: "+1 (555) 432-1098",
-    businessName: "Atlas IT Service Desk",
-    category: "Service Desks",
-    serviceName: "Network Security Audit & Patching",
-    assignedStaff: "Alicia Zhang",
-    staffRole: "Solutions Architect",
-    appointmentDate: "Nov 05, 2026",
-    time: "03:00 PM - 04:00 PM",
-    duration: "60 mins",
-    bookingStatus: "Pending",
-    location: "Remote Session / Secure Shell",
-    price: "$175.00",
-    paymentStatus: "Pending",
-    paymentMethod: "Corporate Wire",
-    notes: "Scheduled maintenance window audit.",
-    history: [
-      { action: "Booking Created", time: "Nov 03, 2026, 03:00 PM", actor: "Lucas Wright" }
-    ]
-  },
-  {
-    id: "APT-9109",
-    customerName: "Amara Finch",
-    customerEmail: "amara.f@example.com",
-    customerPhone: "+1 (555) 987-6543",
-    businessName: "Apex Auto Service Desk",
-    category: "Shops",
-    serviceName: "Synthetic Oil Change & Filter Replacement",
-    assignedStaff: "Trevor Vance",
-    staffRole: "Senior Master Technician",
-    appointmentDate: "Nov 06, 2026",
-    time: "08:30 AM - 09:15 AM",
-    duration: "45 mins",
-    bookingStatus: "Confirmed",
-    location: "Bay 2, Central Automotive Hub",
-    price: "$65.00",
-    paymentStatus: "Paid",
-    paymentMethod: "Mastercard ending in 1198",
-    notes: "Complimentary tire pressure inspection requested.",
-    history: [
-      { action: "Booking Created", time: "Nov 03, 2026, 04:10 PM", actor: "Amara Finch" },
-      { action: "Appointment Confirmed", time: "Nov 04, 2026, 08:00 AM", actor: "Trevor Vance" }
-    ]
-  },
-  {
-    id: "APT-9110",
-    customerName: "Julian Drake",
-    customerEmail: "julian@example.com",
-    customerPhone: "+1 (555) 654-9870",
-    businessName: "Bloom Wellness Pharmacy",
-    category: "Pharmacies",
-    serviceName: "Immunization & Travel Vaccine Clinic",
-    assignedStaff: "Marcus Lin, PharmD",
-    staffRole: "Clinical Pharmacist",
-    appointmentDate: "Nov 06, 2026",
-    time: "01:00 PM - 01:30 PM",
-    duration: "30 mins",
-    bookingStatus: "Completed",
-    location: "Immunization Room 1, Pharmacy Main",
-    price: "$45.00",
-    paymentStatus: "Paid",
-    paymentMethod: "Debit Card ending in 7741",
-    notes: "Tetanus booster and seasonal flu immunization.",
-    history: [
-      { action: "Booking Created", time: "Nov 02, 2026, 11:00 AM", actor: "Julian Drake" },
-      { action: "Vaccine Administered", time: "Nov 06, 2026, 01:25 PM", actor: "Marcus Lin, PharmD" }
-    ]
-  }
-];
 
 const CATEGORY_OPTIONS = [
   { value: "ALL", label: "All Categories" },
@@ -291,9 +49,9 @@ const STATUS_FILTER_OPTIONS = [
 
 const DATE_RANGE_OPTIONS = [
   { value: "ALL", label: "All Registration Dates" },
-  { value: "TODAY", label: "Today (Nov 04, 2026)" },
+  { value: "TODAY", label: "Today" },
   { value: "WEEK", label: "This Week" },
-  { value: "MONTH", label: "This Month (Nov 2026)" }
+  { value: "MONTH", label: "This Month" }
 ];
 
 const CATEGORY_ICONS = {
@@ -320,125 +78,141 @@ const STATUS_COLORS = {
 };
 
 export default function AdminMonitoringPage() {
-  const [appointments, setAppointments] = useState(INITIAL_APPOINTMENTS);
-  const [loading, setLoading] = useState(false);
+  const [appointments, setAppointments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [tenantFilter, setTenantFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [dateRangeFilter, setDateRangeFilter] = useState("ALL");
   const [locationFilter, setLocationFilter] = useState("ALL");
-  const [selectedAppointment, setSelectedAppointment] = useState(null);
 
   const [sortField, setSortField] = useState("appointmentDate");
-  const [sortDirection, setSortDirection] = useState("asc");
+  const [sortDirection, setSortDirection] = useState("desc");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
 
-  const fetchAppointments = async () => {
+  const [summary, setSummary] = useState({
+    total: 0,
+    confirmed: 0,
+    pending: 0,
+    completed: 0,
+    cancelled: 0
+  });
+
+  const [trendBars, setTrendBars] = useState([
+    { label: "Mon", count: 0, height: "20%" },
+    { label: "Tue", count: 0, height: "20%" },
+    { label: "Wed", count: 0, height: "20%" },
+    { label: "Thu", count: 0, height: "20%" },
+    { label: "Fri", count: 0, height: "20%" },
+    { label: "Sat", count: 0, height: "20%" },
+    { label: "Sun (Today)", count: 0, height: "20%", active: true }
+  ]);
+
+  const [availableTenants, setAvailableTenants] = useState([]);
+  const [availableLocations, setAvailableLocations] = useState([]);
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
+
+  const fetchAppointments = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await appointmentService.getAll();
-      if (res && res.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-        const mapped = res.data.data.map((item, idx) => ({
-          id: item.id || `APT-${9200 + idx}`,
-          customerName: item.customerName || item.patient || item.user?.name || "Client Guest",
-          customerEmail: item.customerEmail || item.email || "guest@example.com",
-          customerPhone: item.customerPhone || item.phone || "+1 (555) 010-0000",
-          businessName: item.businessName || item.tenant?.name || item.tenantName || "Healthcare Clinic",
-          category: item.category || item.tenant?.category || "Clinics",
-          serviceName: item.serviceName || item.service?.name || "Specialist Consultation",
-          assignedStaff: item.assignedStaff || item.staff?.name || "Dr. Staff Member",
-          staffRole: item.staffRole || "Practitioner",
-          appointmentDate: item.appointmentDate || item.date || "Nov 04, 2026",
-          time: item.time || item.timeSlot || "10:00 AM - 10:45 AM",
-          duration: item.duration || "45 mins",
-          bookingStatus: item.bookingStatus || item.status || "Confirmed",
-          location: item.location || "Main Branch Suite 101",
-          price: item.price ? (String(item.price).startsWith("$") ? item.price : `${item.price}`) : "$75.00",
-          paymentStatus: item.paymentStatus || "Paid",
-          paymentMethod: item.paymentMethod || "Credit Card",
-          notes: item.notes || "Standard booked appointment slot.",
-          history: Array.isArray(item.history) ? item.history : [
-            { action: "Booking Recorded", time: "Nov 01, 2026, 09:00 AM", actor: "System Engine" }
-          ]
-        }));
-        setAppointments(mapped);
+      setError(null);
+
+      const params = {
+        page: currentPage,
+        limit: pageSize,
+        search: searchQuery.trim() || undefined,
+        tenant: tenantFilter !== "ALL" ? tenantFilter : undefined,
+        status: statusFilter !== "ALL" ? statusFilter : undefined,
+        dateRange: dateRangeFilter !== "ALL" ? dateRangeFilter : undefined,
+        location: locationFilter !== "ALL" ? locationFilter : undefined,
+        sortField,
+        sortDirection
+      };
+
+      const res = await appointmentService.getAdminAppointments(params);
+      if (res?.data) {
+        const payload = res.data;
+        const list = Array.isArray(payload.data) ? payload.data : [];
+        setAppointments(list);
+
+        if (payload.pagination) {
+          setTotalPages(payload.pagination.totalPages || 1);
+          setTotalCount(payload.pagination.total ?? list.length);
+        } else {
+          setTotalCount(list.length);
+          setTotalPages(Math.ceil(list.length / pageSize) || 1);
+        }
+
+        if (payload.summary) {
+          setSummary(payload.summary);
+        }
+
+        if (Array.isArray(payload.trendBars) && payload.trendBars.length > 0) {
+          setTrendBars(payload.trendBars);
+        }
+
+        if (payload.filterOptions) {
+          if (Array.isArray(payload.filterOptions.tenants)) {
+            setAvailableTenants(payload.filterOptions.tenants);
+          }
+          if (Array.isArray(payload.filterOptions.locations)) {
+            setAvailableLocations(payload.filterOptions.locations);
+          }
+        }
       }
-    } catch {
-      void 0;
+    } catch (err) {
+      setError(err?.response?.data?.message || err?.message || "Failed to retrieve appointment telemetry data.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [
+    currentPage,
+    pageSize,
+    searchQuery,
+    tenantFilter,
+    statusFilter,
+    dateRangeFilter,
+    locationFilter,
+    sortField,
+    sortDirection
+  ]);
 
   useEffect(() => {
-    let active = true;
-    appointmentService
-      .getAll()
-      .then((res) => {
-        if (active && res && res.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-          const mapped = res.data.data.map((item, idx) => ({
-            id: item.id || `APT-${9200 + idx}`,
-            customerName: item.customerName || item.patient || item.user?.name || "Client Guest",
-            customerEmail: item.customerEmail || item.email || "guest@example.com",
-            customerPhone: item.customerPhone || item.phone || "+1 (555) 010-0000",
-            businessName: item.businessName || item.tenant?.name || item.tenantName || "Healthcare Clinic",
-            category: item.category || item.tenant?.category || "Clinics",
-            serviceName: item.serviceName || item.service?.name || "Specialist Consultation",
-            assignedStaff: item.assignedStaff || item.staff?.name || "Dr. Staff Member",
-            staffRole: item.staffRole || "Practitioner",
-            appointmentDate: item.appointmentDate || item.date || "Nov 04, 2026",
-            time: item.time || item.timeSlot || "10:00 AM - 10:45 AM",
-            duration: item.duration || "45 mins",
-            bookingStatus: item.bookingStatus || item.status || "Confirmed",
-            location: item.location || "Main Branch Suite 101",
-            price: item.price ? (String(item.price).startsWith("$") ? item.price : `${item.price}`) : "$75.00",
-            paymentStatus: item.paymentStatus || "Paid",
-            paymentMethod: item.paymentMethod || "Credit Card",
-            notes: item.notes || "Standard booked appointment slot.",
-            history: Array.isArray(item.history) ? item.history : [
-              { action: "Booking Recorded", time: "Nov 01, 2026, 09:00 AM", actor: "System Engine" }
-            ]
-          }));
-          setAppointments(mapped);
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      active = false;
-    };
-  }, []);
+    fetchAppointments();
+  }, [fetchAppointments]);
 
   const tenantFilterOptions = useMemo(() => {
-    const list = Array.from(new Set(appointments.map((a) => a.businessName))).filter(Boolean);
+    const combined = Array.from(
+      new Set([...availableTenants, ...appointments.map((a) => a.businessName)])
+    ).filter(Boolean);
     return [
       { value: "ALL", label: "All Tenants" },
-      ...list.map((t) => ({ value: t, label: t }))
+      ...combined.map((t) => ({ value: t, label: t }))
     ];
-  }, [appointments]);
+  }, [availableTenants, appointments]);
 
   const locationFilterOptions = useMemo(() => {
-    const list = Array.from(new Set(appointments.map((a) => {
-      if (a.location.includes("Remote")) return "Remote / Virtual";
-      const parts = a.location.split(",");
-      return parts[0].trim();
-    }))).filter(Boolean);
+    const combined = Array.from(
+      new Set([
+        ...availableLocations,
+        ...appointments.map((a) => {
+          if (a.location?.includes("Remote")) return "Remote / Virtual";
+          const parts = (a.location || "").split(",");
+          return parts[0].trim();
+        })
+      ])
+    ).filter(Boolean);
+
     return [
       { value: "ALL", label: "All Locations" },
-      ...list.map((loc) => ({ value: loc, label: loc }))
+      ...combined.map((loc) => ({ value: loc, label: loc }))
     ];
-  }, [appointments]);
-
-  const summary = useMemo(() => {
-    const total = appointments.length;
-    const confirmed = appointments.filter((a) => a.bookingStatus === "Confirmed").length;
-    const pending = appointments.filter((a) => a.bookingStatus === "Pending").length;
-    const completed = appointments.filter((a) => a.bookingStatus === "Completed").length;
-    const cancelled = appointments.filter((a) => a.bookingStatus === "Cancelled").length;
-    return { total, confirmed, pending, completed, cancelled };
-  }, [appointments]);
+  }, [availableLocations, appointments]);
 
   const summaryCards = useMemo(() => [
     {
@@ -483,120 +257,80 @@ export default function AdminMonitoringPage() {
     }
   ], [summary]);
 
-  const filteredAppointments = useMemo(() => {
-    return appointments.filter((item) => {
-      const q = searchQuery.toLowerCase().trim();
-      const matchSearch =
-        !q ||
-        item.id.toLowerCase().includes(q) ||
-        item.customerName.toLowerCase().includes(q) ||
-        item.customerEmail.toLowerCase().includes(q) ||
-        item.businessName.toLowerCase().includes(q) ||
-        item.serviceName.toLowerCase().includes(q) ||
-        item.assignedStaff.toLowerCase().includes(q) ||
-        item.location.toLowerCase().includes(q);
 
-      const matchCategory = categoryFilter === "ALL" || item.category === categoryFilter;
-      const matchTenant = tenantFilter === "ALL" || item.businessName === tenantFilter;
-      const matchStatus = statusFilter === "ALL" || item.bookingStatus === statusFilter;
-
-      let matchLocation = true;
-      if (locationFilter !== "ALL") {
-        if (locationFilter === "Remote / Virtual") {
-          matchLocation = item.location.includes("Remote");
-        } else {
-          matchLocation = item.location.toLowerCase().includes(locationFilter.toLowerCase());
-        }
+  const handleViewDetails = async (apt) => {
+    setSelectedAppointment(apt);
+    try {
+      const res = await appointmentService.getAdminAppointmentById(apt.id);
+      if (res?.data?.data) {
+        setSelectedAppointment(res.data.data);
       }
-
-      let matchDate = true;
-      if (dateRangeFilter === "TODAY") {
-        matchDate = item.appointmentDate.includes("Nov 04");
-      } else if (dateRangeFilter === "WEEK") {
-        matchDate = item.appointmentDate.includes("Nov");
-      }
-
-      return matchSearch && matchCategory && matchTenant && matchStatus && matchLocation && matchDate;
-    });
-  }, [appointments, searchQuery, categoryFilter, tenantFilter, statusFilter, locationFilter, dateRangeFilter]);
-
-  const sortedAppointments = useMemo(() => {
-    const list = [...filteredAppointments];
-    list.sort((a, b) => {
-      let aVal = a[sortField] || "";
-      let bVal = b[sortField] || "";
-      if (typeof aVal === "string") {
-        aVal = aVal.toLowerCase();
-        bVal = bVal.toLowerCase();
-      }
-      if (aVal < bVal) return sortDirection === "asc" ? -1 : 1;
-      if (aVal > bVal) return sortDirection === "asc" ? 1 : -1;
-      return 0;
-    });
-    return list;
-  }, [filteredAppointments, sortField, sortDirection]);
-
-  const totalPages = Math.ceil(sortedAppointments.length / pageSize) || 1;
-  const paginatedAppointments = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return sortedAppointments.slice(start, start + pageSize);
-  }, [sortedAppointments, currentPage, pageSize]);
-
-  const handleSort = (field) => {
-    if (sortField === field) {
-      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setSortField(field);
-      setSortDirection("asc");
+    } catch {
+      void 0;
     }
   };
 
-  const handleExportCSV = () => {
-    const headers = [
-      "Appointment ID",
-      "Customer Name",
-      "Business Name",
-      "Service Category",
-      "Service Name",
-      "Assigned Staff",
-      "Appointment Date",
-      "Time",
-      "Booking Status",
-      "Price",
-      "Payment Status"
-    ];
-    const rows = sortedAppointments.map((a) => [
-      a.id,
-      `"${a.customerName}"`,
-      `"${a.businessName}"`,
-      a.category,
-      `"${a.serviceName}"`,
-      `"${a.assignedStaff}"`,
-      a.appointmentDate,
-      `"${a.time}"`,
-      a.bookingStatus,
-      a.price,
-      a.paymentStatus
-    ]);
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `globeslot_appointments_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
+  const handleExportCSV = async () => {
+    try {
+      const params = {
+        page: 1,
+        limit: 1000,
+        search: searchQuery.trim() || undefined,
+        tenant: tenantFilter !== "ALL" ? tenantFilter : undefined,
+        status: statusFilter !== "ALL" ? statusFilter : undefined,
+        dateRange: dateRangeFilter !== "ALL" ? dateRangeFilter : undefined,
+        location: locationFilter !== "ALL" ? locationFilter : undefined,
+        sortField,
+        sortDirection
+      };
 
-  const trendBars = [
-    { label: "Mon", count: 24, height: "65%" },
-    { label: "Tue", count: 32, height: "85%" },
-    { label: "Wed (Today)", count: 38, height: "100%", active: true },
-    { label: "Thu", count: 29, height: "76%" },
-    { label: "Fri", count: 35, height: "92%" },
-    { label: "Sat", count: 18, height: "48%" },
-    { label: "Sun", count: 12, height: "32%" }
-  ];
+      const res = await appointmentService.getAdminAppointments(params);
+      const records = res?.data?.data || appointments;
+
+      const headers = [
+        "Appointment ID",
+        "Customer Name",
+        "Business Name",
+        "Service Category",
+        "Service Name",
+        "Assigned Staff",
+        "Appointment Date",
+        "Time",
+        "Booking Status",
+        "Price",
+        "Payment Status"
+      ];
+      const rows = records.map((a) => [
+        a.id,
+        `"${a.customerName || ""}"`,
+        `"${a.businessName || ""}"`,
+        a.category || "",
+        `"${a.serviceName || ""}"`,
+        `"${a.assignedStaff || ""}"`,
+        a.appointmentDate || "",
+        `"${a.time || ""}"`,
+        a.bookingStatus || "",
+        a.price || "",
+        a.paymentStatus || ""
+      ]);
+
+      const csvContent =
+        "data:text/csv;charset=utf-8," +
+        [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute(
+        "download",
+        `globeslot_appointments_${new Date().toISOString().slice(0, 10)}.csv`
+      );
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch {
+      void 0;
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -623,6 +357,22 @@ export default function AdminMonitoringPage() {
           </button>
         </div>
       </div>
+
+      {error && (
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={fetchAppointments}
+            className="underline font-semibold hover:text-rose-900 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-4.5">
         {summaryCards.map((card, idx) => {
@@ -720,10 +470,10 @@ export default function AdminMonitoringPage() {
 
             <div className="space-y-3.5 my-4">
               {[
-                { status: "Confirmed", count: summary.confirmed, color: "bg-blue-600", border: "border-blue-200" },
-                { status: "Completed", count: summary.completed, color: "bg-emerald-500", border: "border-emerald-200" },
-                { status: "Pending Review", count: summary.pending, color: "bg-amber-500", border: "border-amber-200" },
-                { status: "Cancelled", count: summary.cancelled, color: "bg-rose-500", border: "border-rose-200" }
+                { status: "Confirmed", count: summary.confirmed, color: "bg-blue-600" },
+                { status: "Completed", count: summary.completed, color: "bg-emerald-500" },
+                { status: "Pending Review", count: summary.pending, color: "bg-amber-500" },
+                { status: "Cancelled", count: summary.cancelled, color: "bg-rose-500" }
               ].map((item, i) => {
                 const percentage = Math.round((item.count / (summary.total || 1)) * 100);
                 return (
@@ -753,8 +503,8 @@ export default function AdminMonitoringPage() {
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
         <div>
           <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-              <div className="relative flex-1 min-w-[200px] max-w-xs">
+            <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+              <div className="relative flex-1 min-w-[280px]">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -767,15 +517,6 @@ export default function AdminMonitoringPage() {
                   className="h-[34px] w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
                 />
               </div>
-
-              <ThemedSelect
-                value={categoryFilter}
-                onChange={(val) => {
-                  setCategoryFilter(val);
-                  setCurrentPage(1);
-                }}
-                options={CATEGORY_OPTIONS}
-              />
 
               <ThemedSelect
                 value={tenantFilter}
@@ -830,89 +571,54 @@ export default function AdminMonitoringPage() {
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                 <tr>
-                  <th
-                    onClick={() => handleSort("customerName")}
-                    className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                  >
-                    <div className="inline-flex items-center gap-1">
-                      <span>Customer Name</span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                    </div>
+                  <th className="px-4 py-3.5 whitespace-nowrap">
+                    Customer Name
                   </th>
-                  <th
-                    onClick={() => handleSort("businessName")}
-                    className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                  >
-                    <div className="inline-flex items-center gap-1">
-                      <span>Business Name</span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                    </div>
+                  <th className="px-4 py-3.5 whitespace-nowrap">
+                    Business Name
                   </th>
-                  <th
-                    onClick={() => handleSort("category")}
-                    className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                  >
-                    <div className="inline-flex items-center gap-1">
-                      <span>Service Category</span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                    </div>
+                  <th className="px-4 py-3.5 whitespace-nowrap">
+                    Service Name
                   </th>
-                  <th
-                    onClick={() => handleSort("serviceName")}
-                    className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                  >
-                    <div className="inline-flex items-center gap-1">
-                      <span>Service Name</span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                    </div>
+                  <th className="px-4 py-3.5 whitespace-nowrap">
+                    Assigned Staff
                   </th>
-                  <th
-                    onClick={() => handleSort("assignedStaff")}
-                    className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                  >
-                    <div className="inline-flex items-center gap-1">
-                      <span>Assigned Staff</span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                    </div>
+                  <th className="px-4 py-3.5 whitespace-nowrap">
+                    Date &amp; Time
                   </th>
-                  <th
-                    onClick={() => handleSort("appointmentDate")}
-                    className="px-4 py-3.5 whitespace-nowrap cursor-pointer hover:text-slate-800"
-                  >
-                    <div className="inline-flex items-center gap-1">
-                      <span>Appointment Date</span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                    </div>
+                  <th className="px-4 py-3.5 text-center whitespace-nowrap">
+                    Booking Status
                   </th>
-                  <th className="px-4 py-3.5 whitespace-nowrap">Time</th>
-                  <th
-                    onClick={() => handleSort("bookingStatus")}
-                    className="px-4 py-3.5 text-center whitespace-nowrap cursor-pointer hover:text-slate-800"
-                  >
-                    <div className="inline-flex items-center gap-1 justify-center">
-                      <span>Booking Status</span>
-                      <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                    </div>
-                  </th>
-                  <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
 
               <tbody className="divide-y divide-slate-100">
-                {paginatedAppointments.length === 0 ? (
+                {loading ? (
                   <tr>
-                    <td colSpan={9} className="py-12 text-center text-slate-400 text-xs">
+                    <td colSpan={6} className="py-14 text-center text-slate-400 text-xs">
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                        <span>Loading appointment telemetry...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : appointments.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-12 text-center text-slate-400 text-xs">
                       No appointments match the specified filter parameters.
                     </td>
                   </tr>
                 ) : (
-                  paginatedAppointments.map((apt) => {
-                    const CategoryIcon = CATEGORY_ICONS[apt.category] || Briefcase;
-                    const catColor = CATEGORY_COLORS[apt.category] || "bg-slate-100 text-slate-700 border-slate-200/50";
+                  appointments.map((apt) => {
                     const statusColor = STATUS_COLORS[apt.bookingStatus] || "bg-slate-100 text-slate-700 border-slate-200/50";
 
                     return (
-                      <tr key={apt.id} className="hover:bg-slate-50/70 transition-colors">
+                      <tr
+                        key={apt.id}
+                        onClick={() => handleViewDetails(apt)}
+                        className="hover:bg-slate-50/80 transition-colors cursor-pointer"
+                        title="Click to view appointment details"
+                      >
                         <td className="px-4 py-3.5 font-semibold text-slate-900 whitespace-nowrap">
                           <div>{apt.customerName}</div>
                           <div className="text-[11px] text-slate-400 font-normal">
@@ -925,12 +631,6 @@ export default function AdminMonitoringPage() {
                             <span className="truncate max-w-[160px]">{apt.businessName}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 whitespace-nowrap">
-                          <span className={"inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border " + catColor}>
-                            <CategoryIcon className="w-3 h-3" />
-                            <span>{apt.category}</span>
-                          </span>
-                        </td>
                         <td className="px-4 py-3.5 font-medium text-slate-800 whitespace-nowrap">
                           <div className="truncate max-w-[180px]">{apt.serviceName}</div>
                           <div className="text-[11px] text-slate-400 font-normal">{apt.duration} &bull; {apt.price}</div>
@@ -939,34 +639,14 @@ export default function AdminMonitoringPage() {
                           <div>{apt.assignedStaff}</div>
                           <div className="text-[11px] text-slate-400 font-normal">{apt.staffRole}</div>
                         </td>
-                        <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap">
-                          {apt.appointmentDate}
-                        </td>
-                        <td className="px-4 py-3.5 text-slate-600 whitespace-nowrap font-mono text-[11px]">
-                          {apt.time}
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="font-medium text-slate-900">{apt.appointmentDate}</div>
+                          <div className="text-[11px] text-slate-400 font-mono">{apt.time}</div>
                         </td>
                         <td className="px-4 py-3.5 text-center whitespace-nowrap">
                           <span className={"inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border " + statusColor}>
                             {apt.bookingStatus}
                           </span>
-                        </td>
-                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                          <div className="inline-flex justify-end">
-                            <ThemedSelect
-                              value=""
-                              placeholder="Actions"
-                              buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-blue-500 hover:text-blue-700"
-                              menuClassName="right-0 left-auto"
-                              onChange={(val) => {
-                                if (val === "view") {
-                                  setSelectedAppointment(apt);
-                                }
-                              }}
-                              options={[
-                                { value: "view", label: "View Details" }
-                              ]}
-                            />
-                          </div>
                         </td>
                       </tr>
                     );
@@ -981,18 +661,30 @@ export default function AdminMonitoringPage() {
           <div>
             Showing{" "}
             <span className="font-semibold text-slate-800">
-              {filteredAppointments.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
+              {totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1}
             </span>{" "}
             to{" "}
             <span className="font-semibold text-slate-800">
-              {Math.min(currentPage * pageSize, filteredAppointments.length)}
+              {Math.min(currentPage * pageSize, totalCount)}
             </span>{" "}
-            of <span className="font-semibold text-slate-800">{filteredAppointments.length}</span> appointments
+            of <span className="font-semibold text-slate-800">{totalCount}</span> appointments
           </div>
 
           <div className="flex items-center gap-1.5 self-end sm:self-auto">
             <button
               type="button"
+              aria-label="First page"
+              title="First page"
+              onClick={() => setCurrentPage(1)}
+              disabled={currentPage === 1}
+              className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronsLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Previous page"
+              title="Previous page"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
               className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
@@ -1000,7 +692,7 @@ export default function AdminMonitoringPage() {
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+            {Array.from({ length: Math.min(2, totalPages) }, (_, i) => Math.min(currentPage, Math.max(totalPages - 1, 1)) + i).map((page) => (
               <button
                 key={page}
                 type="button"
@@ -1017,11 +709,23 @@ export default function AdminMonitoringPage() {
 
             <button
               type="button"
+              aria-label="Next page"
+              title="Next page"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
               className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 disabled:hover:bg-white cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Last page"
+              title="Last page"
+              onClick={() => setCurrentPage(totalPages)}
+              disabled={currentPage === totalPages}
+              className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronsRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -1029,15 +733,7 @@ export default function AdminMonitoringPage() {
 
       {selectedAppointment && (
         <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none]">
-            <button
-              type="button"
-              onClick={() => setSelectedAppointment(null)}
-              className="absolute top-5 right-5 p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none]">
             <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
               <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
                 <CalendarDays className="w-6 h-6" />
@@ -1050,7 +746,7 @@ export default function AdminMonitoringPage() {
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 font-mono mt-0.5">
-                  {selectedAppointment.id} &bull; {selectedAppointment.category} &bull; {selectedAppointment.appointmentDate}
+                  {selectedAppointment.displayId || selectedAppointment.id} &bull; {selectedAppointment.category} &bull; {selectedAppointment.appointmentDate}
                 </p>
               </div>
             </div>
@@ -1060,16 +756,18 @@ export default function AdminMonitoringPage() {
                 <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
                   Customer Information
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <div>
+                <div className="flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div className="shrink-0">
                     <span className="text-[10px] text-slate-400 block font-medium">Customer Name</span>
                     <span className="font-bold text-slate-900">{selectedAppointment.customerName}</span>
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <span className="text-[10px] text-slate-400 block font-medium">Email Address</span>
-                    <span className="font-semibold text-slate-700 break-all">{selectedAppointment.customerEmail}</span>
+                    <span className="font-semibold text-slate-700 block whitespace-nowrap overflow-hidden text-ellipsis" title={selectedAppointment.customerEmail}>
+                      {selectedAppointment.customerEmail}
+                    </span>
                   </div>
-                  <div>
+                  <div className="shrink-0">
                     <span className="text-[10px] text-slate-400 block font-medium">Phone Number</span>
                     <span className="font-semibold text-slate-700">{selectedAppointment.customerPhone}</span>
                   </div>
@@ -1128,17 +826,6 @@ export default function AdminMonitoringPage() {
                   </div>
                 </div>
               </div>
-
-              {selectedAppointment.notes && (
-                <div>
-                  <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
-                    Customer Booking Notes
-                  </h4>
-                  <p className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-slate-700 italic">
-                    "{selectedAppointment.notes}"
-                  </p>
-                </div>
-              )}
 
               <div>
                 <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">

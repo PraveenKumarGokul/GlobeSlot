@@ -3,9 +3,7 @@ import {
   Building2,
   Users,
   CreditCard,
-  Receipt,
   BarChart3,
-  FileText,
   LifeBuoy,
   UserCheck,
   ShieldCheck,
@@ -23,7 +21,6 @@ export const adminNavigation = [
   { label: 'Appointment Monitoring', path: '/admin/appointments', icon: CalendarDays },
   { label: 'Service Management', path: '/admin/services', icon: Briefcase },
   { label: 'Subscription Monitoring', path: '/admin/subscriptions', icon: CreditCard },
-  { label: 'Payment & Transactions', path: '/admin/billing', icon: Receipt },
   { label: 'Reports & Analytics', path: '/admin/analytics', icon: BarChart3 },
   { label: 'Announcements', path: '/admin/announcements', icon: Megaphone },
   { label: 'Support & Helpdesk', path: '/admin/support', icon: LifeBuoy }

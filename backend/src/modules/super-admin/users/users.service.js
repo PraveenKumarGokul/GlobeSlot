@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const prisma = require("../../../lib/prisma");
 const { getFirebaseAuth } = require("../../../config/firebase");
+const { formatTenantAssociation } = require("./user-formatters");
 
 function normalizeRoleToLabel(role) {
   const r = (role || "").toUpperCase();
@@ -90,19 +91,6 @@ function getDefaultPermissionsCount(role) {
 
 function formatUserRecord(u) {
   const roleLabel = normalizeRoleToLabel(u.role);
-  let tenantName = "Global Platform Operations";
-
-  if (u.adminProfile?.platformOwnership) {
-    tenantName = u.adminProfile.platformOwnership;
-  } else if (u.businessMember?.business?.name) {
-    tenantName = u.businessMember.business.name;
-  } else if (u.staffProfiles?.[0]?.business?.name) {
-    tenantName = u.staffProfiles[0].business.name;
-  } else if (u.customers?.[0]?.business?.name) {
-    tenantName = u.customers[0].business.name;
-  } else if (u.role === "CUSTOMER") {
-    tenantName = "Customer Portal";
-  }
 
   const rawStatus = (u.adminProfile?.status || (u.isActive ? "ACTIVE" : "SUSPENDED")).toUpperCase();
   let status = "Active";
@@ -136,7 +124,7 @@ function formatUserRecord(u) {
     email: u.email,
     role: roleLabel,
     rawRole: u.role,
-    tenant: tenantName,
+    tenant: formatTenantAssociation(u),
     status,
     isActive: u.isActive,
     lastActive: "Recently",

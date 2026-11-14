@@ -10,7 +10,6 @@ import {
   Briefcase,
   Megaphone,
   BarChart3,
-  FileText,
   LifeBuoy,
   UserCheck
 } from 'lucide-react'
@@ -26,7 +25,7 @@ export const superAdminNavigation = [
   { label: 'Appointments', path: '/super-admin/appointments', icon: CalendarDays },
   { label: 'Announcements', path: '/super-admin/announcements', icon: Megaphone },
   { label: 'Reports & Analytics', path: '/super-admin/analytics', icon: BarChart3 },
-  { label: 'Help & Support', path: '/super-admin/support', icon: LifeBuoy, badge: 3 }
+  { label: 'Help & Support', path: '/super-admin/support', icon: LifeBuoy }
 ]
 
 export const adminDashboardNavigation = [
@@ -38,7 +37,6 @@ export const adminDashboardNavigation = [
   { label: 'Appointment Monitoring', path: '/admin/appointments', icon: CalendarDays },
   { label: 'Service Management', path: '/admin/services', icon: Briefcase },
   { label: 'Subscription Monitoring', path: '/admin/subscriptions', icon: CreditCard },
-  { label: 'Payment & Transaction Monitoring', path: '/admin/billing', icon: Receipt },
   { label: 'Reports & Analytics', path: '/admin/analytics', icon: BarChart3 },
   { label: 'Support & Helpdesk', path: '/admin/support', icon: LifeBuoy },
   { label: 'Announcements', path: '/admin/announcements', icon: Megaphone }

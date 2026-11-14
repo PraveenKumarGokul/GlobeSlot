@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import serviceService from "../../../services/serviceService.js";
+import { emitAdminActivityNotification } from "../../../utils/adminActivityNotifications.js";
 import {
   Briefcase,
   Search,
@@ -20,6 +21,8 @@ import {
   Pill,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   User,
   MapPin,
   Calendar,
@@ -652,6 +655,14 @@ export default function AdminServicesPage() {
 
     setEditingService(null);
     showNotification(`Service "${updated.name}" updated successfully.`);
+    emitAdminActivityNotification({
+      title: "Service updated",
+      message: `Service "${updated.name}" was updated.`,
+      actionUrl: "/admin/services",
+      entityType: "SERVICE",
+      category: "Admin Activity",
+      severity: "success",
+    });
   };
 
   const handleCreateService = (e) => {
@@ -699,6 +710,14 @@ export default function AdminServicesPage() {
       branch: ""
     });
     showNotification(`New service "${newService.name}" registered successfully.`);
+    emitAdminActivityNotification({
+      title: "Service created",
+      message: `Service "${newService.name}" was created.`,
+      actionUrl: "/admin/services",
+      entityType: "SERVICE",
+      category: "Admin Activity",
+      severity: "success",
+    });
   };
 
   const filteredServices = useMemo(() => {
@@ -1164,6 +1183,7 @@ export default function AdminServicesPage() {
           </div>
 
           <div className="flex items-center gap-1.5">
+            <button type="button" title="First page" aria-label="First page" disabled={currentPage <= 1} onClick={() => setCurrentPage(1)} className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 disabled:opacity-40 cursor-pointer"><ChevronsLeft className="w-4 h-4" /></button>
             <button
               type="button"
               disabled={currentPage <= 1}
@@ -1174,8 +1194,7 @@ export default function AdminServicesPage() {
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            {Array.from({ length: totalPages }).map((_, i) => {
-              const p = i + 1;
+            {Array.from({ length: Math.min(2, totalPages) }, (_, i) => Math.min(currentPage, Math.max(totalPages - 1, 1)) + i).map((p) => {
               const isCurr = p === currentPage;
               return (
                 <button
@@ -1202,6 +1221,7 @@ export default function AdminServicesPage() {
             >
               <ChevronRight className="w-4 h-4" />
             </button>
+            <button type="button" title="Last page" aria-label="Last page" disabled={currentPage >= totalPages} onClick={() => setCurrentPage(totalPages)} className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 disabled:opacity-40 cursor-pointer"><ChevronsRight className="w-4 h-4" /></button>
           </div>
         </div>
       </div>

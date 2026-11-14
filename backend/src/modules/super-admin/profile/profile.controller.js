@@ -36,9 +36,19 @@ async function changePassword(req, res, next) {
   }
 }
 
+async function endAdministrativeSession(req, res, next) {
+  try {
+    const result = await profileService.endAdministrativeSession(req.user, req.params.sessionId);
+    res.json({ success: true, session: result, message: "Administrative session ended." });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   getProfile,
   updateProfile,
   changePassword,
+  endAdministrativeSession,
 };
 

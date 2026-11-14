@@ -107,6 +107,7 @@ model User {
 
   addresses        CustomerAddress[]
   customerSettings CustomerSettings?
+  adminSessions    AdminSession[]
 
   @@map("users")
 }
@@ -157,6 +158,24 @@ model AdminProfile {
   superAdmin User? @relation("SuperAdminCreatedAdmins", fields: [superAdminId], references: [id], onDelete: SetNull)
 
   @@map("admin_profiles")
+}
+
+model AdminSession {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  sessionKey   String    @map("session_key") @db.VarChar(64)
+  device       String    @db.VarChar(180)
+  ipAddress    String?   @map("ip_address") @db.VarChar(64)
+  userAgent    String?   @map("user_agent") @db.Text
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastActiveAt DateTime  @default(now()) @map("last_active_at") @db.Timestamptz
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sessionKey])
+  @@index([userId, lastActiveAt])
+  @@map("admin_sessions")
 }
 
 model Role {

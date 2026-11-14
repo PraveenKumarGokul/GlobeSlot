@@ -19,6 +19,7 @@ const customerSupportController = require("../modules/customer/support/support.c
 const authController = require("../modules/auth/auth.controller");
 const usersController = require("../modules/super-admin/users/users.controller");
 const adminUsersController = require("../modules/admin/users/users.controller");
+const adminRolesPermissionsController = require("../modules/admin/roles-permissions/roles-permissions.controller");
 const firebaseAuthMiddleware = require("../middlewares/firebase-auth.middleware");
 
 const router = Router();
@@ -142,6 +143,11 @@ router.put("/admin/users/:id", firebaseAuthMiddleware, adminUsersController.upda
 router.patch("/admin/users/:id/status", firebaseAuthMiddleware, adminUsersController.updateUserStatus);
 router.delete("/admin/users/:id", firebaseAuthMiddleware, adminUsersController.deleteUser);
 
+router.get("/admin/roles-permissions/overview", firebaseAuthMiddleware, adminRolesPermissionsController.getOverview);
+router.get("/admin/roles-permissions/modules", firebaseAuthMiddleware, adminRolesPermissionsController.getModules);
+router.get("/admin/roles-permissions/roles/:id", firebaseAuthMiddleware, adminRolesPermissionsController.getRoleDetails);
+router.get("/admin/roles-permissions", firebaseAuthMiddleware, adminRolesPermissionsController.getOverview);
+
 router.get("/admin/dashboard-overview", firebaseAuthMiddleware, async (req, res, next) => {
   try {
     const user = req.user;
@@ -153,16 +159,81 @@ router.get("/admin/dashboard-overview", firebaseAuthMiddleware, async (req, res,
     const permissions = Array.isArray(user.permissions)
       ? user.permissions
       : (Array.isArray(user.adminProfile?.permissions) ? user.adminProfile.permissions : []);
+    const adminProfileRecord = user.dbUser?.adminProfile || user.adminProfile;
+    const assignedByUser = adminProfileRecord?.superAdminId
+      ? await prisma.user.findUnique({
+          where: { id: adminProfileRecord.superAdminId },
+          select: { fullName: true },
+        })
+      : null;
 
-    const dbTenantsCount = await prisma.business.count();
-    const dbActiveTenants = await prisma.business.count({ where: { status: "ACTIVE" } });
-    const dbPendingRequests = await prisma.business.count({ where: { status: "ONBOARDING" } });
+    const platformOwnership = adminProfileRecord?.platformOwnership || user?.platformOwnership || "Global Platform Operations";
+    const isGlobalTenantScope = role === "SUPER_ADMIN" ||
+      !platformOwnership ||
+      platformOwnership.toLowerCase().includes("global") ||
+      platformOwnership.toLowerCase() === "all";
+    const tenantScopeWhere = isGlobalTenantScope
+      ? {}
+      : {
+          OR: [
+            { id: platformOwnership },
+            { name: { equals: platformOwnership, mode: "insensitive" } },
+            { members: { some: { userId: user.id } } },
+          ],
+        };
+    const dbTenantsCount = await prisma.business.count({ where: tenantScopeWhere });
+    const dbActiveTenants = await prisma.business.count({
+      where: { AND: [tenantScopeWhere, { status: "ACTIVE" }] },
+    });
+    const dbPendingRequests = await prisma.business.count({
+      where: { AND: [tenantScopeWhere, { status: "ONBOARDING" }] },
+    });
     const dbAppointmentsCount = await prisma.appointment.count();
+    const now = new Date();
+    const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    const trendStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
+    const appointmentRecords = await prisma.appointment.findMany({
+      where: {
+        startTime: { gte: trendStart, lt: nextMonthStart },
+      },
+      select: { startTime: true },
+    });
+    const monthlyAppointmentCounts = Array.from({ length: 6 }, (_, index) => {
+      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + index, 1));
+      return {
+        month: monthStart.toLocaleString("en-US", { month: "short", timeZone: "UTC" }),
+        count: 0,
+      };
+    });
+    for (const appointment of appointmentRecords) {
+      const appointmentDate = new Date(appointment.startTime);
+      const bucketIndex = (appointmentDate.getUTCFullYear() - trendStart.getUTCFullYear()) * 12
+        + appointmentDate.getUTCMonth() - trendStart.getUTCMonth();
+      if (bucketIndex >= 0 && bucketIndex < monthlyAppointmentCounts.length) {
+        monthlyAppointmentCounts[bucketIndex].count += 1;
+      }
+    }
+    const maxMonthlyAppointments = Math.max(...monthlyAppointmentCounts.map(({ count }) => count), 1);
+    const currentMonthCount = monthlyAppointmentCounts[5].count;
+    const previousMonthCount = monthlyAppointmentCounts[4].count;
+    const appointmentGrowth = previousMonthCount > 0
+      ? Number((((currentMonthCount - previousMonthCount) / previousMonthCount) * 100).toFixed(1))
+      : null;
+    const appointmentTrends = {
+      total: appointmentRecords.length,
+      growthPercent: appointmentGrowth,
+      months: monthlyAppointmentCounts.map(({ month, count }) => ({
+        month,
+        count,
+        volume: count.toLocaleString(),
+        heightPercent: count === 0 ? 0 : Math.max(8, Math.round((count / maxMonthlyAppointments) * 100)),
+      })),
+    };
     const dbActiveSubscriptions = await prisma.subscription.count({ where: { status: "ACTIVE" } });
     const dbTransactionsCount = await prisma.subscriptionPayment.count();
 
     const dbBusinesses = await prisma.business.findMany({
-      take: 8,
+      where: tenantScopeWhere,
       orderBy: { createdAt: "desc" },
       include: {
         subscriptions: {
@@ -172,26 +243,31 @@ router.get("/admin/dashboard-overview", firebaseAuthMiddleware, async (req, res,
       }
     });
 
-    const activeSubsCount = await prisma.subscription.count({ where: { status: "ACTIVE" } });
-    const expiredSubsCount = await prisma.subscription.count({ where: { status: "EXPIRED" } });
-    const expiringSubsCount = await prisma.subscription.count({
-      where: {
-        OR: [
-          { cancelAtPeriodEnd: true },
-          { status: "PAST_DUE" }
-        ]
-      }
-    });
-
-    const dbPayments = await prisma.subscriptionPayment.findMany({
-      take: 6,
-      orderBy: { paidAt: "desc" },
-      include: {
-        subscription: {
-          include: { business: true }
-        }
-      }
-    });
+    const nowForSubscriptions = new Date();
+    const expiringBy = new Date(nowForSubscriptions.getTime() + 14 * 24 * 60 * 60 * 1000);
+    const [activeSubscriptionRecords, expiredSubsCount, expiringSubsCount] = await Promise.all([
+      prisma.subscription.findMany({
+        where: { status: "ACTIVE" },
+        select: { plan: { select: { name: true } } },
+      }),
+      prisma.subscription.count({ where: { status: { in: ["EXPIRED", "PAST_DUE"] } } }),
+      prisma.subscription.count({
+        where: {
+          status: "ACTIVE",
+          currentPeriodEnd: { gte: nowForSubscriptions, lte: expiringBy },
+        },
+      }),
+    ]);
+    const activeSubsCount = activeSubscriptionRecords.length;
+    const subscriptionPlanCounts = activeSubscriptionRecords.reduce((counts, subscription) => {
+      const planName = subscription.plan?.name || "Unassigned plan";
+      counts.set(planName, (counts.get(planName) || 0) + 1);
+      return counts;
+    }, new Map());
+    const subscriptionPlans = [...subscriptionPlanCounts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name))
+      .slice(0, 3);
 
     const dbActivities = await prisma.tenantActivity.findMany({
       take: 8,
@@ -203,26 +279,29 @@ router.get("/admin/dashboard-overview", firebaseAuthMiddleware, async (req, res,
       data: {
         adminProfile: {
           id: user.id || user.uid,
-          name: user.fullName || user.name || "Admin Operator",
+          name: user.fullName || user.name || "",
           email: user.email,
           role: role,
-          superAdminId: user.adminProfile?.superAdminId || null,
+          superAdminId: adminProfileRecord?.superAdminId || null,
+          assignedByName: assignedByUser?.fullName || null,
           permissions: permissions,
           platformOwnership: user.adminProfile?.platformOwnership || "GLOBAL",
           status: user.adminProfile?.status || "ACTIVE"
         },
         stats: {
-          assignedTenants: { value: dbTenantsCount > 0 ? dbTenantsCount : 36, change: "+12.5%", isPositive: true },
-          activeTenants: { value: dbActiveTenants > 0 ? dbActiveTenants : 32, change: "+8.3%", isPositive: true },
-          pendingRequests: { value: dbPendingRequests > 0 ? dbPendingRequests : 4, change: "Requires review", isPositive: false },
+          assignedTenants: { value: dbTenantsCount, change: "+12.5%", isPositive: true },
+          activeTenants: { value: dbActiveTenants, change: "+8.3%", isPositive: true },
+          pendingRequests: { value: dbPendingRequests, change: "Requires review", isPositive: false },
           totalAppointments: { value: dbAppointmentsCount > 0 ? dbAppointmentsCount : 3420, change: "+18.4%", isPositive: true },
           activeSubscriptions: { value: dbActiveSubscriptions > 0 ? dbActiveSubscriptions : 34, change: "+6.2%", isPositive: true },
           totalTransactions: { value: dbTransactionsCount > 0 ? dbTransactionsCount : 18450, change: "+14.1%", isPositive: true }
         },
+        appointmentTrends,
         subscriptionOverview: {
-          active: activeSubsCount > 0 ? activeSubsCount : 34,
-          expired: expiredSubsCount > 0 ? expiredSubsCount : 3,
-          expiring: expiringSubsCount > 0 ? expiringSubsCount : 2
+          active: activeSubsCount,
+          expired: expiredSubsCount,
+          expiring: expiringSubsCount,
+          plans: subscriptionPlans,
         },
         tenants: dbBusinesses.map((b) => ({
           id: b.id,
@@ -232,13 +311,6 @@ router.get("/admin/dashboard-overview", firebaseAuthMiddleware, async (req, res,
           status: b.status === "ACTIVE" ? "Active" : (b.status === "ONBOARDING" ? "Pending" : "Suspended"),
           plan: b.subscriptions?.[0]?.plan?.name || "Professional",
           createdAt: b.createdAt
-        })),
-        transactions: dbPayments.map((p) => ({
-          id: p.id,
-          tenantName: p.subscription?.business?.name || "Tenant Organization",
-          amount: "$" + (p.amountPaise / 100).toFixed(2),
-          paymentDate: p.paidAt || new Date().toISOString(),
-          paymentStatus: p.status === "PAID" ? "Completed" : (p.status === "PENDING" ? "Pending" : "Failed")
         })),
         activities: dbActivities.map((a) => ({
           id: a.id,

@@ -15,19 +15,56 @@ import {
 import { useNotificationContext } from '../../context/NotificationContext.jsx'
 import { useAuth } from '../../hooks/useAuth.js'
 
-function destinationForRole(entityType, role, actionUrl) {
-  if (actionUrl) {
-    if (actionUrl === '/tenant-admin/activity' || actionUrl.startsWith('/tenant-admin/activity?')) {
-      return '/tenant-admin'
+function normalizeActionUrl(actionUrl, role) {
+  if (!actionUrl || typeof actionUrl !== 'string' || !actionUrl.startsWith('/') || actionUrl.startsWith('//')) return null
+  const aliases = [
+    ['/admin/requests', '/admin/tenant-requests'],
+    ['/admin/audit-logs', '/admin/monitoring'],
+    ['/admin/appointments', '/admin/monitoring'],
+    ['/admin/reports', '/admin/analytics'],
+    ['/admin/notifications', '/admin/support'],
+    ['/super-admin/tenant-requests', '/super-admin/tenants'],
+    ['/super-admin/admin-management', '/super-admin/admins'],
+    ['/super-admin/reports', '/super-admin/analytics'],
+  ]
+  let normalizedUrl = actionUrl
+  for (const [from, to] of aliases) {
+    if (normalizedUrl === from || normalizedUrl.startsWith(`${from}/`) || normalizedUrl.startsWith(`${from}?`)) {
+      normalizedUrl = `${to}${normalizedUrl.slice(from.length)}`
+      break
     }
-    if (actionUrl === '/customer/appointments' || actionUrl.startsWith('/customer/appointments')) {
-      return '/customer/bookings'
-    }
-    if (actionUrl === '/customer/payments' || actionUrl.startsWith('/customer/payments')) {
-      return '/customer/bookings'
-    }
-    return actionUrl
   }
+
+  const path = normalizedUrl.split(/[?#]/, 1)[0]
+  const r = String(role || '').toUpperCase()
+  const adminRoutes = [
+    '/admin/dashboard', '/admin/tenants', '/admin/tenant-requests', '/admin/users',
+    '/admin/roles-permissions', '/admin/services', '/admin/subscriptions',
+    '/admin/analytics', '/admin/monitoring', '/admin/support', '/admin/announcements', '/admin/profile'
+  ]
+  const superAdminRoutes = [
+    '/super-admin/dashboard', '/super-admin/tenants', '/super-admin/admins', '/super-admin/users',
+    '/super-admin/roles-permissions', '/super-admin/subscriptions', '/super-admin/billing',
+    '/super-admin/appointments', '/super-admin/announcements', '/super-admin/analytics',
+    '/super-admin/settings', '/super-admin/support', '/super-admin/profile', '/admin/services'
+  ]
+  const allowedRoutes = r === 'ADMIN' ? adminRoutes : r === 'SUPER_ADMIN' ? superAdminRoutes : null
+  if (allowedRoutes) {
+    return allowedRoutes.some((route) => path === route || path.startsWith(`${route}/`))
+      ? normalizedUrl
+      : null
+  }
+
+  if (normalizedUrl === '/tenant-admin/activity' || normalizedUrl.startsWith('/tenant-admin/activity?')) return '/tenant-admin'
+  if (normalizedUrl === '/customer/appointments' || normalizedUrl.startsWith('/customer/appointments')) return '/customer/bookings'
+  if (normalizedUrl === '/customer/payments' || normalizedUrl.startsWith('/customer/payments')) return '/customer/bookings'
+  return normalizedUrl
+}
+
+function destinationForRole(entityType, role, actionUrl) {
+  const normalizedActionUrl = normalizeActionUrl(actionUrl, role)
+  if (normalizedActionUrl) return normalizedActionUrl
+
   const type = String(entityType || '').toUpperCase()
   const r = String(role || '').toUpperCase()
 
@@ -43,16 +80,28 @@ function destinationForRole(entityType, role, actionUrl) {
 
   if (r.includes('SUPER')) {
     if (type.includes('TICKET') || type.includes('SUPPORT')) return '/super-admin/support'
-    if (type.includes('TENANT')) return '/super-admin/tenants'
+    if (type.includes('REQUEST') || type.includes('TENANT')) return '/super-admin/tenants'
+    if (type.includes('ANNOUNCEMENT')) return '/super-admin/announcements'
+    if (type.includes('SUBSCRIPTION')) return '/super-admin/subscriptions'
+    if (type.includes('ROLE') || type.includes('PERMISSION')) return '/super-admin/roles-permissions'
+    if (type.includes('USER') || type.includes('ADMIN')) return '/super-admin/users'
     if (type.includes('BILLING') || type.includes('PAYMENT')) return '/super-admin/billing'
     if (type.includes('APPOINTMENT')) return '/super-admin/appointments'
+    if (type.includes('REPORT') || type.includes('ANALYTIC')) return '/super-admin/analytics'
     return '/super-admin/dashboard'
   }
 
   if (r === 'ADMIN') {
+    if (type.includes('REQUEST')) return '/admin/tenant-requests'
     if (type.includes('TENANT')) return '/admin/tenants'
-    if (type.includes('REQUEST')) return '/admin/requests'
-    if (type.includes('REPORT')) return '/admin/reports'
+    if (type.includes('ROLE') || type.includes('PERMISSION')) return '/admin/roles-permissions'
+    if (type.includes('USER') || type.includes('ADMIN')) return '/admin/users'
+    if (type.includes('SERVICE')) return '/admin/services'
+    if (type.includes('SUBSCRIPTION') || type.includes('BILLING') || type.includes('PAYMENT')) return '/admin/subscriptions'
+    if (type.includes('ANNOUNCEMENT')) return '/admin/announcements'
+    if (type.includes('SUPPORT') || type.includes('TICKET')) return '/admin/support'
+    if (type.includes('APPOINTMENT') || type.includes('BOOKING') || type.includes('AUDIT')) return '/admin/monitoring'
+    if (type.includes('REPORT')) return '/admin/analytics'
     return '/admin/dashboard'
   }
 

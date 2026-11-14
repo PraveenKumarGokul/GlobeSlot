@@ -1,5 +1,6 @@
 const prisma = require("../../../lib/prisma");
 const { getFirebaseAuth } = require("../../../config/firebase");
+const { getAdminSessions, revokeAdminSession } = require("./admin-sessions.service");
 
 function extractProfileDetails(user) {
   const profile = user.adminProfile || {};
@@ -52,42 +53,6 @@ function extractProfileDetails(user) {
   };
 }
 
-function buildDefaultSessions(lastActiveTime) {
-  const lastActiveFormatted = lastActiveTime
-    ? new Date(lastActiveTime).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
-    : "Just now";
-
-  return [
-    {
-      id: "sess-root-current",
-      device: "Windows 11 • Chrome Desktop",
-      ip: "192.168.1.1 (Current)",
-      location: "Localhost Developer Gateway",
-      lastActive: lastActiveFormatted,
-      status: "Active Session",
-      isCurrent: true,
-    },
-    {
-      id: "sess-root-macos",
-      device: "macOS Sonoma • Safari",
-      ip: "142.250.190.46",
-      location: "San Francisco, United States",
-      lastActive: "2 days ago",
-      status: "Closed",
-      isCurrent: false,
-    },
-    {
-      id: "sess-root-ios",
-      device: "iOS 17 • Mobile Safari",
-      ip: "172.56.21.89",
-      location: "New York, United States",
-      lastActive: "Oct 28, 2026",
-      status: "Expired",
-      isCurrent: false,
-    },
-  ];
-}
-
 async function getSuperAdminProfile(identity) {
   if (!identity || (!identity.id && !identity.uid && !identity.email)) {
     const error = new Error("Authentication credentials missing.");
@@ -119,13 +84,13 @@ async function getSuperAdminProfile(identity) {
     throw error;
   }
 
-  if (user.role !== "SUPER_ADMIN") {
-    const error = new Error("Access forbidden. Profile endpoint is restricted to Super Admin accounts.");
+  if (!["ADMIN", "SUPER_ADMIN"].includes(user.role)) {
+    const error = new Error("Access forbidden. Profile endpoint is restricted to administrators.");
     error.statusCode = 403;
     throw error;
   }
 
-  if (!user.superAdmin) {
+  if (user.role === "SUPER_ADMIN" && !user.superAdmin) {
     await prisma.superAdmin.upsert({
       where: { userId: user.id },
       create: { userId: user.id, isActive: true },
@@ -147,21 +112,23 @@ async function getSuperAdminProfile(identity) {
 
   const phone = extracted.phone || firebaseUser?.phoneNumber || "+1 (555) 901-2044";
   const avatar = extracted.avatar || firebaseUser?.photoURL || "";
-  const sessions = buildDefaultSessions(user.updatedAt || user.createdAt);
+  const sessions = await getAdminSessions(user.id, identity);
+  const isSuperAdmin = user.role === "SUPER_ADMIN";
+  const profileName = user.fullName || (isSuperAdmin ? "Super Administrator" : "Administrator");
 
   return {
     id: user.id,
     superAdminId: user.superAdmin?.id || user.id,
     firebaseUuid: user.firebaseUuid || user.id,
-    fullName: user.fullName || "Super Administrator",
-    displayName: user.fullName || "Super Administrator",
+    fullName: profileName,
+    displayName: profileName,
     email: user.email,
     role: user.role,
-    roleLabel: "Super Administrator",
-    clearanceLevel: "LEVEL-0 ROOT PRIVILEGES",
-    authorityLevel: "Super Admin (Root)",
+    roleLabel: isSuperAdmin ? "Super Administrator" : "Administrator",
+    clearanceLevel: isSuperAdmin ? "LEVEL-0 ROOT PRIVILEGES" : "PLATFORM ADMINISTRATOR",
+    authorityLevel: isSuperAdmin ? "Super Admin (Root)" : "Platform Admin",
     status: user.isActive ? "Active" : "Inactive",
-    rootAuthorityActive: user.isActive,
+    rootAuthorityActive: isSuperAdmin && user.isActive,
     phone,
     jobTitle: extracted.jobTitle,
     location: extracted.location,
@@ -169,9 +136,11 @@ async function getSuperAdminProfile(identity) {
     photoURL: avatar,
     permissions: extracted.permissionsList,
     platformOwnership: user.adminProfile?.platformOwnership || "Global Platform Operations",
-    mfaEnforced: true,
-    mfaType: "Hardware & Authenticator",
-    tenantScope: "All Multi-Tenant Partitions",
+    mfaEnforced: isSuperAdmin,
+    mfaType: isSuperAdmin ? "Hardware & Authenticator" : "Managed by identity provider",
+    tenantScope: isSuperAdmin
+      ? "All Multi-Tenant Partitions"
+      : user.adminProfile?.platformOwnership || "Assigned tenant scope",
     idleSessionLock: "30 Minutes Inactivity",
     emailVerified: Boolean(firebaseUser?.emailVerified),
     createdAt: user.createdAt,
@@ -211,8 +180,8 @@ async function updateSuperAdminProfile(identity, payload) {
     throw error;
   }
 
-  if (user.role !== "SUPER_ADMIN") {
-    const error = new Error("Access forbidden. Profile endpoint is restricted to Super Admin accounts.");
+  if (!["ADMIN", "SUPER_ADMIN"].includes(user.role)) {
+    const error = new Error("Access forbidden. Profile endpoint is restricted to administrators.");
     error.statusCode = 403;
     throw error;
   }
@@ -255,26 +224,29 @@ async function updateSuperAdminProfile(identity, payload) {
     },
   });
 
-  await prisma.superAdmin.upsert({
-    where: { userId: user.id },
-    create: { userId: user.id, isActive: true },
-    update: { isActive: true },
-  }).catch(() => null);
+  if (user.role === "SUPER_ADMIN") {
+    await prisma.superAdmin.upsert({
+      where: { userId: user.id },
+      create: { userId: user.id, isActive: true },
+      update: { isActive: true },
+    }).catch(() => null);
+  }
 
-  await prisma.adminProfile.upsert({
-    where: { userId: user.id },
-    create: {
-      userId: user.id,
-      permissions: updatedPermissionsData,
-      status: "ACTIVE",
-      platformOwnership: nextLocation || "Global Platform Operations",
-    },
-    update: {
-      permissions: updatedPermissionsData,
-      platformOwnership: nextLocation || "Global Platform Operations",
-      updatedAt: new Date(),
-    },
-  });
+  if (user.role === "SUPER_ADMIN") {
+    await prisma.adminProfile.upsert({
+      where: { userId: user.id },
+      create: {
+        userId: user.id,
+        permissions: updatedPermissionsData,
+        status: "ACTIVE",
+        platformOwnership: user.adminProfile?.platformOwnership || "Global Platform Operations",
+      },
+      update: {
+        permissions: updatedPermissionsData,
+        updatedAt: new Date(),
+      },
+    });
+  }
 
   if (user.firebaseUuid) {
     try {
@@ -319,8 +291,8 @@ async function changePassword(identity, payload) {
     throw error;
   }
 
-  if (user.role !== "SUPER_ADMIN") {
-    const error = new Error("Access forbidden. Profile endpoint is restricted to Super Admin accounts.");
+  if (!["ADMIN", "SUPER_ADMIN"].includes(user.role)) {
+    const error = new Error("Access forbidden. Profile endpoint is restricted to administrators.");
     error.statusCode = 403;
     throw error;
   }
@@ -351,12 +323,22 @@ async function changePassword(identity, payload) {
 
   return {
     success: true,
-    message: "Super Admin password updated successfully in Firebase Authentication.",
+    message: "Administrator password updated successfully in Firebase Authentication.",
   };
+}
+
+async function endAdministrativeSession(identity, sessionId) {
+  if (!identity?.id) {
+    const error = new Error("Authentication credentials missing.");
+    error.statusCode = 401;
+    throw error;
+  }
+  return revokeAdminSession(identity.id, sessionId, identity);
 }
 
 module.exports = {
   getSuperAdminProfile,
   updateSuperAdminProfile,
   changePassword,
+  endAdministrativeSession,
 };

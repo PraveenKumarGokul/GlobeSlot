@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { auth } from '../lib/utils.js'
+import { adminActivityFromMutation, emitAdminActivityNotification } from '../utils/adminActivityNotifications.js'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -36,7 +37,11 @@ api.interceptors.request.use(async (config) => {
 })
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const activity = adminActivityFromMutation(response)
+    if (activity) emitAdminActivityNotification(activity)
+    return response
+  },
   (error) => {
     const url = error?.config?.url || ''
     const isAuthRoute =
