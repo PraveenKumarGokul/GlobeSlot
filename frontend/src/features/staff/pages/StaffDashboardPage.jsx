@@ -41,12 +41,14 @@ export default function StaffDashboardPage() {
   const [activeFilter, setActiveFilter] = useState("All Appointments");
   const [currentNextIndex, setCurrentNextIndex] = useState(0);
   const [selectedDateOffset, setSelectedDateOffset] = useState(0);
+  const [clockNow, setClockNow] = useState(() => new Date());
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedDayIndex, setSelectedDayIndex] = useState(0);
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [selectedDetailApp, setSelectedDetailApp] = useState(null);
   const [backendOverview, setBackendOverview] = useState(null);
   const [isDashboardLoading, setIsDashboardLoading] = useState(true);
+  const [nextAppointments, setNextAppointments] = useState([]);
 
   const [appointments, setAppointments] = useState([]);
 
@@ -62,6 +64,10 @@ export default function StaffDashboardPage() {
         if (Array.isArray(res.data.appointments)) {
           setAppointments(res.data.appointments);
         }
+        if (Array.isArray(res.data.nextAppointments)) {
+          setNextAppointments(res.data.nextAppointments);
+          setCurrentNextIndex(0);
+        }
       }
     } catch {
       // Graceful fallback to initial state on network/auth initialization
@@ -74,9 +80,24 @@ export default function StaffDashboardPage() {
     fetchDashboardData();
   }, [fetchDashboardData]);
 
-  const upcomingList = appointments.filter(
-    (a) => a.status === "Confirmed" || a.status === "In Progress",
-  );
+  useEffect(() => {
+    let lastLocalDay = new Date().toDateString();
+    const timer = window.setInterval(() => {
+      const now = new Date();
+      setClockNow(now);
+      if (now.toDateString() !== lastLocalDay) {
+        lastLocalDay = now.toDateString();
+        fetchDashboardData();
+      }
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [fetchDashboardData]);
+
+  const upcomingList = nextAppointments.length
+    ? nextAppointments
+    : appointments.filter((a) =>
+        ["Confirmed", "In Progress", "Pending", "Rescheduled"].includes(a.status),
+      );
   const currentNext = upcomingList[currentNextIndex] || upcomingList[0];
 
   const filteredAppointments = appointments.filter((app) => {
@@ -96,6 +117,13 @@ export default function StaffDashboardPage() {
     (a) => a.status === "Confirmed",
   ).length;
   const remainingCount = inProgressCount + upcomingCount;
+  const greeting =
+    clockNow.getHours() < 12
+      ? "Good Morning"
+      : clockNow.getHours() < 17
+        ? "Good Afternoon"
+        : "Good Evening";
+  const shiftHours = backendOverview?.staff?.shiftHours || "08:30 AM - 04:30 PM";
 
   const handleCompleteAppointment = async (id) => {
     setAppointments((prev) =>
@@ -169,14 +197,24 @@ export default function StaffDashboardPage() {
     ];
   }, [backendOverview, appointments.length, completedCount, inProgressCount, remainingCount]);
 
-  const currentDateLabel =
-    selectedDateOffset === 0
-      ? "Today, Oct 26, 2026"
-      : selectedDateOffset === -1
-        ? "Yesterday, Oct 25, 2026"
-        : selectedDateOffset === 1
-          ? "Tomorrow, Oct 27, 2026"
-          : `Oct ${26 + selectedDateOffset}, 2026`;
+  const currentDateLabel = useMemo(() => {
+    const date = new Date(clockNow);
+    date.setDate(date.getDate() + selectedDateOffset);
+    const formattedDate = date.toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    const dayLabel =
+      selectedDateOffset === 0
+        ? "Today"
+        : selectedDateOffset === -1
+          ? "Yesterday"
+          : selectedDateOffset === 1
+            ? "Tomorrow"
+            : null;
+    return dayLabel ? `${dayLabel}, ${formattedDate}` : formattedDate;
+  }, [clockNow, selectedDateOffset]);
 
   const weekLabel =
     weekOffset === 0
@@ -1423,12 +1461,25 @@ export default function StaffDashboardPage() {
   return (
     <div className="space-y-6 sm:space-y-8">
       <div className="bg-primary text-white rounded-2xl p-5 sm:p-6 shadow-2xs">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-          Good Morning, {staffName}
-        </h1>
-        <p className="text-xs sm:text-sm text-white/80 mt-1 max-w-2xl">
-          You have {appointments.length} appointments scheduled for today across your assigned stations. Shift hours: 08:30 AM - 04:30 PM.
-        </p>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+              {greeting}, {staffName}
+            </h1>
+            <p className="text-xs sm:text-sm text-white/85 mt-1 max-w-2xl">
+              You have {appointments.length} {appointments.length === 1 ? "appointment" : "appointments"} scheduled for today across your assigned stations.
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-3 self-start sm:self-auto rounded-xl border border-white/25 bg-white/15 px-4 py-3 shadow-sm backdrop-blur-sm">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/20 text-white">
+              <Clock className="h-5 w-5" />
+            </span>
+            <span className="flex flex-col">
+              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/75">Your shift</span>
+              <span className="text-sm font-semibold text-white">{shiftHours}</span>
+            </span>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
@@ -1507,7 +1558,7 @@ export default function StaffDashboardPage() {
               </div>
 
               <div className="flex items-center justify-between gap-3 pt-0.5">
-                <div className="flex items-center gap-1 p-1 bg-slate-100/70 rounded-xl">
+                <div className="flex items-center gap-1 p-1 bg-slate-100/70 dark:bg-[#2B1922] rounded-xl border border-transparent dark:border-[#472B39]">
                   {["All Appointments", "Upcoming", "Completed"].map((tab) => {
                     const count =
                       tab === "All Appointments"
@@ -1525,8 +1576,8 @@ export default function StaffDashboardPage() {
                         onClick={() => setActiveFilter(tab)}
                         className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                           isActive
-                            ? "bg-white text-blue-600 shadow-2xs"
-                            : "text-slate-600 hover:text-slate-900"
+                            ? "bg-[#FFF7FA] dark:bg-[#E879A5] text-[#472337] dark:text-[#190D14] shadow-2xs"
+                            : "text-slate-600 dark:text-[#D2AFC1] hover:text-slate-900 dark:hover:text-[#FCE7F0] hover:bg-white/60 dark:hover:bg-[#36202C]"
                         }`}
                       >
                         {tab} ({count})
@@ -1636,24 +1687,26 @@ export default function StaffDashboardPage() {
                 <div className="flex items-center border border-slate-200 rounded-lg p-0.5">
                   <button
                     type="button"
+                    disabled={upcomingList.length < 2 || isDashboardLoading}
                     onClick={() =>
                       setCurrentNextIndex((prev) =>
                         prev > 0 ? prev - 1 : upcomingList.length - 1,
                       )
                     }
-                    className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded cursor-pointer"
+                    className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     aria-label="Previous upcoming appointment"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
+                    disabled={upcomingList.length < 2 || isDashboardLoading}
                     onClick={() =>
                       setCurrentNextIndex((prev) =>
                         prev < upcomingList.length - 1 ? prev + 1 : 0,
                       )
                     }
-                    className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded cursor-pointer"
+                    className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     aria-label="Next upcoming appointment"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -1724,71 +1777,13 @@ export default function StaffDashboardPage() {
                 </div>
               </div>
             )}
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-bold text-slate-900 text-sm">
-                My Work Schedule
-              </h3>
-              <Link
-                to="/staff/schedule"
-                className="text-xs font-semibold text-blue-600 hover:text-blue-700"
-              >
-                Edit
-              </Link>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>On Duty Today</span>
+            {!currentNext && (
+              <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+                {isDashboardLoading
+                  ? "Loading your upcoming appointments…"
+                  : "No upcoming appointments are assigned to you."}
               </div>
-              <span className="text-xs font-medium text-slate-400">
-                Station B-12
-              </span>
-            </div>
-
-            <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between py-1.5 border-b border-slate-100 text-slate-600">
-                <span className="text-slate-400 font-medium">Working Days</span>
-                <span className="font-semibold text-slate-800">
-                  Mon - Fri (5 days/week)
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-slate-100 text-slate-600">
-                <span className="text-slate-400 font-medium">Shift Hours</span>
-                <span className="font-semibold text-slate-800">
-                  08:30 AM - 04:30 PM (8 hrs)
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-slate-100 text-slate-600">
-                <span className="text-slate-400 font-medium">Lunch Break</span>
-                <span className="font-semibold text-slate-800">
-                  12:30 PM - 01:30 PM (1 hr)
-                </span>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-100 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Leave Summary
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                  Pending Approval
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-800">
-                  Nov 14 - Nov 16, 2026
-                </span>
-                <span className="text-slate-500">3 working days</span>
-              </div>
-              <p className="text-[11px] text-slate-400 leading-tight">
-                Annual Leave &bull; Awaiting clinic administrator approval
-              </p>
-            </div>
+            )}
           </div>
 
         </div>

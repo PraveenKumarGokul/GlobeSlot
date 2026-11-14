@@ -149,6 +149,22 @@ async function getDashboardOverview(req, query = {}) {
 
   const formattedAppointments = todayAppointments.map(formatAppointmentForDashboard);
 
+  const nextAppointments = await prisma.appointment.findMany({
+    where: {
+      businessId: business.id,
+      ...staffCondition,
+      status: { in: ["CONFIRMED", "PENDING", "RESCHEDULED"] },
+      startTime: { gte: now },
+    },
+    include: {
+      customer: { include: { user: true } },
+      service: true,
+      statusHistory: { orderBy: { createdAt: "desc" } },
+    },
+    orderBy: { startTime: "asc" },
+    take: 10,
+  });
+
   const next7DaysStart = new Date(now);
   const next7DaysEnd = new Date(now);
   next7DaysEnd.setDate(next7DaysEnd.getDate() + 7);
@@ -310,6 +326,7 @@ async function getDashboardOverview(req, query = {}) {
     },
     statCards,
     appointments: formattedAppointments,
+    nextAppointments: nextAppointments.map(formatAppointmentForDashboard),
     daysOfWeek,
     summary: {
       totalToday: formattedAppointments.length,

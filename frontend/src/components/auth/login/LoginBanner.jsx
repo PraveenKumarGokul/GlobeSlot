@@ -3,10 +3,10 @@ import { Globe, Check } from 'lucide-react'
 
 export default function LoginBanner() {
   return (
-    <div className="relative hidden lg:flex lg:w-1/2 bg-[#6D28D9] p-8 sm:p-12 xl:p-16 flex-col justify-between overflow-hidden text-white select-none">
+    <div className="relative hidden lg:flex lg:w-1/2 bg-[#472337] p-8 sm:p-12 xl:p-16 flex-col justify-between overflow-hidden text-white select-none">
       <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/10 blur-xl pointer-events-none" />
       <div className="absolute top-1/4 -right-20 w-105 h-105 rounded-full border border-white/15 bg-white/5 pointer-events-none" />
-      <div className="absolute -bottom-20 -left-20 w-80 h-80 rounded-full bg-[#7C3AED]/40 blur-2xl pointer-events-none" />
+      <div className="absolute -bottom-20 -left-20 w-80 h-80 rounded-full bg-[#E879A5]/40 blur-2xl pointer-events-none" />
 
       <div className="relative z-10">
         <Link to="/" className="inline-flex items-center gap-2.5">

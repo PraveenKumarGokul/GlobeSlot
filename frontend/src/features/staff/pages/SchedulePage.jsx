@@ -1,5 +1,5 @@
 import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import staffService from '../../../services/staffService.js'
 import {
@@ -13,7 +13,6 @@ import {
   ChevronRight,
   Plus,
   X,
-  SlidersHorizontal,
   Info,
   Sparkles,
   RefreshCw,
@@ -29,188 +28,39 @@ import {
   MapPin
 } from 'lucide-react'
 
-const initialDaysSchedule = [
-  {
-    dayKey: 'Mon',
-    dayName: 'Monday',
-    enabled: true,
-    start: '09:00',
-    end: '17:00',
-    breaks: [{ id: 'b-mon-1', name: 'Lunch Break', start: '12:00', end: '13:00' }],
-    location: 'Station B-12 • Main Clinic'
-  },
-  {
-    dayKey: 'Tue',
-    dayName: 'Tuesday',
-    enabled: true,
-    start: '09:00',
-    end: '17:00',
-    breaks: [{ id: 'b-tue-1', name: 'Lunch Break', start: '12:00', end: '13:00' }],
-    location: 'Station B-12 • Main Clinic'
-  },
-  {
-    dayKey: 'Wed',
-    dayName: 'Wednesday',
-    enabled: true,
-    start: '09:00',
-    end: '17:00',
-    breaks: [{ id: 'b-wed-1', name: 'Lunch Break', start: '12:00', end: '13:00' }],
-    location: 'Station B-12 • Main Clinic'
-  },
-  {
-    dayKey: 'Thu',
-    dayName: 'Thursday',
-    enabled: true,
-    start: '09:00',
-    end: '17:00',
-    breaks: [{ id: 'b-thu-1', name: 'Lunch Break', start: '12:00', end: '13:00' }],
-    location: 'Station B-12 • Main Clinic'
-  },
-  {
-    dayKey: 'Fri',
-    dayName: 'Friday',
-    enabled: true,
-    start: '09:00',
-    end: '16:00',
-    breaks: [{ id: 'b-fri-1', name: 'Lunch Break', start: '12:00', end: '13:00' }],
-    location: 'Station B-12 • Main Clinic'
-  },
-  {
-    dayKey: 'Sat',
-    dayName: 'Saturday',
-    enabled: false,
-    start: '09:00',
-    end: '14:00',
-    breaks: [{ id: 'b-sat-1', name: 'Rest Break', start: '12:00', end: '12:30' }],
-    location: 'Weekend On-Call'
-  },
-  {
-    dayKey: 'Sun',
-    dayName: 'Sunday',
-    enabled: false,
-    start: '09:00',
-    end: '14:00',
-    breaks: [{ id: 'b-sun-1', name: 'Rest Break', start: '12:00', end: '12:30' }],
-    location: 'Clinic Closed'
-  }
-]
+function getLocalDateKey(date = new Date()) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
-const initialCalendarWeek = [
-  {
-    day: 'Mon',
-    dateNum: '26',
-    fullDate: '2026-10-26',
-    dayName: 'Monday',
-    isToday: false,
-    isOff: false,
-    hours: '09:00 - 17:00',
-    events: [
-      { id: 'ev-1', type: 'blocked', title: 'Clinical Staff Briefing', time: '09:00 - 09:30', start: '09:00', end: '09:30', duration: '30m', details: 'Weekly team briefing and clinic operational review' },
-      { id: 'ev-2', type: 'appointment', customer: 'James Peterson', email: 'james.peterson@nexus.com', phone: '+1 (555) 890-1234', initials: 'JP', color: 'bg-violet-100 text-violet-700', service: 'Diagnostic Review', time: '10:00 - 10:45', start: '10:00', end: '10:45', duration: '45m', mode: 'In-Person', status: 'Completed', location: 'Station B-12', notes: 'Cardiology imaging review completed and notes archived.' },
-      { id: 'ev-3', type: 'break', title: 'Lunch Break', time: '12:00 - 13:00', start: '12:00', end: '13:00', duration: '60m', details: 'Protected daily staff lunch break' },
-      { id: 'ev-4', type: 'appointment', customer: 'Brian Miller', email: 'brian.miller@horizon.net', phone: '+1 (555) 567-8901', initials: 'BM', color: 'bg-accent-500/20 text-accent-600', service: 'Post-Op Recovery', time: '13:30 - 14:00', start: '13:30', end: '14:00', duration: '30m', mode: 'In-Person', status: 'Completed', location: 'Station B-12', notes: 'Follow-up mobility review. Recovery milestones achieved.' },
-      { id: 'ev-5', type: 'available', title: 'Open Slot', time: '14:30 - 15:15', start: '14:30', end: '15:15', duration: '45m', details: 'Bookable online consultation slot' }
-    ]
-  },
-  {
-    day: 'Tue',
-    dateNum: '27',
-    fullDate: '2026-10-27',
-    dayName: 'Tuesday',
-    isToday: false,
-    isOff: false,
-    hours: '09:00 - 17:00',
-    events: [
-      { id: 'ev-6', type: 'appointment', customer: 'Michael Chang', email: 'michael.chang@techcorp.io', phone: '+1 (555) 876-5432', initials: 'MC', color: 'bg-purple-100 text-purple-700', service: 'Physical Therapy', time: '09:30 - 10:15', start: '09:30', end: '10:15', duration: '45m', mode: 'In-Person', status: 'Completed', location: 'Rehab Suite 1', notes: 'Shoulder stability routine demonstrated with full patient engagement.' },
-      { id: 'ev-7', type: 'available', title: 'Open Slot', time: '11:00 - 11:30', start: '11:00', end: '11:30', duration: '30m', details: 'Bookable online slot' },
-      { id: 'ev-8', type: 'break', title: 'Lunch Break', time: '12:00 - 13:00', start: '12:00', end: '13:00', duration: '60m', details: 'Protected daily staff lunch break' },
-      { id: 'ev-9', type: 'appointment', customer: 'Robert Chen', email: 'robert.chen@innovatech.com', phone: '+1 (555) 567-8901', initials: 'RC', color: 'bg-cyan-100 text-cyan-700', service: 'Health Screening', time: '14:00 - 14:45', start: '14:00', end: '14:45', duration: '45m', mode: 'In-Person', status: 'Completed', location: 'Station C-03', notes: 'Cardiovascular and lipid profile review completed with clear vitals.' },
-      { id: 'ev-10', type: 'appointment', customer: 'Karen White', email: 'karen.white@skyline.org', phone: '+1 (555) 345-6789', initials: 'KW', color: 'bg-fuchsia-100 text-fuchsia-700', service: 'Periodic Screening', time: '15:15 - 15:45', start: '15:15', end: '15:45', duration: '30m', mode: 'In-Person', status: 'Completed', location: 'Station C-03', notes: 'Annual screening panels reviewed. All values within standard ranges.' }
-    ]
-  },
-  {
-    day: 'Wed',
-    dateNum: '28',
-    fullDate: '2026-10-28',
-    dayName: 'Wednesday',
-    isToday: false,
-    isOff: false,
-    hours: '09:00 - 17:00',
-    events: [
-      { id: 'ev-11', type: 'available', title: 'Open Slot', time: '09:30 - 10:15', start: '09:30', end: '10:15', duration: '45m', details: 'Bookable online slot' },
-      { id: 'ev-12', type: 'appointment', customer: 'James Peterson', email: 'james.peterson@nexus.com', phone: '+1 (555) 890-1234', initials: 'JP', color: 'bg-violet-100 text-violet-700', service: 'Diagnostic Review', time: '10:30 - 11:15', start: '10:30', end: '11:15', duration: '45m', mode: 'In-Person', status: 'Completed', location: 'Room 304', notes: 'Final sign-off on ultrasound imaging.' },
-      { id: 'ev-13', type: 'break', title: 'Lunch Break', time: '12:00 - 13:00', start: '12:00', end: '13:00', duration: '60m', details: 'Protected daily staff lunch break' },
-      { id: 'ev-14', type: 'appointment', customer: 'Sarah Jenkins', email: 'sarah.jenkins@example.com', phone: '+1 (555) 987-1234', initials: 'SJ', color: 'bg-sky-100 text-sky-700', service: 'Clinical Consultation', time: '14:00 - 14:30', start: '14:00', end: '14:30', duration: '30m', mode: 'Video Call', status: 'Rescheduled', location: 'Virtual Room 1', notes: 'Shifted to Oct 30 morning slot.' },
-      { id: 'ev-15', type: 'appointment', customer: 'Michael Chang', email: 'michael.chang@techcorp.io', phone: '+1 (555) 246-8101', initials: 'MC', color: 'bg-indigo-100 text-indigo-700', service: 'Physical Therapy', time: '16:00 - 16:45', start: '16:00', end: '16:45', duration: '45m', mode: 'In-Person', status: 'Cancelled', location: 'Rehab Suite 1', notes: 'Cancelled by client due to personal emergency.' }
-    ]
-  },
-  {
-    day: 'Thu',
-    dateNum: '29',
-    fullDate: '2026-10-29',
-    dayName: 'Thursday',
-    isToday: true,
-    isOff: false,
-    hours: '09:00 - 17:00',
-    events: [
-      { id: 'ev-16', type: 'appointment', customer: 'Priya Sharma', email: 'priya.sharma@novaglobal.in', phone: '+1 (555) 321-9876', initials: 'PS', color: 'bg-rose-100 text-rose-700', service: 'Health Screening', time: '09:00 - 09:45', start: '09:00', end: '09:45', duration: '45m', mode: 'In-Person', status: 'Completed', location: 'Station B-12', notes: 'Executive health panel completed.' },
-      { id: 'ev-17', type: 'appointment', customer: 'Noah García', email: 'noah.garcia@soluciones.mx', phone: '+1 (555) 654-3210', initials: 'NG', color: 'bg-brand-100 text-brand-700', service: 'Post-Op Recovery', time: '10:00 - 10:30', start: '10:00', end: '10:30', duration: '30m', mode: 'In-Person', status: 'Completed', location: 'Station A-04', notes: 'Wound healing check successful.' },
-      { id: 'ev-18', type: 'appointment', customer: 'Olivia Martin', email: 'olivia.martin@globeslot.com', phone: '+1 (555) 234-8901', initials: 'OM', color: 'bg-blue-100 text-blue-700', service: 'Clinical Consultation', time: '11:00 - 11:30', start: '11:00', end: '11:30', duration: '30m', mode: 'Video Call', status: 'In Progress', location: 'Virtual Room 2', notes: 'Medication dosage review in progress.' },
-      { id: 'ev-19', type: 'break', title: 'Lunch Break', time: '12:00 - 13:00', start: '12:00', end: '13:00', duration: '60m', details: 'Protected daily staff lunch break' },
-      { id: 'ev-20', type: 'appointment', customer: 'James Wilson', email: 'james.wilson@apexsystems.io', phone: '+1 (555) 876-5432', initials: 'JW', color: 'bg-purple-100 text-purple-700', service: 'Physical Therapy', time: '13:15 - 14:00', start: '13:15', end: '14:00', duration: '45m', mode: 'In-Person', status: 'Confirmed', location: 'Station B-12', notes: 'Shoulder rehabilitation session.' },
-      { id: 'ev-21', type: 'appointment', customer: 'Aiko Tanaka', email: 'aiko.tanaka@tokyotech.jp', phone: '+1 (555) 432-1098', initials: 'AT', color: 'bg-emerald-100 text-emerald-700', service: 'Diagnostic Review', time: '14:30 - 15:15', start: '14:30', end: '15:15', duration: '45m', mode: 'In-Person', status: 'Confirmed', location: 'Room 304', notes: 'Abdominal sonogram consultation.' },
-      { id: 'ev-22', type: 'appointment', customer: 'Liam Anderson', email: 'liam.anderson@meridian.org', phone: '+1 (555) 765-4321', initials: 'LA', color: 'bg-amber-100 text-amber-700', service: 'Wellness Consultation', time: '15:45 - 16:15', start: '15:45', end: '16:15', duration: '30m', mode: 'Video Call', status: 'Confirmed', location: 'Virtual Suite', notes: 'Preventive wellness check-in.' },
-      { id: 'ev-23', type: 'appointment', customer: 'David Wilson', email: 'david.wilson@apex.co', phone: '+1 (555) 890-1234', initials: 'DW', color: 'bg-slate-100 text-slate-700', service: 'Clinical Consultation', time: '16:30 - 17:00', start: '16:30', end: '17:00', duration: '30m', mode: 'In-Person', status: 'In Progress', location: 'Station B-12', notes: 'Acute consultation for wrist strain.' }
-    ]
-  },
-  {
-    day: 'Fri',
-    dateNum: '30',
-    fullDate: '2026-10-30',
-    dayName: 'Friday',
-    isToday: false,
-    isOff: false,
-    hours: '09:00 - 16:00',
-    events: [
-      { id: 'ev-24', type: 'available', title: 'Open Slot', time: '09:30 - 10:15', start: '09:30', end: '10:15', duration: '45m', details: 'Next Available Appointment Time' },
-      { id: 'ev-25', type: 'appointment', customer: 'Amanda Martinez', email: 'amanda.m@brightwave.io', phone: '+1 (555) 987-1234', initials: 'AM', color: 'bg-rose-100 text-rose-700', service: 'Physical Therapy', time: '10:15 - 11:00', start: '10:15', end: '11:00', duration: '45m', mode: 'In-Person', status: 'Confirmed', location: 'Rehab Suite 2', notes: 'Rotator cuff protocol.' },
-      { id: 'ev-26', type: 'appointment', customer: 'Emily Clark', email: 'emily.clark@healthnet.org', phone: '+1 (555) 135-7924', initials: 'EC', color: 'bg-fuchsia-100 text-fuchsia-700', service: 'Diagnostic Review', time: '11:00 - 11:45', start: '11:00', end: '11:45', duration: '45m', mode: 'In-Person', status: 'Confirmed', location: 'Room 304', notes: 'Pelvic imaging check.' },
-      { id: 'ev-27', type: 'break', title: 'Lunch Break', time: '12:00 - 13:00', start: '12:00', end: '13:00', duration: '60m', details: 'Protected daily staff lunch break' },
-      { id: 'ev-28', type: 'available', title: 'Open Slot', time: '14:00 - 14:45', start: '14:00', end: '14:45', duration: '45m', details: 'Bookable online slot' },
-      { id: 'ev-29', type: 'blocked', title: 'Equipment Sanitation & Maintenance', time: '15:15 - 16:00', start: '15:15', end: '16:00', duration: '45m', details: 'Weekly station sterilization protocol' }
-    ]
-  },
-  {
-    day: 'Sat',
-    dateNum: '31',
-    fullDate: '2026-10-31',
-    dayName: 'Saturday',
-    isToday: false,
-    isOff: true,
-    hours: 'Day Off',
-    events: []
-  },
-  {
-    day: 'Sun',
-    dateNum: '01',
-    fullDate: '2026-11-01',
-    dayName: 'Sunday',
-    isToday: false,
-    isOff: true,
-    hours: 'Day Off',
-    events: []
-  }
-]
+function timeToMinutes(value) {
+  const [hours, minutes] = String(value || '').split(':').map(Number)
+  return Number.isFinite(hours) && Number.isFinite(minutes) ? hours * 60 + minutes : 0
+}
+
+function formatClock(minutes) {
+  const date = new Date()
+  date.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0)
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+function formatTimeInput(minutes) {
+  const boundedMinutes = Math.min(23 * 60 + 59, Math.max(0, minutes))
+  return `${String(Math.floor(boundedMinutes / 60)).padStart(2, '0')}:${String(boundedMinutes % 60).padStart(2, '0')}`
+}
 
 export default function SchedulePage() {
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState('calendar')
   const [calendarView, setCalendarView] = useState('week')
-  const [daysSchedule, setDaysSchedule] = useState(initialDaysSchedule)
-  const [calendarWeek, setCalendarWeek] = useState(initialCalendarWeek)
-  const [selectedDayIndex, setSelectedDayIndex] = useState(3)
+  const [daysSchedule, setDaysSchedule] = useState([])
+  const [calendarWeek, setCalendarWeek] = useState([])
+  const [monthCalendarDays, setMonthCalendarDays] = useState([])
+  const [selectedDayIndex, setSelectedDayIndex] = useState(0)
   const [weekOffset, setWeekOffset] = useState(0)
-  const [selectedDate, setSelectedDate] = useState('2026-10-29')
+  const [selectedDate, setSelectedDate] = useState(() => getLocalDateKey())
   const [selectedEvent, setSelectedEvent] = useState(null)
   const [feedback, setFeedback] = useState(null)
   const [validationError, setValidationError] = useState(null)
@@ -222,35 +72,78 @@ export default function SchedulePage() {
   const [autoConfirm, setAutoConfirm] = useState(true)
 
   const [showBlockModal, setShowBlockModal] = useState(false)
-  const [blockDate, setBlockDate] = useState('2026-10-29')
+  const [blockDate, setBlockDate] = useState(() => getLocalDateKey())
   const [blockStart, setBlockStart] = useState('14:00')
   const [blockEnd, setBlockEnd] = useState('15:00')
   const [blockReason, setBlockReason] = useState('Staff Meeting / Case Review')
 
   const [showAddSlotModal, setShowAddSlotModal] = useState(false)
-  const [slotDate, setSlotDate] = useState('2026-10-30')
+  const [slotDate, setSlotDate] = useState(() => getLocalDateKey())
   const [slotStart, setSlotStart] = useState('14:00')
   const [slotEnd, setSlotEnd] = useState('14:45')
   const [slotTitle, setSlotTitle] = useState('Open Consultation Slot')
   const [pendingDayOffToggle, setPendingDayOffToggle] = useState(null)
+  const [schedulePreferences, setSchedulePreferences] = useState({ slotDuration: 30 })
+  const [staffProfile, setStaffProfile] = useState(null)
+  const [availabilityWindow, setAvailabilityWindow] = useState([])
+  const [hasLoadedSchedule, setHasLoadedSchedule] = useState(false)
+  const [isScheduleLoading, setIsScheduleLoading] = useState(true)
+  const [scheduleLoadError, setScheduleLoadError] = useState('')
 
   const loadScheduleData = useCallback(async () => {
+    setIsScheduleLoading(true)
     try {
-      const res = await staffService.getSchedule({ selectedDate, weekOffset })
+      const today = getLocalDateKey()
+      const [res, ...upcomingWeeks] = await Promise.all([
+        staffService.getSchedule({ selectedDate, weekOffset }),
+        ...[0, 1, 2].map((offset) => staffService.getSchedule({ selectedDate: today, weekOffset: offset })),
+        ...[-1, 0, 1, 2, 3, 4, 5].map((offset) => staffService.getSchedule({ selectedDate, weekOffset: offset })),
+      ])
       const payload = res.data?.data || res.data
       if (payload?.daysSchedule && Array.isArray(payload.daysSchedule)) {
         setDaysSchedule(payload.daysSchedule)
       }
       if (payload?.calendarWeek && Array.isArray(payload.calendarWeek)) {
         setCalendarWeek(payload.calendarWeek)
+        const selectedIndex = payload.calendarWeek.findIndex((day) => day.fullDate === selectedDate)
+        const todayIndex = payload.calendarWeek.findIndex((day) => day.isToday)
+        setSelectedDayIndex(selectedIndex >= 0 ? selectedIndex : Math.max(0, todayIndex))
       }
-    } catch {
-      void 0
+      if (payload?.preferences) setSchedulePreferences(payload.preferences)
+      if (payload?.staffProfile) setStaffProfile(payload.staffProfile)
+      setAvailabilityWindow(upcomingWeeks.flatMap((weekRes) => {
+        const week = weekRes.data?.data || weekRes.data
+        return Array.isArray(week?.calendarWeek) ? week.calendarWeek : []
+      }).slice(0, 21))
+      const selectedMonth = selectedDate.slice(0, 7)
+      setMonthCalendarDays(upcomingWeeks.slice(3).flatMap((weekRes) => {
+        const week = weekRes.data?.data || weekRes.data
+        return Array.isArray(week?.calendarWeek) ? week.calendarWeek : []
+      }).filter((day) => day.fullDate?.startsWith(selectedMonth)))
+      setScheduleLoadError('')
+      setHasLoadedSchedule(true)
+    } catch (error) {
+      setScheduleLoadError(error?.response?.data?.message || 'Unable to load your schedule. Please try again.')
+      setHasLoadedSchedule(true)
+    } finally {
+      setIsScheduleLoading(false)
     }
   }, [selectedDate, weekOffset])
 
   useEffect(() => {
     Promise.resolve().then(loadScheduleData)
+  }, [loadScheduleData])
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') loadScheduleData()
+    }
+    const timer = window.setInterval(refresh, 60_000)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+    }
   }, [loadScheduleData])
 
   const activeDaysCount = daysSchedule.filter((d) => d.enabled).length
@@ -277,7 +170,7 @@ export default function SchedulePage() {
   const availableSlotsCount = calendarWeek.reduce(
     (acc, day) => acc + day.events.filter((e) => e.type === 'available').length,
     0
-  ) + 14
+  )
 
   const bookedSlotsCount = calendarWeek.reduce(
     (acc, day) => acc + day.events.filter((e) => e.type === 'appointment').length,
@@ -289,7 +182,49 @@ export default function SchedulePage() {
     0
   )
 
-  const nextAvailableTime = 'Tomorrow, Oct 30 at 09:30 AM (Station B-12 • 45m open slot)'
+  const nextAvailableSlot = useMemo(() => {
+    if (!hasLoadedSchedule) return null
+    const today = getLocalDateKey()
+    const now = new Date()
+    const nowMinutes = now.getHours() * 60 + now.getMinutes()
+    const duration = Math.max(15, Number(schedulePreferences.slotDuration) || 30)
+
+    for (const day of availabilityWindow) {
+      if (!day.fullDate || day.fullDate < today || day.isOff || !day.hours?.includes('-')) continue
+      const [shiftStartText, shiftEndText] = day.hours.split('-').map((part) => part.trim())
+      const shiftStart = timeToMinutes(shiftStartText)
+      const shiftEnd = timeToMinutes(shiftEndText)
+      let candidate = day.fullDate === today ? Math.max(shiftStart, nowMinutes) : shiftStart
+      candidate = Math.ceil(candidate / 15) * 15
+      const busyPeriods = day.events
+        .filter((event) => event.start && event.end)
+        .map((event) => ({ start: timeToMinutes(event.start), end: timeToMinutes(event.end) }))
+        .sort((a, b) => a.start - b.start)
+
+      while (candidate + duration <= shiftEnd) {
+        const collision = busyPeriods.find((period) => candidate < period.end && candidate + duration > period.start)
+        if (!collision) {
+          const date = new Date(`${day.fullDate}T12:00:00`)
+          const tomorrowKey = getLocalDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+          const dayLabel = day.fullDate === today
+            ? 'Today'
+            : day.fullDate === tomorrowKey
+              ? 'Tomorrow'
+              : date.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
+          const scheduleDay = daysSchedule.find((item) => item.dayKey === day.day)
+          const station = scheduleDay?.location || staffProfile?.station || 'Assigned station'
+          const breakEvent = day.events.find((event) => event.type === 'break')
+          return {
+            label: `${dayLabel}, ${date.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${formatClock(candidate)} (${station} • ${duration}m open slot)`,
+            shift: scheduleDay ? `${scheduleDay.start} - ${scheduleDay.end}` : day.hours,
+            breakDuration: breakEvent?.duration || null,
+          }
+        }
+        candidate = Math.ceil(Math.max(candidate + 15, collision.end) / 15) * 15
+      }
+    }
+    return null
+  }, [availabilityWindow, daysSchedule, hasLoadedSchedule, schedulePreferences.slotDuration, staffProfile])
 
   const showFeedbackMessage = (msg, type = 'success') => {
     setFeedback({ msg, type })
@@ -515,15 +450,23 @@ export default function SchedulePage() {
     showFeedbackMessage('Blocked period removed and slot reopened in schedule (session state).')
   }
 
-  const calendarWeekLabel = weekOffset === 0
-    ? 'Oct 26 - Nov 01, 2026'
-    : weekOffset === -1
-    ? 'Oct 19 - Oct 25, 2026'
-    : weekOffset === 1
-    ? 'Nov 02 - Nov 08, 2026'
-    : `Week ${44 + weekOffset}`
+  const formatDateLabel = (dateKey, options = { month: 'short', day: '2-digit', year: 'numeric' }) => {
+    if (!dateKey) return ''
+    const date = new Date(`${dateKey}T12:00:00`)
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(undefined, options)
+  }
+  const calendarWeekLabel = calendarWeek.length
+    ? `${formatDateLabel(calendarWeek[0].fullDate)} - ${formatDateLabel(calendarWeek[calendarWeek.length - 1].fullDate)}`
+    : (isScheduleLoading ? 'Loading schedule…' : 'No schedule dates')
 
-  const currentSelectedDay = calendarWeek[selectedDayIndex] || calendarWeek[3]
+  const currentSelectedDay = calendarWeek[selectedDayIndex] || calendarWeek[0]
+  const selectedScheduleDay = daysSchedule.find((day) => day.dayKey === (currentSelectedDay?.dayKey || currentSelectedDay?.day))
+  const selectedBreaks = selectedScheduleDay?.breaks || []
+  const weeklyShift = daysSchedule.find((day) => day.enabled)
+  const selectedMonthDate = new Date(`${selectedDate.slice(0, 7)}-01T12:00:00`)
+  const selectedMonthLabel = selectedMonthDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  const monthStartOffset = (selectedMonthDate.getDay() + 6) % 7
+  const monthDayCount = new Date(selectedMonthDate.getFullYear(), selectedMonthDate.getMonth() + 1, 0).getDate()
 
   const getEventBadgeClass = (ev) => {
     if (ev.type === 'break') return 'bg-amber-50 text-amber-800 border-amber-200'
@@ -537,7 +480,7 @@ export default function SchedulePage() {
   }
 
   return (
-    <div className="space-y-6 sm:space-y-7">
+    <div className="staff-schedule space-y-6 sm:space-y-7">
       {feedback && (
         <div
           className={`p-4 rounded-xl border text-xs sm:text-sm flex items-center justify-between shadow-2xs transition-all ${
@@ -607,22 +550,19 @@ export default function SchedulePage() {
           <button
             type="button"
             onClick={() => {
+              const now = new Date()
+              const start = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15
+              setBlockDate(getLocalDateKey(now))
+              setBlockStart(formatTimeInput(start))
+              setBlockEnd(formatTimeInput(start + 60))
+              setBlockReason('Staff Break')
               setValidationError(null)
               setShowBlockModal(true)
             }}
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
           >
-            <Lock className="w-3.5 h-3.5 text-amber-600" />
-            <span>Block Time</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab(activeTab === 'hours' ? 'calendar' : 'hours')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>{activeTab === 'hours' ? 'View Calendar' : 'Edit Working Hours'}</span>
+            <Coffee className="w-3.5 h-3.5 text-amber-600" />
+            <span>Start Break</span>
           </button>
         </div>
       </div>
@@ -634,10 +574,15 @@ export default function SchedulePage() {
           </div>
           <div>
             <p className="font-bold text-slate-900 text-xs sm:text-sm">
-              Next Available Appointment Slot: <span className="text-blue-700">{nextAvailableTime}</span>
+              Next Available Appointment Slot:{' '}
+              <span className="text-blue-700">
+                {nextAvailableSlot?.label || (hasLoadedSchedule ? 'No open appointment slots found in the next 3 weeks' : 'Checking live availability…')}
+              </span>
             </p>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Online booking active &bull; Station B-12 &bull; Shift hours: 09:00 - 17:00 &bull; 60m daily lunch break preserved
+              {nextAvailableSlot
+                ? `Online booking active • Shift hours: ${nextAvailableSlot.shift}${nextAvailableSlot.breakDuration ? ` • ${nextAvailableSlot.breakDuration} break preserved` : ''}`
+                : 'Availability is recalculated from your saved working hours, bookings, and blocked time.'}
             </p>
           </div>
         </div>
@@ -668,7 +613,7 @@ export default function SchedulePage() {
             </div>
           </div>
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium truncate">Monday - Friday active shift</span>
+            <span className="text-slate-500 font-medium truncate">{activeDaysCount} configured working days</span>
             <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-blue-50 text-blue-700 border-blue-200">
               Active schedule
             </span>
@@ -688,7 +633,7 @@ export default function SchedulePage() {
             </div>
           </div>
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium truncate">09:00 - 17:00 standard shift</span>
+            <span className="text-slate-500 font-medium truncate">{weeklyShift ? `${weeklyShift.start} - ${weeklyShift.end} typical shift` : 'No working shifts configured'}</span>
             <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-indigo-50 text-indigo-700 border-indigo-200">
               Net bookable
             </span>
@@ -720,7 +665,7 @@ export default function SchedulePage() {
             <div>
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Blocked Periods</p>
               <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1">
-                {blockedSlotsCount + 5} blocks
+                {blockedSlotsCount} blocks
               </h3>
             </div>
             <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-amber-50 text-amber-600">
@@ -741,13 +686,13 @@ export default function SchedulePage() {
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden space-y-4">
           <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
             <div className="flex items-center gap-3">
-              <div className="inline-flex items-center bg-slate-100/80 p-1 rounded-xl border border-slate-200/80">
+              <div className="schedule-view-switch inline-flex items-center bg-slate-100/80 p-1 rounded-xl border border-slate-200/80">
                 <button
                   type="button"
                   onClick={() => setCalendarView('day')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  className={`schedule-view-option px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     calendarView === 'day'
-                      ? 'bg-white text-blue-600 shadow-2xs'
+                      ? 'schedule-view-option-active bg-white text-blue-600 shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -756,9 +701,9 @@ export default function SchedulePage() {
                 <button
                   type="button"
                   onClick={() => setCalendarView('week')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  className={`schedule-view-option px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     calendarView === 'week'
-                      ? 'bg-white text-blue-600 shadow-2xs'
+                      ? 'schedule-view-option-active bg-white text-blue-600 shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -767,9 +712,9 @@ export default function SchedulePage() {
                 <button
                   type="button"
                   onClick={() => setCalendarView('month')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  className={`schedule-view-option px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     calendarView === 'month'
-                      ? 'bg-white text-blue-600 shadow-2xs'
+                      ? 'schedule-view-option-active bg-white text-blue-600 shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -778,7 +723,7 @@ export default function SchedulePage() {
               </div>
 
               <span className="text-xs text-slate-400 font-medium hidden sm:inline">
-                Weekly shift: <strong className="text-slate-800">09:00 - 17:00</strong>
+                Weekly shift: <strong className="text-slate-800">{weeklyShift ? `${weeklyShift.start} - ${weeklyShift.end}` : 'Not configured'}</strong>
               </span>
             </div>
 
@@ -807,8 +752,7 @@ export default function SchedulePage() {
                 type="button"
                 onClick={() => {
                   setWeekOffset(0)
-                  setSelectedDayIndex(3)
-                  setSelectedDate('2026-10-29')
+                  setSelectedDate(getLocalDateKey())
                 }}
                 className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-2xs transition-colors cursor-pointer"
               >
@@ -821,8 +765,7 @@ export default function SchedulePage() {
                   value={selectedDate}
                   onChange={(e) => {
                     setSelectedDate(e.target.value)
-                    const matchIdx = calendarWeek.findIndex((d) => d.fullDate === e.target.value)
-                    if (matchIdx !== -1) setSelectedDayIndex(matchIdx)
+                    setWeekOffset(0)
                   }}
                   className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 font-medium shadow-2xs focus:ring-2 focus:ring-blue-600 outline-none cursor-pointer"
                 />
@@ -831,7 +774,7 @@ export default function SchedulePage() {
           </div>
 
           <div className="px-4 sm:px-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-100 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-[#2B1922] border border-slate-100 dark:border-[#472B39] text-xs text-slate-600 dark:text-[#D2AFC1]">
               <div className="flex flex-wrap items-center gap-4">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
@@ -843,7 +786,7 @@ export default function SchedulePage() {
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                  <span>Lunch Breaks (12:00 - 13:00)</span>
+                  <span>Breaks</span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
@@ -854,7 +797,7 @@ export default function SchedulePage() {
                   <span>Days Off</span>
                 </span>
               </div>
-              <span className="text-[11px] text-slate-400 font-medium">
+              <span className="text-[11px] text-slate-400 dark:text-[#A98296] font-medium">
                 Legend & Colors
               </span>
             </div>
@@ -862,12 +805,25 @@ export default function SchedulePage() {
 
           {calendarView === 'week' && (
             <div className="p-4 sm:p-5 pt-0 overflow-x-auto">
+              {scheduleLoadError && (
+                <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                  {scheduleLoadError}
+                  <button type="button" onClick={loadScheduleData} className="ml-3 font-semibold underline">Retry</button>
+                </div>
+              )}
+              {isScheduleLoading && calendarWeek.length === 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 min-w-[760px] lg:min-w-0">
+                  {Array.from({ length: 7 }, (_, index) => <div key={index} className="min-h-95 animate-pulse rounded-2xl border border-slate-200 bg-slate-50" />)}
+                </div>
+              ) : calendarWeek.length === 0 ? (
+                <div className="py-12 text-center text-sm text-slate-500">No schedule data is available for this date.</div>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 min-w-[760px] lg:min-w-0">
                 {calendarWeek.map((day, idx) => (
                   <div
                     key={idx}
                     onClick={() => setSelectedDayIndex(idx)}
-                    className={`rounded-2xl border p-3 flex flex-col justify-between min-h-95 transition-all cursor-pointer ${
+                    className={`schedule-week-day rounded-2xl border p-3 flex flex-col justify-between min-h-95 transition-all cursor-pointer ${day.isToday ? 'schedule-week-day-today' : ''} ${day.isOff ? 'schedule-week-day-off' : ''} ${
                       day.isToday
                         ? 'bg-blue-50/40 border-blue-300 ring-2 ring-blue-500/15 shadow-xs'
                         : day.isOff
@@ -925,7 +881,7 @@ export default function SchedulePage() {
                                 e.stopPropagation()
                                 setSelectedEvent(ev)
                               }}
-                              className={`p-2.5 rounded-xl border text-left space-y-1 transition-all hover:shadow-xs cursor-pointer ${
+                              className={`schedule-week-event schedule-week-event-${ev.type} p-2.5 rounded-xl border text-left space-y-1 transition-all hover:shadow-xs cursor-pointer ${
                                 ev.type === 'break'
                                   ? 'bg-amber-50/70 border-amber-200/80 text-amber-900'
                                   : ev.type === 'blocked'
@@ -936,11 +892,11 @@ export default function SchedulePage() {
                               }`}
                             >
                               <div className="flex items-center justify-between gap-1">
-                                <span className="text-[10px] font-bold text-slate-700 bg-white/80 px-1.5 py-0.5 rounded border border-slate-200/60 truncate">
+                                <span className="schedule-week-event-time text-[10px] font-bold text-slate-700 bg-white/80 px-1.5 py-0.5 rounded border border-slate-200/60 truncate">
                                   {ev.time}
                                 </span>
                                 <span
-                                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${getEventBadgeClass(
+                                  className={`schedule-week-event-badge text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${getEventBadgeClass(
                                     ev
                                   )}`}
                                 >
@@ -973,10 +929,11 @@ export default function SchedulePage() {
                   </div>
                 ))}
               </div>
+              )}
             </div>
           )}
 
-          {calendarView === 'day' && (
+          {calendarView === 'day' && currentSelectedDay && (
             <div className="p-4 sm:p-5 pt-0 space-y-4">
               <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -984,10 +941,12 @@ export default function SchedulePage() {
                     Day Schedule Detail
                   </span>
                   <h3 className="text-lg font-bold text-slate-900">
-                    {currentSelectedDay.dayName}, Oct {currentSelectedDay.dateNum}, 2026
+                    {currentSelectedDay.dayName}, {formatDateLabel(currentSelectedDay.fullDate)}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Shift Hours: {currentSelectedDay.hours} &bull; Station B-12 &bull; Lunch Break: 12:00 - 13:00
+                    Shift Hours: {currentSelectedDay.hours || 'Day off'}
+                    {selectedScheduleDay?.station ? ` • ${selectedScheduleDay.station}` : ''}
+                    {selectedBreaks.length ? ` • Break: ${selectedBreaks.map((item) => `${item.start} - ${item.end}`).join(', ')}` : ''}
                   </p>
                 </div>
 
@@ -1096,12 +1055,12 @@ export default function SchedulePage() {
 
           {calendarView === 'month' && (
             <div className="p-4 sm:p-5 pt-0 space-y-4">
-              <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/80 flex items-center justify-between">
+              <div className="schedule-month-summary p-4 rounded-xl bg-slate-50/70 border border-slate-200/80 flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-slate-900 text-base">October - November 2026 Overview</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Monthly shift allocations, scheduled volume, and booked slot ratios</p>
+                  <h3 className="font-bold text-slate-900 text-base">{selectedMonthLabel} Overview</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Appointments and availability loaded from your schedule</p>
                 </div>
-                <span className="px-3 py-1 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-200">
+                <span className="schedule-month-workdays px-3 py-1 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-200">
                   {activeDaysCount} Working Days / Wk
                 </span>
               </div>
@@ -1113,14 +1072,21 @@ export default function SchedulePage() {
                   </div>
                 ))}
 
-                {Array.from({ length: 31 }, (_, i) => {
+                {Array.from({ length: monthStartOffset }, (_, index) => (
+                  <div key={`month-padding-${index}`} aria-hidden="true" />
+                ))}
+                {Array.from({ length: monthDayCount }, (_, i) => {
                   const dayNum = i + 1
-                  const isOffDay = (dayNum % 7 === 6) || (dayNum % 7 === 0)
-                  const isCurrent = dayNum === 29
+                  const dateKey = `${selectedDate.slice(0, 7)}-${String(dayNum).padStart(2, '0')}`
+                  const dayData = monthCalendarDays.find((day) => day.fullDate === dateKey)
+                  const isOffDay = dayData?.isOff ?? false
+                  const isCurrent = dateKey === getLocalDateKey()
+                  const bookedCount = dayData?.events.filter((event) => event.type === 'appointment').length || 0
+                  const openCount = dayData?.events.filter((event) => event.type === 'available').length || 0
                   return (
                     <div
-                      key={dayNum}
-                      className={`p-3 rounded-xl border text-left min-h-[85px] flex flex-col justify-between transition-all ${
+                      key={dateKey}
+                      className={`schedule-month-day p-3 rounded-xl border text-left min-h-[85px] flex flex-col justify-between transition-all ${isCurrent ? 'schedule-month-day-today' : ''} ${isOffDay ? 'schedule-month-day-off' : ''} ${
                         isCurrent
                           ? 'bg-blue-50/80 border-blue-300 ring-2 ring-blue-500/20'
                           : isOffDay
@@ -1140,10 +1106,10 @@ export default function SchedulePage() {
                       </div>
                       <div className="text-[10px] pt-1">
                         {isOffDay ? (
-                          <span className="text-slate-400">Day Off</span>
+                          <span className="text-slate-400">{dayData ? 'Day Off' : 'No schedule data'}</span>
                         ) : (
                           <span className="text-blue-600 font-semibold">
-                            {dayNum < 29 ? '4 completed' : dayNum === 29 ? '6 booked' : 'Open slots'}
+                            {bookedCount ? `${bookedCount} booked` : openCount ? `${openCount} open slots` : 'No bookings'}
                           </span>
                         )}
                       </div>
@@ -1170,15 +1136,15 @@ export default function SchedulePage() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setDaysSchedule(initialDaysSchedule)
+                onClick={async () => {
                   setValidationError(null)
-                  showFeedbackMessage('Reset schedule to default 09:00 - 17:00 shift.')
+                  await loadScheduleData()
+                  showFeedbackMessage('Schedule reloaded from your saved settings.')
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset Defaults</span>
+                <span>Reload Saved Schedule</span>
               </button>
               <button
                 type="button"

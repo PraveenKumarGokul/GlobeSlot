@@ -14,8 +14,8 @@ export default function PricingCard({ plan, isYearly, isLastOnMd }) {
           : ''
       } ${
         plan.popular
-          ? 'bg-[#f0f6fe] text-[#142B4D] border-2 border-blue-600 shadow-xl shadow-blue-500/10 lg:-translate-y-2'
-          : 'bg-white text-[#142B4D] border border-blue-100 shadow-lg shadow-slate-200/50'
+          ? 'bg-[#f0f6fe] dark:bg-[#2B1922] text-[#142B4D] dark:text-[#FCE7F0] border-2 border-[#E879A5] shadow-xl shadow-black/10 lg:-translate-y-2'
+          : 'bg-white dark:bg-[#1F1219] text-[#142B4D] dark:text-[#FCE7F0] border border-blue-100 dark:border-[#472B39] shadow-lg shadow-slate-200/50 dark:shadow-black/20'
       }`}
     >
       {plan.popular && (
@@ -25,22 +25,22 @@ export default function PricingCard({ plan, isYearly, isLastOnMd }) {
       )}
 
       <div className="flex flex-col flex-1">
-        <div className="text-center pb-6 border-b border-blue-100">
-          <h3 className="text-xl sm:text-2xl font-bold text-[#142B4D]">
+        <div className="text-center pb-6 border-b border-blue-100 dark:border-[#472B39]">
+          <h3 className="text-xl sm:text-2xl font-bold text-[#142B4D] dark:text-[#FCE7F0]">
             {plan.name}
           </h3>
-          <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed min-h-11 sm:min-h-12">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-[#D2AFC1] mt-2 leading-relaxed min-h-11 sm:min-h-12">
             {plan.description}
           </p>
           <div className="mt-5 flex items-baseline justify-center gap-1">
-            <span className="text-4xl sm:text-5xl font-black text-[#142B4D] tracking-tight">
+            <span className="text-4xl sm:text-5xl font-black text-[#142B4D] dark:text-[#FCE7F0] tracking-tight">
               ${price}
             </span>
-            <span className="text-sm font-medium text-slate-500">
+            <span className="text-sm font-medium text-slate-500 dark:text-[#D2AFC1]">
               / month
             </span>
           </div>
-          <span className="inline-block mt-1 text-[11px] font-medium text-slate-500 min-h-4.5">
+          <span className="inline-block mt-1 text-[11px] font-medium text-slate-500 dark:text-[#D2AFC1] min-h-4.5">
             {billingInfo}
           </span>
         </div>
@@ -49,9 +49,9 @@ export default function PricingCard({ plan, isYearly, isLastOnMd }) {
           {plan.features.map((feature) => (
             <li
               key={feature}
-              className="flex items-start gap-2.5 text-xs sm:text-sm font-medium text-slate-700 leading-snug"
+              className="flex items-start gap-2.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-[#F0DCE6] leading-snug"
             >
-              <Check className="w-4 h-4 text-blue-600 shrink-0 mt-0.5 stroke-[2.5]" />
+              <Check className="w-4 h-4 text-blue-600 dark:text-[#E879A5] shrink-0 mt-0.5 stroke-[2.5]" />
               <span>{feature}</span>
             </li>
           ))}
@@ -63,8 +63,8 @@ export default function PricingCard({ plan, isYearly, isLastOnMd }) {
           href={plan.ctaHref}
           className={`w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 group ${
             plan.popular
-              ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-600/25 active:scale-[0.99]'
-              : 'bg-[#142B4D] hover:bg-[#0f213b] text-white shadow-sm active:scale-[0.99]'
+              ? 'bg-[#472337] hover:bg-[#2B1421] text-white shadow-md shadow-black/20 active:scale-[0.99]'
+              : 'bg-[#142B4D] dark:bg-[#472337] hover:bg-[#0f213b] dark:hover:bg-[#603149] text-white shadow-sm active:scale-[0.99]'
           }`}
         >
           <span>{plan.ctaText}</span>

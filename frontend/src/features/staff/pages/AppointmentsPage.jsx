@@ -428,7 +428,7 @@ export default function AppointmentsPage() {
     {
       title: 'In Progress',
       value: String(inProgressCount),
-      caption: 'Active clinical consultations',
+      caption: 'Active consultations',
       badge: 'Live Session',
       pulse: inProgressCount > 0,
       icon: Activity,
@@ -532,7 +532,7 @@ export default function AppointmentsPage() {
   }, [weekOffset])
 
   return (
-    <div className="space-y-6 sm:space-y-7">
+    <div className="staff-appointments space-y-6 sm:space-y-7">
       {feedback && (
         <div
           className={`p-4 rounded-xl border text-xs sm:text-sm flex items-center justify-between shadow-2xs transition-all ${
@@ -600,32 +600,6 @@ export default function AppointmentsPage() {
             <span>Refresh</span>
           </button>
 
-          <div className="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                viewMode === 'list'
-                  ? 'bg-white text-blue-600 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <List className="w-3.5 h-3.5" />
-              <span>List View</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('calendar')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                viewMode === 'calendar'
-                  ? 'bg-white text-blue-600 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Calendar View</span>
-            </button>
-          </div>
         </div>
       </div>
 

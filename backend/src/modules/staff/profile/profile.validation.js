@@ -1,5 +1,43 @@
 function validateUpdateProfile(req, res, next) {
   const { fullName, name, email, phone, dateOfBirth, gender, postalCode } = req.body || {};
+  const body = req.body || {};
+
+  const maxLengths = {
+    phone: 30,
+    gender: 40,
+    nationality: 80,
+    bloodGroup: 20,
+    address: 255,
+    city: 100,
+    state: 100,
+    postalCode: 20,
+    department: 120,
+    reportingManager: 160,
+    primaryStation: 120,
+    licenseNumber: 80,
+  };
+  for (const [field, maxLength] of Object.entries(maxLengths)) {
+    if (body[field] !== undefined && body[field] !== null && String(body[field]).length > maxLength) {
+      const error = new Error(`${field} must be ${maxLength} characters or fewer.`);
+      error.statusCode = 400;
+      return next(error);
+    }
+  }
+
+  if (body.avatarUrl !== undefined && body.avatarUrl !== null) {
+    if (typeof body.avatarUrl !== "string" || body.avatarUrl.length > 1_000_000) {
+      const error = new Error("Profile photo must be 700 KB or smaller.");
+      error.statusCode = 400;
+      return next(error);
+    }
+    const validImage = /^data:image\/(png|jpeg|webp);base64,/.test(body.avatarUrl);
+    const validUrl = /^https?:\/\//i.test(body.avatarUrl);
+    if (!validImage && !validUrl) {
+      const error = new Error("Profile photo must be a PNG, JPG, WebP image, or secure image URL.");
+      error.statusCode = 400;
+      return next(error);
+    }
+  }
 
   const resolvedName = (fullName || name || "").trim();
   if (fullName !== undefined || name !== undefined) {

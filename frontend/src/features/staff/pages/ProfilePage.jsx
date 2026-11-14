@@ -1,7 +1,6 @@
 import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
 import { useState, useEffect, useRef } from "react";
 import api from "../../../services/api.js";
-import authService from "../../../services/authService.js";
 import {
   User,
   Mail,
@@ -24,89 +23,59 @@ import {
   AlertTriangle,
 } from "lucide-react";
 
-const initialProfileData = {
+const emptyProfileData = {
   avatarUrl: null,
-  fullName: "Dr. Sophie Claire Martin",
-  email: "sophie.martin@globeslot.com",
-  phone: "+1 (555) 349-8120",
-  dateOfBirth: "1988-04-14",
-  dateOfBirthFormatted: "April 14, 1988 (38 yrs)",
-  gender: "Female",
-  nationality: "United States",
-  bloodGroup: "O Positive (O+)",
-  languages: "English (Native), French (Fluent)",
-  bio: "Dedicated professional with over 9 years of client care and service experience. Specializing in routine evaluations, service management, and appointment coordination across GlobeSlot services.",
-  address: "742 Evergreen Terrace, Suite 4A",
-  city: "Springfield",
-  state: "Oregon",
-  postalCode: "97477",
-  employeeId: "EMP-ST-4402",
-  jobDesignation: "Senior Specialist & Practitioner",
-  department: "Service Operations & Support Services",
-  joiningDate: "March 15, 2021",
-  tenure: "5 Years, 7 Months",
-  reportingManager: "Harrison Vance (Operations Lead)",
-  accountStatus: "Active Staff",
-  primaryStation: "Station B-12",
-  licenseNumber: "PR-892410-OR",
-  workingShift: "Day Shift • 08:30 AM - 04:30 PM (Mon - Fri)",
+  fullName: "",
+  email: "",
+  phone: "",
+  dateOfBirth: "",
+  dateOfBirthFormatted: "",
+  gender: "",
+  nationality: "",
+  bloodGroup: "",
+  languages: "",
+  bio: "",
+  address: "",
+  city: "",
+  state: "",
+  postalCode: "",
+  employeeId: "",
+  jobDesignation: "",
+  department: "",
+  joiningDate: "",
+  tenure: "",
+  reportingManager: "",
+  accountStatus: "",
+  primaryStation: "",
+  licenseNumber: "",
+  workingShift: "",
+  stats: { completedAppointments: null, totalAppointments: null, assignedServices: null, tenure: "" },
 };
 
 export default function ProfilePage() {
   const fileInputRef = useRef(null);
-  const [profile, setProfile] = useState(() => {
-    try {
-      const stored = localStorage.getItem("globeslot_staff_profile");
-      if (stored) {
-        return { ...initialProfileData, ...JSON.parse(stored) };
-      }
-    } catch {
-      return initialProfileData;
-    }
-    return initialProfileData;
-  });
-
-  const [editFormData, setEditFormData] = useState({ ...profile });
+  const [profile, setProfile] = useState(emptyProfileData);
+  const [editFormData, setEditFormData] = useState({ ...emptyProfileData });
   const [isEditing, setIsEditing] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const isEditingRef = useRef(false);
+  isEditingRef.current = isEditing;
+  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [errors, setErrors] = useState({});
 
   const applyRemoteUser = (remoteUser) => {
-    if (remoteUser && typeof remoteUser === "object") {
-      setProfile((prev) => {
-        const merged = {
-          ...prev,
-          fullName: remoteUser.name || remoteUser.fullName || prev.fullName,
-          email: remoteUser.email || prev.email,
-          phone: remoteUser.phone || remoteUser.phoneNumber || prev.phone,
-          department: remoteUser.department || prev.department,
-          jobDesignation:
-            remoteUser.role || remoteUser.designation || prev.jobDesignation,
-          avatarUrl:
-            remoteUser.avatar || remoteUser.avatarUrl || prev.avatarUrl,
-        };
-        try {
-          localStorage.setItem("globeslot_staff_profile", JSON.stringify(merged));
-        } catch {
-          // Ignore localStorage write error
-        }
-        return merged;
-      });
-      setEditFormData((prev) => ({
-        ...prev,
-        fullName: remoteUser.name || remoteUser.fullName || prev.fullName,
-        email: remoteUser.email || prev.email,
-        phone: remoteUser.phone || remoteUser.phoneNumber || prev.phone,
-        department: remoteUser.department || prev.department,
-        jobDesignation:
-          remoteUser.role || remoteUser.designation || prev.jobDesignation,
-        avatarUrl:
-          remoteUser.avatar || remoteUser.avatarUrl || prev.avatarUrl,
-      }));
-    }
+    if (!remoteUser || typeof remoteUser !== "object") return;
+    const normalized = {
+      ...emptyProfileData,
+      ...remoteUser,
+      fullName: remoteUser.fullName || remoteUser.name || "",
+      avatarUrl: remoteUser.avatarUrl || remoteUser.avatar || null,
+      stats: { ...emptyProfileData.stats, ...(remoteUser.stats || {}) },
+    };
+    setProfile(normalized);
+    setEditFormData(normalized);
   };
 
   const fetchProfile = async (silent = false) => {
@@ -114,62 +83,35 @@ export default function ProfilePage() {
       setIsLoading(true);
       setIsRefreshing(true);
     }
-
     try {
-      let remoteUser = null;
-
-      try {
-        const res = await api.get("/staff/profile");
-        remoteUser = res.data?.data || res.data;
-      } catch {
-        try {
-          const authRes = await authService.me();
-          remoteUser = authRes.data?.data || authRes.data;
-        } catch {
-          remoteUser = null;
-        }
-      }
-
-      applyRemoteUser(remoteUser);
+      const res = await api.get("/staff/profile");
+      applyRemoteUser(res.data?.data || res.data);
+      if (!silent) setFeedback(null);
     } catch (err) {
-      console.error("Failed to fetch staff profile:", err);
-    } finally {
       if (!silent) {
-        setIsLoading(false);
-        setIsRefreshing(false);
+        setFeedback({
+          type: "error",
+          message: err?.response?.data?.message || "Unable to load your staff profile. Please try again.",
+        });
       }
+    } finally {
+      setIsLoading(false);
+      if (!silent) setIsRefreshing(false);
     }
   };
 
   useEffect(() => {
-    let ignore = false;
-    const loadInitialProfile = async () => {
-      try {
-        let remoteUser = null;
-        try {
-          const res = await api.get("/staff/profile");
-          remoteUser = res.data?.data || res.data;
-        } catch {
-          try {
-            const authRes = await authService.me();
-            remoteUser = authRes.data?.data || authRes.data;
-          } catch {
-            remoteUser = null;
-          }
-        }
-        if (!ignore && remoteUser) {
-          applyRemoteUser(remoteUser);
-        }
-      } catch (err) {
-        console.error("Failed to load initial staff profile:", err);
-      }
+    fetchProfile(false);
+    const refreshProfile = () => {
+      if (document.visibilityState === "visible" && !isEditingRef.current) fetchProfile(true);
     };
-    loadInitialProfile();
+    const timer = window.setInterval(refreshProfile, 60_000);
+    window.addEventListener("focus", refreshProfile);
     return () => {
-      ignore = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshProfile);
     };
   }, []);
-
   const handleStartEdit = () => {
     setEditFormData({ ...profile });
     setErrors({});
@@ -185,67 +127,30 @@ export default function ProfilePage() {
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     if (!file.type.startsWith("image/")) {
-      setFeedback({
-        type: "error",
-        message: "Please select a valid image file (PNG, JPG, WebP).",
-      });
+      setFeedback({ type: "error", message: "Please select a valid image file (PNG, JPG, WebP)." });
       return;
     }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setFeedback({
-        type: "error",
-        message: "Image size must be smaller than 5 MB.",
-      });
+    if (file.size > 700 * 1024) {
+      setFeedback({ type: "error", message: "Profile images must be smaller than 700 KB." });
       return;
     }
-
-    const objectUrl = URL.createObjectURL(file);
-    setEditFormData((prev) => ({ ...prev, avatarUrl: objectUrl }));
-    if (!isEditing) {
-      setProfile((prev) => {
-        const updated = { ...prev, avatarUrl: objectUrl };
-        try {
-          localStorage.setItem(
-            "globeslot_staff_profile",
-            JSON.stringify(updated),
-          );
-        } catch {
-          // Ignore localStorage errors
-        }
-        return updated;
-      });
-      setFeedback({
-        type: "success",
-        message: "Profile photo updated successfully.",
-      });
-    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setEditFormData((prev) => ({ ...prev, avatarUrl: String(reader.result) }));
+      setIsEditing(true);
+      setFeedback({ type: "success", message: "Photo selected. Save changes to update your profile." });
+    };
+    reader.onerror = () => setFeedback({ type: "error", message: "Unable to read this image. Please choose another file." });
+    reader.readAsDataURL(file);
   };
 
   const handleRemovePhoto = () => {
     setEditFormData((prev) => ({ ...prev, avatarUrl: null }));
-    if (!isEditing) {
-      setProfile((prev) => {
-        const updated = { ...prev, avatarUrl: null };
-        try {
-          localStorage.setItem(
-            "globeslot_staff_profile",
-            JSON.stringify(updated),
-          );
-        } catch {
-          // Ignore localStorage errors
-        }
-        return updated;
-      });
-      setFeedback({ type: "success", message: "Profile photo removed." });
-    }
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    setIsEditing(true);
+    setFeedback({ type: "success", message: "Photo removed from the form. Save changes to apply it." });
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
-
   const validate = () => {
     const newErrors = {};
 
@@ -263,16 +168,12 @@ export default function ProfilePage() {
     }
 
     const phoneDigits = editFormData.phone.replace(/\D/g, "");
-    if (!editFormData.phone.trim()) {
-      newErrors.phone = "Phone number is required";
-    } else if (phoneDigits.length < 10) {
+    if (editFormData.phone.trim() && phoneDigits.length < 10) {
       newErrors.phone =
         "Please enter a valid phone number with at least 10 digits";
     }
 
-    if (!editFormData.dateOfBirth) {
-      newErrors.dateOfBirth = "Date of birth is required";
-    } else {
+    if (editFormData.dateOfBirth) {
       const dob = new Date(editFormData.dateOfBirth);
       const today = new Date();
       if (dob >= today) {
@@ -280,26 +181,8 @@ export default function ProfilePage() {
       }
     }
 
-    if (!editFormData.gender) {
-      newErrors.gender = "Gender is required";
-    }
-
-    if (!editFormData.address.trim()) {
-      newErrors.address = "Street address is required";
-    }
-
-    if (!editFormData.city.trim()) {
-      newErrors.city = "City is required";
-    }
-
-    if (!editFormData.state.trim()) {
-      newErrors.state = "State is required";
-    }
-
     const postalRegex = /^[A-Za-z0-9\s-]{3,10}$/;
-    if (!editFormData.postalCode.trim()) {
-      newErrors.postalCode = "Postal code is required";
-    } else if (!postalRegex.test(editFormData.postalCode.trim())) {
+    if (editFormData.postalCode.trim() && !postalRegex.test(editFormData.postalCode.trim())) {
       newErrors.postalCode = "Please enter a valid postal code";
     }
 
@@ -310,83 +193,43 @@ export default function ProfilePage() {
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!validate()) {
-      setFeedback({
-        type: "error",
-        message:
-          "Please resolve the highlighted validation errors before saving.",
-      });
+      setFeedback({ type: "error", message: "Please resolve the highlighted validation errors before saving." });
       return;
     }
 
     setIsSaving(true);
-
-    const parts = editFormData.dateOfBirth.split("-");
-    const formattedDob =
-      parts.length === 3
-        ? `${new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })} (38 yrs)`
-        : editFormData.dateOfBirth;
-
-    const updatedProfile = {
-      ...editFormData,
-      dateOfBirthFormatted: formattedDob,
-    };
-
-    let savedRemotely = false;
-
     const payload = {
-      name: updatedProfile.fullName,
-      email: updatedProfile.email,
-      phone: updatedProfile.phone,
-      address: updatedProfile.address,
-      city: updatedProfile.city,
-      state: updatedProfile.state,
-      postalCode: updatedProfile.postalCode,
-      gender: updatedProfile.gender,
-      dateOfBirth: updatedProfile.dateOfBirth,
-      bio: updatedProfile.bio,
-      avatarUrl: updatedProfile.avatarUrl,
+      fullName: editFormData.fullName,
+      email: editFormData.email,
+      phone: editFormData.phone,
+      address: editFormData.address,
+      city: editFormData.city,
+      state: editFormData.state,
+      postalCode: editFormData.postalCode,
+      gender: editFormData.gender,
+      dateOfBirth: editFormData.dateOfBirth,
+      nationality: editFormData.nationality,
+      bloodGroup: editFormData.bloodGroup,
+      languages: editFormData.languages,
+      bio: editFormData.bio,
+      avatarUrl: editFormData.avatarUrl,
     };
 
     try {
-      await api.put("/staff/profile", payload);
-      savedRemotely = true;
-    } catch {
-      try {
-        await api.patch("/auth/me", payload);
-        savedRemotely = true;
-      } catch {
-        // Fallback to local offline state
-      }
-    }
-
-    setProfile(updatedProfile);
-    try {
-      localStorage.setItem(
-        "globeslot_staff_profile",
-        JSON.stringify(updatedProfile),
-      );
-    } catch {
-      // Ignore localStorage errors
-    }
-
-    setErrors({});
-    setIsEditing(false);
-    setIsSaving(false);
-
-    if (savedRemotely) {
+      const res = await api.put("/staff/profile", payload);
+      applyRemoteUser(res.data?.data || res.data);
+      setErrors({});
+      setIsEditing(false);
+      setFeedback({ type: "success", message: "Profile details saved to your account." });
+    } catch (err) {
       setFeedback({
-        type: "success",
-        message: "Profile details updated and saved successfully to server.",
+        type: "error",
+        message: err?.response?.data?.message || "Unable to save your profile. Please try again.",
       });
-    } else {
-      setFeedback({
-        type: "warning",
-        message:
-          "Profile updated for this session (offline mode - changes saved locally).",
-      });
+    } finally {
+      setIsSaving(false);
     }
   };
-
   const renderValueOrEmpty = (val) => {
     if (val === null || val === undefined || String(val).trim() === "") {
       return (
@@ -396,9 +239,18 @@ export default function ProfilePage() {
     return val;
   };
 
+  const avatarInitials = profile.fullName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+
   if (isLoading) {
     return (
-      <div className="space-y-6 sm:space-y-7 animate-pulse">
+      <div className="staff-profile space-y-6 sm:space-y-7 animate-pulse">
         <div className="h-10 bg-slate-200 rounded-xl w-48" />
         <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-7 shadow-2xs flex items-center gap-5">
           <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-200 shrink-0" />
@@ -418,7 +270,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="space-y-6 sm:space-y-7">
+    <div className="staff-profile space-y-6 sm:space-y-7">
       <input
         type="file"
         ref={fileInputRef}
@@ -532,7 +384,7 @@ export default function ProfilePage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
             <div className="relative group shrink-0">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-blue-600 via-blue-500 to-indigo-600 text-white font-bold text-2xl sm:text-3xl flex items-center justify-center shadow-md ring-4 ring-blue-50 overflow-hidden">
+              <div className="staff-profile-avatar w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-blue-600 via-blue-500 to-indigo-600 text-white font-bold text-2xl sm:text-3xl flex items-center justify-center shadow-md ring-4 ring-blue-50 overflow-hidden">
                 {(isEditing ? editFormData.avatarUrl : profile.avatarUrl) ? (
                   <img
                     src={isEditing ? editFormData.avatarUrl : profile.avatarUrl}
@@ -540,7 +392,7 @@ export default function ProfilePage() {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <span>SM</span>
+                  <span>{avatarInitials || "?"}</span>
                 )}
               </div>
 
@@ -602,40 +454,40 @@ export default function ProfilePage() {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-3 pt-4 lg:pt-0 border-t lg:border-t-0 border-slate-100 shrink-0">
-            <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-center">
+            <div className="staff-profile-stat p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-center">
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Completed
               </p>
-              <p className="text-lg font-bold text-slate-900 mt-0.5">342</p>
+              <p className="text-lg font-bold text-slate-900 mt-0.5">{profile.stats.completedAppointments ?? "—"}</p>
               <span className="text-[10px] text-emerald-600 font-medium">
                 Appointments
               </span>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-center">
+            <div className="staff-profile-stat p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-center">
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                Satisfaction
+                Total Appointments
               </p>
-              <p className="text-lg font-bold text-slate-900 mt-0.5">98.4%</p>
+              <p className="text-lg font-bold text-slate-900 mt-0.5">{profile.stats.totalAppointments ?? "—"}</p>
               <span className="text-[10px] text-blue-600 font-medium">
-                Patient Score
+                All statuses
               </span>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-center">
+            <div className="staff-profile-stat p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-center">
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                Staff Rating
+                Assigned Services
               </p>
-              <p className="text-lg font-bold text-slate-900 mt-0.5">4.9 / 5</p>
+              <p className="text-lg font-bold text-slate-900 mt-0.5">{profile.stats.assignedServices ?? "—"}</p>
               <span className="text-[10px] text-amber-600 font-medium">
-                Peer Feedback
+                Active assignments
               </span>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-center">
+            <div className="staff-profile-stat p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 text-center">
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Shift Tenure
               </p>
-              <p className="text-lg font-bold text-slate-900 mt-0.5">5 Years</p>
+              <p className="text-lg font-bold text-slate-900 mt-0.5">{profile.stats.tenure || "—"}</p>
               <span className="text-[10px] text-purple-600 font-medium">
-                Since Mar 2021
+                {profile.joiningDate ? `Since ${profile.joiningDate}` : "Joining date unavailable"}
               </span>
             </div>
           </div>
@@ -703,7 +555,7 @@ export default function ProfilePage() {
 
               <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  Date of Birth <span className="text-rose-500">*</span>
+                  Date of Birth
                 </span>
                 {isEditing ? (
                   <div>
@@ -737,7 +589,7 @@ export default function ProfilePage() {
 
               <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  Gender <span className="text-rose-500">*</span>
+                  Gender
                 </span>
                 {isEditing ? (
                   <div>
@@ -955,7 +807,7 @@ export default function ProfilePage() {
 
             <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
               <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                Street Address <span className="text-rose-500">*</span>
+                Street Address
               </span>
               {isEditing ? (
                 <div>
@@ -991,7 +843,7 @@ export default function ProfilePage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
               <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  City <span className="text-rose-500">*</span>
+                  City
                 </span>
                 {isEditing ? (
                   <div>
@@ -1025,7 +877,7 @@ export default function ProfilePage() {
 
               <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  State / Province <span className="text-rose-500">*</span>
+                  State / Province
                 </span>
                 {isEditing ? (
                   <div>
@@ -1059,7 +911,7 @@ export default function ProfilePage() {
 
               <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  Postal Code <span className="text-rose-500">*</span>
+                  Postal Code
                 </span>
                 {isEditing ? (
                   <div>

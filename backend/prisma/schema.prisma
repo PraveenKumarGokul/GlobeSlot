@@ -395,9 +395,37 @@ model StaffProfile {
   appointments  Appointment[]
   availability  StaffAvailability[]
   timeOff       StaffTimeOff[]
+  details       StaffProfileDetails?
 
   @@unique([businessId, userId])
   @@map("staff_profiles")
+}
+
+model StaffProfileDetails {
+  id             String   @id @default(uuid()) @db.Uuid
+  staffProfileId String   @unique @map("staff_profile_id") @db.Uuid
+  phone          String?  @db.VarChar(30)
+  dateOfBirth    DateTime? @map("date_of_birth") @db.Date
+  gender         String?  @db.VarChar(40)
+  nationality    String?  @db.VarChar(80)
+  bloodGroup     String?  @map("blood_group") @db.VarChar(20)
+  languages      String?  @db.Text
+  bio            String?  @db.Text
+  avatarUrl      String?  @map("avatar_url") @db.Text
+  address        String?  @db.VarChar(255)
+  city           String?  @db.VarChar(100)
+  state          String?  @db.VarChar(100)
+  postalCode     String?  @map("postal_code") @db.VarChar(20)
+  department     String?  @db.VarChar(120)
+  reportingManager String? @map("reporting_manager") @db.VarChar(160)
+  primaryStation String?  @map("primary_station") @db.VarChar(120)
+  licenseNumber  String?  @map("license_number") @db.VarChar(80)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  staffProfile StaffProfile @relation(fields: [staffProfileId], references: [id], onDelete: Cascade)
+
+  @@map("staff_profile_details")
 }
 
 model Service {

@@ -1,173 +1,209 @@
 const prisma = require("../../../lib/prisma");
 const { getFirebaseAuth } = require("../../../config/firebase");
 
-function formatStaffProfileResponse(user, staffProfile, extraData = {}) {
-  const joiningDateObj = staffProfile?.createdAt ? new Date(staffProfile.createdAt) : new Date(user.createdAt);
-  const joiningDate = joiningDateObj.toLocaleDateString("en-US", {
+function formatDate(date) {
+  if (!date) return "";
+  return new Date(date).toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   });
+}
 
+function formatDateInput(date) {
+  if (!date) return "";
+  const value = new Date(date);
+  return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, "0")}-${String(value.getUTCDate()).padStart(2, "0")}`;
+}
+
+function getAge(date) {
+  if (!date) return null;
+  const birthDate = new Date(date);
   const now = new Date();
-  const diffTime = Math.abs(now.getTime() - joiningDateObj.getTime());
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  const years = Math.floor(diffDays / 365);
-  const months = Math.floor((diffDays % 365) / 30);
-  const tenure = years > 0 ? `${years} Years, ${months} Months` : `${months} Months`;
+  let age = now.getFullYear() - birthDate.getFullYear();
+  const monthDifference = now.getMonth() - birthDate.getMonth();
+  if (monthDifference < 0 || (monthDifference === 0 && now.getDate() < birthDate.getDate())) age -= 1;
+  return age;
+}
 
-  const dob = extraData.dateOfBirth || "1988-04-14";
-  const dobParts = dob.split("-");
-  const dobFormatted =
-    dobParts.length === 3
-      ? `${new Date(Number(dobParts[0]), Number(dobParts[1]) - 1, Number(dobParts[2])).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`
-      : dob;
+function getTenure(startDate) {
+  if (!startDate) return "";
+  const start = new Date(startDate);
+  const now = new Date();
+  let months = (now.getFullYear() - start.getFullYear()) * 12 + now.getMonth() - start.getMonth();
+  if (now.getDate() < start.getDate()) months -= 1;
+  const years = Math.floor(Math.max(0, months) / 12);
+  const remainingMonths = Math.max(0, months) % 12;
+  if (!years) return `${remainingMonths} ${remainingMonths === 1 ? "month" : "months"}`;
+  return `${years} ${years === 1 ? "year" : "years"}${remainingMonths ? `, ${remainingMonths} ${remainingMonths === 1 ? "month" : "months"}` : ""}`;
+}
 
-  const numericId = String(staffProfile?.id || user.id).replace(/\D/g, "").slice(0, 4) || "4402";
-  const employeeId = `EMP-ST-${numericId.padStart(4, "0")}`;
+function formatShift(availability = []) {
+  const days = availability.filter((day) => day.isAvailable && day.startTime && day.endTime);
+  if (!days.length) return "Not configured";
+  const timeLabel = `${days[0].startTime} - ${days[0].endTime}`;
+  const sameHours = days.every((day) => day.startTime === days[0].startTime && day.endTime === days[0].endTime);
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const daysLabel = days.map((day) => dayNames[day.weekday]).join(", ");
+  return `${timeLabel} (${daysLabel})${sameHours ? "" : " · varies by day"}`;
+}
+
+async function loadStaffProfile(req) {
+  const userId = req.tenant?.user?.id || req.user?.id;
+  const staffProfileId = req.tenant?.staffProfile?.id || req.staffProfile?.id;
+  if (!userId || !staffProfileId) {
+    const error = new Error("Staff profile not found or user unauthorized.");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const [user, staffProfile, completedAppointments, totalAppointments, assignedServices] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId } }),
+    prisma.staffProfile.findUnique({
+      where: { id: staffProfileId },
+      include: { details: true, availability: { orderBy: { weekday: "asc" } } },
+    }),
+    prisma.appointment.count({ where: { staffProfileId, status: "COMPLETED" } }),
+    prisma.appointment.count({ where: { staffProfileId } }),
+    prisma.staffService.count({ where: { staffId: staffProfileId, service: { isActive: true } } }),
+  ]);
+
+  if (!user || !staffProfile) {
+    const error = new Error("Staff profile not found or user unauthorized.");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return { user, staffProfile, completedAppointments, totalAppointments, assignedServices };
+}
+
+function formatStaffProfileResponse({ user, staffProfile, completedAppointments, totalAppointments, assignedServices }) {
+  const details = staffProfile.details || {};
+  const birthDate = formatDateInput(details.dateOfBirth);
+  const age = getAge(details.dateOfBirth);
+  const joiningDate = user.createdAt;
+  const employeeSuffix = String(staffProfile.id).replace(/-/g, "").slice(-8).toUpperCase();
 
   return {
     id: user.id,
-    staffProfileId: staffProfile?.id,
-    businessId: staffProfile?.businessId,
-    fullName: staffProfile?.displayName || user.fullName,
-    displayName: staffProfile?.displayName || user.fullName,
-    name: staffProfile?.displayName || user.fullName,
-    email: user.email,
-    phone: extraData.phone || "+1 (555) 349-8120",
-    avatarUrl: extraData.avatarUrl || null,
-    avatar: extraData.avatarUrl || null,
-    dateOfBirth: dob,
-    dateOfBirthFormatted: `${dobFormatted} (38 yrs)`,
-    gender: extraData.gender || "Female",
-    nationality: extraData.nationality || "United States",
-    bloodGroup: extraData.bloodGroup || "O Positive (O+)",
-    languages: extraData.languages || "English (Native), French (Fluent)",
-    bio:
-      extraData.bio ||
-      "Dedicated healthcare professional committed to delivering high-quality client care, routine service evaluations, and seamless appointment coordination.",
-    address: extraData.address || "742 Evergreen Terrace, Suite 4A",
-    city: extraData.city || "Springfield",
-    state: extraData.state || "Oregon",
-    postalCode: extraData.postalCode || "97477",
-    employeeId,
-    jobDesignation: staffProfile?.designation || "Senior Specialist & Practitioner",
-    designation: staffProfile?.designation || "Senior Specialist & Practitioner",
+    staffProfileId: staffProfile.id,
+    businessId: staffProfile.businessId,
+    fullName: staffProfile.displayName || user.fullName || "",
+    displayName: staffProfile.displayName || user.fullName || "",
+    name: staffProfile.displayName || user.fullName || "",
+    email: user.email || "",
+    phone: details.phone || "",
+    avatarUrl: details.avatarUrl || null,
+    avatar: details.avatarUrl || null,
+    dateOfBirth: birthDate,
+    dateOfBirthFormatted: birthDate ? `${formatDate(details.dateOfBirth)}${age === null ? "" : ` (${age} yrs)`}` : "",
+    gender: details.gender || "",
+    nationality: details.nationality || "",
+    bloodGroup: details.bloodGroup || "",
+    languages: details.languages || "",
+    bio: details.bio || "",
+    address: details.address || "",
+    city: details.city || "",
+    state: details.state || "",
+    postalCode: details.postalCode || "",
+    employeeId: `ST-${employeeSuffix}`,
+    jobDesignation: staffProfile.designation || "",
+    designation: staffProfile.designation || "",
     role: user.role,
-    department: extraData.department || "Clinical Operations & Outpatient Services",
-    joiningDate,
-    tenure,
-    reportingManager: extraData.reportingManager || "Dr. Harrison Vance, MD (Chief Medical Officer)",
-    accountStatus: staffProfile?.isActive ? "Active Staff" : "Inactive",
-    primaryStation: extraData.primaryStation || "Station B-12 (Clinic Wing)",
-    licenseNumber: extraData.licenseNumber || "MD-892410-OR",
-    workingShift: extraData.workingShift || "Day Shift • 08:30 AM - 04:30 PM (Mon - Fri)",
+    department: details.department || "",
+    joiningDate: formatDate(joiningDate),
+    tenure: getTenure(joiningDate),
+    reportingManager: details.reportingManager || "",
+    accountStatus: staffProfile.isActive ? "Active Staff" : "Inactive",
+    primaryStation: details.primaryStation || "",
+    licenseNumber: details.licenseNumber || "",
+    workingShift: formatShift(staffProfile.availability),
+    stats: {
+      completedAppointments,
+      totalAppointments,
+      assignedServices,
+      tenure: getTenure(joiningDate),
+    },
   };
 }
 
-const staffMetadataVault = new Map();
-
 async function getStaffProfile(req) {
-  const user = req.user;
-  const staffProfile = req.staffProfile;
-
-  if (!user || !staffProfile) {
-    const error = new Error("Staff profile not found or user unauthorized.");
-    error.statusCode = 404;
-    throw error;
-  }
-
-  const cachedExtra = staffMetadataVault.get(staffProfile.id) || {};
-
-  return formatStaffProfileResponse(user, staffProfile, cachedExtra);
+  return formatStaffProfileResponse(await loadStaffProfile(req));
 }
 
 async function updateStaffProfile(req, body = {}) {
-  const user = req.user;
-  const staffProfile = req.staffProfile;
+  const current = await loadStaffProfile(req);
+  const { user, staffProfile } = current;
+  const newDisplayName = String(body.fullName ?? body.name ?? staffProfile.displayName ?? "").trim();
+  const newEmail = String(body.email ?? user.email ?? "").trim();
 
-  if (!user || !staffProfile) {
-    const error = new Error("Staff profile not found or user unauthorized.");
-    error.statusCode = 404;
-    throw error;
-  }
-
-  const newDisplayName = (body.fullName || body.name || "").trim();
-  const newEmail = (body.email || "").trim();
-
-  if (newDisplayName && newDisplayName !== staffProfile.displayName) {
-    await prisma.$transaction([
-      prisma.staffProfile.update({
-        where: { id: staffProfile.id },
-        data: { displayName: newDisplayName },
-      }),
-      prisma.user.update({
-        where: { id: user.id },
-        data: { fullName: newDisplayName },
-      }),
-    ]);
-  }
-
-  if (newEmail && newEmail !== user.email) {
-    const existing = await prisma.user.findFirst({
-      where: {
-        email: newEmail,
-        id: { not: user.id },
-      },
-    });
-
+  if (newEmail !== user.email) {
+    const existing = await prisma.user.findFirst({ where: { email: newEmail, id: { not: user.id } } });
     if (existing) {
       const error = new Error("This email is already in use by another account.");
       error.statusCode = 409;
       throw error;
     }
+  }
 
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { email: newEmail },
-    });
-
-    if (user.firebaseUuid) {
-      try {
-        const auth = getFirebaseAuth();
-        await auth.updateUser(user.firebaseUuid, { email: newEmail });
-      } catch {
-        // Continue if Firebase is offline
-      }
+  const detailFields = {
+    phone: "phone",
+    dateOfBirth: "dateOfBirth",
+    gender: "gender",
+    nationality: "nationality",
+    bloodGroup: "bloodGroup",
+    languages: "languages",
+    bio: "bio",
+    avatarUrl: "avatarUrl",
+    address: "address",
+    city: "city",
+    state: "state",
+    postalCode: "postalCode",
+    department: "department",
+    reportingManager: "reportingManager",
+    primaryStation: "primaryStation",
+    licenseNumber: "licenseNumber",
+  };
+  const detailsData = {};
+  for (const [requestKey, databaseKey] of Object.entries(detailFields)) {
+    if (body[requestKey] === undefined) continue;
+    if (requestKey === "dateOfBirth") {
+      detailsData[databaseKey] = body[requestKey] ? new Date(`${body[requestKey]}T00:00:00.000Z`) : null;
+    } else {
+      detailsData[databaseKey] = body[requestKey] === null ? null : String(body[requestKey]).trim() || null;
     }
   }
 
-  const existingExtra = staffMetadataVault.get(staffProfile.id) || {};
-  const updatedExtra = {
-    ...existingExtra,
-    phone: body.phone !== undefined ? body.phone : existingExtra.phone,
-    address: body.address !== undefined ? body.address : existingExtra.address,
-    city: body.city !== undefined ? body.city : existingExtra.city,
-    state: body.state !== undefined ? body.state : existingExtra.state,
-    postalCode: body.postalCode !== undefined ? body.postalCode : existingExtra.postalCode,
-    gender: body.gender !== undefined ? body.gender : existingExtra.gender,
-    dateOfBirth: body.dateOfBirth !== undefined ? body.dateOfBirth : existingExtra.dateOfBirth,
-    bio: body.bio !== undefined ? body.bio : existingExtra.bio,
-    avatarUrl: body.avatarUrl !== undefined ? body.avatarUrl : existingExtra.avatarUrl,
-    nationality: body.nationality !== undefined ? body.nationality : existingExtra.nationality,
-    bloodGroup: body.bloodGroup !== undefined ? body.bloodGroup : existingExtra.bloodGroup,
-    languages: body.languages !== undefined ? body.languages : existingExtra.languages,
-  };
-
-  staffMetadataVault.set(staffProfile.id, updatedExtra);
-
-  const updatedStaff = await prisma.staffProfile.findUnique({
-    where: { id: staffProfile.id },
-  });
-  const updatedUser = await prisma.user.findUnique({
-    where: { id: user.id },
+  await prisma.$transaction(async (tx) => {
+    if (newDisplayName !== staffProfile.displayName) {
+      await tx.staffProfile.update({ where: { id: staffProfile.id }, data: { displayName: newDisplayName } });
+      await tx.user.update({ where: { id: user.id }, data: { fullName: newDisplayName } });
+    }
+    if (newEmail !== user.email) {
+      await tx.user.update({ where: { id: user.id }, data: { email: newEmail } });
+    }
+    if (Object.keys(detailsData).length) {
+      await tx.staffProfileDetails.upsert({
+        where: { staffProfileId: staffProfile.id },
+        create: { staffProfileId: staffProfile.id, ...detailsData },
+        update: detailsData,
+      });
+    }
   });
 
-  return formatStaffProfileResponse(updatedUser, updatedStaff, updatedExtra);
+  if (newEmail !== user.email && user.firebaseUuid) {
+    try {
+      await getFirebaseAuth().updateUser(user.firebaseUuid, { email: newEmail });
+    } catch {
+      // Keep the profile save successful when the identity provider is temporarily unavailable.
+    }
+  }
+
+  return formatStaffProfileResponse(await loadStaffProfile(req));
 }
 
 module.exports = {
   getStaffProfile,
   updateStaffProfile,
 };
-

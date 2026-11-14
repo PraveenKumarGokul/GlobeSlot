@@ -50,20 +50,20 @@ export default function LoginForm() {
     <div className="relative flex-1 bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-8 lg:p-12 min-h-screen">
       <div className="lg:hidden w-full max-w-md mb-4 flex items-center justify-between">
         <Link to="/" className="inline-flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-[#6D28D9] flex items-center justify-center text-white">
+          <div className="w-7 h-7 rounded-lg bg-[#472337] flex items-center justify-center text-[#FBCFE8]">
             <Globe className="w-4 h-4" />
           </div>
-          <span className="text-base font-bold text-slate-900">Globeslot</span>
+          <span className="text-base font-bold text-slate-900 dark:text-[#FCE7F0]">Globeslot</span>
         </Link>
       </div>
 
-      <div className="w-full max-w-107.5 bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-100 p-7 sm:p-9 relative z-10">
+      <div className="w-full max-w-107.5 bg-white dark:bg-[#1F1219] rounded-3xl shadow-xl shadow-slate-200/70 dark:shadow-black/30 border border-slate-100 dark:border-[#472B39] p-7 sm:p-9 relative z-10">
         <div className="flex flex-col items-center mb-6">
-          <div className="w-11 h-11 rounded-xl bg-[#EDE9FE] border border-[#DDD6FE] flex items-center justify-center mb-3 text-[#6D28D9] shadow-2xs">
+          <div className="w-11 h-11 rounded-xl bg-[#472337] border border-[#E879A5]/50 flex items-center justify-center mb-3 text-[#FBCFE8] shadow-md shadow-[#472337]/20">
             <Globe className="w-5 h-5" />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Globeslot</h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">Sign in to your scheduling workspace</p>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[#FCE7F0]">Globeslot</h2>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-[#D2AFC1] mt-1">Sign in to your scheduling workspace</p>
         </div>
 
         {errorMsg && (
@@ -75,7 +75,7 @@ export default function LoginForm() {
 
         <form onSubmit={handleSubmit} className="flex flex-col">
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-800 dark:text-[#F0DCE6] mb-1.5">
               Email address
             </label>
             <input
@@ -84,9 +84,9 @@ export default function LoginForm() {
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               placeholder="name@company.com"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6D28D9] focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-white transition-all shadow-2xs"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-[#603149] focus:outline-none focus:ring-2 focus:ring-[#E879A5] focus:border-transparent text-slate-900 dark:text-[#FCE7F0] placeholder:text-slate-400 dark:placeholder:text-[#A98296] bg-white dark:bg-[#2B1922] transition-all shadow-2xs"
             />
-            <p className="text-[11px] text-slate-400 mt-1.5">Use your enterprise or corporate email</p>
+            <p className="text-[11px] text-slate-400 dark:text-[#B894A5] mt-1.5">Use your enterprise or corporate email</p>
           </div>
 
           <div className="mt-4">
@@ -105,7 +105,7 @@ export default function LoginForm() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-slate-800 px-1 py-0.5 rounded cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 dark:text-[#D2AFC1] hover:text-slate-800 dark:hover:text-[#FCE7F0] px-1 py-0.5 rounded cursor-pointer"
               >
                 {showPassword ? 'Hide' : 'Show'}
               </button>
@@ -115,7 +115,7 @@ export default function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-5 py-2.5 px-4 rounded-xl font-medium text-white bg-[#6D28D9] hover:bg-[#5B21B6] active:bg-[#4C1D95] transition-all text-sm shadow-sm shadow-[#6D28D9]/30 flex items-center justify-center gap-1.5 disabled:opacity-70 cursor-pointer"
+            className="w-full mt-5 py-2.5 px-4 rounded-xl font-medium text-white bg-[#472337] hover:bg-[#2B1421] active:bg-[#190D14] transition-all text-sm shadow-sm shadow-[#472337]/30 flex items-center justify-center gap-1.5 disabled:opacity-70 cursor-pointer"
           >
             {loading ? (
               <>
@@ -131,7 +131,7 @@ export default function LoginForm() {
             type="button"
             disabled={loading}
             onClick={handleGoogleSignIn}
-            className="w-full mt-3 py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 font-medium text-xs sm:text-sm transition-all shadow-2xs flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-70"
+            className="w-full mt-3 py-2.5 px-4 rounded-xl border border-slate-200 dark:border-[#603149] bg-white dark:bg-[#2B1922] hover:bg-slate-50 dark:hover:bg-[#36202C] active:bg-slate-100 dark:active:bg-[#472337] text-slate-800 dark:text-[#F0DCE6] font-medium text-xs sm:text-sm transition-all shadow-2xs flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-70"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
               <path
@@ -155,18 +155,18 @@ export default function LoginForm() {
           </button>
 
           <div className="text-center mt-5 mb-1">
-            <p className="text-xs text-slate-500">Don't have an organization account?</p>
+            <p className="text-xs text-slate-500 dark:text-[#D2AFC1]">Don't have an organization account?</p>
             <div className="flex items-center justify-center gap-1.5 mt-1 text-xs">
               <a
                 href="/#contact"
-                className="text-[#6D28D9] hover:text-[#5B21B6] font-medium cursor-pointer"
+                className="text-[#472337] dark:text-[#E879A5] hover:text-[#2B1421] dark:hover:text-[#FBCFE8] font-medium cursor-pointer"
               >
                 Contact administrator
               </a>
-              <span className="text-slate-300">&middot;</span>
+              <span className="text-slate-300 dark:text-[#806575]">&middot;</span>
               <Link
                 to="/signup"
-                className="text-[#6D28D9] hover:text-[#5B21B6] font-medium cursor-pointer"
+                className="text-[#472337] dark:text-[#E879A5] hover:text-[#2B1421] dark:hover:text-[#FBCFE8] font-medium cursor-pointer"
               >
                 Create account
               </Link>

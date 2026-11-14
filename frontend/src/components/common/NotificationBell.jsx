@@ -140,13 +140,13 @@ export default function NotificationBell({ count, tenantMode = false }) {
       <button
         type="button"
         onClick={toggleOpen}
-        className="relative rounded-xl p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+        className="relative rounded-xl p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 dark:text-[#D2AFC1] dark:hover:text-slate-200 dark:hover:bg-[#36202C] transition-colors cursor-pointer"
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-expanded={open}
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-white dark:ring-[#161426]">
+          <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-white dark:ring-[#1F1219]">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -161,15 +161,15 @@ export default function NotificationBell({ count, tenantMode = false }) {
             onClick={() => setOpen(false)}
           />
           <section
-            className="absolute right-0 z-40 mt-3 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 dark:border-[#2C274A] bg-white dark:bg-[#1A182F] shadow-2xl transition-colors duration-200"
+            className="absolute right-0 z-40 mt-3 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 dark:border-[#472B39] bg-white dark:bg-[#1F1219] shadow-2xl transition-colors duration-200"
             aria-label="Notifications panel"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#2C274A] px-4 py-3">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#472B39] px-4 py-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Notifications</h2>
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-[#FCE7F0]">Notifications</h2>
                   {unreadCount > 0 && (
-                    <span className="rounded-full bg-violet-100 dark:bg-violet-950/80 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300">
+                    <span className="rounded-full bg-[#FBCFE8] dark:bg-[#472337] px-2 py-0.5 text-[11px] font-semibold text-[#472337] dark:text-[#FBCFE8]">
                       {unreadCount} new
                     </span>
                   )}
@@ -187,14 +187,14 @@ export default function NotificationBell({ count, tenantMode = false }) {
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Updates and alerts across your account</p>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-[#D2AFC1]">Updates and alerts across your account</p>
               </div>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => context?.refresh && context.refresh()}
                   disabled={loading}
-                  className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer transition-colors"
+                  className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-[#D2AFC1] dark:hover:bg-[#36202C] disabled:opacity-50 cursor-pointer transition-colors"
                   aria-label="Refresh notifications"
                   title="Refresh notifications"
                 >
@@ -204,7 +204,7 @@ export default function NotificationBell({ count, tenantMode = false }) {
                   type="button"
                   onClick={handleMarkAllRead}
                   disabled={!unreadCount}
-                  className="rounded-lg p-2 text-violet-700 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-950/40 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer transition-colors"
+                  className="rounded-lg p-2 text-[#472337] hover:bg-[#F8EEF3] dark:text-[#E879A5] dark:hover:bg-[#36202C] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer transition-colors"
                   aria-label="Mark all notifications as read"
                   title="Mark all as read"
                 >
@@ -213,14 +213,14 @@ export default function NotificationBell({ count, tenantMode = false }) {
               </div>
             </div>
 
-            <div className="flex border-b border-slate-100 dark:border-[#2C274A] px-3 py-1.5 gap-1 bg-slate-50/50 dark:bg-slate-900/40">
+            <div className="flex border-b border-slate-100 dark:border-[#472B39] px-3 py-1.5 gap-1 bg-slate-50/50 dark:bg-[#25161E]">
               <button
                 type="button"
                 onClick={() => setFilter('ALL')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors ${
                   filter === 'ALL'
-                    ? 'bg-violet-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/50'
+                    ? 'bg-[#472337] dark:bg-[#E879A5] text-white dark:text-[#190D14] shadow-xs'
+                    : 'text-slate-600 dark:text-[#D2AFC1] hover:bg-slate-200/50 dark:hover:bg-[#36202C]'
                 }`}
               >
                 All ({notifications.length})
@@ -230,8 +230,8 @@ export default function NotificationBell({ count, tenantMode = false }) {
                 onClick={() => setFilter('UNREAD')}
                 className={`rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors ${
                   filter === 'UNREAD'
-                    ? 'bg-violet-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800/50'
+                    ? 'bg-[#472337] dark:bg-[#E879A5] text-white dark:text-[#190D14] shadow-xs'
+                    : 'text-slate-600 dark:text-[#D2AFC1] hover:bg-slate-200/50 dark:hover:bg-[#36202C]'
                 }`}
               >
                 Unread ({unreadCount})
@@ -251,9 +251,9 @@ export default function NotificationBell({ count, tenantMode = false }) {
               </div>
             )}
 
-            <div className="max-h-[min(26rem,65vh)] overflow-y-auto p-2 divide-y divide-slate-100/60 dark:divide-[#2C274A]/40">
+            <div className="max-h-[min(26rem,65vh)] overflow-y-auto p-2 divide-y divide-slate-100/60 dark:divide-[#472B39]/40">
               {loading && notifications.length === 0 ? (
-                <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500 dark:text-slate-400">
+                <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500 dark:text-[#D2AFC1]">
                   <RefreshCw className="h-4 w-4 animate-spin" /> Loading updates…
                 </div>
               ) : filteredNotifications.length ? (
@@ -264,29 +264,29 @@ export default function NotificationBell({ count, tenantMode = false }) {
                     <div
                       key={item.id}
                       onClick={() => handleOpenNotification(item)}
-                      className={`group relative flex w-full gap-3 rounded-xl p-3 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer ${
-                        !isRead ? 'bg-violet-50/40 dark:bg-violet-950/20' : ''
+                      className={`group relative flex w-full gap-3 rounded-xl p-3 text-left transition-colors hover:bg-slate-50 dark:hover:bg-[#36202C] cursor-pointer ${
+                        !isRead ? 'bg-[#F8EEF3] dark:bg-[#36202C]' : ''
                       }`}
                     >
                       <span
                         className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
                           isRead
-                            ? 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                            : 'bg-violet-100 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300'
+                            ? 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-[#D2AFC1]'
+                            : 'bg-[#FBCFE8] dark:bg-[#472337] text-[#472337] dark:text-[#FBCFE8]'
                         }`}
                       >
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-start justify-between gap-2">
-                          <span className={`text-sm leading-5 ${!isRead ? 'font-semibold text-slate-900 dark:text-white' : 'font-medium text-slate-700 dark:text-slate-300'}`}>
+                          <span className={`text-sm leading-5 ${!isRead ? 'font-semibold text-slate-900 dark:text-white' : 'font-medium text-slate-700 dark:text-[#F0DCE6]'}`}>
                             {item.title || item.summary || 'Account update'}
                           </span>
                           {!isRead && (
-                            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-violet-600" />
+                            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#E879A5]" />
                           )}
                         </span>
-                        <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                        <p className="mt-0.5 text-xs text-slate-600 dark:text-[#D2AFC1] line-clamp-2 leading-relaxed">
                           {item.message || item.summary || item.content || ''}
                         </p>
                         <span className="mt-1 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
@@ -310,13 +310,13 @@ export default function NotificationBell({ count, tenantMode = false }) {
                 })
               ) : (
                 <div className="px-4 py-10 text-center">
-                  <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                  <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-[#D2AFC1]">
                     <Bell className="h-5 w-5" />
                   </span>
                   <p className="mt-3 text-sm font-medium text-slate-800 dark:text-slate-200">
                     {filter === 'UNREAD' ? 'No unread notifications' : 'You’re all caught up'}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-[#D2AFC1]">
                     {filter === 'UNREAD' ? 'All your notifications have been read.' : 'New activity and alerts will appear here.'}
                   </p>
                 </div>
@@ -335,7 +335,7 @@ export default function NotificationBell({ count, tenantMode = false }) {
                   else if (r === 'ADMIN') navigate('/admin/dashboard')
                   else navigate('/customer/bookings')
                 }}
-                className="w-full border-t border-slate-100 dark:border-[#2C274A] px-4 py-2.5 text-center text-xs font-semibold text-violet-700 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 cursor-pointer transition-colors"
+                className="w-full border-t border-slate-100 dark:border-[#472B39] px-4 py-2.5 text-center text-xs font-semibold text-[#472337] dark:text-[#E879A5] hover:bg-[#F8EEF3] dark:hover:bg-[#36202C] cursor-pointer transition-colors"
               >
                 {String(role || '').toUpperCase().includes('TENANT') || String(role || '').toUpperCase() === 'BUSINESS' ? 'Open dashboard' : 'View all activity'}
               </button>

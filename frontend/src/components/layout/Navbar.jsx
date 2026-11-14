@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Globe, Menu, X, User, LogOut } from 'lucide-react'
+import { Globe, Menu, X, User, LogOut, Sun, Moon } from 'lucide-react'
 import { Button } from '../ui/button.jsx'
 import { logoutUser } from '../../lib/utils.js'
+import { useThemeContext } from '../../context/ThemeContext.jsx'
 
 const navLinks = [
   { path: '/how-it-works', label: 'How it works', id: 'how-it-works' },
@@ -15,6 +16,7 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
+  const { theme, toggleTheme } = useThemeContext()
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = localStorage.getItem('globeslot_user')
@@ -106,7 +108,7 @@ export default function Navbar() {
 
   return (
     <>
-      <nav className="w-full bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50">
+      <nav className="w-full bg-white dark:bg-[#1F1219] border-b border-slate-200 dark:border-[#472B39] sticky top-0 z-50 transition-colors">
         <div className="w-full px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 sm:h-20">
             <Link
@@ -114,10 +116,10 @@ export default function Navbar() {
               onClick={(e) => handleNavClick(e, '/', 'hero')}
               className="flex items-center space-x-3 cursor-pointer group"
             >
-              <div className="w-9 h-9 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20 group-hover:scale-105 transition-transform">
-                <Globe className="w-5 h-5" />
+              <div className="w-9 h-9 shrink-0 rounded-xl bg-[#472337] flex items-center justify-center text-[#FBCFE8] shadow-md shadow-[#472337]/20 group-hover:scale-105 transition-transform">
+                <Globe className="w-5 h-5 stroke-[2.25]" />
               </div>
-              <span className="text-xl font-bold tracking-tight text-slate-900 leading-none">
+              <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-[#FCE7F0] leading-none">
                 Globeslot
               </span>
             </Link>
@@ -132,13 +134,13 @@ export default function Navbar() {
                     onClick={(e) => handleNavClick(e, link.path, link.id)}
                     className={`text-sm transition-colors relative py-1 cursor-pointer ${
                       isActive
-                        ? 'font-semibold text-blue-600'
-                        : 'font-medium text-slate-600 hover:text-slate-950'
+                        ? 'font-semibold text-[#E879A5]'
+                        : 'font-medium text-slate-600 dark:text-[#D2AFC1] hover:text-slate-950 dark:hover:text-[#FCE7F0]'
                     }`}
                   >
                     {link.label}
                     {isActive && (
-                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
+                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#E879A5] rounded-full" />
                     )}
                   </Link>
                 )
@@ -146,6 +148,15 @@ export default function Navbar() {
             </div>
 
             <div className="hidden md:flex items-center space-x-3 lg:space-x-4">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="p-2 rounded-lg text-slate-600 dark:text-[#D2AFC1] hover:bg-slate-100 dark:hover:bg-[#36202C] hover:text-[#472337] dark:hover:text-[#FBCFE8] transition-colors cursor-pointer"
+                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              >
+                {theme === 'dark' ? <Sun className="w-5 h-5 text-[#E879A5]" /> : <Moon className="w-5 h-5" />}
+              </button>
               {currentUser ? (
                 <div className="flex items-center space-x-3">
                   <Link
@@ -205,7 +216,7 @@ export default function Navbar() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="lg:hidden border-b border-slate-200 bg-white/95 px-4 pt-2 pb-6 space-y-1.5">
+          <div className="lg:hidden border-b border-slate-200 dark:border-[#472B39] bg-white dark:bg-[#1F1219] px-4 pt-2 pb-6 space-y-1.5">
             {navLinks.map((link) => {
               const isActive = location.pathname === link.path
               return (

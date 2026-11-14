@@ -28,12 +28,12 @@ export default function ThemedSelect({
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setIsOpen(!isOpen)}
-        className={`h-8.5 px-3 text-xs rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2 text-slate-700 transition-all shadow-2xs select-none min-w-0 ${
+        className={`h-8.5 px-3 text-xs rounded-xl border border-slate-200 dark:border-[#603149] bg-white dark:bg-[#1F1219] flex items-center justify-between gap-2 text-slate-700 dark:text-[#F0DCE6] transition-all shadow-2xs select-none min-w-0 ${
           disabled
-            ? "opacity-60 cursor-not-allowed bg-slate-50"
+            ? "opacity-60 cursor-not-allowed bg-slate-50 dark:bg-[#2B1922]"
             : isOpen
-              ? "border-blue-500 ring-1 ring-blue-500/25 cursor-pointer"
-              : "hover:border-slate-300 hover:bg-slate-50/50 cursor-pointer"
+              ? "border-blue-500 dark:border-[#E879A5] ring-1 ring-blue-500/25 dark:ring-[#E879A5]/25 cursor-pointer"
+              : "hover:border-slate-300 dark:hover:border-[#8B4A68] hover:bg-slate-50/50 dark:hover:bg-[#2B1922] cursor-pointer"
         } ${buttonClassName}`}
       >
         <span className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
@@ -56,7 +56,7 @@ export default function ThemedSelect({
           <div
             className={`absolute z-50 ${align === "right" ? "right-0" : "left-0"} top-full mt-1.5 min-w-full ${
               hasCustomWidth ? "" : "w-max max-w-md"
-            } max-h-60 overflow-y-auto bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
+              } max-h-60 overflow-y-auto bg-white dark:bg-[#1F1219] rounded-xl border border-slate-200 dark:border-[#472B39] shadow-xl shadow-slate-900/10 dark:shadow-black/30 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${menuClassName}`}
           >
             {options.map((option) => {
               const isSelected = String(option.value) === String(value);
@@ -73,8 +73,8 @@ export default function ThemedSelect({
                     option.className
                       ? option.className
                       : isSelected
-                        ? "bg-blue-50 text-blue-700 font-semibold"
-                        : "text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium"
+                        ? "bg-blue-50 dark:bg-[#472337] text-blue-700 dark:text-[#FBCFE8] font-semibold"
+                        : "text-slate-700 dark:text-[#F0DCE6] hover:bg-slate-50 dark:hover:bg-[#36202C] hover:text-slate-900 dark:hover:text-white font-medium"
                   }`}
                 >
                   <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -88,7 +88,7 @@ export default function ThemedSelect({
                     <span className="truncate">{option.label}</span>
                   </div>
                   {isSelected && (
-                    <Check className="w-3.5 h-3.5 text-blue-600 shrink-0 ml-2" />
+                    <Check className="w-3.5 h-3.5 text-blue-600 dark:text-[#E879A5] shrink-0 ml-2" />
                   )}
                 </button>
               );

@@ -105,11 +105,6 @@ export function ThemeProvider({ children }) {
           })
       updatePromise.catch(() => {})
 
-      if (apiClient && typeof apiClient.put === 'function') {
-        apiClient.put('/customer/settings', { darkMode: newTheme === 'dark' }, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {}
-        }).catch(() => {})
-      }
     }
   }, [setUser])
 
