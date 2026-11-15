@@ -301,6 +301,45 @@ async function rescheduleAppointment(req, res, next) {
   } catch (error) { return next(error); }
 }
 
+async function assignAppointmentBranch(req, res, next) {
+  try {
+    const businessId = req.tenant.business.id;
+    const branchId = typeof req.body?.branchId === "string" ? req.body.branchId.trim() : "";
+    if (!branchId) fail(400, "Choose a branch for this appointment.");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(branchId)) fail(400, "Choose a valid branch.");
+
+    const [appointment, branch] = await Promise.all([
+      prisma.appointment.findFirst({ where: { id: req.params.id, businessId } }),
+      prisma.branch.findFirst({
+        where: { id: branchId, businessId, status: { not: "SUSPENDED" } },
+        select: { id: true, name: true },
+      }),
+    ]);
+    if (!appointment) fail(404, "Booking not found in this workspace.");
+    if (!branch) fail(404, "Choose a branch from this workspace.");
+    if (appointment.branchId === branch.id) {
+      return res.json({ appointment: { ...appointment, branchId: branch.id, branchName: branch.name } });
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const saved = await tx.appointment.update({
+        where: { id: appointment.id },
+        data: { branchId: branch.id },
+      });
+      await recordTenantActivity(tx, req, {
+        action: "UPDATED",
+        entityType: "APPOINTMENT",
+        entityId: appointment.id,
+        summary: `Assigned ${appointment.customerId ? "an appointment" : "a booking"} to ${branch.name}.`,
+        details: { branchId: branch.id, branchName: branch.name, previousBranchId: appointment.branchId || null },
+      });
+      return saved;
+    });
+    return res.json({ appointment: { ...updated, branchId: branch.id, branchName: branch.name } });
+  } catch (error) {
+    return next(error);
+  }
+}
 async function getAppointmentReport(req, res, next) {
   try {
     const days = Number(req.query.days || 30);
@@ -338,4 +377,4 @@ async function getAppointmentReport(req, res, next) {
   } catch (error) { return next(error); }
 }
 
-module.exports = { createStaff, updateStaff, setStaffStatus, removeStaff, updateService, removeService, rescheduleAppointment, getAppointmentReport };
+module.exports = { createStaff, updateStaff, setStaffStatus, removeStaff, updateService, removeService, rescheduleAppointment, assignAppointmentBranch, getAppointmentReport };

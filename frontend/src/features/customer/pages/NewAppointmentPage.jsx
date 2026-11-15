@@ -261,18 +261,22 @@ export default function NewAppointmentPage() {
   const businessesList = useMemo(() => {
     return backendBranches.map((br) => ({
       id: String(br.id),
-      businessId: br.businessId ? String(br.businessId) : String(br.id),
-      name: br.name,
+      businessId: String(br.businessId || br.id),
+      branchId: br.branchId || br.branch?.id || null,
+      branchName: br.branchName || br.branch?.name || "",
+      name: br.branchName || br.branch?.name || br.locationName || br.name || "",
+      organization: br.organization || br.businessName || br.business?.name || br.name || "GlobeSlot Partner Network",
       category: br.category || "Uncategorized",
-      organization: br.organization || br.name || "",
-      address: br.address || "",
-      phone: br.phone || "",
+      address: br.address || br.branch?.address?.street || "",
+      phone: br.phone || br.branch?.phone || "",
       hours: br.hours || "",
+      distance: br.distance || "",
+      distanceMiles:
+        typeof br.distanceMiles === "number" ? br.distanceMiles : null,
       amenities: Array.isArray(br.amenities) ? br.amenities : [],
-      mode: br.mode || "",
+      mode: br.mode || "In-Person",
       rating: typeof br.rating === "number" ? br.rating : null,
-      reviewsCount:
-        typeof br.reviewsCount === "number" ? br.reviewsCount : null,
+      reviewsCount: typeof br.reviewsCount === "number" ? br.reviewsCount : null,
       supportedDays: Array.isArray(br.supportedDays) ? br.supportedDays : [],
       description: br.description || "",
     }));
@@ -306,10 +310,8 @@ export default function NewAppointmentPage() {
   const [selectedServiceId, setSelectedServiceId] = useState(
     preselectedServiceId || null,
   );
-  const [selectedBusinessId, setSelectedBusinessId] = useState(
-    preselectedBusiness || "",
-  );
-  const [selectedStaffId, setSelectedStaffId] = useState("");
+  const [selectedBusinessId, setSelectedBusinessId] = useState("");
+  const [selectedStaffId, setSelectedStaffId] = useState("staff-any");
   const [selectedDate, setSelectedDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -351,6 +353,9 @@ export default function NewAppointmentPage() {
   const [shopFittingType] = useState("In-Store VIP Session");
 
   const [filterPriceRange, setFilterPriceRange] = useState("All");
+  const [filterLocation, setFilterLocation] = useState("All");
+  const [filterMinRating, setFilterMinRating] = useState("All");
+  const [filterMaxDistance, setFilterMaxDistance] = useState("All");
   const [showFiltersPanel, setShowFiltersPanel] = useState(false);
 
   const [validationError, setValidationError] = useState(null);
@@ -417,34 +422,12 @@ export default function NewAppointmentPage() {
   });
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (businessesList.length > 0) {
-        if (
-          !selectedBusinessId ||
-          !businessesList.some((b) => b.id === selectedBusinessId || b.businessId === selectedBusinessId)
-        ) {
-          if (selectedServiceId) {
-            const matched = servicesList.find(
-              (s) => s.id === selectedServiceId,
-            );
-            if (matched) {
-              const matchedProvider = businessesList.find(
-                (b) =>
-                  (matched.branchId && b.id === matched.branchId) ||
-                  (matched.businessId && (b.businessId === matched.businessId || b.id === matched.businessId))
-              );
-              if (matchedProvider) {
-                setSelectedBusinessId(matchedProvider.id);
-                return;
-              }
-            }
-          }
-          setSelectedBusinessId(businessesList[0].id);
-        }
-      }
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [businessesList, selectedBusinessId, selectedServiceId, servicesList]);
+    if (!preselectedBusiness || selectedBusinessId) return;
+    const requestedBranch = businessesList.find(
+      (branch) => branch.id === preselectedBusiness,
+    );
+    if (requestedBranch) setSelectedBusinessId(requestedBranch.id);
+  }, [businessesList, preselectedBusiness, selectedBusinessId]);
 
   useEffect(() => {
     if (!preselectedServiceId || servicesList.length === 0) return;
@@ -452,20 +435,10 @@ export default function NewAppointmentPage() {
       const matched = servicesList.find((s) => s.id === preselectedServiceId);
       if (matched) {
         setSelectedServiceId(matched.id);
-        const matchedProvider = businessesList.find(
-          (b) =>
-            (matched.branchId && b.id === matched.branchId) ||
-            (matched.businessId && (b.businessId === matched.businessId || b.id === matched.businessId))
-        );
-        if (matchedProvider) {
-          setSelectedBusinessId(matchedProvider.id);
-        } else if (matched.businessId) {
-          setSelectedBusinessId(matched.businessId);
-        }
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [preselectedServiceId, servicesList, businessesList]);
+  }, [preselectedServiceId, servicesList]);
 
   useEffect(() => {
     let isMounted = true;
@@ -592,7 +565,7 @@ export default function NewAppointmentPage() {
           priceRange: filterPriceRange !== "All" ? filterPriceRange : undefined,
           businessId:
             currentStep > 2 && selectedBusinessId
-              ? selectedBusinessId
+              ? (businessesList.find((branch) => branch.id === selectedBusinessId)?.businessId || selectedBusinessId)
               : undefined,
         };
         if (selectedCategory && selectedCategory !== "All Categories") {
@@ -639,6 +612,7 @@ export default function NewAppointmentPage() {
     selectedCategory,
     selectedServiceId,
     selectedBusinessId,
+    businessesList,
     searchQuery,
     filterPriceRange,
     currentStep,
@@ -647,7 +621,10 @@ export default function NewAppointmentPage() {
   useEffect(() => {
     let isMounted = true;
     const fetchAvailableDates = async () => {
-      void 0;
+      if (!selectedBusinessId) {
+        setBackendAvailableDates([]);
+        return;
+      }
       try {
         const year = calendarMonth.getFullYear();
         const month = calendarMonth.getMonth() + 1;
@@ -656,7 +633,8 @@ export default function NewAppointmentPage() {
           month,
           serviceId: selectedServiceId,
           staffId: selectedStaffId,
-          businessId: selectedBusinessId,
+          businessId: businessesList.find((business) => business.id === selectedBusinessId)?.businessId || selectedBusinessId,
+          branchId: businessesList.find((business) => business.id === selectedBusinessId)?.branchId || "",
         });
         const list = res?.data?.availableDates || res?.data?.data || res?.data;
         if (isMounted && Array.isArray(list)) {
@@ -677,13 +655,18 @@ export default function NewAppointmentPage() {
   useEffect(() => {
     let isMounted = true;
     const fetchLiveSlots = async () => {
-      if (!selectedDate) return;
+      if (!selectedDate || !selectedBusinessId) {
+        setBackendSlots({ morning: [], afternoon: [], slots: [] });
+        setIsLoadingSlots(false);
+        return;
+      }
       setIsLoadingSlots(true);
       try {
         const res = await appointmentService.getAvailableSlots({
           date: selectedDate,
           staffId: selectedStaffId,
-          businessId: selectedBusinessId,
+          businessId: businessesList.find((business) => business.id === selectedBusinessId)?.businessId || selectedBusinessId,
+          branchId: businessesList.find((business) => business.id === selectedBusinessId)?.branchId || "",
           serviceId: selectedServiceId,
         });
         if (isMounted && res?.data) {
@@ -840,9 +823,41 @@ export default function NewAppointmentPage() {
         b.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
         b.description.toLowerCase().includes(searchQuery.toLowerCase());
 
-      return matchesCategory && matchesSearch;
+      const matchesLocation =
+        filterLocation === "All" ||
+        !b.mode ||
+        b.mode.toLowerCase().includes(filterLocation.toLowerCase());
+
+      const matchesRating =
+        filterMinRating === "All" ||
+        (typeof b.rating === "number" && b.rating >= parseFloat(filterMinRating));
+
+      const matchesDistance =
+        filterMaxDistance === "All" ||
+        typeof b.distanceMiles !== "number" ||
+        b.distanceMiles <= parseFloat(filterMaxDistance);
+      const matchesServiceProvider =
+        !selectedService?.businessId ||
+        b.businessId === selectedService.businessId;
+
+      return (
+        matchesCategory &&
+        matchesSearch &&
+        matchesLocation &&
+        matchesRating &&
+        matchesDistance &&
+        matchesServiceProvider
+      );
     });
-  }, [businessesList, selectedCategory, selectedService, searchQuery]);
+  }, [
+    businessesList,
+    selectedCategory,
+    selectedService,
+    searchQuery,
+    filterLocation,
+    filterMinRating,
+    filterMaxDistance,
+  ]);
 
   const filteredStaff = useMemo(() => {
     return staffList.filter((st) => {
@@ -1138,7 +1153,8 @@ export default function NewAppointmentPage() {
       const slotRes = await appointmentService.getAvailableSlots({
         date: selectedDate,
         staffId: selectedStaff?.id,
-        businessId: selectedBusiness?.id,
+        businessId: selectedBusiness?.businessId || selectedBusiness?.id,
+        branchId: selectedBusiness?.branchId,
         serviceId: selectedService?.id,
       });
       const slotData = slotRes?.data;
@@ -1250,8 +1266,8 @@ export default function NewAppointmentPage() {
     const bookingPayload = {
       serviceId: selectedService?.id,
       serviceName: selectedService?.name,
-      businessId: selectedBusiness?.id,
-      branchId: selectedBusiness?.id,
+      businessId: selectedBusiness?.businessId || selectedBusiness?.id,
+      branchId: selectedBusiness?.branchId || null,
       businessName: selectedBusiness?.name,
       staffId: selectedStaff?.id,
       specialist: selectedStaff?.name,
@@ -1350,7 +1366,9 @@ export default function NewAppointmentPage() {
         serverBooking.businessName ||
         selectedBusiness?.name ||
         "Apex Health Care",
-      businessId: serverBooking.businessId || selectedBusiness?.id,
+      businessId: serverBooking.businessId || selectedBusiness?.businessId || selectedBusiness?.id,
+      branchId: serverBooking.branchId || selectedBusiness?.branchId || null,
+      branchName: serverBooking.branchName || selectedBusiness?.name || null,
       specialist:
         serverBooking.specialist || selectedStaff?.name || "Practitioner",
       specialty: selectedStaff?.specialty || "Consultant Specialist",
@@ -1411,8 +1429,8 @@ export default function NewAppointmentPage() {
     setCurrentStep(1);
     setSelectedCategory("All Categories");
     setSelectedServiceId(null);
-    setSelectedBusinessId(businessesList[0]?.id || "");
-    setSelectedStaffId("");
+    setSelectedBusinessId("");
+    setSelectedStaffId("staff-any");
     setSelectedTimeSlot("10:00 AM - 10:30 AM");
     setConsultationMode("In-Person");
     setPatientNotes("");
@@ -1892,19 +1910,13 @@ export default function NewAppointmentPage() {
               selectedId={selectedServiceId}
               onSelect={(id) => {
                 setSelectedServiceId(id);
+                setSelectedBusinessId("");
                 setValidationError(null);
-                const found = servicesList.find((s) => s.id === id);
-                if (found && found.businessId) {
-                  setSelectedBusinessId(found.businessId);
-                }
               }}
               onBookNow={(id) => {
                 setSelectedServiceId(id);
+                setSelectedBusinessId("");
                 setValidationError(null);
-                const found = servicesList.find((s) => s.id === id);
-                if (found && found.businessId) {
-                  setSelectedBusinessId(found.businessId);
-                }
                 setCurrentStep(2);
               }}
             />
@@ -1918,10 +1930,10 @@ export default function NewAppointmentPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F8EAF0] tracking-tight">
-                  2. Choose Business or Branch
+                  2. Choose a branch
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Select your provider across{" "}
+                  Choose the exact location where you want your appointment. Select a branch of{" "}
                   {selectedCategory === "All Categories"
                     ? "shops, hospitals, clinics, service desks, & pharmacies"
                     : selectedCategory}
@@ -1932,6 +1944,48 @@ export default function NewAppointmentPage() {
                 onContinue={handleContinue}
                 nextLabel="Continue to Step 3"
               />
+            </div>
+            <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 dark:border-[#472B39] sm:grid-cols-3">
+              <label className="grid gap-1 text-xs font-medium text-slate-600 dark:text-[#D2AFC1]">
+                Location type
+                <ThemedSelect
+                  value={filterLocation}
+                  onChange={setFilterLocation}
+                  options={[
+                    { value: "All", label: "All location types" },
+                    { value: "In-Person", label: "In person" },
+                    { value: "Telehealth", label: "Telehealth" },
+                  ]}
+                  buttonClassName="h-9 w-full justify-between text-xs"
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium text-slate-600 dark:text-[#D2AFC1]">
+                Minimum rating
+                <ThemedSelect
+                  value={filterMinRating}
+                  onChange={setFilterMinRating}
+                  options={[
+                    { value: "All", label: "Any rating" },
+                    { value: "4", label: "4 stars and up" },
+                    { value: "4.5", label: "4.5 stars and up" },
+                  ]}
+                  buttonClassName="h-9 w-full justify-between text-xs"
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium text-slate-600 dark:text-[#D2AFC1]">
+                Maximum distance
+                <ThemedSelect
+                  value={filterMaxDistance}
+                  onChange={setFilterMaxDistance}
+                  options={[
+                    { value: "All", label: "Any distance" },
+                    { value: "2", label: "Within 2 miles" },
+                    { value: "5", label: "Within 5 miles" },
+                    { value: "10", label: "Within 10 miles" },
+                  ]}
+                  buttonClassName="h-9 w-full justify-between text-xs"
+                />
+              </label>
             </div>
           </div>
 
@@ -2010,10 +2064,15 @@ export default function NewAppointmentPage() {
                         <div className="flex items-center gap-2">
                           <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span>
-                            {branch.hours} &bull;{" "}
-                            <strong className="text-slate-800 dark:text-[#F0DCE6]">
-                              {branch.distance}
-                            </strong>
+                            {branch.hours}
+                            {branch.distance ? (
+                              <>
+                                {" "}&bull;{" "}
+                                <strong className="text-slate-800 dark:text-[#F0DCE6]">
+                                  {branch.distance}
+                                </strong>
+                              </>
+                            ) : null}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -2027,6 +2086,13 @@ export default function NewAppointmentPage() {
               })}
             </div>
           )}
+          <div className={`rounded-xl border px-4 py-3 text-sm ${selectedBusiness ? "border-violet-200 bg-violet-50 text-violet-900 dark:border-[#603149] dark:bg-[#2B1922] dark:text-[#F0A4C2]" : "border-slate-200 bg-slate-50 text-slate-600 dark:border-[#472B39] dark:bg-[#1F1219] dark:text-[#D2AFC1]"}`}>
+            {selectedBusiness ? (
+              <span><strong>Selected branch:</strong> {selectedBusiness.name} · {selectedBusiness.organization} — {selectedBusiness.address}</span>
+            ) : (
+              <span>Select a branch location to continue. Your appointment will be booked at this exact location.</span>
+            )}
+          </div>
         </div>
       )}
 

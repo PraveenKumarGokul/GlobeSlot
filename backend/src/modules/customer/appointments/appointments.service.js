@@ -147,6 +147,8 @@ async function getProviders(queryParams = {}) {
       where: { status: "ACTIVE" },
       include: {
         branches: {
+          where: { status: "ACTIVE" },
+          orderBy: { createdAt: "asc" },
           include: {
             operatingHours: true,
           },
@@ -156,33 +158,43 @@ async function getProviders(queryParams = {}) {
     });
 
     if (businesses.length > 0) {
-      providers = businesses.map((b) => {
+      providers = businesses.flatMap((b) => {
         const category = deriveCategoryFromBusiness(b);
-        const branch = b.branches?.[0];
-        const supportedDays = branch?.operatingHours?.length > 0
-          ? branch.operatingHours.filter((h) => h.isOpen).map((h) => h.weekday)
-          : [1, 2, 3, 4, 5, 6];
+        // Return real active branches as booking locations; never synthesize a business-level branch.
+        const locations = b.branches || [];
+        const settings = b.settings && typeof b.settings === "object" ? b.settings : {};
 
-        const settings = (b.settings && typeof b.settings === "object") ? b.settings : {};
-        const fullAddr = branch?.address?.street
-          ? `${branch.address.street}${branch.address.city ? `, ${branch.address.city}` : ""}`
-          : (branch?.address?.city || settings.address || b.name);
+        return locations.map((branch) => {
+          const hours = branch.operatingHours || [];
+          const supportedDays = hours.length > 0
+            ? hours.filter((entry) => entry.isOpen).map((entry) => entry.weekday)
+            : [1, 2, 3, 4, 5, 6];
+          const address = branch.address && typeof branch.address === "object" ? branch.address : {};
+          const fullAddress = [address.street, address.city, address.state]
+            .filter(Boolean)
+            .join(", ") || (typeof branch.address === "string" ? branch.address : settings.address || "");
 
-        return {
-          id: b.id,
-          name: b.name,
-          category,
-          organization: b.name,
-          address: fullAddr,
-          phone: b.phone || branch?.phone || "",
-          hours: settings.hours || "",
-          amenities: Array.isArray(settings.amenities) ? settings.amenities : [],
-          mode: settings.mode || "",
-          rating: typeof settings.rating === "number" ? settings.rating : null,
-          reviewsCount: typeof settings.reviewsCount === "number" ? settings.reviewsCount : 0,
-          supportedDays,
-          description: settings.description || "",
-        };
+          return {
+            id: branch.id,
+            businessId: b.id,
+            branchId: branch.id,
+            branchName: branch.name,
+            name: branch.name || b.name,
+            category,
+            organization: b.name,
+            address: fullAddress,
+            phone: branch.phone || b.phone || "",
+            hours: hours.some((entry) => entry.isOpen) ? "Opening hours vary by day" : "Opening hours not set",
+            distance: "",
+            distanceMiles: null,
+            amenities: Array.isArray(settings.amenities) ? settings.amenities : [],
+            mode: settings.mode || "",
+            rating: typeof settings.rating === "number" ? settings.rating : null,
+            reviewsCount: typeof settings.reviewsCount === "number" ? settings.reviewsCount : 0,
+            supportedDays,
+            description: settings.description || "",
+          };
+        });
       });
     }
   } catch {
@@ -439,14 +451,32 @@ async function getAvailableDates(queryParams = {}) {
   const month = queryParams.month ? parseInt(queryParams.month, 10) : now.getMonth() + 1;
   const totalDays = new Date(year, month, 0).getDate();
   const availableDates = [];
+  const branch = await prisma.branch.findFirst({
+    where: {
+      id: queryParams.branchId,
+      businessId: queryParams.businessId,
+      status: "ACTIVE",
+    },
+    include: { operatingHours: true, closures: true },
+  });
+
+  if (!branch) {
+    const error = new Error("Choose an active branch to see its available dates.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const hoursByWeekday = new Map(branch.operatingHours.map((hours) => [hours.weekday, hours]));
+  const hasConfiguredHours = branch.operatingHours.length > 0;
+  const closedDates = new Set(branch.closures.map((closure) => closure.closureDate.toISOString().slice(0, 10)));
 
   for (let d = 1; d <= totalDays; d++) {
-    const dateObj = new Date(year, month - 1, d);
+    const dateObj = new Date(Date.UTC(year, month - 1, d));
     const dayOfWeek = dateObj.getDay();
-    if (dayOfWeek !== 0) {
-      const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-      availableDates.push(dateStr);
-    }
+    const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const hours = hoursByWeekday.get(dayOfWeek);
+    const isOpen = hours ? hours.isOpen : !hasConfiguredHours && dayOfWeek !== 0;
+    if (isOpen && !closedDates.has(dateStr)) availableDates.push(dateStr);
   }
 
   return {
@@ -454,7 +484,9 @@ async function getAvailableDates(queryParams = {}) {
     month,
     availableDates,
     data: availableDates,
-    supportedDays: [1, 2, 3, 4, 5, 6],
+    supportedDays: hasConfiguredHours
+      ? Array.from(hoursByWeekday.values()).filter((hours) => hours.isOpen).map((hours) => hours.weekday)
+      : [1, 2, 3, 4, 5, 6],
   };
 }
 
@@ -513,11 +545,28 @@ function generateTimeSlotsForDuration(durationMinutes = 30) {
 }
 
 async function getAvailableTimeSlots(queryParams = {}) {
-  const { date, staffId, businessId, serviceId } = queryParams;
+  const { date, staffId, businessId, branchId, serviceId } = queryParams;
   const d = new Date(date);
   const dayOfWeek = d.getDay();
 
-  if (dayOfWeek === 0) {
+  const branch = await prisma.branch.findFirst({
+    where: { id: branchId, businessId, status: "ACTIVE" },
+    include: { operatingHours: true, closures: true },
+  });
+  if (!branch) {
+    const error = new Error("Choose an active branch to see its available times.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const closureDate = branch.closures.find(
+    (closure) => closure.closureDate.toISOString().slice(0, 10) === date,
+  );
+  const branchHours = branch.operatingHours.find((hours) => hours.weekday === dayOfWeek);
+  const hasConfiguredHours = branch.operatingHours.length > 0;
+  const branchIsOpen = branchHours ? branchHours.isOpen : !hasConfiguredHours && dayOfWeek !== 0;
+
+  if (!branchIsOpen || closureDate) {
     return {
       date,
       morning: [],
@@ -543,12 +592,35 @@ async function getAvailableTimeSlots(queryParams = {}) {
 
   const { morning, afternoon } = generateTimeSlotsForDuration(durationMinutes);
 
+  const parseClockMinutes = (clock) => {
+    if (!clock) return null;
+    const [hour, minute] = clock.split(":").map(Number);
+    return Number.isFinite(hour) && Number.isFinite(minute) ? hour * 60 + minute : null;
+  };
+  const openingMinutes = parseClockMinutes(branchHours?.opensAt) ?? (!hasConfiguredHours ? 8 * 60 + 30 : null);
+  const closingMinutes = parseClockMinutes(branchHours?.closesAt) ?? (!hasConfiguredHours ? 18 * 60 : null);
+  const service = queryParams.serviceId
+    ? await prisma.service.findFirst({ where: { id: queryParams.serviceId, businessId } })
+    : null;
+  const serviceDuration = service?.durationMinutes || 30;
+  const withinBranchHours = (slot) => {
+    const match = slot.label.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (!match) return false;
+    let hour = Number(match[1]) % 12;
+    if (match[3].toUpperCase() === "PM") hour += 12;
+    const startMinutes = hour * 60 + Number(match[2]);
+    return openingMinutes !== null && closingMinutes !== null && startMinutes >= openingMinutes && startMinutes + serviceDuration <= closingMinutes;
+  };
+  const branchMorning = morning.filter(withinBranchHours);
+  const branchAfternoon = afternoon.filter(withinBranchHours);
+
   let bookedAppointments = [];
   try {
     const [year, month, day] = date.split("-").map(Number);
     const startOfDay = new Date(year, month - 1, day, 0, 0, 0);
     const endOfDay = new Date(year, month - 1, day, 23, 59, 59, 999);
     const where = {
+      branchId,
       startTime: { gte: startOfDay, lte: endOfDay },
       status: { not: "CANCELLED" },
     };
@@ -612,8 +684,8 @@ async function getAvailableTimeSlots(queryParams = {}) {
     });
   };
 
-  const markedMorning = markSlotConflicts(morning);
-  const markedAfternoon = markSlotConflicts(afternoon);
+  const markedMorning = markSlotConflicts(branchMorning);
+  const markedAfternoon = markSlotConflicts(branchAfternoon);
 
   return {
     date,
@@ -1264,6 +1336,12 @@ async function createAppointmentBooking(req, bookingData) {
     effectiveUserId = foundUser.id;
   }
 
+  if (!bookingData.businessId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingData.businessId)) {
+    const error = new Error("Choose a provider before booking.");
+    error.statusCode = 400;
+    throw error;
+  }
+
   let service = null;
   if (bookingData.serviceId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingData.serviceId)) {
     service = await prisma.service.findUnique({
@@ -1289,17 +1367,46 @@ async function createAppointmentBooking(req, bookingData) {
     throw notFoundErr;
   }
 
-  let business = service.business;
-  if (!business && bookingData.businessId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(bookingData.businessId)) {
-    business = await prisma.business.findUnique({ where: { id: bookingData.businessId } });
+  if (service.businessId !== bookingData.businessId) {
+    const error = new Error("The selected service does not belong to this provider.");
+    error.statusCode = 400;
+    throw error;
   }
-  if (!business) {
-    business = await prisma.business.findFirst({ where: { status: "ACTIVE" } });
-  }
+
+  const business = await prisma.business.findFirst({
+    where: { id: bookingData.businessId, status: "ACTIVE" },
+  });
   if (!business) {
     const err = new Error("No active provider business found.");
     err.statusCode = 404;
     throw err;
+  }
+
+  const activeBranches = await prisma.branch.findMany({
+    where: { businessId: business.id, status: "ACTIVE" },
+    select: { id: true },
+    orderBy: { createdAt: "asc" },
+  });
+  if (activeBranches.length === 0) {
+    const branchError = new Error("This provider has no active branch available for bookings.");
+    branchError.statusCode = 409;
+    throw branchError;
+  }
+  let branch = null;
+  if (bookingData.branchId) {
+    branch = await prisma.branch.findFirst({
+      where: { id: bookingData.branchId, businessId: business.id, status: "ACTIVE" },
+      include: { operatingHours: true, closures: true },
+    });
+    if (!branch) {
+      const branchError = new Error("Choose an active branch from this provider.");
+      branchError.statusCode = 400;
+      throw branchError;
+    }
+  } else {
+    const branchError = new Error("Choose a branch before booking this provider.");
+    branchError.statusCode = 400;
+    throw branchError;
   }
 
   let staffProfile = null;
@@ -1354,6 +1461,35 @@ async function createAppointmentBooking(req, bookingData) {
   const startTime = new Date(year, month - 1, day, hour, minute, 0);
   const endTime = new Date(startTime.getTime() + durationMin * 60000);
 
+  const bookingDate = `${bookingData.date}`;
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  const branchDay = branch.operatingHours.find((entry) => entry.weekday === weekday);
+  const branchHasConfiguredHours = branch.operatingHours.length > 0;
+  const branchIsOpen = branchDay ? branchDay.isOpen : !branchHasConfiguredHours && weekday !== 0;
+  const isBranchClosure = branch.closures.some(
+    (closure) => closure.closureDate.toISOString().slice(0, 10) === bookingDate,
+  );
+  const startMinuteOfDay = hour * 60 + minute;
+  const parseBranchTime = (value) => {
+    if (!value || !/^\d{2}:\d{2}$/.test(value)) return null;
+    const [h, m] = value.split(":").map(Number);
+    return h * 60 + m;
+  };
+  const opensAt = parseBranchTime(branchDay?.opensAt) ?? (!branchHasConfiguredHours ? 8 * 60 + 30 : null);
+  const closesAt = parseBranchTime(branchDay?.closesAt) ?? (!branchHasConfiguredHours ? 18 * 60 : null);
+  if (
+    !branchIsOpen ||
+    isBranchClosure ||
+    opensAt === null ||
+    closesAt === null ||
+    startMinuteOfDay < opensAt ||
+    startMinuteOfDay + durationMin > closesAt
+  ) {
+    const branchHoursError = new Error("The selected branch is closed at that date or time. Choose an available time for this location.");
+    branchHoursError.statusCode = 409;
+    throw branchHoursError;
+  }
+
   const verifiedPriceNumber = service.pricePaise
     ? Math.round(service.pricePaise / 100)
     : (service.price ? Number(service.price) : 50);
@@ -1401,6 +1537,7 @@ async function createAppointmentBooking(req, bookingData) {
     const appt = await tx.appointment.create({
       data: {
         businessId: business.id,
+        branchId: branch?.id || null,
         serviceId: service.id,
         staffProfileId: staffProfile.id,
         staffId: staffProfile.userId,
@@ -1422,6 +1559,7 @@ async function createAppointmentBooking(req, bookingData) {
         service: true,
         staffProfile: { include: { user: true } },
         customer: true,
+        branch: true,
       },
     });
 
@@ -1450,6 +1588,8 @@ async function createAppointmentBooking(req, bookingData) {
     category,
     businessName: business.name,
     businessId: business.id,
+    branchId: createdAppointment.branchId || null,
+    branchName: createdAppointment.branch?.name || branch?.name || null,
     specialist: specialistName,
     staffId: staffProfile.id,
     date: bookingData.date,

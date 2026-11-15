@@ -73,9 +73,14 @@ function validateStaffQuery(query = {}) {
 
 function validateAvailabilityDatesQuery(query = {}) {
   const businessId = typeof query.businessId === "string" ? query.businessId.trim() : "";
+  const branchId = typeof query.branchId === "string" ? query.branchId.trim() : "";
   const staffId = typeof query.staffId === "string" ? query.staffId.trim() : "";
   const parsedMonth = parseInt(query.month, 10);
   const parsedYear = parseInt(query.year, 10);
+
+  if (!branchId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(branchId)) {
+    throw badRequest("Choose a branch to check its available dates.");
+  }
 
   const now = new Date();
   const month = Number.isInteger(parsedMonth) && parsedMonth >= 1 && parsedMonth <= 12
@@ -87,6 +92,7 @@ function validateAvailabilityDatesQuery(query = {}) {
 
   return {
     businessId,
+    branchId,
     staffId,
     month,
     year,
@@ -96,16 +102,21 @@ function validateAvailabilityDatesQuery(query = {}) {
 function validateAvailabilitySlotsQuery(query = {}) {
   const date = typeof query.date === "string" ? query.date.trim() : "";
   const businessId = typeof query.businessId === "string" ? query.businessId.trim() : "";
+  const branchId = typeof query.branchId === "string" ? query.branchId.trim() : "";
   const staffId = typeof query.staffId === "string" ? query.staffId.trim() : "";
   const serviceId = typeof query.serviceId === "string" ? query.serviceId.trim() : "";
 
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw badRequest("A valid date parameter (YYYY-MM-DD) is required.");
   }
+  if (!branchId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(branchId)) {
+    throw badRequest("Choose a branch to check its available times.");
+  }
 
   return {
     date,
     businessId,
+    branchId,
     staffId,
     serviceId,
   };
@@ -117,6 +128,7 @@ function validateBookingCreation(body = {}) {
   const customerPhone = typeof body.customerPhone === "string" ? body.customerPhone.trim() : "";
   const serviceId = typeof body.serviceId === "string" ? body.serviceId.trim() : "";
   const businessId = typeof body.businessId === "string" ? body.businessId.trim() : "";
+  const branchId = typeof body.branchId === "string" ? body.branchId.trim() : "";
   const staffId = typeof body.staffId === "string" ? body.staffId.trim() : "";
   const date = typeof body.date === "string" ? body.date.trim() : (typeof body.dateRaw === "string" ? body.dateRaw.trim() : "");
   const time = typeof body.time === "string" ? body.time.trim() : "";
@@ -125,6 +137,10 @@ function validateBookingCreation(body = {}) {
   const paymentOption = typeof body.paymentOption === "string" ? body.paymentOption.trim() : "clinic";
   const category = typeof body.category === "string" ? body.category.trim() : "Clinics";
   const serviceName = typeof body.service === "string" ? body.service.trim() : "Appointment";
+
+  if (!branchId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(branchId)) {
+    throw badRequest("Choose a valid provider branch.");
+  }
 
   if (!customerName) {
     throw badRequest("Customer name is required for booking.");
@@ -149,6 +165,7 @@ function validateBookingCreation(body = {}) {
     serviceId,
     serviceName,
     businessId,
+    branchId,
     staffId,
     date,
     time,
