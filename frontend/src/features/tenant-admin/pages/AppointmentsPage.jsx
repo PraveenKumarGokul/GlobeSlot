@@ -9,12 +9,14 @@ import {
   Search,
   UserRound,
   BriefcaseBusiness,
+  MapPin,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import appointmentService from "../../../services/appointmentService.js";
 import staffService from "../../../services/staffService.js";
 import serviceService from "../../../services/serviceService.js";
+import branchService from "../../../services/branchService.js";
 
 const filters = ["All", "Upcoming", "Completed", "Cancelled"];
 const completed = ["completed", "complete", "done"];
@@ -35,6 +37,11 @@ function getStaffList(payload) {
 function getServiceList(payload) {
   if (Array.isArray(payload?.services)) return payload.services;
   if (Array.isArray(payload?.data?.services)) return payload.data.services;
+  return [];
+}
+function getBranchList(payload) {
+  if (Array.isArray(payload?.branches)) return payload.branches;
+  if (Array.isArray(payload?.data?.branches)) return payload.data.branches;
   return [];
 }
 function dateFromQuery(value) {
@@ -135,6 +142,7 @@ export default function AppointmentsPage() {
   const [items, setItems] = useState([]);
   const [availableStaff, setAvailableStaff] = useState([]);
   const [availableServices, setAvailableServices] = useState([]);
+  const [availableBranches, setAvailableBranches] = useState([]);
   const [selected, setSelected] = useState(
     () => dateFromQuery(searchParams.get("date")) || new Date(),
   );
@@ -144,16 +152,18 @@ export default function AppointmentsPage() {
   const [error, setError] = useState("");
   const [updatingAppointmentId, setUpdatingAppointmentId] = useState("");
   const [assigningAppointmentId, setAssigningAppointmentId] = useState("");
+  const [assigningBranchAppointmentId, setAssigningBranchAppointmentId] = useState("");
   const [actionMessage, setActionMessage] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [appointmentsResult, staffResult, servicesResult] = await Promise.allSettled([
+      const [appointmentsResult, staffResult, servicesResult, branchesResult] = await Promise.allSettled([
         appointmentService.getAll(),
         staffService.getAll(),
         serviceService.getAll(),
+        branchService.getAll(),
       ]);
       if (appointmentsResult.status === "rejected") throw appointmentsResult.reason;
 
@@ -173,6 +183,7 @@ export default function AppointmentsPage() {
           : [],
       );
       setAvailableServices(servicesResult.status === "fulfilled" ? getServiceList(servicesResult.value.data) : []);
+      setAvailableBranches(branchesResult.status === "fulfilled" ? getBranchList(branchesResult.value.data) : []);
       if (staffResult.status === "rejected") {
         setActionMessage("Staff options could not be loaded. Refresh to try again.");
       } else if (servicesResult.status === "rejected") {
@@ -182,6 +193,7 @@ export default function AppointmentsPage() {
       setItems([]);
       setAvailableStaff([]);
       setAvailableServices([]);
+      setAvailableBranches([]);
       setError(
         loadError.response?.data?.error?.message ||
           loadError.message ||
@@ -236,6 +248,24 @@ export default function AppointmentsPage() {
     }
   };
 
+  const changeAppointmentBranch = async (appointment, branchId) => {
+    if (!appointment.id || !branchId || branchId === appointment.branchId) return;
+    setAssigningBranchAppointmentId(appointment.id);
+    setActionMessage("");
+    try {
+      const response = await appointmentService.assignBranch(appointment.id, branchId);
+      const saved = response.data?.appointment;
+      const branch = availableBranches.find((item) => item.id === branchId);
+      setItems((current) => current.map((item) => item.id === appointment.id
+        ? { ...item, branchId: saved?.branchId || branchId, branchName: saved?.branchName || branch?.name || "Branch", branch: branch || item.branch }
+        : item));
+      setActionMessage("Appointment branch assignment saved.");
+    } catch (assignError) {
+      setActionMessage(assignError.response?.data?.error?.message || "Branch assignment could not be saved.");
+    } finally {
+      setAssigningBranchAppointmentId("");
+    }
+  };
   const changeAppointmentStatus = async (appointment, nextStatus) => {
     if (!appointment.id) return;
     setUpdatingAppointmentId(appointment.id);
@@ -527,6 +557,10 @@ export default function AppointmentsPage() {
                       <UserRound className="h-3.5 w-3.5" />
                       {staff(a)}
                     </span>
+                    <span className={`inline-flex items-center gap-1.5 ${a.branchName ? "text-slate-500" : "text-amber-700"}`}>
+                      <MapPin className="h-3.5 w-3.5" />
+                      {a.branchName || "Branch not assigned"}
+                    </span>
                   </p>
                 </div>
                 <div className="grid min-w-0 gap-3 rounded-2xl border border-slate-100 bg-slate-50/80 p-3 sm:grid-cols-2 lg:grid-cols-1">
@@ -548,6 +582,7 @@ export default function AppointmentsPage() {
                           : qualifiedStaff;
                       const busy =
                         assigningAppointmentId === a.id ||
+                        assigningBranchAppointmentId === a.id ||
                         updatingAppointmentId === a.id;
                       const currentStatus = [
                         "pending",
@@ -605,6 +640,21 @@ export default function AppointmentsPage() {
                               menuClassName="w-full max-w-full"
                             />
                           </div>
+                          {!a.branchId && <div className="grid gap-1 text-[11px] font-medium text-slate-500">
+                            <span>Resolve missing branch</span>
+                            <ThemedSelect
+                              value={a.branchId || ""}
+                              onChange={(value) => changeAppointmentBranch(a, String(value))}
+                              disabled={busy || !availableBranches.length}
+                              options={[
+                                { value: "", label: a.branchName || "Choose a branch" },
+                                ...availableBranches.map((branch) => ({ value: branch.id, label: branch.name })),
+                              ]}
+                              className="w-full"
+                              buttonClassName="w-full justify-between"
+                              menuClassName="w-full max-w-full"
+                            />
+                          </div>}
                           {appointmentServiceId &&
                             qualifiedStaff.length === 0 && (
                               <span className="text-[10px] leading-4 text-amber-700">

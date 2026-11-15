@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import appointmentService from "../../../services/appointmentService.js";
 import tenantService from "../../../services/tenantService.js";
+import branchService from "../../../services/branchService.js";
 import { useAuth } from "../../../hooks/useAuth.js";
 
 const closedStatuses = [
@@ -33,6 +34,39 @@ function getAppointmentList(payload) {
   if (Array.isArray(payload?.data?.appointments))
     return payload.data.appointments;
   return null;
+}
+
+function getBranchList(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.branches)) return payload.branches;
+  if (Array.isArray(payload?.data)) return payload.data;
+  if (Array.isArray(payload?.data?.branches)) return payload.data.branches;
+  return [];
+}
+
+function getBranchId(appointment) {
+  return appointment.branchId || appointment.branch?.id || appointment.locationId || appointment.location?.id || "";
+}
+
+function getBranchName(appointment) {
+  return appointment.branchName || appointment.branch?.name || appointment.locationName || appointment.location?.name || "";
+}
+
+function getBranchRecordId(branch) {
+  return String(branch?.id || branch?.branchId || "");
+}
+
+function getKnownAppointmentBranchId(appointment, branches) {
+  const branchId = String(getBranchId(appointment) || "");
+  const knownBranch = branches.find((branch) => getBranchRecordId(branch) === branchId);
+  if (knownBranch) return branchId;
+
+  const branchName = getBranchName(appointment).trim().toLowerCase();
+  if (!branchName) return "";
+  const branchByName = branches.find(
+    (branch) => String(branch.name || branch.branchName || "").trim().toLowerCase() === branchName,
+  );
+  return getBranchRecordId(branchByName);
 }
 
 function getStatus(appointment) {
@@ -110,7 +144,7 @@ function PanelHeading({ eyebrow, title, detail, action }) {
   return (
     <div className="flex items-start justify-between gap-3">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-blue-600">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-violet-700">
           {eyebrow}
         </p>
         <h2 className="mt-1 text-base font-bold tracking-tight text-slate-900">
@@ -123,8 +157,52 @@ function PanelHeading({ eyebrow, title, detail, action }) {
   );
 }
 
+function getDateRangeBounds(range, date = new Date()) {
+  const today = startOfDay(date);
+  const endOfToday = new Date(today);
+  endOfToday.setDate(endOfToday.getDate() + 1);
+
+  if (range === "week") {
+    const start = mondayOf(today);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 7);
+    return { start, end };
+  }
+
+  if (range === "month") {
+    return {
+      start: new Date(today.getFullYear(), today.getMonth(), 1),
+      end: new Date(today.getFullYear(), today.getMonth() + 1, 1),
+    };
+  }
+
+  const start = new Date(today);
+  start.setDate(start.getDate() - 89);
+  return { start, end: endOfToday };
+}
+
 function groupForChart(appointments, period) {
   const today = new Date();
+  if (period === "quarter") {
+    const currentWeek = mondayOf(today);
+    const firstWeek = new Date(currentWeek);
+    firstWeek.setDate(firstWeek.getDate() - 84);
+    return Array.from({ length: 13 }, (_, index) => {
+      const start = new Date(firstWeek);
+      start.setDate(start.getDate() + index * 7);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 7);
+      const items = appointments.filter((appointment) => {
+        const date = getAppointmentDate(appointment);
+        return date && date >= start && date < end;
+      });
+      return {
+        label: start.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+        total: items.length,
+        completed: items.filter((item) => completedStatuses.includes(getStatus(item))).length,
+      };
+    });
+  }
   if (period === "month") {
     const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
     const weekCount = Math.ceil(
@@ -176,6 +254,7 @@ function groupForChart(appointments, period) {
 
 export default function TenantAdminDashboardPage() {
   const [appointments, setAppointments] = useState([]);
+  const [branches, setBranches] = useState([]);
   const [workspace, setWorkspace] = useState(null);
   const { user } = useAuth();
   const adminName = user?.name || user?.fullName || "Administrator";
@@ -185,15 +264,18 @@ export default function TenantAdminDashboardPage() {
   const roleLabel = user?.roleLabel || "Tenant Admin";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [period, setPeriod] = useState("week");
+  const [dateRange, setDateRange] = useState("week");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedBranch, setSelectedBranch] = useState("all");
 
   const loadAppointments = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [appointmentsResponse, workspaceResponse] = await Promise.all([
+      const [appointmentsResponse, workspaceResponse, branchesResponse] = await Promise.all([
         appointmentService.getAll(),
         tenantService.getCurrent(),
+        branchService.getAll().catch(() => null),
       ]);
       const list = getAppointmentList(appointmentsResponse.data);
       const business = workspaceResponse.data?.business;
@@ -202,9 +284,11 @@ export default function TenantAdminDashboardPage() {
           "The workspace returned an unexpected dashboard response.",
         );
       setAppointments(list);
+      setBranches(getBranchList(branchesResponse?.data));
       setWorkspace(business);
     } catch (loadError) {
       setAppointments([]);
+      setBranches([]);
       setWorkspace(null);
       setError(
         loadError.response?.data?.error?.message ||
@@ -221,55 +305,84 @@ export default function TenantAdminDashboardPage() {
   }, [loadAppointments]);
 
   const now = new Date();
+  const rangeBounds = getDateRangeBounds(dateRange, now);
+  const branchFilteredAppointments = useMemo(
+    () => appointments.filter((appointment) => {
+      const date = getAppointmentDate(appointment);
+      if (!date || date < rangeBounds.start || date >= rangeBounds.end) return false;
+      if (selectedBranch === "all") return true;
+
+      const appointmentBranchId = getKnownAppointmentBranchId(appointment, branches);
+      if (selectedBranch === "unassigned") return !appointmentBranchId;
+      if (appointmentBranchId) return appointmentBranchId === selectedBranch;
+
+      // Older bookings without a branch can be safely matched when the workspace has one location.
+      return branches.length === 1 && getBranchRecordId(branches[0]) === selectedBranch;
+    }),
+    [appointments, branches, dateRange, selectedBranch],
+  );
+  const unassignedAppointmentCount = appointments.filter((appointment) => {
+    const date = getAppointmentDate(appointment);
+    return date && date >= rangeBounds.start && date < rangeBounds.end && !getKnownAppointmentBranchId(appointment, branches);
+  }).length;
+
+  const statusOptions = [
+    { value: "all", label: "All", count: branchFilteredAppointments.length },
+    { value: "upcoming", label: "Upcoming", count: branchFilteredAppointments.filter((appointment) => {
+      const date = getAppointmentDate(appointment);
+      return date && date >= now && !closedStatuses.includes(getStatus(appointment));
+    }).length },
+    { value: "pending", label: "Pending", count: branchFilteredAppointments.filter((appointment) => getStatus(appointment) === "pending").length },
+    { value: "confirmed", label: "Confirmed", count: branchFilteredAppointments.filter((appointment) => getStatus(appointment) === "confirmed").length },
+    { value: "completed", label: "Completed", count: branchFilteredAppointments.filter((appointment) => completedStatuses.includes(getStatus(appointment))).length },
+    { value: "cancelled", label: "Cancelled", count: branchFilteredAppointments.filter((appointment) => cancelledStatuses.includes(getStatus(appointment))).length },
+  ];
+  const filteredAppointments = useMemo(
+    () => branchFilteredAppointments.filter((appointment) => {
+      const status = getStatus(appointment);
+      if (statusFilter === "pending") return status === "pending";
+      if (statusFilter === "confirmed") return status === "confirmed";
+      if (statusFilter === "completed") return completedStatuses.includes(status);
+      if (statusFilter === "cancelled") return cancelledStatuses.includes(status);
+      if (statusFilter === "upcoming") {
+        const date = getAppointmentDate(appointment);
+        return date && date >= now && !closedStatuses.includes(status);
+      }
+      return true;
+    }),
+    [branchFilteredAppointments, statusFilter],
+  );
+
   const todayAppointments = useMemo(
-    () =>
-      appointments
-        .filter((appointment) => {
-          const date = getAppointmentDate(appointment);
-          return date && sameDay(date, now);
-        })
-        .sort((a, b) => getAppointmentDate(a) - getAppointmentDate(b)),
-    [appointments, now],
+    () => filteredAppointments
+      .filter((appointment) => {
+        const date = getAppointmentDate(appointment);
+        return date && sameDay(date, now);
+      })
+      .sort((a, b) => getAppointmentDate(a) - getAppointmentDate(b)),
+    [filteredAppointments, now],
   );
 
   const upcomingAppointments = useMemo(
-    () =>
-      appointments
-        .filter((appointment) => {
-          const date = getAppointmentDate(appointment);
-          return (
-            date &&
-            date >= new Date() &&
-            !closedStatuses.includes(getStatus(appointment))
-          );
-        })
-        .sort((a, b) => getAppointmentDate(a) - getAppointmentDate(b))
-        .slice(0, 5),
-    [appointments],
+    () => filteredAppointments
+      .filter((appointment) => {
+        const date = getAppointmentDate(appointment);
+        return date && date >= now && !closedStatuses.includes(getStatus(appointment));
+      })
+      .sort((a, b) => getAppointmentDate(a) - getAppointmentDate(b))
+      .slice(0, 5),
+    [filteredAppointments, now],
   );
 
-  const completedCount = appointments.filter((appointment) =>
-    completedStatuses.includes(getStatus(appointment)),
-  ).length;
-  const activeCount = appointments.filter(
-    (appointment) => !cancelledStatuses.includes(getStatus(appointment)),
-  ).length;
+  const completedCount = filteredAppointments.filter((appointment) => completedStatuses.includes(getStatus(appointment))).length;
+  const activeCount = filteredAppointments.filter((appointment) => !closedStatuses.includes(getStatus(appointment))).length;
 
   const staffToday = useMemo(() => {
     const staff = new Map();
     todayAppointments.forEach((appointment) => {
-      const id =
-        appointment.staffId ||
-        appointment.staffProfileId ||
-        appointment.staff?.id ||
-        getStaffName(appointment);
+      const id = appointment.staffId || appointment.staffProfileId || appointment.staff?.id || getStaffName(appointment);
       const name = getStaffName(appointment);
-      const current = staff.get(id) || {
-        id,
-        name,
-        count: 0,
-        services: new Set(),
-      };
+      const current = staff.get(id) || { id, name, count: 0, services: new Set() };
       current.count += 1;
       current.services.add(getServiceName(appointment));
       staff.set(id, current);
@@ -288,30 +401,28 @@ export default function TenantAdminDashboardPage() {
       ...range,
       count: todayAppointments.filter((appointment) => {
         const date = getAppointmentDate(appointment);
-        return (
-          date && date.getHours() >= range.start && date.getHours() < range.end
-        );
+        return date && date.getHours() >= range.start && date.getHours() < range.end;
       }).length,
     }));
   }, [todayAppointments]);
 
   const serviceMix = useMemo(() => {
     const counts = new Map();
-    appointments.forEach((appointment) => {
+    filteredAppointments.forEach((appointment) => {
       const name = getServiceName(appointment);
       counts.set(name, (counts.get(name) || 0) + 1);
     });
     return Array.from(counts, ([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 5);
-  }, [appointments]);
+  }, [filteredAppointments]);
 
   const chart = useMemo(
-    () => groupForChart(appointments, period),
-    [appointments, period],
+    () => groupForChart(filteredAppointments, dateRange),
+    [filteredAppointments, dateRange],
   );
   const chartMax = Math.max(1, ...chart.map((item) => item.total));
-  const totalLabel = loading || error ? "—" : appointments.length;
+  const totalLabel = loading || error ? "—" : filteredAppointments.length;
   const todayLabel = loading || error ? "—" : todayAppointments.length;
   const completedLabel = loading || error ? "—" : completedCount;
   const activeLabel = loading || error ? "—" : activeCount;
@@ -320,10 +431,16 @@ export default function TenantAdminDashboardPage() {
     month: "long",
     day: "numeric",
   });
+  const selectedBranchLabel = selectedBranch === "all"
+    ? "All branches"
+    : selectedBranch === "unassigned"
+      ? "Unassigned appointments"
+      : branches.find((branch) => getBranchRecordId(branch) === selectedBranch)?.name || "Selected branch";
+  const dateRangeLabel = ({ week: "This week", month: "This month", quarter: "Last 90 days" })[dateRange];
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-6 pb-8">
-      <section aria-label="Tenant dashboard overview" className="dashboard-welcome-banner tenant-admin-hero grid items-center gap-7 overflow-hidden rounded-2xl bg-brand-700 p-6 text-white shadow-xl sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
+      <section aria-label="Tenant dashboard overview" className="dashboard-welcome-banner tenant-admin-hero grid items-center gap-7 overflow-hidden rounded-3xl bg-violet-700 p-6 text-white shadow-xl sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/80">
@@ -333,7 +450,7 @@ export default function TenantAdminDashboardPage() {
             <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-medium text-white">{workspaceTitle}</span>
             <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-medium text-white/85">{roleLabel}</span>
           </div>
-          <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-accent-violet sm:text-3xl md:text-4xl">Welcome back, {adminName}</h1>
+          <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">Welcome back, {adminName}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">Your appointment and operations overview for {monthLabel}.</p>
           {adminEmail && <p className="mt-2 break-all text-xs text-white/75">{adminEmail}</p>}
           <div className="mt-5 flex flex-wrap gap-2.5">
@@ -349,16 +466,16 @@ export default function TenantAdminDashboardPage() {
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Appointment summary">
           {[
-            { title: "Today", value: todayLabel, icon: CalendarDays },
-            { title: "Completed", value: completedLabel, icon: CheckCircle2 },
-            { title: "Active", value: activeLabel, icon: Activity },
-            { title: "Staff today", value: loading || error ? "—" : staffToday.length, icon: Users },
-          ].map(({ title, value, icon: Icon }) => (
-            <article key={title} className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
-              <Icon className="h-4 w-4 text-white/80" aria-hidden="true" />
+            { title: "Today", value: todayLabel, icon: CalendarDays, href: "/tenant-admin/appointments", destination: "appointments" },
+            { title: "Completed", value: completedLabel, icon: CheckCircle2, href: "/tenant-admin/appointments", destination: "appointments" },
+            { title: "Active", value: activeLabel, icon: Activity, href: "/tenant-admin/appointments", destination: "appointments" },
+            { title: "Staff today", value: loading || error ? "—" : staffToday.length, icon: Users, href: "/tenant-admin/staff", destination: "staff management" },
+          ].map(({ title, value, icon: Icon, href, destination }) => (
+            <Link key={title} to={href} title={`Open ${destination}`} className="group grid min-w-24 content-start justify-items-start gap-1 rounded-2xl border border-white/20 bg-white/10 p-3 transition duration-200 hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:p-3.5">
+              <Icon className="h-4 w-4 text-white/80 transition group-hover:scale-110" aria-hidden="true" />
               <strong className="mt-1 text-xl font-bold text-white sm:text-2xl">{loading || error ? "—" : value}</strong>
               <span className="text-[11px] font-medium text-white/80">{title}</span>
-            </article>
+            </Link>
           ))}
         </div>
       </section>
@@ -369,23 +486,88 @@ export default function TenantAdminDashboardPage() {
         </p>
       )}
 
+      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-label="Filter dashboard data">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-violet-700">Workspace controls</p>
+            <h2 className="mt-1 text-base font-bold text-slate-900">Filter your dashboard</h2>
+            <p className="mt-1 text-xs text-slate-500">These filters update appointment counts, trends, staff load, and service insights.</p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-slate-100 p-1" role="group" aria-label="Filter appointments by status">
+              {statusOptions.map((option) => {
+                const selected = statusFilter === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setStatusFilter(option.value)}
+                    className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition ${selected ? "bg-violet-700 text-white shadow-sm" : "text-slate-600 hover:bg-white hover:text-slate-900"}`}
+                  >
+                    {option.label}
+                    <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${selected ? "bg-white/20 text-white" : "bg-white text-slate-600"}`}>
+                      {loading || error ? "—" : option.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <label className="flex flex-col gap-1 text-[11px] font-semibold text-slate-500">
+              Branch
+              <select
+                value={selectedBranch}
+                onChange={(event) => setSelectedBranch(event.target.value)}
+                className="min-w-44 cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+              >
+                <option value="all">All branches</option>
+                {branches.length > 1 && unassignedAppointmentCount > 0 && (
+                  <option value="unassigned">Unassigned ({unassignedAppointmentCount})</option>
+                )}
+                {branches.map((branch) => {
+                  const id = getBranchRecordId(branch);
+                  if (!id) return null;
+                  return <option key={id} value={String(id)}>{branch.name || branch.branchName || branch.locationName || "Branch"}</option>;
+                })}
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={() => { setStatusFilter("all"); setSelectedBranch("all"); setDateRange("week"); }}
+              disabled={statusFilter === "all" && selectedBranch === "all" && dateRange === "week"}
+              className="cursor-pointer rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              Reset filters
+            </button>
+          </div>
+        </div>
+        <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
+          Showing <strong className="text-slate-700">{loading || error ? "—" : filteredAppointments.length}</strong> appointments · {dateRangeLabel} · {selectedBranchLabel}
+        </p>
+        {selectedBranch !== "all" && selectedBranch !== "unassigned" && branches.length > 1 && unassignedAppointmentCount > 0 && (
+          <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            {unassignedAppointmentCount} appointment{unassignedAppointmentCount === 1 ? " is" : "s are"} missing a branch assignment, so they can’t be included in this branch’s results. Select “Unassigned” to review them.
+          </p>
+        )}
+      </section>
       <div className="grid gap-5 2xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,.8fr)]">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
           <PanelHeading
             eyebrow="Live schedule"
             title="Appointment overview"
-            detail="Bookings and completed visits from your workspace records."
+            detail="Appointment trends update with your selected status and branch filters."
             action={
               <div className="flex rounded-lg bg-slate-100 p-1">
                 {[
                   ["week", "This week"],
                   ["month", "This month"],
+                  ["quarter", "Last 90 days"],
                 ].map(([value, label]) => (
                   <button
                     key={value}
                     type="button"
-                    onClick={() => setPeriod(value)}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${period === value ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-800"} cursor-pointer`}
+                    onClick={() => setDateRange(value)}
+                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${dateRange === value ? "bg-white text-violet-800 shadow-sm" : "text-slate-500 hover:text-slate-800"} cursor-pointer`}
                   >
                     {label}
                   </button>
@@ -395,7 +577,7 @@ export default function TenantAdminDashboardPage() {
           />
           <div className="mt-5 flex items-center gap-4 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-sm bg-blue-600" />
+              <i className="h-2.5 w-2.5 rounded-sm bg-violet-600" />
               Appointments
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -411,9 +593,9 @@ export default function TenantAdminDashboardPage() {
             <div className="mt-5 flex h-48 items-center justify-center rounded-xl bg-slate-50 text-sm text-slate-500">
               Chart will appear when appointment data is available.
             </div>
-          ) : appointments.length === 0 ? (
+          ) : filteredAppointments.length === 0 ? (
             <div className="mt-5 flex h-48 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 text-sm text-slate-500">
-              No appointment records to chart yet.
+              No appointments match the selected filters.
             </div>
           ) : (
             <div className="mt-5 space-y-4">
@@ -427,7 +609,7 @@ export default function TenantAdminDashboardPage() {
                   </span>
                   <div className="relative h-7 overflow-hidden rounded-md bg-slate-100">
                     <div
-                      className="absolute inset-y-0 left-0 rounded-md bg-blue-600/90 transition-all"
+                      className="absolute inset-y-0 left-0 rounded-md bg-violet-600/90 transition-all"
                       style={{
                         width: `${Math.max(item.total ? 6 : 0, (item.total / chartMax) * 100)}%`,
                       }}
@@ -446,7 +628,7 @@ export default function TenantAdminDashboardPage() {
               ))}
             </div>
           )}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50/70 px-4 py-3 text-xs text-slate-600">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-violet-50/70 px-4 py-3 text-xs text-slate-600">
             <span>
               Completed visits in view:{" "}
               <strong className="text-slate-900">
@@ -462,7 +644,7 @@ export default function TenantAdminDashboardPage() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
           <PanelHeading
             eyebrow="Next in queue"
             title="Upcoming appointments"
@@ -470,7 +652,7 @@ export default function TenantAdminDashboardPage() {
             action={
               <Link
                 to="/tenant-admin/appointments"
-                className="text-xs font-semibold text-blue-600 hover:text-blue-800"
+                className="text-xs font-semibold text-violet-700 hover:text-violet-900"
               >
                 View all →
               </Link>
@@ -487,7 +669,7 @@ export default function TenantAdminDashboardPage() {
               </div>
             ) : upcomingAppointments.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center text-sm text-slate-500">
-                No upcoming appointments.
+                No upcoming appointments match the selected filters.
               </div>
             ) : (
               upcomingAppointments.map((appointment, index) => {
@@ -499,7 +681,7 @@ export default function TenantAdminDashboardPage() {
                       appointment._id ||
                       `${date?.toISOString()}-${index}`
                     }
-                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 p-3.5 transition hover:border-blue-100 hover:bg-blue-50/30"
+                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 p-3.5 transition hover:border-violet-100 hover:bg-violet-50/30"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-slate-900">
@@ -509,7 +691,7 @@ export default function TenantAdminDashboardPage() {
                         {getServiceName(appointment)} ·{" "}
                         {getStaffName(appointment)}
                       </p>
-                      <p className="mt-2 text-xs font-medium text-blue-700">
+                      <p className="mt-2 text-xs font-medium text-violet-800">
                         {date?.toLocaleDateString(undefined, {
                           weekday: "short",
                           month: "short",
@@ -518,7 +700,7 @@ export default function TenantAdminDashboardPage() {
                         · {formatTime(appointment)}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold capitalize text-blue-700">
+                    <span className="shrink-0 rounded-full bg-violet-50 px-2 py-1 text-[10px] font-semibold capitalize text-violet-800">
                       {appointment.status || appointment.state || "Scheduled"}
                     </span>
                   </article>
@@ -530,7 +712,7 @@ export default function TenantAdminDashboardPage() {
       </div>
 
       <div className="grid gap-5 2xl:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
           <PanelHeading
             eyebrow="Resource overview"
             title="Staff scheduled today"
@@ -538,7 +720,7 @@ export default function TenantAdminDashboardPage() {
             action={
               <Link
                 to="/tenant-admin/staff"
-                className="text-xs font-semibold text-blue-600 hover:text-blue-800"
+                className="text-xs font-semibold text-violet-700 hover:text-violet-900"
               >
                 Manage staff →
               </Link>
@@ -554,7 +736,7 @@ export default function TenantAdminDashboardPage() {
             </p>
           ) : staffToday.length === 0 ? (
             <p className="mt-6 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-6 text-center text-sm text-slate-500">
-              No staff assignments for today.
+              No staff assignments match the selected filters today.
             </p>
           ) : (
             <div className="mt-5 divide-y divide-slate-100">
@@ -581,7 +763,7 @@ export default function TenantAdminDashboardPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
           <PanelHeading
             eyebrow="Daily load"
             title="Schedule by time"
@@ -599,7 +781,7 @@ export default function TenantAdminDashboardPage() {
                 <div className="flex-1">
                   <div className="h-2 overflow-hidden rounded-full bg-slate-200">
                     <div
-                      className="h-full rounded-full bg-blue-600 transition-all"
+                      className="h-full rounded-full bg-violet-600 transition-all"
                       style={{
                         width: `${todayAppointments.length ? (bucket.count / Math.max(1, ...timeBuckets.map((item) => item.count))) * 100 : 0}%`,
                       }}
@@ -614,7 +796,7 @@ export default function TenantAdminDashboardPage() {
               </div>
             ))}
           </div>
-          <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-xs text-slate-600">
+          <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 px-4 py-3 text-xs text-slate-600">
             {loading || error
               ? "Schedule insights will appear when appointment data is available."
               : `${todayAppointments.length} appointments scheduled today.`}
@@ -622,7 +804,7 @@ export default function TenantAdminDashboardPage() {
         </section>
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
         <PanelHeading
           eyebrow="Service insights"
           title="Appointments by service"
@@ -630,7 +812,7 @@ export default function TenantAdminDashboardPage() {
           action={
             <Link
               to="/tenant-admin/services"
-              className="text-xs font-semibold text-blue-600 hover:text-blue-800"
+              className="text-xs font-semibold text-violet-700 hover:text-violet-900"
             >
               View services →
             </Link>
@@ -646,7 +828,7 @@ export default function TenantAdminDashboardPage() {
           </p>
         ) : serviceMix.length === 0 ? (
           <p className="mt-5 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-6 text-center text-sm text-slate-500">
-            No service appointment records yet.
+            No service appointments match the selected filters.
           </p>
         ) : (
           <div className="mt-5 space-y-4">
@@ -661,9 +843,9 @@ export default function TenantAdminDashboardPage() {
                 <span className="text-xs text-slate-500">
                   {service.count} {service.count === 1 ? "booking" : "bookings"}
                 </span>
-                <div className="col-span-2 h-2 overflow-hidden rounded-full bg-blue-50">
+                <div className="col-span-2 h-2 overflow-hidden rounded-full bg-violet-50">
                   <div
-                    className="h-full rounded-full bg-blue-600"
+                    className="h-full rounded-full bg-violet-600"
                     style={{
                       width: `${(service.count / Math.max(1, serviceMix[0].count)) * 100}%`,
                     }}

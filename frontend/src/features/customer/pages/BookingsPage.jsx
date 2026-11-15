@@ -132,6 +132,7 @@ function toBooking(appointment) {
     category,
     businessName: appointment.businessName || appointment.business?.name || appointment.business || 'Provider',
     businessId: appointment.businessId,
+    serviceId: appointment.serviceId || appointment.service?.id || null,
     specialist: appointment.specialist || appointment.staffProfile?.displayName || appointment.staff?.fullName || appointment.staffName || appointment.provider?.name || appointment.provider || 'Specialist',
     specialty: appointment.specialty || appointment.staffProfile?.designation || appointment.staff?.designation || 'Certified Specialist',
     staffId: appointment.staffId || appointment.staffProfileId,
@@ -378,6 +379,10 @@ export default function BookingsPage() {
 
   const handleCheckAvailability = async (date, time) => {
     if (!date || !time) return
+    if (!rescheduleItem?.branchId || !rescheduleItem?.businessId) {
+      setAvailabilityMessage('A branch location must be assigned before this booking can be rescheduled.')
+      return
+    }
     setIsCheckingAvailability(true)
     setAvailabilityMessage('')
     try {
@@ -387,11 +392,13 @@ export default function BookingsPage() {
           const res = await appointmentService.getAvailableSlots({
             date,
             businessId: rescheduleItem.businessId,
-            staffId: rescheduleItem.staffId
+            branchId: rescheduleItem.branchId,
+            staffId: rescheduleItem.staffId,
+            serviceId: rescheduleItem.serviceId
           })
           const slots = res.data?.slots || []
           const foundSlot = slots.find((s) => s.time === time)
-          if (foundSlot && (foundSlot.isConflict || foundSlot.status === 'Unavailable')) {
+          if (!foundSlot || foundSlot.isConflict || foundSlot.status === 'Unavailable') {
             isConflict = true
           }
         } catch {
@@ -1188,15 +1195,15 @@ export default function BookingsPage() {
               ) : availabilityMessage ? (
                 <div
                   className={`text-xs p-2.5 rounded-lg border flex items-center gap-2 ${
-                    availabilityMessage.includes('conflict')
-                      ? 'bg-rose-50 border-rose-200 text-rose-700'
-                      : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                    availabilityMessage.toLowerCase().includes('available')
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                      : 'bg-rose-50 border-rose-200 text-rose-700'
                   }`}
                 >
-                  {availabilityMessage.includes('conflict') ? (
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  ) : (
+                  {availabilityMessage.toLowerCase().includes('available') ? (
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   )}
                   <span>{availabilityMessage}</span>
                 </div>
@@ -1214,7 +1221,11 @@ export default function BookingsPage() {
               <button
                 type="button"
                 onClick={handleConfirmReschedule}
-                disabled={isRescheduling || availabilityMessage.includes('conflict')}
+                disabled={
+                  isRescheduling ||
+                  !availabilityMessage.toLowerCase().includes('available') ||
+                  availabilityMessage.toLowerCase().includes('conflict')
+                }
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white shadow-xs disabled:opacity-50 cursor-pointer"
               >
                 {isRescheduling && <RotateCw className="w-3.5 h-3.5 animate-spin" />}

@@ -11,6 +11,7 @@ export const appointmentService = {
   rescheduleTenant: (id, data) => api.patch(`/appointments/${id}/reschedule`, data),
   getReport: (days = 30) => api.get('/reports/appointments', { params: { days } }),
   assignStaff: (id, staffProfileId) => api.patch(`/appointments/${id}/staff`, { staffProfileId }),
+  assignBranch: (id, branchId) => api.patch(`/appointments/${id}/branch`, { branchId }),
   getStaffAppointments: (params) => api.get('/staff/appointments', { params }),
   getStaffAppointmentById: (id) => api.get(`/staff/appointments/${id}`),
   updateStaffAppointment: (id, data) => api.put(`/staff/appointments/${id}`, data),
