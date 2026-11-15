@@ -261,8 +261,10 @@ export default function NewAppointmentPage() {
   const businessesList = useMemo(() => {
     return backendBranches.map((br) => ({
       id: String(br.id),
-      businessId: String(br.businessId || br.id),
-      branchId: br.branchId || br.branch?.id || null,
+      businessId: String(br.businessId || br.business?.id || br.id),
+      // Provider results represent one real branch each; older API shapes only
+      // exposed that branch identifier as `id`.
+      branchId: String(br.branchId || br.branch?.id || br.id || ""),
       branchName: br.branchName || br.branch?.name || "",
       name: br.branchName || br.branch?.name || br.locationName || br.name || "",
       organization: br.organization || br.businessName || br.business?.name || br.name || "GlobeSlot Partner Network",
@@ -634,7 +636,7 @@ export default function NewAppointmentPage() {
           serviceId: selectedServiceId,
           staffId: selectedStaffId,
           businessId: businessesList.find((business) => business.id === selectedBusinessId)?.businessId || selectedBusinessId,
-          branchId: businessesList.find((business) => business.id === selectedBusinessId)?.branchId || "",
+          branchId: businessesList.find((business) => business.id === selectedBusinessId)?.branchId || selectedBusinessId,
         });
         const list = res?.data?.availableDates || res?.data?.data || res?.data;
         if (isMounted && Array.isArray(list)) {
@@ -666,7 +668,7 @@ export default function NewAppointmentPage() {
           date: selectedDate,
           staffId: selectedStaffId,
           businessId: businessesList.find((business) => business.id === selectedBusinessId)?.businessId || selectedBusinessId,
-          branchId: businessesList.find((business) => business.id === selectedBusinessId)?.branchId || "",
+          branchId: businessesList.find((business) => business.id === selectedBusinessId)?.branchId || selectedBusinessId,
           serviceId: selectedServiceId,
         });
         if (isMounted && res?.data) {
@@ -1267,7 +1269,7 @@ export default function NewAppointmentPage() {
       serviceId: selectedService?.id,
       serviceName: selectedService?.name,
       businessId: selectedBusiness?.businessId || selectedBusiness?.id,
-      branchId: selectedBusiness?.branchId || null,
+      branchId: selectedBusiness?.branchId || selectedBusiness?.id || null,
       businessName: selectedBusiness?.name,
       staffId: selectedStaff?.id,
       specialist: selectedStaff?.name,
@@ -1367,7 +1369,7 @@ export default function NewAppointmentPage() {
         selectedBusiness?.name ||
         "Apex Health Care",
       businessId: serverBooking.businessId || selectedBusiness?.businessId || selectedBusiness?.id,
-      branchId: serverBooking.branchId || selectedBusiness?.branchId || null,
+      branchId: serverBooking.branchId || selectedBusiness?.branchId || selectedBusiness?.id || null,
       branchName: serverBooking.branchName || selectedBusiness?.name || null,
       specialist:
         serverBooking.specialist || selectedStaff?.name || "Practitioner",
