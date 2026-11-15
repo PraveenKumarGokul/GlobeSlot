@@ -15,7 +15,8 @@ import {
   Loader2,
   RefreshCw,
   History,
-  FileText
+  FileText,
+  Send
 } from "lucide-react";
 
 const BILLING_STATUS_OPTIONS = [
@@ -137,11 +138,11 @@ export default function BillingInvoicesPage() {
       return;
     }
     const csvHeader =
-      "Invoice ID,Tenant Name,Domain,Contact,Plan,Billing Cycle,Amount,Payment Status,Renewal Date\n";
+      "Invoice ID,Tenant Name,Domain,Contact,Plan,Billing Cycle,Amount (INR ₹),Payment Status,Renewal Date\n";
     const csvRows = filteredInvoices
       .map(
         (s) =>
-          `"${s.invoiceNumber || s.id.replace('SUB', 'INV')}","${s.tenantName}","${s.domain}","${s.contact}","${s.plan}","${s.billingCycle}",${s.amount},"${s.paymentStatus}","${s.renewalDate}"`
+          `"${s.invoiceNumber || s.id.replace('SUB', 'INV')}","${s.tenantName}","${s.domain}","${s.contact}","${s.plan}","${s.billingCycle}",₹${s.amount},"${s.paymentStatus}","${s.renewalDate}"`
       )
       .join("\n");
     const blob = new Blob([csvHeader + csvRows], {
@@ -361,7 +362,7 @@ export default function BillingInvoicesPage() {
   const paginatedInvoices = filteredInvoices.slice((billingPage - 1) * pageSize, billingPage * pageSize);
 
   return (
-    <div className="space-y-6">
+    <div className="super-billing space-y-6">
       {toastMessage && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl animate-in fade-in slide-in-from-bottom-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -370,7 +371,7 @@ export default function BillingInvoicesPage() {
       )}
 
       {isGenerateModalOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active super-billing-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -435,7 +436,7 @@ export default function BillingInvoicesPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1.5">Invoice Amount (USD)</label>
+                <label className="text-xs font-semibold text-slate-700 block mb-1.5">Invoice Amount (INR ₹)</label>
                 <input
                   type="number"
                   min="1"
@@ -488,7 +489,7 @@ export default function BillingInvoicesPage() {
       )}
 
       {selectedInvoice && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active super-billing-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-2xl w-full p-6 sm:p-7 space-y-6 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-3">
@@ -529,7 +530,7 @@ export default function BillingInvoicesPage() {
               <div>
                 <span className="text-slate-400 block text-[11px]">Total Due</span>
                 <span className="font-bold text-slate-900 text-sm">
-                  ${Number(selectedInvoice.totalAmount || selectedInvoice.amount || 0).toLocaleString()}
+                  ₹{Number(selectedInvoice.totalAmount || selectedInvoice.amount || 0).toLocaleString()}
                 </span>
               </div>
             </div>
@@ -582,7 +583,7 @@ export default function BillingInvoicesPage() {
                     <td className="px-4 py-3 text-slate-600">{selectedInvoice.billingCycle}</td>
                     <td className="px-4 py-3 text-right text-slate-600">1</td>
                     <td className="px-4 py-3 text-right font-bold text-slate-900">
-                      ${Number(selectedInvoice.amount || 0).toLocaleString()}
+                      ₹{Number(selectedInvoice.amount || 0).toLocaleString()}
                     </td>
                   </tr>
                 </tbody>
@@ -593,7 +594,7 @@ export default function BillingInvoicesPage() {
                         Estimated Tax:
                       </td>
                       <td className="px-4 py-1.5 text-right text-slate-700">
-                        +${Number(selectedInvoice.tax).toLocaleString()}
+                        +₹{Number(selectedInvoice.tax).toLocaleString()}
                       </td>
                     </tr>
                   )}
@@ -603,14 +604,14 @@ export default function BillingInvoicesPage() {
                         Applied Discount:
                       </td>
                       <td className="px-4 py-1.5 text-right text-emerald-600">
-                        -${Number(selectedInvoice.discount).toLocaleString()}
+                        -₹{Number(selectedInvoice.discount).toLocaleString()}
                       </td>
                     </tr>
                   )}
                   <tr>
                     <td colSpan={3} className="px-4 py-2.5 text-right text-slate-600">Total Billed:</td>
                     <td className="px-4 py-2.5 text-right font-bold text-slate-900 text-sm">
-                      ${Number(selectedInvoice.totalAmount || selectedInvoice.amount || 0).toLocaleString()}
+                      ₹{Number(selectedInvoice.totalAmount || selectedInvoice.amount || 0).toLocaleString()}
                     </td>
                   </tr>
                 </tfoot>
@@ -640,7 +641,7 @@ export default function BillingInvoicesPage() {
                   type="button"
                   disabled={sendingReceiptId === (selectedInvoice.id || selectedInvoice.uuid)}
                   onClick={() => handleSendReceipt(selectedInvoice)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer transition-colors disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-semibold cursor-pointer transition-colors disabled:opacity-60"
                 >
                   {sendingReceiptId === (selectedInvoice.id || selectedInvoice.uuid) ? (
                     <>
@@ -648,7 +649,10 @@ export default function BillingInvoicesPage() {
                       <span>Sending...</span>
                     </>
                   ) : (
-                    <span>Send Receipt</span>
+                    <>
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Send Receipt</span>
+                    </>
                   )}
                 </button>
                 <button
@@ -673,21 +677,13 @@ export default function BillingInvoicesPage() {
                   <Printer className="w-4 h-4" />
                 </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedInvoice(null)}
-                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
-              >
-                Done
-              </button>
             </div>
           </div>
         </div>
       )}
 
       {isHistoryModalOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active super-billing-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-3xl w-full p-6 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -743,7 +739,7 @@ export default function BillingInvoicesPage() {
                           {item.planName}
                         </td>
                         <td className="px-4 py-3 font-bold text-slate-900">
-                          ${Number(item.amount).toLocaleString()}
+                          ₹{Number(item.amount).toLocaleString()}
                         </td>
                         <td className="px-4 py-3 text-slate-500">
                           {item.paymentMethod || "Direct Gateway"}
@@ -832,7 +828,7 @@ export default function BillingInvoicesPage() {
         <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
           <div>
             <span className="text-xs font-medium text-slate-500">Gross Billed</span>
-            <div className="text-2xl font-bold text-slate-900 mt-1">${totalBilled.toLocaleString()}</div>
+            <div className="text-2xl font-bold text-slate-900 mt-1">₹{totalBilled.toLocaleString()}</div>
             <span className="text-xs text-emerald-600 font-semibold mt-0.5 block">Live Platform Ledger</span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -843,7 +839,7 @@ export default function BillingInvoicesPage() {
         <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
           <div>
             <span className="text-xs font-medium text-slate-500">Collected Revenue</span>
-            <div className="text-2xl font-bold text-emerald-600 mt-1">${collectedRevenue.toLocaleString()}</div>
+            <div className="text-2xl font-bold text-emerald-600 mt-1">₹{collectedRevenue.toLocaleString()}</div>
             <span className="text-xs text-slate-400 mt-0.5 block">{paidCount} settled invoices</span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -854,7 +850,7 @@ export default function BillingInvoicesPage() {
         <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
           <div>
             <span className="text-xs font-medium text-slate-500">Pending Amount</span>
-            <div className="text-2xl font-bold text-amber-600 mt-1">${pendingAmount.toLocaleString()}</div>
+            <div className="text-2xl font-bold text-amber-600 mt-1">₹{pendingAmount.toLocaleString()}</div>
             <span className="text-xs text-amber-600 font-semibold mt-0.5 block">{pendingCount} in grace period</span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -981,7 +977,7 @@ export default function BillingInvoicesPage() {
                     </td>
 
                     <td className="px-4 py-3.5 whitespace-nowrap font-bold text-slate-900">
-                      ${Number(sub.totalAmount || sub.amount || 0).toLocaleString()}
+                      ₹{Number(sub.totalAmount || sub.amount || 0).toLocaleString()}
                     </td>
 
                     <td className="px-4 py-3.5 whitespace-nowrap">

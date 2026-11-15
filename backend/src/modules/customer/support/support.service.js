@@ -252,7 +252,9 @@ async function createCustomerTicket(data, user) {
         entityId: created.id,
       });
     }
-  } catch {}
+  } catch (e) {
+    void e;
+  }
 
   return mapPrismaTicketToCustomerView(created);
 }

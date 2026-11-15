@@ -346,7 +346,7 @@ export default function NotificationBell({ count, tenantMode = false }) {
                           <button
                             type="button"
                             onClick={(e) => handleDeleteItem(e, item.id)}
-                            className="opacity-0 group-hover:opacity-100 hover:text-rose-600 dark:hover:text-rose-400 transition-opacity p-0.5"
+                            className="opacity-0 group-hover:opacity-100 hover:text-rose-600 dark:hover:text-rose-400 transition-opacity p-0.5 cursor-pointer"
                             title="Dismiss notification"
                             aria-label="Dismiss notification"
                           >

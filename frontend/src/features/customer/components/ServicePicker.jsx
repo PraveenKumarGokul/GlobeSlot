@@ -3,7 +3,6 @@ import {
   Clock3,
   Building2,
   MapPin,
-  Star,
   Check,
   ArrowRight,
   Store,
@@ -86,7 +85,7 @@ export default function ServicePicker({
               ? String(svc.price).startsWith("₹")
                 ? svc.price
                 : `₹${svc.price}`
-              : `₹${svc.priceNumber || 50}`);
+              : "Price unavailable");
 
           return (
             <div
@@ -106,14 +105,12 @@ export default function ServicePicker({
                       <CatIcon className="w-3.5 h-3.5" />
                       <span>{svc.category}</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      <span>
-                        {svc.availabilityStatus ||
-                          svc.availability ||
-                          "Available"}
+                    {(svc.availabilityStatus || svc.availability) && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <span>{svc.availabilityStatus || svc.availability}</span>
                       </span>
-                    </span>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1.5">
@@ -140,10 +137,7 @@ export default function ServicePicker({
                       {displayPrice}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                    {svc.description ||
-                      "Verified consultation with certified specialist provider."}
-                  </p>
+                  {svc.description && <p className="mt-1 text-xs text-slate-500 line-clamp-2 leading-relaxed">{svc.description}</p>}
                 </div>
 
                 <div className="rounded-xl bg-slate-50 p-3 border border-slate-100 space-y-1.5 text-xs text-slate-600">
@@ -154,34 +148,18 @@ export default function ServicePicker({
                         {svc.businessName || svc.business}
                       </span>
                     </span>
-                    <span className="font-semibold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200/60 text-[10px] shrink-0 flex items-center gap-0.5">
-                      <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                      {svc.rating || 4.9}
-                    </span>
                   </div>
 
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="text-slate-400 flex items-center gap-1.5 truncate">
                       <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="truncate">
-                        {svc.city || "Central Location"} •{" "}
-                        {svc.location || "Main Center"}
-                      </span>
+                      <span className="truncate">{svc.city || (svc.location ? svc.location.split(",").pop().trim() : "") || "Location unavailable"}</span>
                     </span>
                     <span className="text-slate-500 font-medium shrink-0 flex items-center gap-1">
                       <Clock3 className="w-3 h-3 text-slate-400" />
-                      {svc.duration}
+                      {svc.duration || "Duration unavailable"}
                     </span>
                   </div>
-
-                  {svc.specialists && svc.specialists.length > 0 && (
-                    <div className="pt-1 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
-                      <span className="text-slate-400">Specialist:</span>
-                      <span className="font-medium text-slate-700 truncate max-w-42.5">
-                        {svc.specialists[0]}
-                      </span>
-                    </div>
-                  )}
                 </div>
               </div>
 

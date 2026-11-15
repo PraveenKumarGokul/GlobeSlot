@@ -273,7 +273,7 @@ export default function AddressesPage() {
   })
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-12">
+    <div className="customer-addresses mx-auto max-w-7xl space-y-6 pb-12">
       <div className="space-y-1">
         <PageHeader
           title="Saved Addresses"
@@ -577,7 +577,7 @@ export default function AddressesPage() {
       </section>
 
       {isAddressModalOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-addresses-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <form onSubmit={handleSaveAddress} className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
@@ -770,7 +770,7 @@ export default function AddressesPage() {
       )}
 
       {addressToDelete && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-addresses-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">

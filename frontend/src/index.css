@@ -118,6 +118,11 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-focus: var(--primary-hover);
+  --color-base-100: var(--card);
+  --color-base-200: var(--muted);
+  --color-base-300: var(--border);
+  --color-base-content: var(--card-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -1300,5 +1305,669 @@ body:has(.modal-backdrop-active) main {
 
 :is(.dark, [data-theme="dark"]) .admin-profile-page :is([class~="hover:bg-slate-50"], [class~="hover:bg-slate-100"]):hover {
   background-color: var(--soft-bg) !important;
+}
+
+/* Subscription & Plan Management (super admin): the page and its modals use
+   dense slate utilities plus raw emerald/amber/rose status tints; scope their
+   surfaces, typography, chips, inputs and hovers to the shared Dark Rose
+   theme. Solid colored buttons keep the app-wide pattern. */
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="bg-slate-50"], [class~="bg-slate-50/80"], [class~="bg-slate-100"]) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) [class~="bg-slate-200"] {
+  background-color: #3B2330 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/50"], [class~="border-slate-200/80"], [class~="border-slate-300"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is(input, textarea, select) {
+  background-color: var(--surface-raised);
+  color: var(--primary-text);
+  border-color: var(--border-std);
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is(input, textarea)::placeholder {
+  color: var(--muted-text);
+}
+
+/* Inputs and ThemedSelect triggers switch to bg-white on focus; keep that
+   state inside the theme instead of flashing pure white. */
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) [class~="focus:bg-white"]:focus {
+  background-color: var(--surface-raised) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="hover:bg-slate-50"], [class~="hover:bg-slate-50/60"], [class~="hover:bg-slate-50/70"], [class~="hover:bg-slate-100"]):hover {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) [class~="hover:bg-slate-200"]:hover {
+  background-color: #3B2330 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) [class~="hover:border-slate-300"]:hover {
+  border-color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) [class~="hover:text-slate-600"]:hover {
+  color: var(--secondary-text) !important;
+}
+
+/* Status chips, banners and tinted action rows. */
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="bg-emerald-50"], [class~="bg-emerald-50/60"], [class~="bg-emerald-50/80"]) {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="bg-emerald-100"], [class~="bg-emerald-100/80"]) {
+  background-color: color-mix(in srgb, #22c55e 24%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="bg-amber-50"], [class~="bg-amber-50/80"]) {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="bg-amber-100"], [class~="bg-amber-100/80"]) {
+  background-color: color-mix(in srgb, #f59e0b 24%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="bg-rose-50"], [class~="bg-rose-50/70"]) {
+  background-color: color-mix(in srgb, #f43f5e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="bg-rose-100"], [class~="bg-rose-100/80"]) {
+  background-color: color-mix(in srgb, #f43f5e 24%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="border-emerald-200"], [class~="border-emerald-200/50"], [class~="border-emerald-200/60"], [class~="border-amber-100"], [class~="border-amber-200"], [class~="border-amber-200/50"], [class~="border-amber-200/80"], [class~="border-rose-100"], [class~="border-rose-200"], [class~="border-rose-200/50"], [class~="border-rose-200/60"], [class~="border-rose-200/80"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="text-emerald-400"], [class~="text-emerald-500"], [class~="text-emerald-600"], [class~="text-emerald-700"], [class~="text-emerald-800"], [class~="text-emerald-900"]) {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="text-amber-400"], [class~="text-amber-600"], [class~="text-amber-700"], [class~="text-amber-800"], [class~="text-amber-900"]) {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="text-rose-400"], [class~="text-rose-500"], [class~="text-rose-600"], [class~="text-rose-700"], [class~="text-rose-800"], [class~="text-rose-900"]) {
+  color: #fda4af !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="hover:bg-emerald-50"], [class~="hover:bg-emerald-100"]):hover {
+  background-color: color-mix(in srgb, #22c55e 24%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) [class~="hover:bg-amber-100"]:hover {
+  background-color: color-mix(in srgb, #f59e0b 24%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="hover:bg-rose-50"], [class~="hover:bg-rose-100"]):hover {
+  background-color: color-mix(in srgb, #f43f5e 24%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) [class~="hover:text-amber-800"]:hover {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) [class~="hover:text-rose-800"]:hover {
+  color: #fda4af !important;
+}
+
+/* Billing & Invoices (super admin): same treatment as Subscriptions — slate
+   surfaces/typography plus emerald & amber status tints, scoped to the page
+   and its modals. Blue/indigo tokens remap via the theme palette. */
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) :is([class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/80"]) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) :is([class~="text-slate-500"], [class~="text-slate-400"], [class~="text-slate-300"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/80"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) [class~="divide-slate-100"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) :is([class~="hover:bg-slate-50"], [class~="hover:bg-slate-50/60"]):hover {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) [class~="hover:text-slate-600"]:hover {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) [class~="bg-emerald-50"] {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) [class~="hover:bg-emerald-100"]:hover {
+  background-color: color-mix(in srgb, #22c55e 24%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) :is([class~="bg-amber-50"]) {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) :is([class~="border-emerald-200"], [class~="border-emerald-200/60"], [class~="border-amber-200/60"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) :is([class~="text-emerald-400"], [class~="text-emerald-600"], [class~="text-emerald-700"]) {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) :is([class~="text-amber-600"], [class~="text-amber-700"]) {
+  color: #fcd34d !important;
+}
+
+/* Report & Analytics (super admin): slate surfaces/typography plus emerald,
+   amber and rose status tints, scoped to the page. Blue/purple/indigo tokens
+   remap via the theme palette; solid chart dots and the dark toast/tooltips
+   stay as-is. */
+:is(.dark, [data-theme="dark"]) .super-reports [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="bg-slate-50"], [class~="bg-slate-100"]) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/80"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports [class~="divide-slate-100"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports [class~="focus:bg-white"]:focus {
+  background-color: var(--surface-raised) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="hover:bg-slate-50"], [class~="hover:bg-slate-50/70"]):hover {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports [class~="hover:text-slate-900"]:hover {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="bg-emerald-50"], [class~="bg-emerald-50/60"]) {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="bg-amber-50"], [class~="bg-amber-50/60"]) {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="bg-rose-50"], [class~="bg-rose-50/60"]) {
+  background-color: color-mix(in srgb, #f43f5e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="border-emerald-100"], [class~="border-emerald-200"], [class~="border-emerald-200/50"], [class~="border-amber-100"], [class~="border-amber-200/50"], [class~="border-rose-100"], [class~="border-rose-200/50"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="text-emerald-400"], [class~="text-emerald-600"], [class~="text-emerald-700"]) {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="text-amber-400"], [class~="text-amber-600"], [class~="text-amber-700"]) {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-reports :is([class~="text-rose-600"], [class~="text-rose-700"]) {
+  color: #fda4af !important;
+}
+
+.app-sidebar-tooltip {
+  border: 1px solid #472337;
+  background: #190d14;
+  color: #fff;
+}
+
+.app-sidebar-tooltip-arrow {
+  border-color: #472337;
+  background: #190d14;
+}
+
+:is(.dark, [data-theme="dark"]) .app-sidebar-tooltip {
+  border-color: #e879a5;
+  background: #fbcfe8;
+  color: #190d14;
+}
+
+:is(.dark, [data-theme="dark"]) .app-sidebar-tooltip-arrow {
+  border-color: #e879a5;
+  background: #fbcfe8;
+}
+
+.app-global-tooltip {
+  position: fixed;
+  z-index: 10000;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 20px));
+  padding: 8px 11px;
+  border: 1px solid #472337;
+  border-radius: 9px;
+  background: #190d14;
+  color: #fff;
+  box-shadow: 0 8px 24px rgb(25 13 20 / 24%);
+  font-family: var(--font-sans), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: app-tooltip-enter 120ms ease-out both;
+}
+
+.app-global-tooltip::before,
+.app-global-tooltip::after {
+  position: absolute;
+  left: var(--tooltip-arrow-left);
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.app-global-tooltip--bottom::after {
+  bottom: -11px;
+  border-top-color: #190d14;
+}
+
+.app-global-tooltip--top::before {
+  top: -11px;
+  border-bottom-color: #190d14;
+}
+
+:is(.dark, [data-theme="dark"]) .app-global-tooltip {
+  border-color: #e879a5;
+  background: #fbcfe8;
+  color: #190d14;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+:is(.dark, [data-theme="dark"]) .app-global-tooltip--bottom::after {
+  border-top-color: #fbcfe8;
+}
+
+:is(.dark, [data-theme="dark"]) .app-global-tooltip--top::before {
+  border-bottom-color: #fbcfe8;
+}
+
+@keyframes app-tooltip-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"]) {
+  background-color: var(--surface-raised) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment :is([class~="text-slate-900"], [class~="text-slate-800"], [class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment :is([class~="text-slate-500"], [class~="text-slate-400"], [class~="text-slate-300"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/60"], [class~="border-slate-200/70"], [class~="border-slate-200/80"], [class~="border-slate-300"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment :is(input, textarea, select) {
+  background-color: var(--surface-raised);
+  color: var(--primary-text);
+  border-color: var(--border-std);
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment :is(input, textarea, select)::placeholder {
+  color: var(--muted-text);
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment [class~="hover:bg-slate-50"]:hover {
+  background-color: var(--soft-bg) !important;
+}
+
+/* Step 5 & Booking confirmation theme enhancements */
+:is(.dark, [data-theme="dark"]) .customer-book-appointment :is([class~="bg-blue-50"], [class~="bg-blue-50/50"], [class~="bg-blue-50/80"], [class~="bg-blue-100/70"]) {
+  background-color: rgba(232, 121, 165, 0.15) !important;
+  border-color: rgba(232, 121, 165, 0.3) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment :is([class~="text-blue-600"], [class~="text-blue-700"], [class~="text-blue-800"]) {
+  color: var(--primary-violet) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment [class~="bg-blue-600"] {
+  background-color: var(--primary-violet) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment [class~="hover:bg-blue-700"]:hover {
+  background-color: #F497BA !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment [class~="border-blue-600"] {
+  border-color: var(--primary-violet) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment [class~="ring-blue-500/20"] {
+  --tw-ring-color: rgba(232, 121, 165, 0.25) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment :is(input, textarea):focus {
+  border-color: var(--primary-violet) !important;
+}
+
+/* Interactive calendar: unavailable day cells stay dark, and the selected
+   date pill gets dark ink on the pink accent (matches the time slots). */
+:is(.dark, [data-theme="dark"]) .customer-book-appointment [class~="bg-slate-100/50"] {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment [class~="bg-blue-600"][class~="ring-4"] {
+  color: #190D14 !important;
+}
+
+/* My Appointments and Browse Services pages render dense slate utilities plus
+   raw cyan/red chips and uncovered status-tint hovers; scope their surfaces,
+   typography, badges, buttons and hovers to the shared Dark Rose theme,
+   including their modals. */
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="bg-slate-200"] {
+  background-color: #3B2330 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="text-slate-900"], [class~="text-slate-800"], [class~="text-slate-700"]) {
+  color: #F0DCE6 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="text-slate-600"], [class~="text-slate-500"]) {
+  color: #D2AFC1 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="text-slate-400"], [class~="text-slate-300"], [class~="text-slate-200"]) {
+  color: #A98296 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/60"], [class~="border-slate-200/80"], [class~="border-slate-200/90"], [class~="border-slate-300"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is(input, textarea, select) {
+  background-color: var(--surface-raised);
+  color: var(--primary-text);
+  border-color: var(--border-std);
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is(input, textarea)::placeholder {
+  color: var(--muted-text);
+}
+
+/* Status chips and tinted banners: extend the generic translucent tints to the
+   shades and hover variants this page uses that the global rules miss. */
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="text-rose-900"], [class~="text-rose-950"], [class~="text-rose-800"], [class~="text-rose-800/80"], [class~="text-rose-700"], [class~="text-rose-600"], [class~="text-rose-500"]) {
+  color: #F87171 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="border-rose-200"], [class~="border-rose-200/80"], [class~="border-rose-100"]) {
+  border-color: rgba(239, 68, 68, 0.35) !important;
+}
+
+/* Account Settings extras: filled rose/emerald chips, tinted delete card,
+   notice dismiss hovers. */
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="bg-rose-100"]) {
+  background-color: rgba(239, 68, 68, 0.18) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="bg-rose-50/40"]) {
+  background-color: rgba(239, 68, 68, 0.08) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="bg-emerald-100"]) {
+  background-color: rgba(16, 185, 129, 0.18) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="hover:bg-rose-100/60"]):hover {
+  background-color: rgba(239, 68, 68, 0.25) !important;
+}
+
+/* Help & Support page uses semantic base-* tokens (now mapped above) plus a
+   few raw status colors; brighten them for the Dark Rose theme. */
+:is(.dark, [data-theme="dark"]) :is(.customer-support, .customer-support-modal) [class~="text-emerald-600"] {
+  color: #34D399 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-support, .customer-support-modal) [class~="text-amber-600"] {
+  color: #FBBF24 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-support, .customer-support-modal) :is([class~="text-red-600"], [class~="text-red-500"]) {
+  color: #F87171 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-support, .customer-support-modal) [class~="hover:bg-red-50"]:hover {
+  background-color: rgba(239, 68, 68, 0.25) !important;
+}
+
+/* My Profile hero banner: the blue gradient remaps to light pink in dark
+   mode; the JSX carries dark: variants, this mirrors them for safety. */
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-hero {
+  background-image: linear-gradient(135deg, #472337, #2B1922) !important;
+  border: 1px solid #472B39;
+  color: #F8FAFC;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-hero :is([class~="text-blue-100"]) {
+  color: #D2AFC1 !important;
+}
+
+/* My Profile: actionable buttons show the pointer cursor (disabled stays default). */
+.customer-profile button:not(:disabled) {
+  cursor: pointer;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="hover:bg-rose-50"], [class~="hover:bg-rose-100"]):hover {
+  background-color: rgba(239, 68, 68, 0.25) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="hover:text-rose-700"]:hover {
+  color: #FCA5A5 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="text-emerald-900"], [class~="text-emerald-700"], [class~="text-emerald-600"]) {
+  color: #34D399 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="border-emerald-200"] {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="hover:bg-emerald-50"], [class~="hover:bg-emerald-100"]):hover {
+  background-color: rgba(16, 185, 129, 0.25) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="text-amber-900"], [class~="text-amber-700"]),
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="text-amber-600"] {
+  color: #FBBF24 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="border-amber-200"], [class~="border-amber-200/60"], [class~="border-amber-100"]) {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="hover:bg-amber-100"]:hover {
+  background-color: rgba(245, 158, 11, 0.25) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="bg-amber-50/50"] {
+  background-color: rgba(245, 158, 11, 0.1) !important;
+}
+
+/* Raw cyan/red chips (category + rejected badges) have no global dark rules. */
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="bg-cyan-50"] {
+  background-color: rgba(6, 182, 212, 0.15) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="text-cyan-700"] {
+  color: #22D3EE !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="border-cyan-200"] {
+  border-color: rgba(6, 182, 212, 0.35) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="bg-red-50"] {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="text-red-700"] {
+  color: #F87171 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="border-red-200"] {
+  border-color: rgba(239, 68, 68, 0.35) !important;
+}
+
+/* Card footer buttons flip to white on hover in light mode; keep them dark. */
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="hover:bg-white"]:hover {
+  background-color: var(--surface-raised) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="hover:bg-slate-50"], [class~="hover:bg-slate-50/70"], [class~="hover:bg-slate-100"]):hover {
+  background-color: #36202C !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="hover:bg-slate-200"]:hover {
+  background-color: #472B39 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="hover:text-slate-600"]:hover {
+  color: #D2AFC1 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="hover:text-slate-900"]:hover {
+  color: #F0DCE6 !important;
+}
+
+/* Active status-filter tab: bg-white resolves darker than its slate-100
+   container in dark mode, so lift it onto a lighter pill with theme accent. */
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-history) .status-tab-active {
+  background-color: #3B2330 !important;
+  color: #F2A9C7 !important;
+  box-shadow: inset 0 0 0 1px rgba(232, 121, 165, 0.35), 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Browse Services / Payment History extras: search input tint + focus
+   surface, bookmark hover, tinted badge rings, table row hover. */
+:is(.dark, [data-theme="dark"]) :is(.customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="bg-slate-50/60"] {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="focus:bg-white"]:focus {
+  background-color: var(--surface-raised) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-services, .customer-services-modal) [class~="hover:text-rose-600"]:hover {
+  color: #F87171 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="ring-emerald-100"]) {
+  --tw-ring-color: rgba(16, 185, 129, 0.3) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="ring-rose-100"]) {
+  --tw-ring-color: rgba(239, 68, 68, 0.3) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="ring-amber-100"]) {
+  --tw-ring-color: rgba(245, 158, 11, 0.3) !important;
+}
+
+/* Shared neutral hover treatment for controls and rows in both themes. */
+:root {
+  --interactive-hover-bg: #f3edff;
+}
+
+:is(.dark, [data-theme="dark"]) {
+  --interactive-hover-bg: #36202c;
+}
+
+@media (hover: hover) {
+  :is(
+    [class~="hover:bg-slate-50"],
+    [class~="hover:bg-slate-50/50"],
+    [class~="hover:bg-slate-50/60"],
+    [class~="hover:bg-slate-50/70"],
+    [class~="hover:bg-slate-50/80"],
+    [class~="hover:bg-slate-100"],
+    [class~="hover:bg-slate-100/60"],
+    [class~="hover:bg-slate-100/70"],
+    [class~="hover:bg-slate-200"],
+    [class~="hover:bg-slate-200/50"],
+    [class~="hover:bg-slate-200/60"]
+  ):hover {
+    background-color: var(--interactive-hover-bg) !important;
+  }
 }
 

@@ -10,7 +10,6 @@ import {
   Bookmark,
   Building2,
   MapPin,
-  Star,
   Check,
   Layers,
   Store,
@@ -215,18 +214,20 @@ export default function ServicesPage() {
       const brPayload = brRes.status === "fulfilled" ? brRes.value?.data : null;
       const rawBranches = getBranchList(brPayload);
 
-      const mappedServices = rawServices.map((svc, idx) => {
+      const mappedServices = rawServices.map((svc) => {
         const categoryMatch =
           CATEGORIES.find((c) => c.key === svc.category) || CATEGORIES[2];
         const numPrice =
           typeof svc.priceNumber === "number"
             ? svc.priceNumber
-            : typeof svc.price === "number"
-              ? svc.price
-              : 50;
+            : typeof svc.pricePaise === "number"
+              ? Math.round(svc.pricePaise / 100)
+              : typeof svc.price === "number"
+                ? svc.price
+                : Number(svc.price) || 0;
         const priceDisplay =
           svc.priceFormatted ||
-          (typeof svc.price === "string" ? svc.price : `₹${numPrice}`);
+          (typeof svc.price === "string" && svc.price.startsWith("₹") ? svc.price : `₹${numPrice}`);
         const matchedBranch =
           rawBranches.find(
             (b) =>
@@ -237,34 +238,31 @@ export default function ServicesPage() {
               (b.category &&
                 svc.category &&
                 b.category.toLowerCase() === svc.category.toLowerCase()),
-          ) ||
-          (rawBranches.length > 0
-            ? rawBranches[idx % rawBranches.length]
-            : null);
+          ) || null;
 
         const businessName =
           svc.businessName ||
           svc.business?.name ||
           matchedBranch?.name ||
-          "Verified Service Center";
+          "";
         const locationStr =
           svc.location ||
           matchedBranch?.address ||
           matchedBranch?.location ||
-          "Central Downtown Road";
-        const cityStr = svc.city || matchedBranch?.city || "Metro City";
+          "";
+        const cityStr = svc.city || matchedBranch?.city || "";
         const timingStr =
           svc.timing ||
           matchedBranch?.timing ||
           matchedBranch?.hours ||
-          "09:00 AM - 06:00 PM";
+          "";
         const contactStr =
           svc.contact ||
           matchedBranch?.contact ||
           matchedBranch?.phone ||
-          "+91 98000 12345";
+          "";
         const availabilityStr =
-          svc.availability || matchedBranch?.availability || "Open Today";
+          svc.availability || matchedBranch?.availability || "Available";
 
         return {
           id: String(svc.id),
@@ -279,30 +277,39 @@ export default function ServicesPage() {
           priceRange: svc.priceRange || "₹₹",
           description:
             svc.description ||
-            "Certified service consultation provided by licensed professionals.",
+            "",
           businessId: svc.businessId || matchedBranch?.businessId,
           businessName,
           branchId: svc.branchId || matchedBranch?.id,
           branchName: svc.branchName || matchedBranch?.name,
           location: locationStr,
           city: cityStr,
-          distanceKm: svc.distanceKm || matchedBranch?.distanceKm || 2.1,
+          distanceKm: svc.distanceKm || matchedBranch?.distanceKm || null,
           availability: availabilityStr,
           timing: timingStr,
           contact: contactStr,
           rating:
             typeof svc.rating === "number"
               ? svc.rating
-              : matchedBranch?.rating || 4.9,
-          reviewsCount: svc.reviewsCount || matchedBranch?.reviewsCount || 110,
+              : typeof matchedBranch?.rating === "number"
+                ? matchedBranch.rating
+                : null,
+          reviewsCount:
+            typeof svc.reviewsCount === "number"
+              ? svc.reviewsCount
+              : typeof matchedBranch?.reviewsCount === "number"
+                ? matchedBranch.reviewsCount
+                : null,
           specialists:
             Array.isArray(svc.specialists) && svc.specialists.length > 0
               ? svc.specialists
-              : matchedBranch?.specialists || ["Verified Attending Specialist"],
+              : Array.isArray(matchedBranch?.specialists)
+                ? matchedBranch.specialists
+                : [],
           image:
             svc.image ||
             matchedBranch?.image ||
-            "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80",
+            null,
         };
       });
 
@@ -432,7 +439,7 @@ export default function ServicesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-12">
+    <div className="customer-services mx-auto max-w-7xl space-y-6 pb-12">
       <div className="space-y-1">
         <PageHeader
           title={
@@ -845,17 +852,13 @@ export default function ServicesPage() {
                           <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span className="truncate">{svc.businessName}</span>
                         </span>
-                        <span className="font-semibold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200/60 text-[10px] shrink-0 flex items-center gap-0.5">
-                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                          {svc.rating}
-                        </span>
                       </div>
 
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="text-slate-400 flex items-center gap-1.5 truncate">
                           <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span className="truncate">
-                            {svc.city} • {svc.location}
+                            {svc.city || (svc.location ? svc.location.split(",").pop().trim() : "") || "Direct Provider Booking"}
                           </span>
                         </span>
                         <span className="text-slate-500 font-medium shrink-0 flex items-center gap-1">
@@ -863,15 +866,6 @@ export default function ServicesPage() {
                           {svc.duration}
                         </span>
                       </div>
-
-                      {svc.specialists && svc.specialists.length > 0 && (
-                        <div className="pt-1 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
-                          <span className="text-slate-400">Specialist:</span>
-                          <span className="font-medium text-slate-700 truncate max-w-[170px]">
-                            {svc.specialists[0]}
-                          </span>
-                        </div>
-                      )}
                     </div>
                   </div>
 
@@ -965,7 +959,7 @@ export default function ServicesPage() {
       )}
 
       {selectedServiceDetails && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-services-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">

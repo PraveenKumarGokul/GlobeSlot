@@ -285,7 +285,7 @@ async function createClosure(req, res) {
       },
       select: { startTime: true },
     });
-    let hasBookingOnClosureDate = false;
+    let hasBookingOnClosureDate;
     try {
       hasBookingOnClosureDate = futureBookings.some((booking) => localDateParts(booking.startTime, branch.timezone).date === dateInput);
     } catch {

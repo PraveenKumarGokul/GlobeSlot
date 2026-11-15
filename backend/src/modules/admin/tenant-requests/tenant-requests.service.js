@@ -314,7 +314,7 @@ async function approveRequest(id, user) {
   reqItem.approvedAt = nowIso;
   reqItem.approvedBy = adminName;
 
-  let targetBiz = null;
+  let targetBiz;
   if (reqItem.businessId) {
     targetBiz = await prisma.business.findUnique({ where: { id: reqItem.businessId } });
   } else {
@@ -358,7 +358,9 @@ async function approveRequest(id, user) {
           details: { requestId: reqItem.id, approvedBy: adminName }
         }
       });
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   } else {
     targetBiz = await prisma.business.create({
       data: {
@@ -400,7 +402,9 @@ async function approveRequest(id, user) {
           details: { requestId: reqItem.id, approvedBy: adminName }
         }
       });
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   }
 
   reqItem.businessId = targetBiz.id;
@@ -505,7 +509,7 @@ async function rejectRequest(id, data = {}, user) {
   reqItem.rejectedBy = adminName;
   reqItem.rejectionReason = reason;
 
-  let targetBiz = null;
+  let targetBiz;
   if (reqItem.businessId) {
     targetBiz = await prisma.business.findUnique({ where: { id: reqItem.businessId } });
   } else {
@@ -548,7 +552,9 @@ async function rejectRequest(id, data = {}, user) {
           details: { requestId: reqItem.id, rejectedBy: adminName, reason }
         }
       });
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   }
 
   return {

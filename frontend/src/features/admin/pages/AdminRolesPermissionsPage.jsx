@@ -7,7 +7,6 @@ import {
   Shield,
   Users,
   Search,
-  Eye,
   Layers,
   Sparkles,
   KeyRound,
@@ -839,7 +838,7 @@ export default function AdminRolesPermissionsPage() {
       </div>
 
       {selectedRoleDetails && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar scrollbar-none">
             <button
               type="button"
@@ -919,7 +918,7 @@ export default function AdminRolesPermissionsPage() {
       )}
 
       {selectedModuleModal && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar scrollbar-none">
             <button
               type="button"

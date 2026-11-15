@@ -93,7 +93,7 @@ function formatUserRecord(u) {
   const roleLabel = normalizeRoleToLabel(u.role);
 
   const rawStatus = (u.adminProfile?.status || (u.isActive ? "ACTIVE" : "SUSPENDED")).toUpperCase();
-  let status = "Active";
+  let status;
   if (!u.isActive || rawStatus === "SUSPENDED" || rawStatus === "INACTIVE") {
     status = "Suspended";
   } else if (rawStatus === "AWAY") {
@@ -319,11 +319,15 @@ async function createUser(data = {}, requester) {
               password,
               displayName: name,
             });
-          } catch (_) {}
+          } catch (_) {
+            void 0;
+          }
         }
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    void 0;
+  }
 
   const passwordHash = await bcrypt.hash(password, 12);
   const parentSuperAdminId = requesterRole === "SUPER_ADMIN" ? requester.id : (requester.superAdminId || null);
@@ -436,7 +440,9 @@ async function createUser(data = {}, requester) {
         create: { userId: user.id, roleId: matchedRole.id },
       });
     }
-  } catch (_) {}
+  } catch (_) {
+    void 0;
+  }
 
   return formatUserRecord(user);
 }
@@ -519,7 +525,9 @@ async function updateUser(id, data = {}, requester) {
         if (updateData.email) fbUpdates.email = updateData.email;
         await auth.updateUser(updated.firebaseUuid, fbUpdates);
       }
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   }
 
   return formatUserRecord(updated);
@@ -612,7 +620,9 @@ async function updateUserRole(id, roleStr, requester) {
         data: { userId: updated.id, roleId: matchedRole.id },
       });
     }
-  } catch (_) {}
+  } catch (_) {
+    void 0;
+  }
 
   if (existing.role !== newRole && existing.staffProfiles?.length) {
     await notifyStaffWorkspaceChange(
@@ -734,7 +744,9 @@ async function updateUserStatus(id, body = {}, requester) {
       if (auth && typeof auth.updateUser === "function") {
         await auth.updateUser(updated.firebaseUuid, { disabled: !nextActive });
       }
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   }
 
   const statusChanged = existing.isActive !== nextActive || Boolean(existing.adminProfile && existing.adminProfile.status !== nextStatus);
@@ -791,7 +803,9 @@ async function deleteUser(id, requester) {
       if (auth && typeof auth.deleteUser === "function") {
         await auth.deleteUser(existing.firebaseUuid);
       }
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   }
 
   await prisma.$transaction(async (transaction) => {

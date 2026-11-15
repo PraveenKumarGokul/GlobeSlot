@@ -568,7 +568,7 @@ export default function AdminUsersPage() {
         <div>
           <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
             <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
-              <div className="relative flex-1 min-w-[280px]">
+              <div className="relative flex-1 min-w-70">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"

@@ -54,7 +54,7 @@ const INITIAL_SETTINGS = {
     timezone: "America/New_York",
     dateFormat: "MM/DD/YYYY",
     timeFormat: "12h",
-    currency: "USD",
+    currency: "INR",
     numberFormat: "comma-period",
     weekStart: "sunday",
     measurementUnit: "metric",
@@ -100,6 +100,11 @@ const INITIAL_SETTINGS = {
     auditRetentionDays: "365",
   },
 };
+
+const withRupeeCurrency = (value) => ({
+  ...value,
+  localization: { ...value.localization, currency: "INR" },
+});
 
 const BRAND_COLOR_PRESETS = [
   { name: "Default Blue", hex: "#2563eb" },
@@ -155,14 +160,7 @@ const DATE_FORMAT_OPTIONS = [
   { value: "MMM D, YYYY", label: "MMM D, YYYY (e.g. Oct 29, 2026)" },
 ];
 
-const CURRENCY_OPTIONS = [
-  { value: "USD", label: "USD ($) - US Dollar" },
-  { value: "EUR", label: "EUR (€) - Euro" },
-  { value: "GBP", label: "GBP (£) - British Pound" },
-  { value: "CAD", label: "CAD ($) - Canadian Dollar" },
-  { value: "AUD", label: "AUD ($) - Australian Dollar" },
-  { value: "JPY", label: "JPY (¥) - Japanese Yen" },
-];
+const CURRENCY_OPTIONS = [{ value: "INR", label: "INR (₹) - Indian Rupee" }];
 
 const NUMBER_FORMAT_OPTIONS = [
   { value: "comma-period", label: "1,250.00 (Standard US/UK)" },
@@ -259,8 +257,9 @@ export default function SettingsPage() {
       const res = await authService.getPlatformSettings();
       const fetched = res.data?.settings || res.data?.data || res.data;
       if (fetched && typeof fetched === "object" && fetched.general) {
-        setSettings(fetched);
-        setLastSavedState(JSON.parse(JSON.stringify(fetched)));
+        const normalized = withRupeeCurrency(fetched);
+        setSettings(normalized);
+        setLastSavedState(JSON.parse(JSON.stringify(normalized)));
       }
     } catch (err) {
       setLoadError(err?.response?.data?.message || "Failed to load platform settings from server.");
@@ -335,7 +334,7 @@ export default function SettingsPage() {
     setIsSaving(true);
     try {
       const res = await authService.updatePlatformSettings(settings);
-      const updated = res.data?.settings || res.data?.data || settings;
+      const updated = withRupeeCurrency(res.data?.settings || res.data?.data || settings);
       setSettings(updated);
       setLastSavedState(JSON.parse(JSON.stringify(updated)));
       setToastMessage("Global platform settings updated successfully!");
@@ -425,7 +424,7 @@ export default function SettingsPage() {
         setConfirmDialog(null);
         try {
           const res = await authService.resetPlatformSettings();
-          const reverted = res.data?.settings || res.data?.data || INITIAL_SETTINGS;
+          const reverted = withRupeeCurrency(res.data?.settings || res.data?.data || INITIAL_SETTINGS);
           setSettings(reverted);
           setLastSavedState(JSON.parse(JSON.stringify(reverted)));
           setToastMessage("Platform settings reverted to factory defaults.");

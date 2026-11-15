@@ -5,6 +5,24 @@ const {
   validatePaymentRetry,
 } = require("./payments.validation");
 
+async function createOrder(req, res, next) {
+  try {
+    const result = await paymentsService.createRazorpayOrder(req, req.body);
+    return res.json(result);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function verifyPayment(req, res, next) {
+  try {
+    const result = await paymentsService.verifyRazorpayPayment(req, req.body);
+    return res.json(result);
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function getPaymentHistory(req, res, next) {
   try {
     const validated = validatePaymentHistoryQuery(req.query);
@@ -36,6 +54,8 @@ async function retryPayment(req, res, next) {
 }
 
 module.exports = {
+  createOrder,
+  verifyPayment,
   getPaymentHistory,
   getPaymentById,
   retryPayment,

@@ -1552,7 +1552,20 @@ export default function StaffDashboardPage() {
                   </div>
                   <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 font-medium">
                     <Globe className="w-3.5 h-3.5" />
-                    <span>UTC-5 (EST)</span>
+                    <span>
+                      {backendOverview?.business?.timezone ||
+                        (() => {
+                          try {
+                            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                            const short = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" })
+                              .formatToParts(new Date())
+                              .find((p) => p.type === "timeZoneName")?.value;
+                            return short ? `${tz} (${short})` : tz;
+                          } catch {
+                            return "Local Time";
+                          }
+                        })()}
+                    </span>
                   </div>
                 </div>
               </div>

@@ -244,7 +244,7 @@ async function getSupportTickets(query = {}) {
     }
   }
 
-  let orderBy = { createdAt: "desc" };
+  let orderBy;
   if (sortBy === "priority") {
     orderBy = { priority: sortOrder === "asc" ? "asc" : "desc" };
   } else if (sortBy === "status") {

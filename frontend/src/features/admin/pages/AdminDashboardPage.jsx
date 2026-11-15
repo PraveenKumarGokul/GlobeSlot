@@ -259,7 +259,7 @@ export default function AdminDashboardPage() {
       )}
 
       {selectedTenant && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
@@ -650,7 +650,7 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:ml-6">
-              <div className="relative flex-1 min-w-[280px] max-w-[520px]">
+              <div className="relative flex-1 min-w-70 max-w-130">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"

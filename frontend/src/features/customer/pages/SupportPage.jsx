@@ -7,10 +7,6 @@ import {
   ChevronDown,
   ChevronUp,
   HelpCircle,
-  Headphones,
-  Mail,
-  Phone,
-  MessageSquare,
   FileText,
   Plus,
   RotateCw,
@@ -387,7 +383,7 @@ export default function SupportPage() {
   })
 
   return (
-    <div className="space-y-6">
+    <div className="customer-support space-y-6">
       <PageHeader
         title="Help & Support"
         subtitle="Find answers to common questions or reach out to our support team."
@@ -439,7 +435,7 @@ export default function SupportPage() {
             <button
               type="button"
               onClick={() => setSupportSearch('')}
-              className="text-xs text-primary hover:underline font-medium"
+              className="text-xs text-primary hover:underline font-medium cursor-pointer"
             >
               Reset Search
             </button>
@@ -459,20 +455,24 @@ export default function SupportPage() {
               return (
                 <div
                   key={index}
-                  className="border border-base-200 rounded-xl overflow-hidden transition"
+                  className={`border rounded-xl overflow-hidden transition ${
+                    isOpen ? 'border-primary/40 bg-primary/5' : 'border-base-200'
+                  }`}
                 >
                   <button
                     type="button"
                     onClick={() => setOpenFaqIndex(isOpen ? null : index)}
-                    className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-base-200/40 transition gap-3"
+                    className={`w-full px-4 py-3.5 flex items-center justify-between text-left transition gap-3 cursor-pointer ${
+                      isOpen ? 'text-primary' : 'hover:bg-base-200/40'
+                    }`}
                   >
-                    <span className="font-medium text-sm text-base-content">{faq.question}</span>
-                    <span className="text-base-content/50 shrink-0">
+                    <span className={`font-medium text-sm ${isOpen ? 'text-primary' : 'text-base-content'}`}>{faq.question}</span>
+                    <span className={`shrink-0 ${isOpen ? 'text-primary' : 'text-base-content/50'}`}>
                       {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </span>
                   </button>
                   {isOpen && (
-                    <div className="px-4 pb-4 pt-1 text-xs text-base-content/75 leading-relaxed bg-base-200/20 border-t border-base-200">
+                    <div className="px-4 pb-4 pt-1 text-xs text-base-content/75 leading-relaxed bg-base-200/20 border-t border-primary/20">
                       {faq.answer}
                     </div>
                   )}
@@ -481,69 +481,6 @@ export default function SupportPage() {
             })}
           </div>
         )}
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-base-100 border border-base-200 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center mb-3">
-              <Headphones className="w-5 h-5" />
-            </div>
-            <h4 className="font-semibold text-sm text-base-content">Customer Helpline</h4>
-            <p className="text-xs text-base-content/60 mt-1 leading-relaxed">
-              Speak directly with an agent for urgent booking and service assistance.
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-base-200">
-            <a
-              href="tel:18001234567"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline"
-            >
-              <Phone className="w-3.5 h-3.5" /> 1800-123-4567 (Toll Free)
-            </a>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-base-100 border border-base-200 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center mb-3">
-              <Mail className="w-5 h-5" />
-            </div>
-            <h4 className="font-semibold text-sm text-base-content">Email Support</h4>
-            <p className="text-xs text-base-content/60 mt-1 leading-relaxed">
-              Send us queries regarding refunds, receipts, invoices, and privacy concerns.
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-base-200">
-            <a
-              href="mailto:support@globeslot.com"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 hover:underline"
-            >
-              <Mail className="w-3.5 h-3.5" /> support@globeslot.com
-            </a>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-base-100 border border-base-200 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-3">
-              <MessageSquare className="w-5 h-5" />
-            </div>
-            <h4 className="font-semibold text-sm text-base-content">Live Chat</h4>
-            <p className="text-xs text-base-content/60 mt-1 leading-relaxed">
-              Instant AI and agent assistance directly within your dashboard.
-            </p>
-          </div>
-          <div className="mt-4 pt-3 border-t border-base-200">
-            <button
-              type="button"
-              onClick={() => setIsLiveChatOpen(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-            >
-              <MessageSquare className="w-3.5 h-3.5" /> Start Live Chat Now
-            </button>
-          </div>
-        </div>
       </div>
 
       <div className="bg-base-100 rounded-2xl border border-base-200 shadow-sm overflow-hidden">
@@ -574,14 +511,14 @@ export default function SupportPage() {
               onClick={loadTickets}
               disabled={isTicketsLoading}
               title="Refresh tickets"
-              className="p-2 border border-base-200 rounded-lg hover:bg-base-200 text-base-content/70 transition disabled:opacity-50"
+              className="p-2 border border-base-200 rounded-lg hover:bg-base-200 text-base-content/70 transition disabled:opacity-50 cursor-pointer"
             >
               <RotateCw className={`w-3.5 h-3.5 ${isTicketsLoading ? 'animate-spin' : ''}`} />
             </button>
             <button
               type="button"
               onClick={() => setIsTicketModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary-focus transition shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary-focus transition shadow-sm cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" /> New Ticket
             </button>
@@ -634,7 +571,7 @@ export default function SupportPage() {
                     </p>
                   </div>
                   <div className="shrink-0 flex items-center gap-2">
-                    <span className="text-xs text-primary font-semibold hover:underline">
+                    <span className="text-xs text-primary font-semibold hover:underline cursor-pointer">
                       View Thread &rarr;
                     </span>
                   </div>
@@ -646,12 +583,12 @@ export default function SupportPage() {
       </div>
 
       {isTicketModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="modal-backdrop-active customer-support-modal fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-base-100 rounded-2xl max-w-lg w-full p-6 shadow-xl border border-base-200 relative animate-in fade-in zoom-in-95">
             <button
               type="button"
               onClick={() => setIsTicketModalOpen(false)}
-              className="absolute top-4 right-4 p-1 rounded-lg text-base-content/50 hover:bg-base-200"
+              className="absolute top-4 right-4 p-1 rounded-lg text-base-content/50 hover:bg-base-200 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -746,7 +683,7 @@ export default function SupportPage() {
                     <button
                       type="button"
                       onClick={() => setTicketAttachmentName('')}
-                      className="p-1.5 text-red-500 hover:bg-red-50 rounded"
+                      className="p-1.5 text-red-500 hover:bg-red-50 rounded cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -758,14 +695,14 @@ export default function SupportPage() {
                 <button
                   type="button"
                   onClick={() => setIsTicketModalOpen(false)}
-                  className="px-4 py-2 border border-base-300 rounded-lg text-xs font-medium text-base-content hover:bg-base-200"
+                  className="px-4 py-2 border border-base-300 rounded-lg text-xs font-medium text-base-content hover:bg-base-200 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingTicket}
-                  className="px-4 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary-focus transition disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-4 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary-focus transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                 >
                   {isSubmittingTicket ? (
                     <>
@@ -782,12 +719,12 @@ export default function SupportPage() {
       )}
 
       {selectedTicketForView && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="modal-backdrop-active customer-support-modal fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-base-100 rounded-2xl max-w-xl w-full p-6 shadow-xl border border-base-200 relative max-h-[85vh] flex flex-col animate-in fade-in zoom-in-95">
             <button
               type="button"
               onClick={() => setSelectedTicketForView(null)}
-              className="absolute top-4 right-4 p-1 rounded-lg text-base-content/50 hover:bg-base-200"
+              className="absolute top-4 right-4 p-1 rounded-lg text-base-content/50 hover:bg-base-200 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -847,7 +784,7 @@ export default function SupportPage() {
                   type="button"
                   onClick={() => handleSendTicketReply(selectedTicketForView.id)}
                   disabled={isSubmittingReply || !ticketReplyText.trim()}
-                  className="px-3 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary-focus transition disabled:opacity-50 flex items-center gap-1"
+                  className="px-3 py-2 bg-primary text-white rounded-lg text-xs font-semibold hover:bg-primary-focus transition disabled:opacity-50 flex items-center gap-1 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" /> Send
                 </button>
@@ -875,7 +812,7 @@ export default function SupportPage() {
             <button
               type="button"
               onClick={() => setIsLiveChatOpen(false)}
-              className="p-1 rounded-lg hover:bg-white/10 text-white/80 hover:text-white"
+              className="p-1 rounded-lg hover:bg-white/10 text-white/80 hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -913,7 +850,7 @@ export default function SupportPage() {
             <button
               type="submit"
               disabled={!liveChatInput.trim()}
-              className="p-2 bg-primary text-white rounded-lg hover:bg-primary-focus transition disabled:opacity-50"
+              className="p-2 bg-primary text-white rounded-lg hover:bg-primary-focus transition disabled:opacity-50 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
             </button>

@@ -386,7 +386,7 @@ export default function AccountSettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-12">
+    <div className="customer-settings mx-auto max-w-7xl space-y-6 pb-12">
       <PageHeader
         title="Account Settings"
         description="Manage your security credentials, password, communication preferences, privacy controls, and account lifecycle."
@@ -1041,7 +1041,7 @@ export default function AccountSettingsPage() {
       </section>
 
       {isDeactivateModalOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-settings-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
@@ -1095,7 +1095,7 @@ export default function AccountSettingsPage() {
       )}
 
       {isDeleteAccountModalOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-settings-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">

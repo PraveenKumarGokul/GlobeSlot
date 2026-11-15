@@ -181,23 +181,82 @@ router.get("/admin/dashboard-overview", firebaseAuthMiddleware, async (req, res,
             { members: { some: { userId: user.id } } },
           ],
         };
-    const dbTenantsCount = await prisma.business.count({ where: tenantScopeWhere });
-    const dbActiveTenants = await prisma.business.count({
-      where: { AND: [tenantScopeWhere, { status: "ACTIVE" }] },
-    });
-    const dbPendingRequests = await prisma.business.count({
-      where: { AND: [tenantScopeWhere, { status: "ONBOARDING" }] },
-    });
-    const dbAppointmentsCount = await prisma.appointment.count();
     const now = new Date();
     const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
     const trendStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
-    const appointmentRecords = await prisma.appointment.findMany({
-      where: {
-        startTime: { gte: trendStart, lt: nextMonthStart },
-      },
-      select: { startTime: true },
-    });
+    const nowForSubscriptions = new Date();
+    const expiringBy = new Date(nowForSubscriptions.getTime() + 14 * 24 * 60 * 60 * 1000);
+
+    const [
+      dbTenantsCount,
+      dbActiveTenants,
+      dbPendingRequests,
+      dbAppointmentsCount,
+      appointmentRecords,
+      dbActiveSubscriptions,
+      dbTransactionsCount,
+      dbBusinesses,
+      activeSubscriptionRecords,
+      expiredSubsCount,
+      expiringSubsCount,
+      dbActivities,
+    ] = await Promise.all([
+      prisma.business.count({ where: tenantScopeWhere }),
+      prisma.business.count({
+        where: { AND: [tenantScopeWhere, { status: "ACTIVE" }] },
+      }),
+      prisma.business.count({
+        where: { AND: [tenantScopeWhere, { status: "ONBOARDING" }] },
+      }),
+      prisma.appointment.count(),
+      prisma.appointment.findMany({
+        where: {
+          startTime: { gte: trendStart, lt: nextMonthStart },
+        },
+        select: { startTime: true },
+      }),
+      prisma.subscription.count({ where: { status: "ACTIVE" } }),
+      prisma.subscriptionPayment.count(),
+      prisma.business.findMany({
+        where: tenantScopeWhere,
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          status: true,
+          createdAt: true,
+          subscriptions: {
+            take: 1,
+            select: { plan: { select: { name: true } } },
+          },
+        },
+      }),
+      prisma.subscription.findMany({
+        where: { status: "ACTIVE" },
+        select: { plan: { select: { name: true } } },
+      }),
+      prisma.subscription.count({ where: { status: { in: ["EXPIRED", "PAST_DUE"] } } }),
+      prisma.subscription.count({
+        where: {
+          status: "ACTIVE",
+          currentPeriodEnd: { gte: nowForSubscriptions, lte: expiringBy },
+        },
+      }),
+      prisma.tenantActivity.findMany({
+        take: 8,
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          action: true,
+          summary: true,
+          actorName: true,
+          createdAt: true,
+        },
+      }),
+    ]);
+
     const monthlyAppointmentCounts = Array.from({ length: 6 }, (_, index) => {
       const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + index, 1));
       return {
@@ -229,35 +288,7 @@ router.get("/admin/dashboard-overview", firebaseAuthMiddleware, async (req, res,
         heightPercent: count === 0 ? 0 : Math.max(8, Math.round((count / maxMonthlyAppointments) * 100)),
       })),
     };
-    const dbActiveSubscriptions = await prisma.subscription.count({ where: { status: "ACTIVE" } });
-    const dbTransactionsCount = await prisma.subscriptionPayment.count();
 
-    const dbBusinesses = await prisma.business.findMany({
-      where: tenantScopeWhere,
-      orderBy: { createdAt: "desc" },
-      include: {
-        subscriptions: {
-          include: { plan: true },
-          take: 1
-        }
-      }
-    });
-
-    const nowForSubscriptions = new Date();
-    const expiringBy = new Date(nowForSubscriptions.getTime() + 14 * 24 * 60 * 60 * 1000);
-    const [activeSubscriptionRecords, expiredSubsCount, expiringSubsCount] = await Promise.all([
-      prisma.subscription.findMany({
-        where: { status: "ACTIVE" },
-        select: { plan: { select: { name: true } } },
-      }),
-      prisma.subscription.count({ where: { status: { in: ["EXPIRED", "PAST_DUE"] } } }),
-      prisma.subscription.count({
-        where: {
-          status: "ACTIVE",
-          currentPeriodEnd: { gte: nowForSubscriptions, lte: expiringBy },
-        },
-      }),
-    ]);
     const activeSubsCount = activeSubscriptionRecords.length;
     const subscriptionPlanCounts = activeSubscriptionRecords.reduce((counts, subscription) => {
       const planName = subscription.plan?.name || "Unassigned plan";
@@ -268,11 +299,6 @@ router.get("/admin/dashboard-overview", firebaseAuthMiddleware, async (req, res,
       .map(([name, count]) => ({ name, count }))
       .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name))
       .slice(0, 3);
-
-    const dbActivities = await prisma.tenantActivity.findMany({
-      take: 8,
-      orderBy: { createdAt: "desc" }
-    });
 
     res.json({
       success: true,
@@ -695,7 +721,6 @@ router.post("/customer/delete-account", firebaseAuthMiddleware, async (req, res)
 
   const customerId = req.user.uid || req.user.id || req.user.email;
   customerSettingsVault.delete(customerId);
-  customerAddressVault.delete(customerId);
   customerPaymentVault.delete(customerId);
   customerDeactivationVault.delete(customerId);
   customerTicketVault.delete(customerId);

@@ -1,10 +1,31 @@
-﻿import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import appointmentService from "../../../services/appointmentService.js";
 import paymentService from "../../../services/paymentService.js";
 import authService, { addressService } from "../../../services/authService.js";
 import ServicePicker from "../components/ServicePicker.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
+
+let razorpayScriptPromise = null;
+
+function loadRazorpayCheckout() {
+  if (typeof window !== "undefined" && window.Razorpay) return Promise.resolve();
+  if (razorpayScriptPromise) return razorpayScriptPromise;
+
+  razorpayScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      razorpayScriptPromise = null;
+      reject(new Error("Razorpay checkout could not be loaded. Please check your connection."));
+    };
+    document.body.appendChild(script);
+  });
+
+  return razorpayScriptPromise;
+}
 import {
   Calendar,
   Clock,
@@ -15,7 +36,6 @@ import {
   Search,
   ChevronRight,
   ChevronLeft,
-  Star,
   Phone,
   ArrowRight,
   Check,
@@ -28,11 +48,11 @@ import {
   Layers,
   Building2,
   Stethoscope,
-  Headphones,
   Pill,
   SlidersHorizontal,
   RotateCcw,
-  ShoppingBag,
+  Sun,
+  Sunset,
 } from "lucide-react";
 
 const serviceCategories = [
@@ -115,16 +135,7 @@ const categoryConfig = {
     workflowNote:
       "Includes fitting room reservation or dedicated setup technician counter.",
   },
-  Shops: {
-    title: "Select Shop Services or Styling Salon",
-    subtitle:
-      "Browse retail counters, bespoke wardrobe styling, spa therapy, and device diagnostics",
-    serviceLabel: "Service / Product Slot",
-    businessLabel: "Store or Showroom Branch",
-    staffLabel: "Personal Stylist or Specialist",
-    workflowNote:
-      "Includes fitting room reservation or dedicated setup technician counter.",
-  },
+
   "Service Desks": {
     title: "Select Service Desk & Issue Type",
     subtitle:
@@ -157,42 +168,6 @@ const categoryConfig = {
   },
 };
 
-const shopSubcategories = [
-  "All Items",
-  "Personal Styling & Fitting",
-  "Tech Diagnostics & Repair",
-  "VIP Concierge Shopping",
-  "Bespoke Alterations",
-];
-const hospitalDepartments = [
-  "All Departments",
-  "Emergency & Triage",
-  "Cardiovascular Surgery",
-  "Diagnostic Radiology & Imaging",
-  "Internal Medicine & Inpatient",
-];
-const clinicTreatments = [
-  "All Treatments",
-  "General Family Health",
-  "Physical Therapy & Rehab",
-  "Preventative Dental Care",
-  "Pediatric Checkups",
-];
-const serviceDeskIssues = [
-  "All Issues",
-  "Hardware & VPN Setup",
-  "Document Certification & Notary",
-  "Software Credential Reset",
-  "Municipal Permit Consultation",
-];
-const pharmacyServiceTypes = [
-  "All Services",
-  "Prescription Medication Review",
-  "Seasonal Flu / COVID Vaccine",
-  "Medicine Collection Express",
-  "Chronic Condition Counseling",
-];
-
 const monthNames = [
   "January",
   "February",
@@ -207,6 +182,29 @@ const monthNames = [
   "November",
   "December",
 ];
+
+const StepNavigation = ({ onPrevious, onContinue, nextLabel }) => (
+  <div className="flex items-center gap-2 shrink-0">
+    <button
+      type="button"
+      onClick={onPrevious}
+      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-medium text-xs hover:bg-slate-50 transition-colors cursor-pointer"
+    >
+      <ChevronLeft className="w-4 h-4" />
+      <span>Previous</span>
+    </button>
+    {nextLabel && (
+      <button
+        type="button"
+        onClick={onContinue}
+        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 text-white font-semibold text-xs hover:bg-blue-700 transition-colors shadow-xs shadow-blue-600/20 cursor-pointer"
+      >
+        <span>{nextLabel}</span>
+        <ArrowRight className="w-4 h-4" />
+      </button>
+    )}
+  </div>
+);
 
 export default function NewAppointmentPage() {
   const [searchParams] = useSearchParams();
@@ -226,47 +224,35 @@ export default function NewAppointmentPage() {
           ? bs.priceNumber
           : bs.pricePaise
             ? Math.round(bs.pricePaise / 100)
-            : Number(bs.price) || 50;
+            : Number(bs.price) || 0;
       return {
         id: String(bs.id),
         name: bs.name,
-        category: bs.category || "Clinics",
-        serviceType: bs.serviceType || bs.type || "Standard Care",
+        category: bs.category || "Uncategorized",
+        serviceType: bs.serviceType || bs.type || "",
         duration: bs.duration
           ? bs.duration
           : bs.durationMinutes
             ? `${bs.durationMinutes} mins`
-            : "30 mins",
-        durationMinutes: bs.durationMinutes || 30,
+            : "",
+        durationMinutes: bs.durationMinutes || null,
         price: `₹${priceNum}`,
         priceFormatted: `₹${priceNum}`,
         priceDisplay: `₹${priceNum}`,
         priceNumber: priceNum,
         businessName:
-          bs.businessName ||
-          bs.business?.name ||
-          bs.branch?.name ||
-          "Partner Facility",
+          bs.businessName || bs.business?.name || bs.branch?.name || "",
         businessId: bs.businessId || bs.business?.id || "",
-        location:
-          bs.location || bs.branch?.address?.street || "Downtown Center",
-        city: bs.city || bs.branch?.address?.city || "Bengaluru",
-        rating: bs.rating || 4.9,
-        reviewsCount: bs.reviewsCount || 80,
-        locationMode: bs.locationMode || "In-Person & Telehealth",
-        availabilityStatus:
-          bs.availabilityStatus || bs.availability || "Available",
-        image:
-          bs.image ||
-          "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80",
-        description:
-          bs.description ||
-          "Verified certified consultation with certified provider.",
-        specialists:
-          bs.specialists ||
-          (bs.assignedStaff && bs.assignedStaff.length > 0
-            ? bs.assignedStaff
-            : ["Verified Specialist Practitioner"]),
+        location: bs.location || bs.branch?.address?.street || "",
+        city: bs.city || bs.branch?.address?.city || "",
+        rating: typeof bs.rating === "number" ? bs.rating : null,
+        reviewsCount:
+          typeof bs.reviewsCount === "number" ? bs.reviewsCount : null,
+        locationMode: bs.locationMode || "",
+        availabilityStatus: bs.availabilityStatus || bs.availability || "",
+        image: bs.image || null,
+        description: bs.description || "",
+        specialists: Array.isArray(bs.specialists) ? bs.specialists : [],
         assignedStaff: bs.assignedStaff || [],
       };
     });
@@ -275,65 +261,43 @@ export default function NewAppointmentPage() {
   const businessesList = useMemo(() => {
     return backendBranches.map((br) => ({
       id: String(br.id),
+      businessId: br.businessId ? String(br.businessId) : String(br.id),
       name: br.name,
-      category: br.category || "Clinics",
-      organization: br.organization || br.name || "GlobeSlot Partner Network",
-      address: br.address || "Central Downtown Center",
-      phone: br.phone || "+1 (555) 000-1122",
-      hours: br.hours || "Mon - Sat: 08:30 AM - 05:30 PM",
-      distance: br.distance || "1.5 miles away",
-      distanceMiles:
-        typeof br.distanceMiles === "number" ? br.distanceMiles : 1.5,
-      amenities: br.amenities || [
-        "Verified Location",
-        "Express Check-In",
-        "Full Facilities",
-      ],
-      mode: br.mode || "In-Person & Telehealth",
-      rating: br.rating || 4.9,
-      reviewsCount: br.reviewsCount || 120,
-      supportedDays: br.supportedDays || [1, 2, 3, 4, 5, 6],
-      description:
-        br.description ||
-        "Verified provider facility connected to live backend booking infrastructure.",
+      category: br.category || "Uncategorized",
+      organization: br.organization || br.name || "",
+      address: br.address || "",
+      phone: br.phone || "",
+      hours: br.hours || "",
+      amenities: Array.isArray(br.amenities) ? br.amenities : [],
+      mode: br.mode || "",
+      rating: typeof br.rating === "number" ? br.rating : null,
+      reviewsCount:
+        typeof br.reviewsCount === "number" ? br.reviewsCount : null,
+      supportedDays: Array.isArray(br.supportedDays) ? br.supportedDays : [],
+      description: br.description || "",
     }));
   }, [backendBranches]);
 
   const staffList = useMemo(() => {
-    const anyStaffOption = {
-      id: "staff-any",
-      name: "Any Available Specialist / Officer",
-      category: "All Categories",
-      designation: "First Available Practitioner",
-      specialty: "Flexible Scheduling",
-      experience: "Fully Qualified Team",
-      rating: "4.9 ★ (Team)",
-      image: null,
-      initials: "ANY",
-      color: "bg-emerald-100 text-emerald-700",
-      availabilityDays: "Monday - Saturday",
-      supportedDays: [1, 2, 3, 4, 5, 6],
-      isGeneral: true,
-    };
-    const mappedStaff = backendStaff.map((st) => ({
+    return backendStaff.map((st) => ({
       id: String(st.id),
-      name: st.fullName || st.displayName || st.name || "Practitioner",
-      category: st.category || "Clinics",
-      designation: st.designation || st.role || "Senior Specialist",
-      specialty: st.specialty || "General Care & Consultation",
-      experience: st.experience || "Accredited Specialist",
-      rating: st.rating || "4.9 ★ (Verified Staff)",
+      name: st.fullName || st.displayName || st.name || "",
+      category: st.category || "Uncategorized",
+      designation: st.designation || st.role || "",
+      specialty: st.specialty || "",
+      experience: st.experience || "",
+      rating: st.rating || null,
       image: st.image || null,
       initials:
         st.initials ||
-        (st.fullName || st.name || "ST").substring(0, 2).toUpperCase(),
+        (st.fullName || st.name || "").substring(0, 2).toUpperCase(),
       color: st.color || "bg-blue-100 text-blue-700",
-      availabilityDays: st.availabilityDays || "Monday - Saturday",
-      supportedDays: st.supportedDays || [1, 2, 3, 4, 5, 6],
-      isGeneral: Boolean(st.isGeneral),
-      businessId: st.businessId,
+      availabilityDays: st.availabilityDays || "",
+      supportedDays: Array.isArray(st.supportedDays) ? st.supportedDays : [],
+      isGeneral: false,
+      businessId:
+        st.businessId || st.branchId || st.business?.id || st.branch?.id || "",
     }));
-    return [anyStaffOption, ...mappedStaff.filter((s) => s.id !== "staff-any")];
   }, [backendStaff]);
 
   const [selectedCategory, setSelectedCategory] = useState(
@@ -345,7 +309,7 @@ export default function NewAppointmentPage() {
   const [selectedBusinessId, setSelectedBusinessId] = useState(
     preselectedBusiness || "",
   );
-  const [selectedStaffId, setSelectedStaffId] = useState("staff-any");
+  const [selectedStaffId, setSelectedStaffId] = useState("");
   const [selectedDate, setSelectedDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -359,9 +323,9 @@ export default function NewAppointmentPage() {
     "10:00 AM - 10:30 AM",
   );
   const [consultationMode, setConsultationMode] = useState("In-Person");
-  const [customerName, setCustomerName] = useState("Alex Morgan");
-  const [customerEmail, setCustomerEmail] = useState("alex.morgan@example.com");
-  const [customerPhone, setCustomerPhone] = useState("+1 (555) 234-8901");
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [patientNotes, setPatientNotes] = useState("");
   const [paymentOption, setPaymentOption] = useState("clinic");
   const [defaultSavedMethod, setDefaultSavedMethod] = useState(() => {
@@ -374,32 +338,18 @@ export default function NewAppointmentPage() {
   });
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [shopSubcategory, setShopSubcategory] = useState("All Items");
-  const [hospitalDept, setHospitalDept] = useState("All Departments");
-  const [clinicTreatment, setClinicTreatment] = useState("All Treatments");
-  const [serviceDeskIssue, setServiceDeskIssue] = useState("All Issues");
-  const [pharmacyType, setPharmacyType] = useState("All Services");
+  const [shopSubcategory] = useState("All Items");
+  const [hospitalDept] = useState("All Departments");
+  const [clinicTreatment] = useState("All Treatments");
+  const [serviceDeskIssue] = useState("All Issues");
+  const [pharmacyType] = useState("All Services");
 
-  const [hospitalPatientType, setHospitalPatientType] = useState(
-    "Outpatient Consultation",
-  );
-  const [clinicConsultType, setClinicConsultType] = useState(
-    "Specialist Consultation",
-  );
-  const [pharmacyBookingIntent, setPharmacyBookingIntent] = useState(
-    "Clinical Consultation",
-  );
-  const [serviceDeskUrgency, setServiceDeskUrgency] = useState(
-    "Standard Desk Queue",
-  );
-  const [shopFittingType, setShopFittingType] = useState(
-    "In-Store VIP Session",
-  );
+  const [hospitalPatientType] = useState("Outpatient Consultation");
+  const [clinicConsultType] = useState("Specialist Consultation");
+  const [pharmacyBookingIntent] = useState("Clinical Consultation");
+  const [serviceDeskUrgency] = useState("Standard Desk Queue");
+  const [shopFittingType] = useState("In-Store VIP Session");
 
-  const [filterLocation, setFilterLocation] = useState("All");
-  const [filterAvailability, setFilterAvailability] = useState("All");
-  const [filterMaxDistance, setFilterMaxDistance] = useState("All");
-  const [filterMinRating, setFilterMinRating] = useState("All");
   const [filterPriceRange, setFilterPriceRange] = useState("All");
   const [showFiltersPanel, setShowFiltersPanel] = useState(false);
 
@@ -471,16 +421,22 @@ export default function NewAppointmentPage() {
       if (businessesList.length > 0) {
         if (
           !selectedBusinessId ||
-          !businessesList.some((b) => b.id === selectedBusinessId)
+          !businessesList.some((b) => b.id === selectedBusinessId || b.businessId === selectedBusinessId)
         ) {
           if (selectedServiceId) {
-            const matched = servicesList.find((s) => s.id === selectedServiceId);
-            if (
-              matched?.businessId &&
-              businessesList.some((b) => b.id === matched.businessId)
-            ) {
-              setSelectedBusinessId(matched.businessId);
-              return;
+            const matched = servicesList.find(
+              (s) => s.id === selectedServiceId,
+            );
+            if (matched) {
+              const matchedProvider = businessesList.find(
+                (b) =>
+                  (matched.branchId && b.id === matched.branchId) ||
+                  (matched.businessId && (b.businessId === matched.businessId || b.id === matched.businessId))
+              );
+              if (matchedProvider) {
+                setSelectedBusinessId(matchedProvider.id);
+                return;
+              }
             }
           }
           setSelectedBusinessId(businessesList[0].id);
@@ -496,11 +452,20 @@ export default function NewAppointmentPage() {
       const matched = servicesList.find((s) => s.id === preselectedServiceId);
       if (matched) {
         setSelectedServiceId(matched.id);
-        if (matched.businessId) setSelectedBusinessId(matched.businessId);
+        const matchedProvider = businessesList.find(
+          (b) =>
+            (matched.branchId && b.id === matched.branchId) ||
+            (matched.businessId && (b.businessId === matched.businessId || b.id === matched.businessId))
+        );
+        if (matchedProvider) {
+          setSelectedBusinessId(matchedProvider.id);
+        } else if (matched.businessId) {
+          setSelectedBusinessId(matched.businessId);
+        }
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [preselectedServiceId, servicesList]);
+  }, [preselectedServiceId, servicesList, businessesList]);
 
   useEffect(() => {
     let isMounted = true;
@@ -622,7 +587,14 @@ export default function NewAppointmentPage() {
     let isMounted = true;
     const fetchCategoryData = async () => {
       try {
-        const queryParams = {};
+        const queryParams = {
+          search: searchQuery.trim() || undefined,
+          priceRange: filterPriceRange !== "All" ? filterPriceRange : undefined,
+          businessId:
+            currentStep > 2 && selectedBusinessId
+              ? selectedBusinessId
+              : undefined,
+        };
         if (selectedCategory && selectedCategory !== "All Categories") {
           queryParams.category = selectedCategory;
         }
@@ -640,7 +612,7 @@ export default function NewAppointmentPage() {
             svcRes.value.data.services ||
             svcRes.value.data.data ||
             svcRes.value.data;
-          if (Array.isArray(list) && list.length > 0) setBackendServices(list);
+          if (Array.isArray(list)) setBackendServices(list);
         }
         if (provRes.status === "fulfilled" && provRes.value?.data) {
           const list =
@@ -648,12 +620,12 @@ export default function NewAppointmentPage() {
             provRes.value.data.branches ||
             provRes.value.data.data ||
             provRes.value.data;
-          if (Array.isArray(list) && list.length > 0) setBackendBranches(list);
+          if (Array.isArray(list)) setBackendBranches(list);
         }
         if (stRes.status === "fulfilled" && stRes.value?.data) {
           const list =
             stRes.value.data.staff || stRes.value.data.data || stRes.value.data;
-          if (Array.isArray(list) && list.length > 0) setBackendStaff(list);
+          if (Array.isArray(list)) setBackendStaff(list);
         }
       } catch {
         void 0;
@@ -663,7 +635,14 @@ export default function NewAppointmentPage() {
     return () => {
       isMounted = false;
     };
-  }, [selectedCategory, selectedServiceId]);
+  }, [
+    selectedCategory,
+    selectedServiceId,
+    selectedBusinessId,
+    searchQuery,
+    filterPriceRange,
+    currentStep,
+  ]);
 
   useEffect(() => {
     let isMounted = true;
@@ -709,6 +688,15 @@ export default function NewAppointmentPage() {
         });
         if (isMounted && res?.data) {
           setBackendSlots(res.data);
+          const slots = res.data.slots;
+          if (Array.isArray(slots) && slots.length > 0) {
+            setSelectedTimeSlot((prevSlot) => {
+              const exists = slots.some((s) => s.time === prevSlot && !s.isConflict);
+              if (exists) return prevSlot;
+              const firstAvailable = slots.find((s) => !s.isConflict);
+              return firstAvailable ? firstAvailable.time : prevSlot;
+            });
+          }
         }
       } catch {
         if (isMounted) setBackendSlots(null);
@@ -783,15 +771,23 @@ export default function NewAppointmentPage() {
   }, [selectedServiceId, servicesList]);
 
   const selectedBusiness = useMemo(() => {
-    return (
-      businessesList.find((b) => b.id === selectedBusinessId) ||
-      businessesList[0]
-    );
+    return businessesList.find((b) => b.id === selectedBusinessId) || null;
   }, [selectedBusinessId, businessesList]);
 
   const selectedStaff = useMemo(() => {
-    return staffList.find((st) => st.id === selectedStaffId) || staffList[1];
-  }, [selectedStaffId, staffList]);
+    if (!selectedStaffId) return null;
+    const currentStaff = staffList.find((st) => st.id === selectedStaffId);
+    if (!currentStaff) return null;
+    if (
+      selectedBusinessId &&
+      selectedBusiness &&
+      String(currentStaff.businessId) !== String(selectedBusinessId) &&
+      String(currentStaff.businessId) !== String(selectedBusiness.businessId)
+    ) {
+      return null;
+    }
+    return currentStaff;
+  }, [selectedStaffId, staffList, selectedBusinessId, selectedBusiness]);
 
   const filteredServices = useMemo(() => {
     return servicesList.filter((svc) => {
@@ -815,43 +811,9 @@ export default function NewAppointmentPage() {
         (svc.serviceType &&
           svc.serviceType.toLowerCase().includes(searchQuery.toLowerCase()));
 
-      const matchesLocation =
-        filterLocation === "All" ||
-        svc.locationMode.toLowerCase().includes(filterLocation.toLowerCase());
-
-      const matchesAvailability =
-        filterAvailability === "All" ||
-        svc.availabilityStatus === filterAvailability;
-
-      const matchesRating =
-        filterMinRating === "All" || svc.rating >= parseFloat(filterMinRating);
-
-      const matchesPrice =
-        filterPriceRange === "All" ||
-        (filterPriceRange === "under-50" && svc.priceNumber < 50) ||
-        (filterPriceRange === "50-100" &&
-          svc.priceNumber >= 50 &&
-          svc.priceNumber <= 100) ||
-        (filterPriceRange === "above-100" && svc.priceNumber > 100);
-
-      return (
-        matchesCategory &&
-        matchesSearch &&
-        matchesLocation &&
-        matchesAvailability &&
-        matchesRating &&
-        matchesPrice
-      );
+      return matchesCategory && matchesSearch;
     });
-  }, [
-    searchQuery,
-    selectedCategory,
-    servicesList,
-    filterLocation,
-    filterAvailability,
-    filterMinRating,
-    filterPriceRange,
-  ]);
+  }, [searchQuery, selectedCategory, servicesList]);
 
   const filteredBusinesses = useMemo(() => {
     return businessesList.filter((b) => {
@@ -865,7 +827,11 @@ export default function NewAppointmentPage() {
           selectedCategory === "Pharmacies & Labs") &&
           (b.category === "Pharmacies" ||
             b.category === "Pharmacies & Labs")) ||
-        b.name === selectedService?.businessName;
+        (selectedService && (
+          b.name === selectedService.businessName ||
+          b.id === selectedService.branchId ||
+          b.businessId === selectedService.businessId
+        ));
 
       const matchesSearch =
         searchQuery.trim() === "" ||
@@ -874,38 +840,20 @@ export default function NewAppointmentPage() {
         b.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
         b.description.toLowerCase().includes(searchQuery.toLowerCase());
 
-      const matchesLocation =
-        filterLocation === "All" ||
-        b.mode.toLowerCase().includes(filterLocation.toLowerCase());
-
-      const matchesRating =
-        filterMinRating === "All" || b.rating >= parseFloat(filterMinRating);
-
-      const matchesDistance =
-        filterMaxDistance === "All" ||
-        b.distanceMiles <= parseFloat(filterMaxDistance);
-
-      return (
-        matchesCategory &&
-        matchesSearch &&
-        matchesLocation &&
-        matchesRating &&
-        matchesDistance
-      );
+      return matchesCategory && matchesSearch;
     });
-  }, [
-    businessesList,
-    selectedCategory,
-    selectedService,
-    searchQuery,
-    filterLocation,
-    filterMinRating,
-    filterMaxDistance,
-  ]);
+  }, [businessesList, selectedCategory, selectedService, searchQuery]);
 
   const filteredStaff = useMemo(() => {
     return staffList.filter((st) => {
       if (st.isGeneral) return true;
+      if (
+        selectedBusinessId &&
+        String(st.businessId) !== String(selectedBusinessId) &&
+        (!selectedBusiness || String(st.businessId) !== String(selectedBusiness.businessId))
+      ) {
+        return false;
+      }
       if (selectedCategory === "All Categories") return true;
       return (
         st.category === selectedCategory ||
@@ -917,7 +865,7 @@ export default function NewAppointmentPage() {
           (st.category === "Pharmacies" || st.category === "Pharmacies & Labs"))
       );
     });
-  }, [staffList, selectedCategory]);
+  }, [staffList, selectedCategory, selectedBusinessId, selectedBusiness]);
 
   const handleCategorySelect = (categoryId) => {
     setSelectedCategory((prev) =>
@@ -928,20 +876,12 @@ export default function NewAppointmentPage() {
   const resetAllFilters = () => {
     setSelectedCategory("All Categories");
     setSearchQuery("");
-    setFilterLocation("All");
-    setFilterAvailability("All");
-    setFilterMaxDistance("All");
-    setFilterMinRating("All");
     setFilterPriceRange("All");
   };
 
   const activeFiltersCount = [
     selectedCategory !== "All Categories",
     searchQuery.trim() !== "",
-    filterLocation !== "All",
-    filterAvailability !== "All",
-    filterMaxDistance !== "All",
-    filterMinRating !== "All",
     filterPriceRange !== "All",
   ].filter(Boolean).length;
 
@@ -1015,29 +955,49 @@ export default function NewAppointmentPage() {
     const dayOfWeek = d.getDay();
     if (dayOfWeek === 0) return { morning: [], afternoon: [] };
 
-    const morning = [
-      { time: "08:30 AM - 09:00 AM", label: "08:30 AM", status: "Available" },
-      { time: "09:15 AM - 09:45 AM", label: "09:15 AM", status: "Available" },
-      {
-        time: "10:00 AM - 10:30 AM",
-        label: "10:00 AM",
-        status: dayOfWeek === 3 ? "Filling Fast" : "Available",
-      },
-      { time: "10:45 AM - 11:15 AM", label: "10:45 AM", status: "Available" },
-      { time: "11:30 AM - 12:00 PM", label: "11:30 AM", status: "Available" },
-    ];
+    const durationMinutes = selectedService?.durationMinutes || 30;
+    const formatTime12h = (hours, minutes) => {
+      const ampm = hours >= 12 ? "PM" : "AM";
+      const h12 = hours % 12 === 0 ? 12 : hours % 12;
+      return `${String(h12).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${ampm}`;
+    };
 
-    const afternoon = [
-      { time: "01:15 PM - 01:45 PM", label: "01:15 PM", status: "Available" },
-      {
-        time: "02:00 PM - 02:30 PM",
-        label: "02:00 PM",
-        status: dayOfWeek === 4 ? "Filling Fast" : "Available",
-      },
-      { time: "02:45 PM - 03:15 PM", label: "02:45 PM", status: "Available" },
-      { time: "03:30 PM - 04:00 PM", label: "03:30 PM", status: "Available" },
-      { time: "04:15 PM - 04:45 PM", label: "04:15 PM", status: "Available" },
-    ];
+    const morning = [];
+    const afternoon = [];
+
+    let currentMin = 8 * 60 + 30; // 08:30 AM
+    const morningEnd = 12 * 60 + 30; // 12:30 PM
+    while (currentMin + durationMinutes <= morningEnd) {
+      const sH = Math.floor(currentMin / 60);
+      const sM = currentMin % 60;
+      const endMin = currentMin + durationMinutes;
+      const eH = Math.floor(endMin / 60);
+      const eM = endMin % 60;
+
+      morning.push({
+        time: `${formatTime12h(sH, sM)} - ${formatTime12h(eH, eM)}`,
+        label: formatTime12h(sH, sM),
+        status: "Available",
+      });
+      currentMin += durationMinutes;
+    }
+
+    currentMin = 13 * 60 + 30; // 01:30 PM
+    const afternoonEnd = 17 * 60 + 30; // 05:30 PM
+    while (currentMin + durationMinutes <= afternoonEnd) {
+      const sH = Math.floor(currentMin / 60);
+      const sM = currentMin % 60;
+      const endMin = currentMin + durationMinutes;
+      const eH = Math.floor(endMin / 60);
+      const eM = endMin % 60;
+
+      afternoon.push({
+        time: `${formatTime12h(sH, sM)} - ${formatTime12h(eH, eM)}`,
+        label: formatTime12h(sH, sM),
+        status: "Available",
+      });
+      currentMin += durationMinutes;
+    }
 
     const checkBooked = (slotList) => {
       return slotList.map((slot) => {
@@ -1064,7 +1024,7 @@ export default function NewAppointmentPage() {
       morning: checkBooked(morning),
       afternoon: checkBooked(afternoon),
     };
-  }, [backendSlots, selectedDate, selectedStaff, existingBookings]);
+  }, [backendSlots, selectedDate, selectedStaff, existingBookings, selectedService]);
 
   const validateStep = (stepNumber) => {
     if (stepNumber === 1) {
@@ -1207,21 +1167,85 @@ export default function NewAppointmentPage() {
     const chosenAddress =
       customerAddresses.find((a) => a.id === selectedAddressId) || null;
 
-    let gatewayConfirmed = false;
+    let razorpayPaymentResult = null;
     if (isOnlinePayment) {
       try {
-        const checkoutRes = await paymentService.createCheckout({
+        await loadRazorpayCheckout();
+        const priceNum = selectedService?.priceNumber || 50;
+        const orderRes = await paymentService.createRazorpayOrder({
+          amount: priceNum,
           serviceId: selectedService?.id,
-          amount: selectedService?.priceNumber || 50,
-          paymentMethodId: defaultSavedMethod?.id || null,
+          serviceName: selectedService?.name,
+          customerEmail: customerEmail.trim(),
         });
-        if (checkoutRes?.data?.success || checkoutRes?.data?.paid) {
-          gatewayConfirmed = true;
+        const orderData = orderRes?.data;
+
+        if (!orderData?.orderId || !orderData?.keyId) {
+          throw new Error("Failed to initialize Razorpay checkout session.");
         }
-      } catch {
-        gatewayConfirmed = false;
+
+        razorpayPaymentResult = await new Promise((resolve, reject) => {
+          const rzp = new window.Razorpay({
+            key: orderData.keyId,
+            amount: orderData.amount,
+            currency: orderData.currency || "INR",
+            name: selectedBusiness?.name || "GlobeSlot Healthcare & Services",
+            description: `Payment for ${selectedService?.name || "Appointment"}`,
+            order_id: orderData.orderId,
+            prefill: {
+              name: customerName.trim(),
+              email: customerEmail.trim(),
+              contact: customerPhone.trim(),
+            },
+            theme: { color: "#E879A5" },
+            handler: async (response) => {
+              try {
+                const verifyRes = await paymentService.verifyRazorpayPayment({
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                });
+                resolve({
+                  confirmed: true,
+                  paymentId: response.razorpay_payment_id,
+                  orderId: response.razorpay_order_id,
+                  verification: verifyRes?.data,
+                });
+              } catch (verifyErr) {
+                reject(
+                  new Error(
+                    verifyErr?.response?.data?.error?.message ||
+                      verifyErr?.response?.data?.message ||
+                      "Razorpay payment verification failed.",
+                  ),
+                );
+              }
+            },
+            modal: {
+              ondismiss: () => {
+                reject(new Error("Payment was cancelled. Appointment not booked."));
+              },
+            },
+          });
+
+          rzp.on("payment.failed", (failedRes) => {
+            reject(
+              new Error(
+                failedRes?.error?.description || "Payment failed. Please try again.",
+              ),
+            );
+          });
+
+          rzp.open();
+        });
+      } catch (payErr) {
+        setValidationError(payErr.message || "Online payment was not completed.");
+        setIsSubmitting(false);
+        return;
       }
     }
+
+    const gatewayConfirmed = Boolean(razorpayPaymentResult?.confirmed);
 
     const bookingPayload = {
       serviceId: selectedService?.id,
@@ -1263,7 +1287,9 @@ export default function NewAppointmentPage() {
       paymentOption,
       paymentMethod: isOnlinePayment ? "PAY_ONLINE" : "PAY_AT_VENUE",
       paymentConfirmed: gatewayConfirmed,
-      price: selectedService?.price || "$50",
+      providerPaymentId: razorpayPaymentResult?.paymentId || null,
+      providerOrderId: razorpayPaymentResult?.orderId || null,
+      price: selectedService?.price || "₹50",
       priceNumber: selectedService?.priceNumber || 50,
     };
 
@@ -1362,17 +1388,15 @@ export default function NewAppointmentPage() {
             ? "Awaiting Online Gateway Payment"
             : "Awaiting Payment on Arrival"),
       paymentOption: isOnlinePayment
-        ? defaultSavedMethod
-          ? `Prepaid Online (${defaultSavedMethod.brand || defaultSavedMethod.type} •••• ${defaultSavedMethod.last4 || defaultSavedMethod.upiId})`
-          : "Prepaid Online (Credit Card)"
-        : "Pay on Arrival / Counter",
+        ? "Pay Online (Razorpay)"
+        : "Pay on Arrival",
       customerName: customerName.trim(),
       customerEmail: customerEmail.trim(),
       customerPhone: customerPhone.trim(),
       notes:
         patientNotes.trim() ||
         `Booked appointment for ${selectedService?.name || "Service"}.`,
-      price: serverBooking.price || selectedService?.price || "$50",
+      price: serverBooking.price || selectedService?.price || "₹50",
       createdAt: serverBooking.createdAt || new Date().toISOString(),
       savedOnBackend: true,
     };
@@ -1388,7 +1412,7 @@ export default function NewAppointmentPage() {
     setSelectedCategory("All Categories");
     setSelectedServiceId(null);
     setSelectedBusinessId(businessesList[0]?.id || "");
-    setSelectedStaffId("staff-any");
+    setSelectedStaffId("");
     setSelectedTimeSlot("10:00 AM - 10:30 AM");
     setConsultationMode("In-Person");
     setPatientNotes("");
@@ -1397,7 +1421,7 @@ export default function NewAppointmentPage() {
 
   if (confirmedBooking) {
     return (
-      <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in zoom-in-95">
+      <div className="customer-book-appointment max-w-3xl mx-auto space-y-6 animate-in fade-in zoom-in-95">
         <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-xs text-center space-y-5">
           <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto shadow-2xs">
             <CheckCircle2 className="w-8 h-8" />
@@ -1474,7 +1498,6 @@ export default function NewAppointmentPage() {
                   {confirmedBooking.duration} session
                 </p>
               </div>
-
               <div>
                 <p className="text-[11px] text-slate-400 font-medium">
                   Category & Provider
@@ -1614,7 +1637,7 @@ export default function NewAppointmentPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="customer-book-appointment space-y-6">
       <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -1628,7 +1651,6 @@ export default function NewAppointmentPage() {
             </p>
           </div>
         </div>
-
       </div>
 
       {backendNotice && (
@@ -1807,285 +1829,6 @@ export default function NewAppointmentPage() {
               </div>
             </div>
 
-            {(selectedCategory === "Shops" ||
-              selectedCategory === "Shops & Salons") && (
-              <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <ShoppingBag className="w-4 h-4 text-emerald-600" />
-                    <span className="text-xs font-bold text-emerald-950 uppercase tracking-wider">
-                      Shop & Retail Preferences
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-emerald-700 font-medium">
-                    Fitting session & counter setup
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Retail Slot / Product Focus
-                    </label>
-                    <ThemedSelect
-                      value={shopSubcategory}
-                      onChange={(val) => setShopSubcategory(val)}
-                      options={shopSubcategories.map((sub) => ({
-                        value: sub,
-                        label: sub,
-                      }))}
-                      buttonClassName="h-8.5 w-full justify-between text-xs border-emerald-200"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Session Style
-                    </label>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      {["In-Store VIP Session", "Express Counter Pickup"].map(
-                        (mode) => (
-                          <button
-                            key={mode}
-                            type="button"
-                            onClick={() => setShopFittingType(mode)}
-                            className={`py-1.5 px-2 rounded-lg border text-center font-medium transition cursor-pointer text-[11px] ${
-                              shopFittingType === mode
-                                ? "bg-emerald-600 text-white border-emerald-600 font-bold"
-                                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                            }`}
-                          >
-                            {mode}
-                          </button>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {selectedCategory === "Hospitals" && (
-              <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-100 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-blue-600" />
-                    <span className="text-xs font-bold text-blue-950 uppercase tracking-wider">
-                      Hospital Department & Consultation
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-blue-700 font-medium">
-                    Physician & surgical queue
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Select Department
-                    </label>
-                    <ThemedSelect
-                      value={hospitalDept}
-                      onChange={(val) => setHospitalDept(val)}
-                      options={hospitalDepartments.map((dept) => ({
-                        value: dept,
-                        label: dept,
-                      }))}
-                      buttonClassName="h-8.5 w-full justify-between text-xs border-blue-200"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Consultation Type
-                    </label>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      {[
-                        "Outpatient Consultation",
-                        "Inpatient Specialist Review",
-                      ].map((ctype) => (
-                        <button
-                          key={ctype}
-                          type="button"
-                          onClick={() => setHospitalPatientType(ctype)}
-                          className={`py-1.5 px-2 rounded-lg border text-center font-medium transition cursor-pointer text-[11px] ${
-                            hospitalPatientType === ctype
-                              ? "bg-blue-600 text-white border-blue-600 font-bold"
-                              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                          }`}
-                        >
-                          {ctype}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {selectedCategory === "Clinics" && (
-              <div className="p-4 rounded-xl bg-cyan-50/50 border border-cyan-100 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Stethoscope className="w-4 h-4 text-cyan-600" />
-                    <span className="text-xs font-bold text-cyan-950 uppercase tracking-wider">
-                      Clinical Treatment & Specialist Selection
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-cyan-700 font-medium">
-                    Routine & preventive care
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Select Treatment Focus
-                    </label>
-                    <ThemedSelect
-                      value={clinicTreatment}
-                      onChange={(val) => setClinicTreatment(val)}
-                      options={clinicTreatments.map((tr) => ({
-                        value: tr,
-                        label: tr,
-                      }))}
-                      buttonClassName="h-8.5 w-full justify-between text-xs border-cyan-200"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Clinical Consultation Mode
-                    </label>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      {["Specialist Consultation", "Routine Follow-Up"].map(
-                        (cmode) => (
-                          <button
-                            key={cmode}
-                            type="button"
-                            onClick={() => setClinicConsultType(cmode)}
-                            className={`py-1.5 px-2 rounded-lg border text-center font-medium transition cursor-pointer text-[11px] ${
-                              clinicConsultType === cmode
-                                ? "bg-cyan-700 text-white border-cyan-700 font-bold"
-                                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                            }`}
-                          >
-                            {cmode}
-                          </button>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {selectedCategory === "Service Desks" && (
-              <div className="p-4 rounded-xl bg-purple-50/50 border border-purple-100 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Headphones className="w-4 h-4 text-purple-600" />
-                    <span className="text-xs font-bold text-purple-950 uppercase tracking-wider">
-                      Service Desk & Issue Category
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-purple-700 font-medium">
-                    Express priority clearance
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Issue Type / Request
-                    </label>
-                    <ThemedSelect
-                      value={serviceDeskIssue}
-                      onChange={(val) => setServiceDeskIssue(val)}
-                      options={serviceDeskIssues.map((iss) => ({
-                        value: iss,
-                        label: iss,
-                      }))}
-                      buttonClassName="h-8.5 w-full justify-between text-xs border-purple-200"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Service Queue Tier
-                    </label>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      {["Standard Desk Queue", "Urgent Express Counter"].map(
-                        (tier) => (
-                          <button
-                            key={tier}
-                            type="button"
-                            onClick={() => setServiceDeskUrgency(tier)}
-                            className={`py-1.5 px-2 rounded-lg border text-center font-medium transition cursor-pointer text-[11px] ${
-                              serviceDeskUrgency === tier
-                                ? "bg-purple-700 text-white border-purple-700 font-bold"
-                                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                            }`}
-                          >
-                            {tier}
-                          </button>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {(selectedCategory === "Pharmacies" ||
-              selectedCategory === "Pharmacies & Labs") && (
-              <div className="p-4 rounded-xl bg-amber-50/50 border border-amber-100 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Pill className="w-4 h-4 text-amber-600" />
-                    <span className="text-xs font-bold text-amber-950 uppercase tracking-wider">
-                      Pharmacy Services & Medicine Collection
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-amber-700 font-medium">
-                    Licensed pharmacist review
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Available Pharmacy Care
-                    </label>
-                    <ThemedSelect
-                      value={pharmacyType}
-                      onChange={(val) => setPharmacyType(val)}
-                      options={pharmacyServiceTypes.map((pt) => ({
-                        value: pt,
-                        label: pt,
-                      }))}
-                      buttonClassName="h-8.5 w-full justify-between text-xs border-amber-200"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Appointment Intent
-                    </label>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      {[
-                        "Clinical Consultation",
-                        "Medicine Collection Express",
-                      ].map((intent) => (
-                        <button
-                          key={intent}
-                          type="button"
-                          onClick={() => setPharmacyBookingIntent(intent)}
-                          className={`py-1.5 px-2 rounded-lg border text-center font-medium transition cursor-pointer text-[11px] ${
-                            pharmacyBookingIntent === intent
-                              ? "bg-amber-600 text-white border-amber-600 font-bold"
-                              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                          }`}
-                        >
-                          {intent}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {showFiltersPanel && (
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3 text-xs animate-in fade-in">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
@@ -2101,42 +1844,7 @@ export default function NewAppointmentPage() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div>
-                    <label className="block text-slate-600 font-semibold mb-1">
-                      Location / Mode
-                    </label>
-                    <ThemedSelect
-                      value={filterLocation}
-                      onChange={(val) => setFilterLocation(val)}
-                      options={[
-                        { value: "All", label: "All Locations & Modes" },
-                        { value: "In-Person", label: "In-Person Only" },
-                        {
-                          value: "Telehealth",
-                          label: "Telehealth / Video Call",
-                        },
-                      ]}
-                      buttonClassName="h-8.5 w-full justify-between text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-slate-600 font-semibold mb-1">
-                      Availability
-                    </label>
-                    <ThemedSelect
-                      value={filterAvailability}
-                      onChange={(val) => setFilterAvailability(val)}
-                      options={[
-                        { value: "All", label: "Any Availability" },
-                        { value: "Today", label: "Available Today" },
-                        { value: "This Week", label: "Available This Week" },
-                      ]}
-                      buttonClassName="h-8.5 w-full justify-between text-xs"
-                    />
-                  </div>
-
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-slate-600 font-semibold mb-1">
                       Price Range
@@ -2149,23 +1857,6 @@ export default function NewAppointmentPage() {
                         { value: "under-50", label: "Under ₹50" },
                         { value: "50-100", label: "₹50 to ₹100" },
                         { value: "above-100", label: "Above ₹100" },
-                      ]}
-                      buttonClassName="h-8.5 w-full justify-between text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-slate-600 font-semibold mb-1">
-                      Minimum Rating
-                    </label>
-                    <ThemedSelect
-                      value={filterMinRating}
-                      onChange={(val) => setFilterMinRating(val)}
-                      options={[
-                        { value: "All", label: "All Ratings" },
-                        { value: "4.8", label: "4.8+ Stars" },
-                        { value: "4.9", label: "4.9+ Stars" },
-                        { value: "5.0", label: "5.0 Stars only" },
                       ]}
                       buttonClassName="h-8.5 w-full justify-between text-xs"
                     />
@@ -2222,11 +1913,11 @@ export default function NewAppointmentPage() {
       )}
 
       {currentStep === 2 && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+        <div className="customer-branch-step space-y-6">
+          <div className="bg-white dark:bg-[#1F1219] rounded-2xl border border-slate-200/80 dark:border-[#472B39] p-5 sm:p-6 shadow-2xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F8EAF0] tracking-tight">
                   2. Choose Business or Branch
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -2236,25 +1927,16 @@ export default function NewAppointmentPage() {
                     : selectedCategory}
                 </p>
               </div>
-
-              <div className="flex items-center gap-2">
-                <ThemedSelect
-                  value={filterMaxDistance}
-                  onChange={(val) => setFilterMaxDistance(val)}
-                  options={[
-                    { value: "All", label: "All Distances" },
-                    { value: "2", label: "Within 2 Miles" },
-                    { value: "3.5", label: "Within 3.5 Miles" },
-                    { value: "5", label: "Within 5 Miles" },
-                  ]}
-                  buttonClassName="h-8 px-3 rounded-xl border-slate-200 bg-slate-50 text-xs text-slate-700"
-                />
-              </div>
+              <StepNavigation
+                onPrevious={handlePrevious}
+                onContinue={handleContinue}
+                nextLabel="Continue to Step 3"
+              />
             </div>
           </div>
 
           {filteredBusinesses.length === 0 ? (
-            <div className="p-12 text-center bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+            <div className="p-12 text-center bg-white dark:bg-[#1F1219] rounded-2xl border border-slate-200/80 dark:border-[#472B39] shadow-2xs space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
                 <Building2 className="w-6 h-6" />
               </div>
@@ -2262,14 +1944,13 @@ export default function NewAppointmentPage() {
                 No Providers Found
               </h3>
               <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                No businesses match your current category and distance filter.
-                Try resetting distance or category.
+                No businesses match the current category or search term. Try
+                clearing the active filters.
               </p>
               <button
                 type="button"
                 onClick={() => {
                   setSelectedCategory("All Categories");
-                  setFilterMaxDistance("All");
                 }}
                 className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors cursor-pointer"
               >
@@ -2289,22 +1970,22 @@ export default function NewAppointmentPage() {
                     }}
                     className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-4 ${
                       isSelected
-                        ? "bg-blue-50/40 border-blue-600 ring-2 ring-blue-500/20 shadow-xs"
-                        : "bg-white border-slate-200/80 hover:border-slate-300 shadow-2xs"
+                        ? "bg-blue-50/40 dark:bg-[#36202C] border-blue-600 dark:border-[#E879A5] ring-2 ring-blue-500/20 dark:ring-[#E879A5]/20 shadow-xs"
+                        : "bg-white dark:bg-[#1F1219] border-slate-200/80 dark:border-[#472B39] hover:border-slate-300 dark:hover:border-[#E879A5]/70 shadow-2xs"
                     }`}
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-[#2B1922] text-slate-600 dark:text-[#D2AFC1]">
                               {branch.organization}
                             </span>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-50 dark:bg-[#2B1922] text-blue-700 dark:text-[#F0A4C2] border border-blue-200 dark:border-[#603149]">
                               {branch.category}
                             </span>
                           </div>
-                          <h3 className="text-base font-bold text-slate-900 mt-1">
+                          <h3 className="text-base font-bold text-slate-900 dark:text-[#F8EAF0] mt-1">
                             {branch.name}
                           </h3>
                         </div>
@@ -2313,7 +1994,7 @@ export default function NewAppointmentPage() {
                             <Check className="w-3.5 h-3.5" />
                           </span>
                         ) : (
-                          <span className="w-5 h-5 rounded-full border border-slate-300 shrink-0" />
+                          <span className="w-5 h-5 rounded-full border border-slate-300 dark:border-[#684052] shrink-0" />
                         )}
                       </div>
 
@@ -2321,7 +2002,7 @@ export default function NewAppointmentPage() {
                         {branch.description}
                       </p>
 
-                      <div className="space-y-1.5 text-xs text-slate-600 pt-1">
+                      <div className="space-y-1.5 text-xs text-slate-600 dark:text-[#D2AFC1] pt-1">
                         <div className="flex items-center gap-2">
                           <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                           <span>{branch.address}</span>
@@ -2330,7 +2011,7 @@ export default function NewAppointmentPage() {
                           <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span>
                             {branch.hours} &bull;{" "}
-                            <strong className="text-slate-800">
+                            <strong className="text-slate-800 dark:text-[#F0DCE6]">
                               {branch.distance}
                             </strong>
                           </span>
@@ -2340,68 +2021,32 @@ export default function NewAppointmentPage() {
                           <span>{branch.phone}</span>
                         </div>
                       </div>
-
-                      <div className="flex flex-wrap gap-1.5 pt-2">
-                        {branch.amenities.map((item, idx) => (
-                          <span
-                            key={idx}
-                            className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100/80 text-slate-600 border border-slate-200/60"
-                          >
-                            {item}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {branch.mode}
-                      </span>
-                      <span className="font-bold text-slate-700 flex items-center gap-1">
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        <span>
-                          {branch.rating} ({branch.reviewsCount} reviews)
-                        </span>
-                      </span>
                     </div>
                   </div>
                 );
               })}
             </div>
           )}
-
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={handlePrevious}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-medium text-xs sm:text-sm hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Previous</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleContinue}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs sm:text-sm hover:bg-blue-700 transition-colors shadow-xs shadow-blue-600/20 cursor-pointer"
-            >
-              <span>Continue to Step 3</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
         </div>
       )}
 
       {currentStep === 3 && (
         <div className="space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-              3. Select Staff or Specialist
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Choose your practitioner, pharmacist, consultant, or specialist at{" "}
-              {selectedBusiness?.name}
-            </p>
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                3. Select Staff or Specialist
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Choose your practitioner, pharmacist, consultant, or specialist
+                at {selectedBusiness?.name}
+              </p>
+            </div>
+            <StepNavigation
+              onPrevious={handlePrevious}
+              onContinue={handleContinue}
+              nextLabel="Continue to Step 4"
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
@@ -2481,39 +2126,26 @@ export default function NewAppointmentPage() {
               );
             })}
           </div>
-
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={handlePrevious}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-medium text-xs sm:text-sm hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Previous</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleContinue}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs sm:text-sm hover:bg-blue-700 transition-colors shadow-xs shadow-blue-600/20 cursor-pointer"
-            >
-              <span>Continue to Step 4</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
         </div>
       )}
 
       {currentStep === 4 && (
         <div className="space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-              4. Choose Date and Time
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Select your consultation mode, navigate the interactive calendar
-              to pick an available date, and select a time slot
-            </p>
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                4. Choose Date and Time
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Select your consultation mode, navigate the interactive calendar
+                to pick an available date, and select a time slot
+              </p>
+            </div>
+            <StepNavigation
+              onPrevious={handlePrevious}
+              onContinue={handleContinue}
+              nextLabel="Continue to Step 5"
+            />
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-6">
@@ -2687,14 +2319,38 @@ export default function NewAppointmentPage() {
               </div>
 
               <div className="lg:col-span-5 space-y-4">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                    Available Time Slots
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Selected Date:{" "}
-                    <strong className="text-blue-600">{selectedDate}</strong>
-                  </p>
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#2A1823] border border-slate-200/80 dark:border-[#472B39] space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-400 dark:text-[#E879A5]/80 uppercase tracking-wider flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-[#E879A5]" />
+                      Available Time Slots
+                    </span>
+                    {selectedTimeSlot && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40">
+                        {selectedTimeSlot}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-slate-600 dark:text-[#F8EAF0] flex items-center gap-1.5 pt-1">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>
+                      {selectedDate ? (
+                        <>
+                          <span className="text-slate-400 dark:text-slate-400">Selected: </span>
+                          <strong className="text-slate-900 dark:text-white font-semibold">
+                            {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("en-US", {
+                              weekday: "short",
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            })}
+                          </strong>
+                        </>
+                      ) : (
+                        <span className="text-slate-400">Please choose a date from calendar</span>
+                      )}
+                    </span>
+                  </div>
                 </div>
 
                 {isLoadingSlots ? (
@@ -2720,10 +2376,11 @@ export default function NewAppointmentPage() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <div className="space-y-2">
-                      <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                        Morning Slots
-                      </span>
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-[#E879A5] uppercase tracking-wider">
+                        <Sun className="w-3.5 h-3.5 text-amber-500" />
+                        <span>Morning Slots</span>
+                      </div>
                       <div className="grid grid-cols-2 gap-2">
                         {dynamicSlots.morning.map((slot) => {
                           const isSlotSelected = selectedTimeSlot === slot.time;
@@ -2739,29 +2396,44 @@ export default function NewAppointmentPage() {
                                   setValidationError(null);
                                 }
                               }}
-                              className={`p-2.5 rounded-xl border text-left transition-all ${
+                              className={`group relative p-3 rounded-xl border text-left transition-all ${
                                 isUnavailable
-                                  ? "bg-slate-100/60 border-slate-200 text-slate-400 cursor-not-allowed opacity-60"
+                                  ? "bg-slate-100/50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50"
                                   : isSlotSelected
-                                    ? "bg-blue-50/90 border-blue-600 text-blue-900 ring-2 ring-blue-500/20 font-bold shadow-2xs cursor-pointer"
-                                    : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700 cursor-pointer"
+                                    ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20 ring-2 ring-blue-500/30 cursor-pointer dark:bg-[#E879A5] dark:border-[#E879A5] dark:text-[#190D14]"
+                                    : "bg-white dark:bg-[#2A1823] hover:bg-slate-50 dark:hover:bg-[#36202C] border-slate-200/90 dark:border-[#472B39] text-slate-800 dark:text-[#F8EAF0] hover:border-blue-300 dark:hover:border-[#E879A5]/60 shadow-2xs hover:shadow-xs cursor-pointer"
                               }`}
                             >
+                              <div className="flex items-center justify-between gap-1.5">
+                                <span
+                                  className={`text-xs font-bold tracking-tight ${
+                                    isUnavailable
+                                      ? "line-through text-slate-400"
+                                      : isSlotSelected
+                                        ? "text-white dark:text-[#190D14]"
+                                        : "text-slate-900 dark:text-[#F8EAF0]"
+                                  }`}
+                                >
+                                  {slot.label}
+                                </span>
+                                {isSlotSelected && (
+                                  <span className="w-4 h-4 rounded-full bg-white/20 dark:bg-black/20 flex items-center justify-center shrink-0">
+                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                  </span>
+                                )}
+                              </div>
                               <span
-                                className={`text-xs font-bold block ${isUnavailable ? "line-through text-slate-400" : ""}`}
-                              >
-                                {slot.label}
-                              </span>
-                              <span
-                                className={`text-[10px] mt-0.5 block ${
+                                className={`text-[10px] mt-1 block font-medium truncate ${
                                   isUnavailable
-                                    ? "text-rose-500 font-semibold"
-                                    : slot.status === "Filling Fast"
-                                      ? "text-amber-600 font-semibold"
-                                      : "text-slate-400"
+                                    ? "text-rose-400"
+                                    : isSlotSelected
+                                      ? "text-blue-100 dark:text-[#190D14]/80 font-semibold"
+                                      : slot.status === "Filling Fast"
+                                        ? "text-amber-600 dark:text-amber-400 font-semibold"
+                                        : "text-slate-400 dark:text-slate-400"
                                 }`}
                               >
-                                {slot.status}
+                                {isUnavailable ? "Booked" : slot.status}
                               </span>
                             </button>
                           );
@@ -2769,10 +2441,11 @@ export default function NewAppointmentPage() {
                       </div>
                     </div>
 
-                    <div className="space-y-2 pt-2 border-t border-slate-100">
-                      <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                        Afternoon Slots
-                      </span>
+                    <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-[#472B39]">
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-[#E879A5] uppercase tracking-wider">
+                        <Sunset className="w-3.5 h-3.5 text-indigo-500" />
+                        <span>Afternoon Slots</span>
+                      </div>
                       <div className="grid grid-cols-2 gap-2">
                         {dynamicSlots.afternoon.map((slot) => {
                           const isSlotSelected = selectedTimeSlot === slot.time;
@@ -2788,29 +2461,44 @@ export default function NewAppointmentPage() {
                                   setValidationError(null);
                                 }
                               }}
-                              className={`p-2.5 rounded-xl border text-left transition-all ${
+                              className={`group relative p-3 rounded-xl border text-left transition-all ${
                                 isUnavailable
-                                  ? "bg-slate-100/60 border-slate-200 text-slate-400 cursor-not-allowed opacity-60"
+                                  ? "bg-slate-100/50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50"
                                   : isSlotSelected
-                                    ? "bg-blue-50/90 border-blue-600 text-blue-900 ring-2 ring-blue-500/20 font-bold shadow-2xs cursor-pointer"
-                                    : "bg-white hover:bg-slate-50 border-slate-200 text-slate-700 cursor-pointer"
+                                    ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20 ring-2 ring-blue-500/30 cursor-pointer dark:bg-[#E879A5] dark:border-[#E879A5] dark:text-[#190D14]"
+                                    : "bg-white dark:bg-[#2A1823] hover:bg-slate-50 dark:hover:bg-[#36202C] border-slate-200/90 dark:border-[#472B39] text-slate-800 dark:text-[#F8EAF0] hover:border-blue-300 dark:hover:border-[#E879A5]/60 shadow-2xs hover:shadow-xs cursor-pointer"
                               }`}
                             >
+                              <div className="flex items-center justify-between gap-1.5">
+                                <span
+                                  className={`text-xs font-bold tracking-tight ${
+                                    isUnavailable
+                                      ? "line-through text-slate-400"
+                                      : isSlotSelected
+                                        ? "text-white dark:text-[#190D14]"
+                                        : "text-slate-900 dark:text-[#F8EAF0]"
+                                  }`}
+                                >
+                                  {slot.label}
+                                </span>
+                                {isSlotSelected && (
+                                  <span className="w-4 h-4 rounded-full bg-white/20 dark:bg-black/20 flex items-center justify-center shrink-0">
+                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                  </span>
+                                )}
+                              </div>
                               <span
-                                className={`text-xs font-bold block ${isUnavailable ? "line-through text-slate-400" : ""}`}
-                              >
-                                {slot.label}
-                              </span>
-                              <span
-                                className={`text-[10px] mt-0.5 block ${
+                                className={`text-[10px] mt-1 block font-medium truncate ${
                                   isUnavailable
-                                    ? "text-rose-500 font-semibold"
-                                    : slot.status === "Filling Fast"
-                                      ? "text-amber-600 font-semibold"
-                                      : "text-slate-400"
+                                    ? "text-rose-400"
+                                    : isSlotSelected
+                                      ? "text-blue-100 dark:text-[#190D14]/80 font-semibold"
+                                      : slot.status === "Filling Fast"
+                                        ? "text-amber-600 dark:text-amber-400 font-semibold"
+                                        : "text-slate-400 dark:text-slate-400"
                                 }`}
                               >
-                                {slot.status}
+                                {isUnavailable ? "Booked" : slot.status}
                               </span>
                             </button>
                           );
@@ -2822,39 +2510,31 @@ export default function NewAppointmentPage() {
               </div>
             </div>
           </div>
-
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={handlePrevious}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-medium text-xs sm:text-sm hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Previous</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleContinue}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-xs sm:text-sm hover:bg-blue-700 transition-colors shadow-xs shadow-blue-600/20 cursor-pointer"
-            >
-              <span>Continue to Step 5</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
         </div>
       )}
 
       {currentStep === 5 && (
         <div className="space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-              5. Booking Summary & Customer Confirmation
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Review your comprehensive booking summary, customer contact
-              details, and optional special notes
-            </p>
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                5. Booking Summary & Customer Confirmation
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Review your comprehensive booking summary, customer contact
+                details, and optional special notes
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handlePrevious}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-medium text-xs hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Previous</span>
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -3236,7 +2916,7 @@ export default function NewAppointmentPage() {
                   </div>
                   <div className="flex items-center justify-between text-slate-600">
                     <span>Applicable Tax</span>
-                    <span className="font-semibold text-slate-900">$0.00</span>
+                    <span className="font-semibold text-slate-900">₹0.00</span>
                   </div>
                   <div className="pt-2.5 border-t border-slate-200/80 flex items-center justify-between text-sm">
                     <span className="font-bold text-slate-900">
@@ -3270,7 +2950,7 @@ export default function NewAppointmentPage() {
                       />
                       <div>
                         <span className="font-bold text-slate-900 block">
-                          Pay on Arrival / Counter
+                          Pay on Arrival
                         </span>
                         <span className="text-[11px] text-slate-500">
                           Cash, debit/credit card, or insurance
@@ -3295,12 +2975,12 @@ export default function NewAppointmentPage() {
                       />
                       <div>
                         <span className="font-bold text-slate-900 block">
-                          Credit / Debit Card Online
+                          Pay Online
                         </span>
                         <span className="text-[11px] text-slate-500">
                           {defaultSavedMethod
                             ? `Default: ${defaultSavedMethod.brand || defaultSavedMethod.type} •••• ${defaultSavedMethod.last4 || defaultSavedMethod.upiId}`
-                            : "Instant reservation confirmation"}
+                            : "Instant reservation confirmation via Razorpay"}
                         </span>
                       </div>
                     </label>
@@ -3334,17 +3014,6 @@ export default function NewAppointmentPage() {
                 </div>
               </div>
             </div>
-          </div>
-
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={handlePrevious}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-medium text-xs sm:text-sm hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Previous</span>
-            </button>
           </div>
         </div>
       )}

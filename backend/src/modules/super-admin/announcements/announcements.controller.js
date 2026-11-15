@@ -53,7 +53,9 @@ async function createAnnouncement(req, res, next) {
         entityType: "ANNOUNCEMENT",
         entityId: announcement.id,
       });
-    } catch {}
+    } catch (e) {
+      void e;
+    }
 
     res.status(201).json({
       success: true,

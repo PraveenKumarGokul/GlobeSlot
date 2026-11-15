@@ -158,6 +158,10 @@ export default function SuperAdminDashboardPage() {
       };
       return dashboardStats.map((s) => ({
         ...s,
+        value:
+          s.label?.toLowerCase().includes("revenue") && typeof s.value === "string"
+            ? s.value.replace(/\$/g, "₹").replace(/\bUSD\b/g, "INR")
+            : s.value,
         icon: iconMap[s.iconKey] || Building2,
       }));
     }
@@ -188,7 +192,7 @@ export default function SuperAdminDashboardPage() {
       },
       {
         label: "Monthly Revenue",
-        value: "$0",
+        value: "₹0",
         change: "+0%",
         description: "vs last month",
         icon: CreditCard,
@@ -929,7 +933,7 @@ export default function SuperAdminDashboardPage() {
                     </span>
                   </div>
                   <strong className="text-slate-900 font-bold text-sm">
-                    {dashboardSummary?.upcomingRenewalsCount || 0} Accounts ($
+                    {dashboardSummary?.upcomingRenewalsCount || 0} Accounts (₹
                     {dashboardSummary?.upcomingRenewalsValue
                       ? dashboardSummary.upcomingRenewalsValue.toLocaleString()
                       : "0"}
@@ -947,7 +951,7 @@ export default function SuperAdminDashboardPage() {
                     </span>
                   </div>
                   <strong className="text-slate-900 font-bold text-base">
-                    $
+                    ₹
                     {dashboardSummary?.monthlyRevenueDollars
                       ? dashboardSummary.monthlyRevenueDollars.toLocaleString()
                       : "0"}

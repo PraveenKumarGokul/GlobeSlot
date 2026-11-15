@@ -153,7 +153,7 @@ async function getDashboardOverview(req, query = {}) {
     where: {
       businessId: business.id,
       ...staffCondition,
-      status: { in: ["CONFIRMED", "PENDING", "RESCHEDULED"] },
+      status: { in: ["CONFIRMED", "PENDING"] },
       startTime: { gte: now },
     },
     include: {

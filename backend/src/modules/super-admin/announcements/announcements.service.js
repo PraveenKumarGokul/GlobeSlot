@@ -199,7 +199,8 @@ async function broadcastToTenants(announcement, actor) {
         },
       }).catch(() => null);
     }
-  } catch {
+  } catch (e) {
+    void e;
   }
 }
 

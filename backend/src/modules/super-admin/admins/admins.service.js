@@ -156,11 +156,15 @@ async function createAdmin(data = {}, superAdminUser) {
               password,
               displayName: name,
             });
-          } catch (_) {}
+          } catch (_) {
+            void 0;
+          }
         }
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    void 0;
+  }
 
   const passwordHash = await bcrypt.hash(password, 12);
   const existingDbUser = await prisma.user.findUnique({
@@ -335,7 +339,9 @@ async function updateAdmin(id, data = {}) {
         }
         await auth.updateUser(updatedUser.firebaseUuid, fbUpdates);
       }
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   }
 
   const mapped = mapUserToAdmin(updatedUser);
@@ -377,7 +383,9 @@ async function deleteAdmin(id) {
       if (auth && typeof auth.deleteUser === "function") {
         await auth.deleteUser(existing.firebaseUuid);
       }
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   }
 
   await prisma.user.delete({

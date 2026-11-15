@@ -167,7 +167,6 @@ function mapBusinessToTenant(b) {
               text: `Workspace initialized for ${b.name}.`,
             },
           ],
-    domain: b.name.toLowerCase().replace(/[^a-z0-9]/g, "") + ".globeslot.io",
   };
 }
 

@@ -141,10 +141,22 @@ async function getBrowseServices(params = {}) {
   };
 
   if (params.businessId) {
-    where.businessId = params.businessId;
+    let resolvedBusinessId = params.businessId;
+    try {
+      const matchedBranch = await prisma.branch.findUnique({
+        where: { id: params.businessId },
+        select: { businessId: true },
+      });
+      if (matchedBranch?.businessId) {
+        resolvedBusinessId = matchedBranch.businessId;
+      }
+    } catch {
+      // Keep original businessId if branch lookup fails
+    }
+    where.businessId = resolvedBusinessId;
   }
 
-  let dbServices = [];
+  let dbServices;
   try {
     dbServices = await prisma.service.findMany({
       where,
@@ -184,25 +196,25 @@ async function getBrowseServices(params = {}) {
     const branch = (business?.branches || [])[0];
     const settings = (business?.settings && typeof business.settings === "object") ? business.settings : {};
 
-    const priceNum = Math.max(20, Math.round((svc.pricePaise || 5000) / 100));
+    const priceNum = typeof svc.pricePaise === "number" ? Math.round(svc.pricePaise / 100) : 0;
     const priceRange = getPriceTier(priceNum);
 
     const fullLocation = branch?.address?.street
       ? `${branch.address.street}${branch.address.city ? `, ${branch.address.city}` : ""}`
-      : (settings.address || "Downtown Central Road");
-    const city = branch?.address?.city || (fullLocation.includes("Bengaluru") ? "Bengaluru" : "Mumbai");
+      : (settings.address || branch?.address?.city || business?.name || "Registered Facility");
+    const city = branch?.address?.city || (fullLocation.includes("Bengaluru") ? "Bengaluru" : "");
 
     const assignedStaff = (svc.staffServices || [])
       .filter(({ staffProfile }) => staffProfile && staffProfile.isActive)
-      .map(({ staffProfile }) => staffProfile.displayName || "Attending Specialist");
+      .map(({ staffProfile }) => staffProfile.displayName || "Specialist");
 
     const hours = formatBranchOperatingHours(branch?.operatingHours) || settings.hours || "09:00 AM - 06:00 PM";
     const timing = hours;
-    const contact = branch?.phone && branch.phone !== "Not provided" ? branch.phone : (business?.phone || "+91 98000 12345");
+    const contact = branch?.phone && branch.phone !== "Not provided" ? branch.phone : (business?.phone || "Not provided");
     const image = settings.image || CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Clinics;
 
-    let reviewsCount = settings.reviewsCount || 110;
-    let rating = typeof settings.rating === "number" ? settings.rating : 4.9;
+    let reviewsCount = typeof settings.reviewsCount === "number" ? settings.reviewsCount : 0;
+    let rating = typeof settings.rating === "number" ? settings.rating : null;
 
     return {
       id: svc.id,
@@ -237,7 +249,7 @@ async function getBrowseServices(params = {}) {
       rating,
       reviewsCount,
       image,
-      specialists: assignedStaff.length > 0 ? assignedStaff : ["Verified Attending Specialist"],
+      specialists: assignedStaff,
       assignedStaff,
     };
   });
@@ -260,7 +272,15 @@ async function getBrowseServices(params = {}) {
   }
 
   if (params.priceRange && params.priceRange !== "All") {
-    services = services.filter((s) => s.priceRange === params.priceRange);
+    if (params.priceRange === "under-50" || params.priceRange === "₹") {
+      services = services.filter((s) => s.priceNumber < 50 || s.priceRange === "₹");
+    } else if (params.priceRange === "50-100" || params.priceRange === "₹₹") {
+      services = services.filter((s) => (s.priceNumber >= 50 && s.priceNumber <= 100) || s.priceRange === "₹₹");
+    } else if (params.priceRange === "above-100" || params.priceRange === "₹₹₹") {
+      services = services.filter((s) => s.priceNumber > 100 || s.priceRange === "₹₹₹");
+    } else {
+      services = services.filter((s) => s.priceRange === params.priceRange);
+    }
   }
 
   if (params.availability && params.availability !== "All") {
@@ -362,22 +382,22 @@ async function getBrowseServiceById(id) {
   const category = deriveCategoryFromBusiness(business);
   const branch = (business?.branches || [])[0];
   const settings = (business?.settings && typeof business.settings === "object") ? business.settings : {};
-  const priceNum = Math.max(20, Math.round((service.pricePaise || 5000) / 100));
+  const priceNum = typeof service.pricePaise === "number" ? Math.round(service.pricePaise / 100) : 0;
   const fullLocation = branch?.address?.street
     ? `${branch.address.street}${branch.address.city ? `, ${branch.address.city}` : ""}`
-    : (settings.address || "Downtown Central Road");
-  const city = branch?.address?.city || (fullLocation.includes("Bengaluru") ? "Bengaluru" : "Mumbai");
+    : (settings.address || branch?.address?.city || business?.name || "Registered Facility");
+  const city = branch?.address?.city || (fullLocation.includes("Bengaluru") ? "Bengaluru" : "");
 
   const assignedStaff = (service.staffServices || [])
     .filter(({ staffProfile }) => staffProfile && staffProfile.isActive)
     .map(({ staffProfile }) => ({
       id: staffProfile.id,
       name: staffProfile.displayName || staffProfile.user?.fullName || "Specialist",
-      designation: staffProfile.designation || "Attending Specialist",
+      designation: staffProfile.designation || "Specialist",
     }));
 
   const hours = formatBranchOperatingHours(branch?.operatingHours) || settings.hours || "09:00 AM - 06:00 PM";
-  const contact = branch?.phone && branch.phone !== "Not provided" ? branch.phone : (business?.phone || "+91 98000 12345");
+  const contact = branch?.phone && branch.phone !== "Not provided" ? branch.phone : (business?.phone || "Not provided");
 
   return {
     service: {
@@ -410,8 +430,8 @@ async function getBrowseServiceById(id) {
       availability: "Open Today",
       timing: hours,
       contact,
-      rating: typeof settings.rating === "number" ? settings.rating : 4.9,
-      reviewsCount: settings.reviewsCount || 110,
+      rating: typeof settings.rating === "number" ? settings.rating : null,
+      reviewsCount: typeof settings.reviewsCount === "number" ? settings.reviewsCount : 0,
       image: settings.image || CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Clinics,
       specialists: assignedStaff.map((s) => s.name),
       assignedStaff,
@@ -420,7 +440,7 @@ async function getBrowseServiceById(id) {
 }
 
 async function getBrowseBranches(params = {}) {
-  let dbBranches = [];
+  let dbBranches;
   try {
     dbBranches = await prisma.branch.findMany({
       where: {
@@ -457,12 +477,12 @@ async function getBrowseBranches(params = {}) {
     const settings = (business?.settings && typeof business.settings === "object") ? business.settings : {};
     const fullAddr = br.address?.street
       ? `${br.address.street}${br.address.city ? `, ${br.address.city}` : ""}`
-      : (settings.address || "Central Downtown Road");
-    const city = br.address?.city || (fullAddr.includes("Bengaluru") ? "Bengaluru" : "Mumbai");
+      : (settings.address || br.address?.city || business?.name || "Registered Facility");
+    const city = br.address?.city || (fullAddr.includes("Bengaluru") ? "Bengaluru" : "");
 
     const hours = formatBranchOperatingHours(br.operatingHours) || settings.hours || "09:00 AM - 06:00 PM";
     const availableServices = (business?.services || []).map((s) => s.name);
-    const contact = br.phone && br.phone !== "Not provided" ? br.phone : (business?.phone || "+91 98000 12345");
+    const contact = br.phone && br.phone !== "Not provided" ? br.phone : (business?.phone || "Not provided");
     const image = settings.image || CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Clinics;
 
     return {
@@ -482,12 +502,12 @@ async function getBrowseBranches(params = {}) {
       distanceMiles: 1.5,
       availability: computeBranchAvailability(br.operatingHours),
       priceRange: "₹₹",
-      rating: typeof settings.rating === "number" ? settings.rating : 4.9,
-      reviewsCount: settings.reviewsCount || 110,
+      rating: typeof settings.rating === "number" ? settings.rating : null,
+      reviewsCount: typeof settings.reviewsCount === "number" ? settings.reviewsCount : 0,
       description: settings.description || `${business?.name || "Verified provider"} branch facility connected to GlobeSlot infrastructure.`,
       image,
-      availableServices: availableServices.length > 0 ? availableServices : ["General Consultation", "Routine Follow-up"],
-      specialists: ["Verified Attending Specialist"],
+      availableServices,
+      specialists: [],
     };
   });
 
@@ -500,7 +520,7 @@ async function getBrowseBranches(params = {}) {
   }
 
   if (params.businessId) {
-    branches = branches.filter((b) => b.businessId === params.businessId);
+    branches = branches.filter((b) => b.businessId === params.businessId || b.id === params.businessId);
   }
 
   if (params.availability && params.availability !== "All") {
@@ -608,12 +628,12 @@ async function getBrowseBranchById(id) {
   const settings = (business?.settings && typeof business.settings === "object") ? business.settings : {};
   const fullAddr = br.address?.street
     ? `${br.address.street}${br.address.city ? `, ${br.address.city}` : ""}`
-    : (settings.address || "Central Downtown Road");
-  const city = br.address?.city || (fullAddr.includes("Bengaluru") ? "Bengaluru" : "Mumbai");
+    : (settings.address || br.address?.city || business?.name || "Registered Facility");
+  const city = br.address?.city || (fullAddr.includes("Bengaluru") ? "Bengaluru" : "");
 
   const hours = formatBranchOperatingHours(br.operatingHours) || settings.hours || "09:00 AM - 06:00 PM";
   const availableServices = (business?.services || []).map((s) => s.name);
-  const contact = br.phone && br.phone !== "Not provided" ? br.phone : (business?.phone || "+91 98000 12345");
+  const contact = br.phone && br.phone !== "Not provided" ? br.phone : (business?.phone || "Not provided");
   const image = settings.image || CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Clinics;
 
   const branchData = {
@@ -633,12 +653,12 @@ async function getBrowseBranchById(id) {
     distanceMiles: 1.5,
     availability: computeBranchAvailability(br.operatingHours),
     priceRange: "₹₹",
-    rating: typeof settings.rating === "number" ? settings.rating : 4.9,
-    reviewsCount: settings.reviewsCount || 110,
+    rating: typeof settings.rating === "number" ? settings.rating : null,
+    reviewsCount: typeof settings.reviewsCount === "number" ? settings.reviewsCount : 0,
     description: settings.description || `${business?.name || "Verified provider"} branch facility connected to GlobeSlot infrastructure.`,
     image,
-    availableServices: availableServices.length > 0 ? availableServices : ["General Consultation", "Routine Follow-up"],
-    specialists: ["Verified Attending Specialist"],
+    availableServices,
+    specialists: [],
     services: business?.services || [],
   };
 

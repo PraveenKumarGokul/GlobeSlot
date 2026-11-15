@@ -7,10 +7,27 @@ async function tenantContextMiddleware(req, res, next) {
     return next(error);
   }
 
-  const user = await prisma.user.findUnique({
+  const user = req.user?.dbUser || await prisma.user.findUnique({
     where: { id: req.user.id },
     include: {
       businessMember: {
+        include: {
+          business: {
+            select: {
+              id: true,
+              name: true,
+              type: true,
+              status: true,
+              email: true,
+              phone: true,
+              timezone: true,
+              createdAt: true,
+            },
+          },
+        },
+      },
+      staffProfiles: {
+        where: { isActive: true },
         include: {
           business: {
             select: {
@@ -46,7 +63,7 @@ async function tenantContextMiddleware(req, res, next) {
   let staffProfile = null;
 
   if (user.role === "STAFF") {
-    staffProfile = await prisma.staffProfile.findFirst({
+    staffProfile = user.staffProfiles?.find((p) => p.isActive) || await prisma.staffProfile.findFirst({
       where: { userId: user.id, isActive: true },
       include: {
         business: {

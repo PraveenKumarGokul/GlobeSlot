@@ -429,7 +429,7 @@ export default function HistoryPage() {
 
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-12">
+    <div className="customer-history mx-auto max-w-7xl space-y-6 pb-12">
       <div className="space-y-1">
         <PageHeader
           title="Payment History"
@@ -566,7 +566,7 @@ export default function HistoryPage() {
                       aria-selected={isActive}
                       onClick={() => setActiveStatusTab(tab)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                        isActive ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                        isActive ? 'status-tab-active bg-white text-blue-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       <span>{tab}</span>
@@ -768,7 +768,7 @@ export default function HistoryPage() {
 
 
       {selectedDetails && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-history-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">

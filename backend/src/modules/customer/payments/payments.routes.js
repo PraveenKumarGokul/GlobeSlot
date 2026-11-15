@@ -7,6 +7,8 @@ const router = Router();
 router.use(firebaseAuthMiddleware);
 
 router.get("/history", paymentsController.getPaymentHistory);
+router.post("/create-order", paymentsController.createOrder);
+router.post("/verify", paymentsController.verifyPayment);
 router.get("/:id", paymentsController.getPaymentById);
 router.post("/retry", paymentsController.retryPayment);
 router.post("/checkout", paymentsController.retryPayment);

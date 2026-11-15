@@ -70,9 +70,9 @@ export default function Sidebar({
         </Link>
         {isCollapsed && (
           <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center">
-            <div className="relative px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg shadow-xl whitespace-nowrap border border-slate-800">
+            <div className="app-sidebar-tooltip relative px-3 py-1.5 text-xs font-semibold rounded-lg shadow-xl whitespace-nowrap">
               {item.label}
-              <div className="absolute top-1/2 -left-1 -translate-y-1/2 w-2 h-2 bg-slate-900 rotate-45 border-l border-b border-slate-800" />
+              <div className="app-sidebar-tooltip-arrow absolute top-1/2 -left-1 -translate-y-1/2 w-2 h-2 rotate-45 border-l border-b" />
             </div>
           </div>
         )}
@@ -132,9 +132,9 @@ export default function Sidebar({
                 </Link>
                 {isCollapsed && (
                   <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center">
-                    <div className="relative px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg shadow-xl whitespace-nowrap border border-slate-800">
+                    <div className="app-sidebar-tooltip relative px-3 py-1.5 text-xs font-semibold rounded-lg shadow-xl whitespace-nowrap">
                       {item.label}
-                      <div className="absolute top-1/2 -left-1 -translate-y-1/2 w-2 h-2 bg-slate-900 rotate-45 border-l border-b border-slate-800" />
+                      <div className="app-sidebar-tooltip-arrow absolute top-1/2 -left-1 -translate-y-1/2 w-2 h-2 rotate-45 border-l border-b" />
                     </div>
                   </div>
                 )}
@@ -159,7 +159,7 @@ export default function Sidebar({
             </button>
             {isCollapsed && (
               <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                <span className="whitespace-nowrap rounded-lg border border-[#603149] bg-[#190D14] px-3 py-1.5 text-xs font-semibold text-[#FCE7F0] shadow-xl">Expand menu</span>
+                <span className="app-sidebar-tooltip whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold shadow-xl">Expand menu</span>
               </div>
             )}
           </div>

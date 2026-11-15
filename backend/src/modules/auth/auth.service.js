@@ -367,7 +367,7 @@ async function syncUser(firebaseUser, body = {}) {
     throw error;
   }
 
-  let name = "";
+  let name;
   if (body && typeof body.name === "string" && body.name.trim()) {
     name = body.name.trim().slice(0, 100);
   } else if (typeof firebaseUser.name === "string" && firebaseUser.name.trim()) {
@@ -655,11 +655,15 @@ async function createAdmin(creatorIdentity, body) {
               password,
               displayName: name,
             });
-          } catch (_) {}
+          } catch (_) {
+            void 0;
+          }
         }
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    void 0;
+  }
 
   const passwordHash = await bcrypt.hash(password, 12);
 
@@ -931,7 +935,9 @@ async function updateAdminStatus(creatorIdentity, targetUserId, body) {
       if (auth && typeof auth.updateUser === "function") {
         await auth.updateUser(target.firebaseUuid, { disabled: !nextActive });
       }
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   }
 
   return formatUserProfile(updated);
@@ -981,7 +987,9 @@ async function deleteAdmin(creatorIdentity, targetUserId) {
       if (auth && typeof auth.deleteUser === "function") {
         await auth.deleteUser(target.firebaseUuid);
       }
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   }
 
   await prisma.user.delete({

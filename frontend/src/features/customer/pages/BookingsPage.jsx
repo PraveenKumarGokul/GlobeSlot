@@ -543,7 +543,7 @@ export default function BookingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-12">
+    <div className="customer-bookings mx-auto max-w-7xl space-y-6 pb-12">
       <div className="space-y-1">
         <PageHeader
           title={isReviewsMode ? "My Reviews & Ratings" : "My Appointments"}
@@ -747,7 +747,7 @@ export default function BookingsPage() {
                       aria-selected={isActive}
                       onClick={() => setActiveStatusFilter(st)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                        isActive ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                        isActive ? 'status-tab-active bg-white text-blue-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       <span>{st}</span>
@@ -1017,7 +1017,7 @@ export default function BookingsPage() {
       )}
 
       {selectedDetails && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-bookings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -1092,12 +1092,6 @@ export default function BookingsPage() {
                 <span className="text-slate-500">Total Price & Payment:</span>
                 <span className="font-bold text-slate-900">{selectedDetails.price} • {selectedDetails.paymentStatus}</span>
               </div>
-              {selectedDetails.notes && (
-                <div className="pt-2 border-t border-slate-100">
-                  <span className="text-xs text-slate-400 block mb-1">Appointment Notes:</span>
-                  <p className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">{selectedDetails.notes}</p>
-                </div>
-              )}
               {Array.isArray(selectedDetails.statusHistory) && selectedDetails.statusHistory.length > 0 && (
                 <div className="pt-2 border-t border-slate-100">
                   <span className="text-xs text-slate-400 block mb-1">Status History:</span>
@@ -1134,7 +1128,7 @@ export default function BookingsPage() {
       )}
 
       {rescheduleItem && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-bookings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -1232,7 +1226,7 @@ export default function BookingsPage() {
       )}
 
       {cancelItem && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-bookings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -1288,7 +1282,7 @@ export default function BookingsPage() {
       )}
 
       {reviewModalItem && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-bookings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <form onSubmit={handleSubmitReview} className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">

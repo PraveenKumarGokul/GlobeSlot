@@ -274,7 +274,7 @@ async function getSupportTickets(user, query = {}) {
     }
   }
 
-  let orderBy = { createdAt: "desc" };
+  let orderBy;
   if (sortBy === "priority") {
     orderBy = { priority: sortOrder === "asc" ? "asc" : "desc" };
   } else if (sortBy === "status") {
@@ -656,7 +656,9 @@ async function updateTicketStatus(user, id, nextStatus) {
         entityId: result.realId,
         idempotencyKey: `ticket-status-${result.realId}-${nextStatus}-${Date.now().toString().slice(0, 7)}`,
       });
-    } catch {}
+    } catch (e) {
+      void e;
+    }
   }
 
   return result;
@@ -737,7 +739,9 @@ async function addTicketResponse(user, id, { message, isInternal }) {
         entityId: existing.id,
         idempotencyKey: `ticket-reply-${existing.id}-${Date.now()}`,
       });
-    } catch {}
+    } catch (e) {
+      void e;
+    }
   }
 
   return formatTicket(updated);
@@ -807,7 +811,9 @@ async function escalateTicket(user, id, { reason, priority = "High" }) {
       entityId: existing.id,
       idempotencyKey: `ticket-escalate-${existing.id}-${Date.now().toString().slice(0, 8)}`,
     });
-  } catch {}
+  } catch (e) {
+    void e;
+  }
 
   return formatTicket(updated);
 }

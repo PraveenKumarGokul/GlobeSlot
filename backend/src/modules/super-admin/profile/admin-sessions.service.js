@@ -3,6 +3,8 @@ const prisma = require("../../../lib/prisma");
 
 const SESSION_TOUCH_INTERVAL_MS = 60_000;
 const ACTIVE_SESSION_WINDOW_MS = 15 * 60_000;
+const SESSION_CACHE_TTL_MS = 30_000;
+const sessionCache = new Map();
 
 function getSessionKey(identity = {}) {
   const uid = identity.uid || identity.firebaseUuid || identity.id || identity.email || "";
@@ -38,12 +40,24 @@ async function recordAdminSession(user, identity, req) {
   if (!user?.id || !["ADMIN", "SUPER_ADMIN"].includes(user.role)) return null;
 
   const sessionKey = getSessionKey(identity);
-  const uniqueWhere = { userId_sessionKey: { userId: user.id, sessionKey } };
+  const cacheKey = `${user.id}:${sessionKey}`;
   const now = new Date();
+  const cached = sessionCache.get(cacheKey);
+
+  if (cached && now.getTime() - cached.cachedAt < SESSION_CACHE_TTL_MS) {
+    if (cached.revoked) return { revoked: true, session: cached.session };
+    return { revoked: false, session: cached.session };
+  }
+
+  const uniqueWhere = { userId_sessionKey: { userId: user.id, sessionKey } };
   const existing = await prisma.adminSession.findUnique({ where: uniqueWhere });
 
-  if (existing?.revokedAt) return { revoked: true, session: existing };
+  if (existing?.revokedAt) {
+    sessionCache.set(cacheKey, { revoked: true, cachedAt: now.getTime(), session: existing });
+    return { revoked: true, session: existing };
+  }
   if (existing && now.getTime() - existing.lastActiveAt.getTime() < SESSION_TOUCH_INTERVAL_MS) {
+    sessionCache.set(cacheKey, { revoked: false, cachedAt: now.getTime(), session: existing });
     return { revoked: false, session: existing };
   }
 
@@ -66,6 +80,14 @@ async function recordAdminSession(user, identity, req) {
         },
         update: sessionData,
       });
+
+  sessionCache.set(cacheKey, { revoked: false, cachedAt: now.getTime(), session });
+  if (sessionCache.size > 2000) {
+    const cutoff = now.getTime() - 60_000;
+    for (const [k, v] of sessionCache.entries()) {
+      if (v.cachedAt < cutoff) sessionCache.delete(k);
+    }
+  }
 
   return { revoked: false, session };
 }
@@ -123,6 +145,7 @@ async function revokeAdminSession(userId, sessionId, currentIdentity) {
       where: { id: session.id },
       data: { revokedAt: new Date() },
     });
+    sessionCache.clear();
   }
 
   return { id: session.id, status: "Ended" };

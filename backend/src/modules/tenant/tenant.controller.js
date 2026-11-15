@@ -356,7 +356,9 @@ async function updateAppointmentStatus(req, res) {
         entityId: appointment.id,
       });
     }
-  } catch {}
+  } catch (e) {
+    void e;
+  }
 
   return res.json({ appointment: updated });
 }

@@ -32,7 +32,7 @@ async function resolveCustomerContext(req) {
   const userId = req.user?.id;
   const userEmail = req.user?.email ? req.user.email.toLowerCase() : "";
 
-  let customerRecords = [];
+  let customerRecords;
   try {
     customerRecords = await prisma.customer.findMany({
       where: {

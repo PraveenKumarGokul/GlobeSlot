@@ -625,7 +625,7 @@ async function rescheduleStaffAppointment(req, appointmentId, rescheduleData) {
       }
     }
 
-    newStart = new Date(Date.UTC(year, month - 1, day, hour, minute, 0));
+    newStart = new Date(year, month - 1, day, hour, minute, 0);
     newEnd = new Date(newStart.getTime() + durationMinutes * 60000);
   } else {
     throw badRequest("Valid reschedule date and time are required.");

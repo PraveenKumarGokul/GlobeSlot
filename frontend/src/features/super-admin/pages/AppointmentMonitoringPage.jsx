@@ -9,8 +9,8 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
+  Check,
   Building2,
-  X,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -209,7 +209,7 @@ export default function AppointmentMonitoringPage() {
     const rows = filteredAppointments
       .map(
         (a) =>
-          `"${a.id}","${a.tenantName}","${a.customerName}","${a.customerEmail}","${a.staffName}","${a.serviceName}","${a.time}","${a.amount}","${a.status}"`
+          `"${a.id}","${a.tenantName}","${a.customerName}","${a.customerEmail}","${a.staffName}","${a.serviceName}","${a.time}","₹${a.amount}","${a.status}"`
       )
       .join("\n");
     const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
@@ -370,13 +370,12 @@ export default function AppointmentMonitoringPage() {
                 <th className="px-5 py-3.5">Staff &amp; Service</th>
                 <th className="px-5 py-3.5 whitespace-nowrap">Schedule</th>
                 <th className="px-5 py-3.5 text-center">Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 <tr>
-                  <td colSpan="7" className="px-5 py-14 text-center">
+                  <td colSpan="6" className="px-5 py-14 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 text-xs text-slate-400">
                       <Loader2 className="w-6 h-6 text-brand-600 animate-spin" />
                       <span>Loading real-time appointment records...</span>
@@ -385,7 +384,7 @@ export default function AppointmentMonitoringPage() {
                 </tr>
               ) : paginatedAppointments.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-5 py-14 text-center">
+                  <td colSpan="6" className="px-5 py-14 text-center">
                     <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
                       <CalendarDays className="w-8 h-8 text-slate-300 mb-2" />
                       <h4 className="text-sm font-bold text-slate-800">No appointments found</h4>
@@ -395,7 +394,7 @@ export default function AppointmentMonitoringPage() {
                 </tr>
               ) : (
                 paginatedAppointments.map((apt) => (
-                  <tr key={apt.uuid || apt.id} className="hover:bg-slate-50/60 transition-colors">
+                  <tr key={apt.uuid || apt.id} onClick={() => setSelectedAppointment(apt)} className="cursor-pointer hover:bg-slate-50/60 transition-colors">
                     <td className="px-5 py-3.5 font-semibold text-slate-800">{apt.id}</td>
 
                     <td className="px-5 py-3.5">
@@ -427,7 +426,7 @@ export default function AppointmentMonitoringPage() {
                           <div className="flex flex-col">
                             <span className="font-medium text-slate-800 whitespace-nowrap">{dayText}</span>
                             {timeText && <span className="text-xs text-slate-500 font-medium whitespace-nowrap">{timeText}</span>}
-                            <span className="text-[11px] text-slate-400 whitespace-nowrap">{apt.amount}</span>
+                            <span className="text-[11px] text-slate-400 whitespace-nowrap">₹{Number(apt.amount || 0).toLocaleString("en-IN")}</span>
                           </div>
                         );
                       })()}
@@ -447,16 +446,6 @@ export default function AppointmentMonitoringPage() {
                       >
                         {apt.status}
                       </span>
-                    </td>
-
-                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedAppointment(apt)}
-                        className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
-                      >
-                        Details
-                      </button>
                     </td>
                   </tr>
                 ))
@@ -502,17 +491,11 @@ export default function AppointmentMonitoringPage() {
       {selectedAppointment && (
         <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="pb-3 border-b border-slate-100">
               <div>
                 <h3 className="font-bold text-slate-900 text-base">{selectedAppointment.id}</h3>
                 <p className="text-xs text-slate-400">{selectedAppointment.serviceName}</p>
               </div>
-              <button
-                onClick={() => setSelectedAppointment(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
             </div>
 
             <div className="space-y-3 text-xs">
@@ -536,7 +519,7 @@ export default function AppointmentMonitoringPage() {
                 <div className="flex justify-between">
                   <span className="text-slate-400">Duration &amp; Fee:</span>
                   <span className="font-semibold text-slate-800">
-                    {selectedAppointment.duration} &bull; {selectedAppointment.amount}
+                    {selectedAppointment.duration} &bull; ₹{Number(selectedAppointment.amount || 0).toLocaleString("en-IN")}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -564,8 +547,9 @@ export default function AppointmentMonitoringPage() {
                         "COMPLETED"
                       )
                     }
-                    className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors"
                   >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
                     Complete
                   </button>
                 )}
@@ -579,8 +563,9 @@ export default function AppointmentMonitoringPage() {
                         "CONFIRMED"
                       )
                     }
-                    className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors"
                   >
+                    <Check className="w-3.5 h-3.5" />
                     Confirm
                   </button>
                 )}
@@ -591,8 +576,9 @@ export default function AppointmentMonitoringPage() {
                     onClick={() =>
                       handleCancelAppointment(selectedAppointment.uuid || selectedAppointment.id)
                     }
-                    className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors"
                   >
+                    <XCircle className="w-3.5 h-3.5" />
                     Cancel
                   </button>
                 )}

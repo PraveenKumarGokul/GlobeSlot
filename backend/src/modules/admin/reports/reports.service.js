@@ -189,6 +189,9 @@ async function getAnalyticsData(user, query = {}) {
 
   const rangeKey = query.period || "30d";
   const { currentStart, currentEnd, prevStart, prevEnd } = getDateRangeBoundaries(rangeKey);
+  const now = new Date();
+  const tenMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 9, 1);
+  const earliestDate = rangeKey === "all" ? undefined : new Date(Math.min(prevStart.getTime(), tenMonthsAgo.getTime()));
 
   const businessWhere = {};
   if (effectiveBusinessIds !== null) {
@@ -208,21 +211,34 @@ async function getAnalyticsData(user, query = {}) {
       }),
       prisma.business.findMany({
         where: businessWhere,
-        include: {
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          status: true,
+          createdAt: true,
           subscriptions: {
-            include: {
-              plan: true,
-              payments: {
-                where: { status: "PAID" }
-              }
+            take: 1,
+            orderBy: { currentPeriodEnd: "desc" },
+            select: {
+              id: true,
+              plan: {
+                select: {
+                  name: true,
+                  pricePaise: true,
+                  billingInterval: true,
+                },
+              },
             },
-            orderBy: { currentPeriodEnd: "desc" }
-          }
+          },
         },
         orderBy: { createdAt: "asc" }
       }),
       prisma.appointment.findMany({
-        where: effectiveBusinessIds !== null ? { businessId: { in: effectiveBusinessIds } } : undefined,
+        where: {
+          ...(effectiveBusinessIds !== null ? { businessId: { in: effectiveBusinessIds } } : {}),
+          ...(earliestDate ? { startTime: { gte: earliestDate } } : {}),
+        },
         select: {
           id: true,
           businessId: true,
@@ -234,7 +250,8 @@ async function getAnalyticsData(user, query = {}) {
       prisma.subscriptionPayment.findMany({
         where: {
           status: { in: ["PAID", "REFUNDED"] },
-          subscription: effectiveBusinessIds !== null ? { businessId: { in: effectiveBusinessIds } } : undefined
+          ...(effectiveBusinessIds !== null ? { subscription: { businessId: { in: effectiveBusinessIds } } } : {}),
+          ...(earliestDate ? { paidAt: { gte: earliestDate } } : {}),
         },
         select: {
           id: true,
@@ -247,7 +264,8 @@ async function getAnalyticsData(user, query = {}) {
       prisma.appointmentPayment.findMany({
         where: {
           status: { in: ["PAID", "REFUNDED"] },
-          appointment: effectiveBusinessIds !== null ? { businessId: { in: effectiveBusinessIds } } : undefined
+          ...(effectiveBusinessIds !== null ? { appointment: { businessId: { in: effectiveBusinessIds } } } : {}),
+          ...(earliestDate ? { paidAt: { gte: earliestDate } } : {}),
         },
         select: {
           id: true,
@@ -395,7 +413,6 @@ async function getAnalyticsData(user, query = {}) {
     };
   });
 
-  const now = new Date();
   const currentMonthIdx = now.getMonth();
   const monthNames = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun",

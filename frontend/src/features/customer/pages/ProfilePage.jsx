@@ -33,6 +33,7 @@ import {
   Smartphone,
   Mail,
   Calendar,
+  Activity,
   Paperclip,
   Clock,
   Headphones,
@@ -303,6 +304,12 @@ function initials(user) {
   const name = displayName(user).trim()
   if (!name) return 'U'
   return name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
+}
+
+function formatAccountDate(value) {
+  const date = new Date(value)
+  if (!value || Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 function Detail({ icon: Icon, label, value }) {
@@ -1077,7 +1084,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className={`mx-auto ${isAddressesMode || isSettingsMode || isSupportMode ? 'max-w-7xl' : 'max-w-5xl'} space-y-6 pb-12`}>
+    <div className={`${isSupportMode ? '' : 'customer-profile'} mx-auto ${isAddressesMode || isSettingsMode || isSupportMode ? 'max-w-7xl' : 'max-w-5xl'} space-y-6 pb-12`}>
       <div className="space-y-1">
         <PageHeader
           title={
@@ -2186,16 +2193,16 @@ export default function ProfilePage() {
         </section>
       ) : (
         <>
-          <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 p-6 text-white shadow-md shadow-blue-900/10 sm:p-8">
+          <section className="profile-hero relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 dark:from-[#472337] dark:to-[#2B1922] dark:border dark:border-[#472B39] p-6 text-white shadow-md shadow-blue-900/10 sm:p-8">
             <div aria-hidden="true" className="absolute -right-12 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
               <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-2xl font-bold shadow-inner">
                 {initials(user)}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-blue-100">Account Profile</p>
+                <p className="text-sm font-medium text-blue-100 dark:text-[#D2AFC1]">Account Profile</p>
                 <h2 className="mt-1 truncate text-2xl font-bold tracking-tight">{name || 'Alex Morgan'}</h2>
-                <p className="mt-1 truncate text-sm text-blue-100">{user?.email || 'alex.morgan@example.com'}</p>
+                <p className="mt-1 truncate text-sm text-blue-100 dark:text-[#D2AFC1]">{user?.email || 'alex.morgan@example.com'}</p>
               </div>
               <div className="sm:ml-auto flex items-center gap-2">
                 <button
@@ -2224,6 +2231,13 @@ export default function ProfilePage() {
                 <Detail icon={AtSign} label="Email address" value={user?.email || 'alex.morgan@example.com'} />
                 <Detail icon={Phone} label="Phone number" value={user?.phone || '+91 98765 43210'} />
                 <Detail icon={BadgeCheck} label="Account role" value={role} />
+                <Detail icon={Calendar} label="Member since" value={formatAccountDate(user?.createdAt)} />
+                <Detail
+                  icon={Activity}
+                  label="Account status"
+                  value={user && user.isActive === false ? 'Inactive' : 'Active'}
+                />
+                <Detail icon={Clock} label="Last updated" value={formatAccountDate(user?.updatedAt)} />
                 {accountId && <Detail icon={Fingerprint} label="Account ID" value={accountId} />}
               </div>
             </article>
@@ -2252,7 +2266,7 @@ export default function ProfilePage() {
       )}
 
       {isAddressModalOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <form onSubmit={handleSaveAddress} className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
@@ -2445,7 +2459,7 @@ export default function ProfilePage() {
       )}
 
       {addressToDelete && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
@@ -2498,7 +2512,7 @@ export default function ProfilePage() {
       )}
 
       {isEditProfileOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <form onSubmit={handleSaveProfileChanges} className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-base">Edit Account Information</h3>
@@ -2868,7 +2882,7 @@ export default function ProfilePage() {
       )}
 
       {isDeactivateModalOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
@@ -2922,7 +2936,7 @@ export default function ProfilePage() {
       )}
 
       {isDeleteAccountModalOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">

@@ -9,6 +9,7 @@ import {
   Building2,
   CreditCard,
   TrendingUp,
+  TrendingDown,
   RotateCcw,
   Loader2,
   ChevronLeft,
@@ -22,286 +23,6 @@ import {
 import {
   tenantService,
 } from "../../../services/index.js";
-
-const ANALYTICS_TENANT_OPTIONS = [
-  { value: "ALL", label: "All Tenants" },
-  { value: "TEN-8841", label: "Wellness Health" },
-  { value: "TEN-8835", label: "Studio North" },
-  { value: "TEN-8828", label: "Horizon Dental" },
-  { value: "TEN-8812", label: "Atlas Consulting" },
-  { value: "TEN-8804", label: "Bloom Wellness" },
-  { value: "TEN-8796", label: "Apex Legal Solutions" },
-  { value: "TEN-8781", label: "Nimbus Cloud Systems" },
-  { value: "TEN-8765", label: "Pinecrest Veterinary" },
-  { value: "TEN-8742", label: "Metro Transit Alliance" },
-  { value: "TEN-8720", label: "Nova Biolabs" },
-];
-
-const ANALYTICS_MONTHS = [
-  {
-    month: "Jan",
-    revenue: 78500,
-    appointments: 16200,
-    completed: 14904,
-    pending: 810,
-    cancelled: 324,
-    rejected: 162,
-    newTenants: 12,
-    activeTenants: 104,
-  },
-  {
-    month: "Feb",
-    revenue: 82400,
-    appointments: 17400,
-    completed: 16008,
-    pending: 870,
-    cancelled: 348,
-    rejected: 174,
-    newTenants: 10,
-    activeTenants: 109,
-  },
-  {
-    month: "Mar",
-    revenue: 89100,
-    appointments: 19800,
-    completed: 18414,
-    pending: 990,
-    cancelled: 277,
-    rejected: 119,
-    newTenants: 14,
-    activeTenants: 114,
-  },
-  {
-    month: "Apr",
-    revenue: 94600,
-    appointments: 21100,
-    completed: 19623,
-    pending: 1055,
-    cancelled: 295,
-    rejected: 127,
-    newTenants: 9,
-    activeTenants: 118,
-  },
-  {
-    month: "May",
-    revenue: 98900,
-    appointments: 22600,
-    completed: 21018,
-    pending: 1130,
-    cancelled: 316,
-    rejected: 136,
-    newTenants: 11,
-    activeTenants: 122,
-  },
-  {
-    month: "Jun",
-    revenue: 105200,
-    appointments: 23900,
-    completed: 22227,
-    pending: 1195,
-    cancelled: 335,
-    rejected: 143,
-    newTenants: 13,
-    activeTenants: 127,
-  },
-  {
-    month: "Jul",
-    revenue: 111400,
-    appointments: 25100,
-    completed: 23343,
-    pending: 1255,
-    cancelled: 351,
-    rejected: 151,
-    newTenants: 10,
-    activeTenants: 131,
-  },
-  {
-    month: "Aug",
-    revenue: 118900,
-    appointments: 26400,
-    completed: 24552,
-    pending: 1320,
-    cancelled: 370,
-    rejected: 158,
-    newTenants: 12,
-    activeTenants: 136,
-  },
-  {
-    month: "Sep",
-    revenue: 123800,
-    appointments: 27200,
-    completed: 25296,
-    pending: 1360,
-    cancelled: 381,
-    rejected: 163,
-    newTenants: 8,
-    activeTenants: 139,
-  },
-  {
-    month: "Oct",
-    revenue: 128450,
-    appointments: 28490,
-    completed: 26495,
-    pending: 1425,
-    cancelled: 399,
-    rejected: 171,
-    newTenants: 11,
-    activeTenants: 142,
-  },
-];
-
-const ANALYTICS_TENANTS_DATA = [
-  {
-    id: "TEN-8841",
-    name: "Wellness Health",
-    domain: "wellnesshealth.globeslot.io",
-    category: "Healthcare & Medical",
-    plan: "Enterprise",
-    appointments: 4820,
-    completed: 4434,
-    pending: 241,
-    cancelled: 96,
-    rejected: 49,
-    completionRate: 92.0,
-    revenue: 499,
-    status: "Active",
-  },
-  {
-    id: "TEN-8835",
-    name: "Studio North",
-    domain: "studionorth.globeslot.io",
-    category: "Design & Architecture",
-    plan: "Pro",
-    appointments: 2150,
-    completed: 1978,
-    pending: 108,
-    cancelled: 43,
-    rejected: 21,
-    completionRate: 92.0,
-    revenue: 149,
-    status: "Active",
-  },
-  {
-    id: "TEN-8828",
-    name: "Horizon Dental",
-    domain: "horizondental.globeslot.io",
-    category: "Dental Specialists",
-    plan: "Pro",
-    appointments: 3410,
-    completed: 3205,
-    pending: 136,
-    cancelled: 48,
-    rejected: 21,
-    completionRate: 94.0,
-    revenue: 149,
-    status: "Pending",
-  },
-  {
-    id: "TEN-8812",
-    name: "Atlas Consulting",
-    domain: "atlasconsulting.globeslot.io",
-    category: "Management Consulting",
-    plan: "Enterprise",
-    appointments: 5120,
-    completed: 4812,
-    pending: 180,
-    cancelled: 82,
-    rejected: 46,
-    completionRate: 94.0,
-    revenue: 499,
-    status: "Suspended",
-  },
-  {
-    id: "TEN-8804",
-    name: "Bloom Wellness",
-    domain: "bloomwellness.globeslot.io",
-    category: "Health & Fitness",
-    plan: "Starter",
-    appointments: 1280,
-    completed: 1152,
-    pending: 78,
-    cancelled: 32,
-    rejected: 18,
-    completionRate: 90.0,
-    revenue: 49,
-    status: "Active",
-  },
-  {
-    id: "TEN-8796",
-    name: "Apex Legal Solutions",
-    domain: "apexlegal.globeslot.io",
-    category: "Legal & Compliance",
-    plan: "Enterprise",
-    appointments: 4390,
-    completed: 4126,
-    pending: 164,
-    cancelled: 65,
-    rejected: 35,
-    completionRate: 94.0,
-    revenue: 499,
-    status: "Active",
-  },
-  {
-    id: "TEN-8781",
-    name: "Nimbus Cloud Systems",
-    domain: "nimbus.globeslot.io",
-    category: "Technology & Software",
-    plan: "Enterprise",
-    appointments: 6240,
-    completed: 5928,
-    pending: 195,
-    cancelled: 75,
-    rejected: 42,
-    completionRate: 95.0,
-    revenue: 499,
-    status: "Active",
-  },
-  {
-    id: "TEN-8765",
-    name: "Pinecrest Veterinary",
-    domain: "pinecrestvet.globeslot.io",
-    category: "Veterinary Medicine",
-    plan: "Pro",
-    appointments: 2890,
-    completed: 2658,
-    pending: 142,
-    cancelled: 58,
-    rejected: 32,
-    completionRate: 92.0,
-    revenue: 149,
-    status: "Active",
-  },
-  {
-    id: "TEN-8742",
-    name: "Metro Transit Alliance",
-    domain: "metrotransit.globeslot.io",
-    category: "Logistics & Transport",
-    plan: "Enterprise",
-    appointments: 3750,
-    completed: 3487,
-    pending: 162,
-    cancelled: 68,
-    rejected: 33,
-    completionRate: 93.0,
-    revenue: 499,
-    status: "Active",
-  },
-  {
-    id: "TEN-8720",
-    name: "Nova Biolabs",
-    domain: "novabiolabs.globeslot.io",
-    category: "Biotechnology",
-    plan: "Enterprise",
-    appointments: 4440,
-    completed: 4173,
-    pending: 172,
-    cancelled: 62,
-    rejected: 33,
-    completionRate: 94.0,
-    revenue: 499,
-    status: "Active",
-  },
-];
 
 const ANALYTICS_PERIOD_OPTIONS = [
   { value: "7d", label: "Last 7 Days" },
@@ -459,7 +180,7 @@ export default function ReportsPage() {
       "Plan Tier",
       "Appointments",
       "Completion Rate (%)",
-      "Monthly Revenue ($)",
+      "Monthly Revenue (INR ₹)",
       "Status",
     ];
     const rows = filteredTenants.map((t) => [
@@ -491,17 +212,6 @@ export default function ReportsPage() {
     document.body.removeChild(link);
     triggerAnalyticsToast("Analytics report exported successfully as CSV!");
   };
-
-  const periodMultiplier =
-    analyticsPeriod === "7d"
-      ? 0.23
-      : analyticsPeriod === "30d"
-        ? 1.0
-        : analyticsPeriod === "90d"
-          ? 2.85
-          : analyticsPeriod === "ytd"
-            ? 8.6
-            : 10.0;
 
   const filteredTenants = backendTenants.filter((item) => {
     const q = analyticsSearchQuery.trim().toLowerCase();
@@ -560,34 +270,31 @@ export default function ReportsPage() {
     setAnalyticsTablePage(1);
   };
 
-  const totalFilteredAppointments = Math.round(
-    filteredTenants.reduce((sum, t) => sum + t.appointments, 0) *
-      periodMultiplier,
+  // Tenant rows are already period-scoped real data from the backend, so plain
+  // sums are the true totals for the current filters.
+  const totalFilteredAppointments = filteredTenants.reduce(
+    (sum, t) => sum + t.appointments,
+    0,
   );
-  const totalFilteredCompleted = Math.round(
-    filteredTenants.reduce((sum, t) => sum + t.completed, 0) * periodMultiplier,
+  const totalFilteredCompleted = filteredTenants.reduce(
+    (sum, t) => sum + t.completed,
+    0,
   );
-  const totalFilteredPending = Math.round(
-    filteredTenants.reduce((sum, t) => sum + t.pending, 0) * periodMultiplier,
+  const totalFilteredPending = filteredTenants.reduce(
+    (sum, t) => sum + t.pending,
+    0,
   );
-  const totalFilteredCancelled = Math.round(
-    filteredTenants.reduce((sum, t) => sum + t.cancelled, 0) * periodMultiplier,
+  const totalFilteredCancelled = filteredTenants.reduce(
+    (sum, t) => sum + t.cancelled,
+    0,
   );
-  const totalFilteredRejected = Math.round(
-    filteredTenants.reduce((sum, t) => sum + t.rejected, 0) * periodMultiplier,
+  const totalFilteredRejected = filteredTenants.reduce(
+    (sum, t) => sum + t.rejected,
+    0,
   );
-  const totalFilteredRevenue = Math.round(
-    filteredTenants.reduce((sum, t) => sum + t.revenue, 0) *
-      (analyticsPeriod === "7d"
-        ? 0.25
-        : analyticsPeriod === "90d"
-          ? 3
-          : analyticsPeriod === "ytd"
-            ? 10
-            : 1) *
-      (analyticsTenantFilter === "ALL" && analyticsCategoryFilter === "ALL"
-        ? 257.4
-        : 1),
+  const totalFilteredRevenue = filteredTenants.reduce(
+    (sum, t) => sum + (t.periodRevenue || 0),
+    0,
   );
 
   const activeTenantsCount = filteredTenants.filter(
@@ -595,18 +302,30 @@ export default function ReportsPage() {
   ).length;
   const isSingleTenant = analyticsTenantFilter !== "ALL";
 
+  const trendOf = (key) => {
+    const pct = backendMetrics?.trends?.[key];
+    if (pct == null) return { trend: "—", trendType: "neutral" };
+    return {
+      trend: `${pct >= 0 ? "+" : ""}${pct}%`,
+      trendType: pct >= 0 ? "positive" : "negative",
+    };
+  };
+  const operationalRateLabel =
+    backendMetrics?.operationalRate != null
+      ? `${backendMetrics.operationalRate}% operational rate`
+      : "Operational status";
+
   const summaryMetrics = [
     {
       label: "Total Registered Tenants",
       value: isSingleTenant
         ? "1"
         : analyticsCategoryFilter !== "ALL"
-          ? filteredTenants.length.toString()
+          ? filteredTenants.length.toLocaleString()
           : backendMetrics?.registeredTenants != null
-            ? backendMetrics.registeredTenants.toString()
-            : "142",
-      trend: "+12.5%",
-      trendType: "positive",
+            ? backendMetrics.registeredTenants.toLocaleString()
+            : "—",
+      ...trendOf("registeredTenants"),
       period: "vs previous period",
       icon: Building2,
       iconBg: "bg-blue-50 text-blue-600",
@@ -621,13 +340,12 @@ export default function ReportsPage() {
           ? "1"
           : "0"
         : analyticsCategoryFilter !== "ALL"
-          ? activeTenantsCount.toString()
+          ? activeTenantsCount.toLocaleString()
           : backendMetrics?.activeTenants != null
-            ? backendMetrics.activeTenants.toString()
-            : "126",
-      trend: "+8.4%",
-      trendType: "positive",
-      period: isSingleTenant ? "Operational status" : "88.7% operational rate",
+            ? backendMetrics.activeTenants.toLocaleString()
+            : "—",
+      ...trendOf("activeTenants"),
+      period: isSingleTenant ? "Operational status" : operationalRateLabel,
       icon: Activity,
       iconBg: "bg-emerald-50 text-emerald-600",
       description: "Currently active organizations",
@@ -635,8 +353,7 @@ export default function ReportsPage() {
     {
       label: "Total Appointments",
       value: totalFilteredAppointments.toLocaleString(),
-      trend: "+19.2%",
-      trendType: "positive",
+      ...trendOf("appointments"),
       period: "vs previous period",
       icon: Calendar,
       iconBg: "bg-indigo-50 text-indigo-600",
@@ -644,35 +361,20 @@ export default function ReportsPage() {
     },
     {
       label: "Total Revenue",
-      value: `$${totalFilteredRevenue.toLocaleString()}`,
-      trend: "+16.8%",
-      trendType: "positive",
-      period: "MRR + Annualized ARR",
+      value: `₹${totalFilteredRevenue.toLocaleString()}`,
+      ...trendOf("revenue"),
+      period: "Paid subscription payments",
       icon: CreditCard,
       iconBg: "bg-purple-50 text-purple-600",
       description: "Platform subscription billing",
     },
   ];
 
-  const appointmentsMax = 32000;
-  const revenueMax = 145000;
+  // Bar heights scale against the real monthly peak from the database.
+  const appointmentsMax = Math.max(1, ...backendMonths.map((m) => m.appointments));
+  const revenueMax = Math.max(1, ...backendMonths.map((m) => m.revenue));
 
-  const dynamicChartData = backendMonths.map((m) => {
-    const ratio =
-      totalFilteredAppointments > 0 ? totalFilteredAppointments / 28490 : 1;
-    const revRatio =
-      totalFilteredRevenue > 0 ? totalFilteredRevenue / 128450 : 1;
-
-    return {
-      ...m,
-      appointments: Math.max(10, Math.round(m.appointments * ratio)),
-      completed: Math.max(8, Math.round(m.completed * ratio)),
-      pending: Math.max(1, Math.round(m.pending * ratio)),
-      cancelled: Math.max(1, Math.round(m.cancelled * ratio)),
-      rejected: Math.max(1, Math.round(m.rejected * ratio)),
-      revenue: Math.max(100, Math.round(m.revenue * revRatio)),
-    };
-  });
+  const dynamicChartData = backendMonths;
 
   const statusTotal = Math.max(
     1,
@@ -719,7 +421,7 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="super-reports space-y-6">
       {analyticsToast && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 text-white shadow-xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">
           {analyticsToast.type === "success" && (
@@ -802,8 +504,22 @@ export default function ReportsPage() {
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col xl:flex-row xl:items-center gap-3">
+          <div className="relative w-full min-w-0 flex-1">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search tenant or category..."
+              value={analyticsSearchQuery}
+              onChange={(e) => {
+                setAnalyticsSearchQuery(e.target.value);
+                setAnalyticsTablePage(1);
+              }}
+              className="h-9 w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400 transition-all"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 xl:shrink-0">
             <ThemedSelect
               icon={Calendar}
               value={analyticsPeriod}
@@ -845,28 +561,11 @@ export default function ReportsPage() {
               }}
               options={backendCategoryOptions}
             />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="relative shrink-0">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Search tenant or category..."
-                value={analyticsSearchQuery}
-                onChange={(e) => {
-                  setAnalyticsSearchQuery(e.target.value);
-                  setAnalyticsTablePage(1);
-                }}
-                className="h-8.5 pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400 w-44 sm:w-52 transition-all"
-              />
-            </div>
-
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={handleResetAnalyticsFilters}
-                className="h-8.5 inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+                className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-all cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
                 <span>Reset</span>
@@ -913,11 +612,16 @@ export default function ReportsPage() {
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
                             : card.trendType === "warning"
                               ? "bg-amber-50 text-amber-700 border border-amber-200/50"
-                              : "bg-rose-50 text-rose-700 border border-rose-200/50"
+                              : card.trendType === "negative"
+                                ? "bg-rose-50 text-rose-700 border border-rose-200/50"
+                                : "bg-slate-50 text-slate-600 border border-slate-200/50"
                         }`}
                       >
                         {card.trendType === "positive" && (
                           <TrendingUp className="w-2.5 h-2.5" />
+                        )}
+                        {card.trendType === "negative" && (
+                          <TrendingDown className="w-2.5 h-2.5" />
                         )}
                         {card.trend}
                       </span>
@@ -1238,7 +942,7 @@ export default function ReportsPage() {
                   </p>
                 </div>
                 <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-100">
-                  ${totalFilteredRevenue.toLocaleString()} MRR
+                  ₹{totalFilteredRevenue.toLocaleString()} MRR
                 </span>
               </div>
 
@@ -1264,7 +968,7 @@ export default function ReportsPage() {
                         {isHovered && (
                           <div className="absolute -top-12 z-30 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] whitespace-nowrap shadow-lg animate-in fade-in zoom-in-95 pointer-events-none">
                             <p className="font-bold">
-                              {item.month} 2026: $
+                              {item.month} 2026: ₹
                               {item.revenue.toLocaleString()}
                             </p>
                             <p className="text-purple-300 text-[9px]">
@@ -1297,7 +1001,7 @@ export default function ReportsPage() {
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-sm bg-purple-600" />
                   <span>
-                    Monthly Recurring ARR: $
+                    Monthly Recurring ARR: ₹
                     {(totalFilteredRevenue * 12).toLocaleString()}
                   </span>
                 </span>
@@ -1441,7 +1145,7 @@ export default function ReportsPage() {
                             </div>
                           </td>
                           <td className="px-5 py-3.5 text-center whitespace-nowrap font-bold text-slate-900">
-                            ${t.revenue} / mo
+                            ₹{t.revenue} / mo
                           </td>
                           <td className="px-5 py-3.5 text-center whitespace-nowrap">
                             <span

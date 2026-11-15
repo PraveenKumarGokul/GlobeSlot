@@ -61,9 +61,9 @@ const DATE_FILTER_OPTIONS = [
 ];
 
 const MODAL_PLAN_OPTIONS = [
-  { value: "Starter", label: "Starter ($49/mo)" },
-  { value: "Pro", label: "Pro ($149/mo)" },
-  { value: "Enterprise", label: "Enterprise ($499/mo)" },
+  { value: "Starter", label: "Starter (₹49/mo)" },
+  { value: "Pro", label: "Pro (₹149/mo)" },
+  { value: "Enterprise", label: "Enterprise (₹499/mo)" },
 ];
 
 const MODAL_STATUS_OPTIONS = [
@@ -79,7 +79,7 @@ const initialTenantRequests = [
     contactName: "Dr. Clara Thorne",
     email: "clara@horizondental.org",
     phone: "+1 (555) 234-8902",
-    plan: "Pro Plan ($149/mo)",
+    plan: "Pro Plan (₹149/mo)",
     status: "Pending Review",
     submittedAt: "18 mins ago",
     domain: "horizondental.globeslot.io",
@@ -93,7 +93,7 @@ const initialTenantRequests = [
     contactName: "Dr. Kevin Zhao",
     email: "kevin@novadental.com",
     phone: "+1 (555) 777-4001",
-    plan: "Pro Plan ($149/mo)",
+    plan: "Pro Plan (₹149/mo)",
     status: "Pending Review",
     submittedAt: "2 hours ago",
     domain: "novadental.globeslot.io",
@@ -107,7 +107,7 @@ const initialTenantRequests = [
     contactName: "David Miller",
     email: "david@summitpt.org",
     phone: "+1 (555) 888-1290",
-    plan: "Enterprise ($499/mo)",
+    plan: "Enterprise (₹499/mo)",
     status: "Pending Review",
     submittedAt: "5 hours ago",
     domain: "summitpt.globeslot.io",
@@ -121,7 +121,7 @@ const initialTenantRequests = [
     contactName: "Alicia Zhang",
     email: "alicia@vanguarddynamics.com",
     phone: "+1 (555) 444-2200",
-    plan: "Enterprise ($499/mo)",
+    plan: "Enterprise (₹499/mo)",
     status: "Approved",
     submittedAt: "1 day ago",
     domain: "vanguarddynamics.globeslot.io",
@@ -131,14 +131,14 @@ const initialTenantRequests = [
 ];
 
 const initialAuthorizedServices = [
-  { id: "SVC-101", name: "Comprehensive Specialty Exam", category: "Hospitals", tenant: "St. Jude Memorial Hospital", duration: "60 mins", price: "$120", status: "Active" },
-  { id: "SVC-102", name: "Diagnostic Ultrasound & Radiology", category: "Hospitals", tenant: "Metro Imaging Hospital", duration: "45 mins", price: "$95", status: "Active" },
-  { id: "SVC-103", name: "General Clinical Consultation", category: "Clinics", tenant: "Wellness Health", duration: "30 mins", price: "$50", status: "Active" },
-  { id: "SVC-104", name: "Post-Op Physical Therapy Session", category: "Clinics", tenant: "Summit Physical Therapy", duration: "45 mins", price: "$85", status: "Active" },
-  { id: "SVC-105", name: "Personal Stylist & Fitting Slot", category: "Shops & Salons", tenant: "Studio North", duration: "45 mins", price: "$40", status: "Active" },
-  { id: "SVC-106", name: "IT Helpdesk & Device Onboarding", category: "Service Desks", tenant: "Atlas Consulting", duration: "30 mins", price: "$30", status: "Active" },
-  { id: "SVC-107", name: "Prescription Medication Therapy Review", category: "Pharmacies & Labs", tenant: "Bloom Wellness", duration: "30 mins", price: "$20", status: "Active" },
-  { id: "SVC-108", name: "Diagnostic Blood Panel & Lab Slot", category: "Pharmacies & Labs", tenant: "Bloom Wellness", duration: "30 mins", price: "$65", status: "Active" }
+  { id: "SVC-101", name: "Comprehensive Specialty Exam", category: "Hospitals", tenant: "St. Jude Memorial Hospital", duration: "60 mins", price: "₹120", status: "Active" },
+  { id: "SVC-102", name: "Diagnostic Ultrasound & Radiology", category: "Hospitals", tenant: "Metro Imaging Hospital", duration: "45 mins", price: "₹95", status: "Active" },
+  { id: "SVC-103", name: "General Clinical Consultation", category: "Clinics", tenant: "Wellness Health", duration: "30 mins", price: "₹50", status: "Active" },
+  { id: "SVC-104", name: "Post-Op Physical Therapy Session", category: "Clinics", tenant: "Summit Physical Therapy", duration: "45 mins", price: "₹85", status: "Active" },
+  { id: "SVC-105", name: "Personal Stylist & Fitting Slot", category: "Shops & Salons", tenant: "Studio North", duration: "45 mins", price: "₹40", status: "Active" },
+  { id: "SVC-106", name: "IT Helpdesk & Device Onboarding", category: "Service Desks", tenant: "Atlas Consulting", duration: "30 mins", price: "₹30", status: "Active" },
+  { id: "SVC-107", name: "Prescription Medication Therapy Review", category: "Pharmacies & Labs", tenant: "Bloom Wellness", duration: "30 mins", price: "₹20", status: "Active" },
+  { id: "SVC-108", name: "Diagnostic Blood Panel & Lab Slot", category: "Pharmacies & Labs", tenant: "Bloom Wellness", duration: "30 mins", price: "₹65", status: "Active" }
 ];
 
 export default function TenantsPage() {
@@ -956,7 +956,7 @@ export default function TenantsPage() {
               >
                 <div className="flex items-center justify-between font-semibold">
                   <span className="text-slate-900 text-sm">Starter Plan</span>
-                  <span className="text-slate-700 font-bold">$49 / month</span>
+                  <span className="text-slate-700 font-bold">₹49 / month</span>
                 </div>
                 <p className="text-slate-500 text-[11px] mt-1">
                   Up to 10 staff seats, shared compute namespace, and daily
@@ -974,7 +974,7 @@ export default function TenantsPage() {
               >
                 <div className="flex items-center justify-between font-semibold">
                   <span className="text-slate-900 text-sm">Pro Plan</span>
-                  <span className="text-slate-700 font-bold">$149 / month</span>
+                  <span className="text-slate-700 font-bold">₹149 / month</span>
                 </div>
                 <p className="text-slate-500 text-[11px] mt-1">
                   Up to 35 staff seats, custom domain, automated SMS/email
@@ -994,7 +994,7 @@ export default function TenantsPage() {
                   <span className="text-slate-900 text-sm">
                     Enterprise Plan
                   </span>
-                  <span className="text-slate-700 font-bold">$499 / month</span>
+                  <span className="text-slate-700 font-bold">₹499 / month</span>
                 </div>
                 <p className="text-slate-500 text-[11px] mt-1">
                   Unlimited staff seats, dedicated database shard, webhook API
@@ -1465,7 +1465,7 @@ export default function TenantsPage() {
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Average Price</span>
-              <div className="text-2xl font-bold text-blue-600 mt-2">$64.00</div>
+              <div className="text-2xl font-bold text-blue-600 mt-2">₹64.00</div>
               <span className="text-xs text-slate-400 mt-1 inline-block">Across all categories</span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">

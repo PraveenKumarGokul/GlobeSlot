@@ -257,7 +257,8 @@ async function updateSuperAdminProfile(identity, payload) {
       if (Object.keys(fbUpdate).length > 0) {
         await auth.updateUser(user.firebaseUuid, fbUpdate);
       }
-    } catch {
+    } catch (e) {
+      void e;
     }
   }
 

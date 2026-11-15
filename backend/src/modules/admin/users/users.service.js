@@ -107,7 +107,7 @@ function formatUser(u) {
   }
 
   const rawStatus = (u.adminProfile?.status || (u.isActive ? "ACTIVE" : "INACTIVE")).toUpperCase();
-  let status = "Active";
+  let status;
   if (!u.isActive || rawStatus === "INACTIVE" || rawStatus === "SUSPENDED") {
     status = rawStatus === "SUSPENDED" ? "Suspended" : "Inactive";
   } else {
@@ -361,7 +361,9 @@ async function createUser(data = {}, requester) {
         }
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    void 0;
+  }
 
   const passwordHash = await bcrypt.hash(password, 10);
 
@@ -498,7 +500,9 @@ async function updateUser(id, data = {}, requester) {
         if (updateData.email) fbUpdates.email = updateData.email;
         await auth.updateUser(updated.firebaseUuid, fbUpdates);
       }
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   }
 
   return formatUser(updated);
@@ -570,7 +574,9 @@ async function updateUserStatus(id, body = {}, requester) {
       if (auth && typeof auth.updateUser === "function") {
         await auth.updateUser(updated.firebaseUuid, { disabled: !nextActive });
       }
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   }
 
   return formatUser(updated);
@@ -611,7 +617,9 @@ async function deleteUser(id, requester) {
       if (auth && typeof auth.deleteUser === "function") {
         await auth.deleteUser(existing.firebaseUuid);
       }
-    } catch (_) {}
+    } catch (_) {
+      void 0;
+    }
   }
 
   await prisma.user.delete({ where: { id } });

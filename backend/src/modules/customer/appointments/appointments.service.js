@@ -55,23 +55,6 @@ const CATEGORY_DEFINITIONS = [
 
 const DEFAULT_PROVIDERS = [];
 const DEFAULT_SERVICES = [];
-const DEFAULT_STAFF = [
-  {
-    id: "staff-any",
-    name: "Any Available Specialist / Officer",
-    category: "All Categories",
-    designation: "First Available Practitioner",
-    specialty: "Flexible Allocation Across Team",
-    experience: "Accredited Specialist Team",
-    rating: "4.9 ★ (Team Average)",
-    image: null,
-    initials: "ANY",
-    color: "bg-emerald-100 text-emerald-700",
-    availabilityDays: "Monday - Saturday (08:30 AM - 05:30 PM)",
-    supportedDays: [1, 2, 3, 4, 5, 6],
-    isGeneral: true,
-  },
-];
 
 function deriveCategoryFromBusiness(business) {
   const name = (business?.name || "").toLowerCase();
@@ -110,23 +93,29 @@ async function getCategories() {
   let dbServices = [];
 
   try {
-    dbBusinesses = await prisma.business.findMany({
-      where: { status: "ACTIVE" },
-      select: { id: true, name: true, type: true },
-    });
-    dbServices = await prisma.service.findMany({
-      where: { isActive: true },
-      select: { id: true, name: true, businessId: true },
-    });
+    const [businesses, services] = await Promise.all([
+      prisma.business.findMany({
+        where: { status: "ACTIVE" },
+        select: { id: true, name: true, type: true },
+      }),
+      prisma.service.findMany({
+        where: { isActive: true },
+        select: { id: true, name: true, businessId: true },
+      }),
+    ]);
+    dbBusinesses = businesses;
+    dbServices = services;
   } catch {
     dbBusinesses = [];
     dbServices = [];
   }
 
+  const businessMap = new Map(dbBusinesses.map((b) => [b.id, b]));
+
   const categoriesWithCounts = CATEGORY_DEFINITIONS.map((cat) => {
     let providerCount = dbBusinesses.filter((b) => categoryMatches(deriveCategoryFromBusiness(b), cat.id)).length;
     let serviceCount = dbServices.filter((s) => {
-      const b = dbBusinesses.find((biz) => biz.id === s.businessId);
+      const b = businessMap.get(s.businessId);
       return b ? categoryMatches(deriveCategoryFromBusiness(b), cat.id) : false;
     }).length;
 
@@ -174,10 +163,10 @@ async function getProviders(queryParams = {}) {
           ? branch.operatingHours.filter((h) => h.isOpen).map((h) => h.weekday)
           : [1, 2, 3, 4, 5, 6];
 
-        const settings = b.settings || {};
+        const settings = (b.settings && typeof b.settings === "object") ? b.settings : {};
         const fullAddr = branch?.address?.street
-          ? `${branch.address.street}, ${branch.address.city || ""}`
-          : (settings.address || "Downtown Central Center");
+          ? `${branch.address.street}${branch.address.city ? `, ${branch.address.city}` : ""}`
+          : (branch?.address?.city || settings.address || b.name);
 
         return {
           id: b.id,
@@ -185,25 +174,19 @@ async function getProviders(queryParams = {}) {
           category,
           organization: b.name,
           address: fullAddr,
-          phone: b.phone || "+1 (555) 000-1122",
-          hours: settings.hours || "Mon - Sat: 08:30 AM - 06:00 PM",
-          distance: "1.5 miles away",
-          distanceMiles: 1.5,
-          amenities: ["Verified Location", "Express Check-In", "Full Facilities"],
-          mode: "In-Person & Telehealth",
-          rating: settings.rating || 4.9,
-          reviewsCount: settings.reviewsCount || 110,
+          phone: b.phone || branch?.phone || "",
+          hours: settings.hours || "",
+          amenities: Array.isArray(settings.amenities) ? settings.amenities : [],
+          mode: settings.mode || "",
+          rating: typeof settings.rating === "number" ? settings.rating : null,
+          reviewsCount: typeof settings.reviewsCount === "number" ? settings.reviewsCount : 0,
           supportedDays,
-          description: settings.description || "Accredited provider facility linked to live appointment scheduling system.",
+          description: settings.description || "",
         };
       });
     }
   } catch {
     providers = [];
-  }
-
-  if (providers.length === 0) {
-    providers = [...DEFAULT_PROVIDERS];
   }
 
   if (queryParams.category && queryParams.category !== "All Categories" && queryParams.category !== "All") {
@@ -276,49 +259,44 @@ async function getServices(queryParams = {}) {
         const category = deriveCategoryFromBusiness(s.business);
         const branch = (s.business?.branches || [])[0];
         const settings = (s.business?.settings && typeof s.business.settings === "object") ? s.business.settings : {};
-        const priceNum = Math.max(20, Math.round((s.pricePaise || 5000) / 100));
+        const priceNum = typeof s.pricePaise === "number" ? Math.round(s.pricePaise / 100) : 0;
         const fullLocation = branch?.address?.street
           ? `${branch.address.street}${branch.address.city ? `, ${branch.address.city}` : ""}`
-          : (settings.address || "Central Healthcare & Service Hub");
-        const city = branch?.address?.city || "Bengaluru";
+          : (settings.address || branch?.address?.city || s.business?.name || "Registered Facility");
+        const city = branch?.address?.city || (fullLocation.includes("Bengaluru") ? "Bengaluru" : "");
 
         const assignedStaff = (s.staffServices || [])
           .filter(({ staffProfile }) => staffProfile && staffProfile.isActive)
-          .map(({ staffProfile }) => staffProfile.displayName || "Attending Specialist");
+          .map(({ staffProfile }) => staffProfile.displayName || "Specialist");
 
         return {
           id: s.id,
           name: s.name,
           category,
-          serviceType: s.name.split(" ")[0] || "Consultation",
-          duration: `${s.durationMinutes || 30} mins`,
-          durationMinutes: s.durationMinutes || 30,
+          serviceType: "",
+          duration: s.durationMinutes ? `${s.durationMinutes} mins` : "",
+          durationMinutes: s.durationMinutes || null,
           price: `₹${priceNum}`,
           priceFormatted: `₹${priceNum}`,
           priceNumber: priceNum,
           pricePaise: s.pricePaise,
-          businessName: s.business?.name || "Main Health Center",
+          businessName: s.business?.name || "",
           businessId: s.businessId,
-          branchName: branch?.name || s.business?.name || "Main Center",
+          branchName: branch?.name || s.business?.name || "",
           location: fullLocation,
           city,
-          rating: typeof settings.rating === "number" ? settings.rating : 4.9,
-          reviewsCount: settings.reviewsCount || 95,
-          locationMode: "In-Person & Telehealth",
-          availabilityStatus: "Available Today",
-          image: settings.image || "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80",
-          description: s.description || "Certified clinical examination and assessment.",
-          specialists: assignedStaff.length > 0 ? assignedStaff : ["Verified Specialist Practitioner"],
+          rating: typeof settings.rating === "number" ? settings.rating : null,
+          reviewsCount: typeof settings.reviewsCount === "number" ? settings.reviewsCount : 0,
+          locationMode: settings.mode || "",
+          image: settings.image || null,
+          description: s.description || "",
+          specialists: assignedStaff,
           assignedStaff,
         };
       });
     }
   } catch {
     services = [];
-  }
-
-  if (services.length === 0) {
-    services = [...DEFAULT_SERVICES];
   }
 
   if (queryParams.category && queryParams.category !== "All Categories" && queryParams.category !== "All") {
@@ -363,11 +341,26 @@ async function getServices(queryParams = {}) {
 
 async function getEligibleStaff(queryParams = {}) {
   let staffMembers = [];
+  let resolvedBusinessId = queryParams.businessId;
 
   try {
+    if (resolvedBusinessId) {
+      try {
+        const matchedBranch = await prisma.branch.findUnique({
+          where: { id: resolvedBusinessId },
+          select: { businessId: true },
+        });
+        if (matchedBranch?.businessId) {
+          resolvedBusinessId = matchedBranch.businessId;
+        }
+      } catch {
+        // Fallback to original businessId if branch lookup fails
+      }
+    }
+
     const where = { isActive: true };
-    if (queryParams.businessId) {
-      where.businessId = queryParams.businessId;
+    if (resolvedBusinessId) {
+      where.businessId = resolvedBusinessId;
     }
 
     const profiles = await prisma.staffProfile.findMany({
@@ -396,7 +389,7 @@ async function getEligibleStaff(queryParams = {}) {
           designation: p.designation || "Senior Specialist",
           specialty: `${category} Consultation`,
           experience: "Accredited Specialist • Certified Staff",
-          rating: "4.9 ★ (Verified)",
+          rating: null,
           image: null,
           initials,
           color: "bg-blue-100 text-blue-700",
@@ -413,18 +406,25 @@ async function getEligibleStaff(queryParams = {}) {
     staffMembers = [];
   }
 
-  if (staffMembers.length === 0) {
-    staffMembers = [...DEFAULT_STAFF];
-  } else {
-    staffMembers = [DEFAULT_STAFF[0], ...staffMembers];
+  if (queryParams.businessId) {
+    staffMembers = staffMembers.filter(
+      (st) =>
+        String(st.businessId) === String(queryParams.businessId) ||
+        (st.businessId && String(st.businessId) === String(resolvedBusinessId)),
+    );
   }
 
   if (queryParams.serviceId) {
-    staffMembers = staffMembers.filter((st) => st.isGeneral || !st.serviceIds || st.serviceIds.length === 0 || st.serviceIds.includes(queryParams.serviceId));
+    const matchingStaff = staffMembers.filter(
+      (st) => Array.isArray(st.serviceIds) && st.serviceIds.includes(queryParams.serviceId),
+    );
+    if (matchingStaff.length > 0) {
+      staffMembers = matchingStaff;
+    }
   }
 
   if (queryParams.category && queryParams.category !== "All Categories" && queryParams.category !== "All") {
-    staffMembers = staffMembers.filter((st) => st.isGeneral || categoryMatches(st.category, queryParams.category));
+    staffMembers = staffMembers.filter((st) => categoryMatches(st.category, queryParams.category));
   }
 
   return {
@@ -458,8 +458,62 @@ async function getAvailableDates(queryParams = {}) {
   };
 }
 
+function formatTime12h(hours, minutes) {
+  const ampm = hours >= 12 ? "PM" : "AM";
+  const h12 = hours % 12 === 0 ? 12 : hours % 12;
+  return `${String(h12).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${ampm}`;
+}
+
+function generateTimeSlotsForDuration(durationMinutes = 30) {
+  const dur = Math.max(15, Math.min(180, Number(durationMinutes) || 30));
+  const morning = [];
+  const afternoon = [];
+
+  // Morning schedule window: 08:30 AM to 12:30 PM (240 min)
+  let currentMin = 8 * 60 + 30; // 510
+  const morningEnd = 12 * 60 + 30; // 750
+  while (currentMin + dur <= morningEnd) {
+    const sH = Math.floor(currentMin / 60);
+    const sM = currentMin % 60;
+    const endMin = currentMin + dur;
+    const eH = Math.floor(endMin / 60);
+    const eM = endMin % 60;
+
+    morning.push({
+      time: `${formatTime12h(sH, sM)} - ${formatTime12h(eH, eM)}`,
+      label: formatTime12h(sH, sM),
+      status: "Available",
+      startMinute: currentMin,
+      endMinute: endMin,
+    });
+    currentMin += dur;
+  }
+
+  // Afternoon schedule window: 01:30 PM to 05:30 PM (240 min)
+  currentMin = 13 * 60 + 30; // 810
+  const afternoonEnd = 17 * 60 + 30; // 1050
+  while (currentMin + dur <= afternoonEnd) {
+    const sH = Math.floor(currentMin / 60);
+    const sM = currentMin % 60;
+    const endMin = currentMin + dur;
+    const eH = Math.floor(endMin / 60);
+    const eM = endMin % 60;
+
+    afternoon.push({
+      time: `${formatTime12h(sH, sM)} - ${formatTime12h(eH, eM)}`,
+      label: formatTime12h(sH, sM),
+      status: "Available",
+      startMinute: currentMin,
+      endMinute: endMin,
+    });
+    currentMin += dur;
+  }
+
+  return { morning, afternoon };
+}
+
 async function getAvailableTimeSlots(queryParams = {}) {
-  const { date, staffId, businessId } = queryParams;
+  const { date, staffId, businessId, serviceId } = queryParams;
   const d = new Date(date);
   const dayOfWeek = d.getDay();
 
@@ -472,26 +526,28 @@ async function getAvailableTimeSlots(queryParams = {}) {
     };
   }
 
-  const morning = [
-    { time: "08:30 AM - 09:00 AM", label: "08:30 AM", status: "Available" },
-    { time: "09:15 AM - 09:45 AM", label: "09:15 AM", status: "Available" },
-    { time: "10:00 AM - 10:30 AM", label: "10:00 AM", status: "Available" },
-    { time: "10:45 AM - 11:15 AM", label: "10:45 AM", status: "Available" },
-    { time: "11:30 AM - 12:00 PM", label: "11:30 AM", status: "Available" },
-  ];
+  let durationMinutes = 30;
+  if (serviceId) {
+    try {
+      const svc = await prisma.service.findUnique({
+        where: { id: serviceId },
+        select: { durationMinutes: true },
+      });
+      if (svc?.durationMinutes) {
+        durationMinutes = svc.durationMinutes;
+      }
+    } catch {
+      // Fallback to default duration
+    }
+  }
 
-  const afternoon = [
-    { time: "01:15 PM - 01:45 PM", label: "01:15 PM", status: "Available" },
-    { time: "02:00 PM - 02:30 PM", label: "02:00 PM", status: "Available" },
-    { time: "02:45 PM - 03:15 PM", label: "02:45 PM", status: "Available" },
-    { time: "03:30 PM - 04:00 PM", label: "03:30 PM", status: "Available" },
-    { time: "04:15 PM - 04:45 PM", label: "04:15 PM", status: "Available" },
-  ];
+  const { morning, afternoon } = generateTimeSlotsForDuration(durationMinutes);
 
   let bookedAppointments = [];
   try {
-    const startOfDay = new Date(`${date}T00:00:00.000Z`);
-    const endOfDay = new Date(`${date}T23:59:59.999Z`);
+    const [year, month, day] = date.split("-").map(Number);
+    const startOfDay = new Date(year, month - 1, day, 0, 0, 0);
+    const endOfDay = new Date(year, month - 1, day, 23, 59, 59, 999);
     const where = {
       startTime: { gte: startOfDay, lte: endOfDay },
       status: { not: "CANCELLED" },
@@ -513,26 +569,43 @@ async function getAvailableTimeSlots(queryParams = {}) {
 
   const markSlotConflicts = (slotsList) => {
     return slotsList.map((slot) => {
-      const match = slot.time.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
       let isConflict = false;
-      if (match) {
-        let hour = parseInt(match[1], 10);
-        const min = parseInt(match[2], 10);
-        const ampm = match[3].toUpperCase();
-        if (ampm === "PM" && hour < 12) hour += 12;
-        if (ampm === "AM" && hour === 12) hour = 0;
-        const slotStart = new Date(`${date}T${String(hour).padStart(2, "0")}:${String(min).padStart(2, "0")}:00.000Z`);
-        const slotEnd = new Date(slotStart.getTime() + 30 * 60000);
+      const [year, month, day] = date.split("-").map(Number);
+      if (slot.startMinute && slot.endMinute) {
+        const sH = Math.floor(slot.startMinute / 60);
+        const sM = slot.startMinute % 60;
+        const eH = Math.floor(slot.endMinute / 60);
+        const eM = slot.endMinute % 60;
+        const slotStart = new Date(year, month - 1, day, sH, sM, 0);
+        const slotEnd = new Date(year, month - 1, day, eH, eM, 0);
 
         isConflict = bookedAppointments.some((b) => {
           const bStart = new Date(b.startTime);
           const bEnd = new Date(b.endTime);
           return slotStart < bEnd && slotEnd > bStart;
         });
+      } else {
+        const match = slot.time.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+        if (match) {
+          let hour = parseInt(match[1], 10);
+          const min = parseInt(match[2], 10);
+          const ampm = match[3].toUpperCase();
+          if (ampm === "PM" && hour < 12) hour += 12;
+          if (ampm === "AM" && hour === 12) hour = 0;
+          const slotStart = new Date(year, month - 1, day, hour, min, 0);
+          const slotEnd = new Date(slotStart.getTime() + durationMinutes * 60000);
+
+          isConflict = bookedAppointments.some((b) => {
+            const bStart = new Date(b.startTime);
+            const bEnd = new Date(b.endTime);
+            return slotStart < bEnd && slotEnd > bStart;
+          });
+        }
       }
 
       return {
-        ...slot,
+        time: slot.time,
+        label: slot.label,
         isConflict,
         status: isConflict ? "Unavailable" : slot.status,
       };
@@ -591,7 +664,8 @@ function formatCustomerAppointment(a) {
   }
 
   const category = determineCategoryFromContext(a.service, a.business);
-  const priceDisplay = `₹${(a.price || 50).toLocaleString("en-IN")}`;
+  const priceVal = typeof a.price === "number" ? a.price : (a.service?.pricePaise ? Math.round(a.service.pricePaise / 100) : 0);
+  const priceDisplay = `₹${priceVal.toLocaleString("en-IN")}`;
 
   const firstHistory = Array.isArray(a.statusHistory) && a.statusHistory.length > 0 ? a.statusHistory[0] : null;
   const notes = firstHistory?.reason || "";
@@ -644,10 +718,10 @@ function formatCustomerAppointment(a) {
     time: slotDisplay,
     duration: `${durationMin} mins`,
     mode: "In-Person",
-    location: branchAddress || (a.business?.name ? `${a.business.name} • Main Facility` : "Central Clinic Branch"),
+    location: branchAddress || (a.business?.name ? `${a.business.name} • Main Facility` : "Provider Facility"),
     meetingLink: null,
     price: priceDisplay,
-    priceNumber: a.price || 50,
+    priceNumber: priceVal,
     status,
     rawStatus: status.toLowerCase(),
     paymentStatus,
@@ -675,6 +749,11 @@ async function resolveEffectiveUserAndCustomerIds(req) {
   const userId = req.user?.id;
   const userEmail = (req.user?.email || "").toLowerCase();
   const firebaseUid = req.user?.uid;
+
+  if (Array.isArray(req.user?.dbUser?.customers) && req.user.dbUser.customers.length > 0) {
+    const customerIds = req.user.dbUser.customers.map((c) => c.id);
+    return { effectiveUserId: req.user.id, customerIds, userEmail };
+  }
 
   let effectiveUserId = null;
   if (userId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
@@ -733,7 +812,7 @@ async function getCustomerAppointments(req, query = {}) {
     };
   }
 
-  let appointments = [];
+  let appointments;
   try {
     const dbAppointments = await prisma.appointment.findMany({
       where: {
@@ -923,7 +1002,7 @@ async function rescheduleCustomerAppointment(req, appointmentId, rescheduleData)
       }
     }
 
-    newStart = new Date(Date.UTC(year, month - 1, day, hour, minute, 0));
+    newStart = new Date(year, month - 1, day, hour, minute, 0);
     newEnd = new Date(newStart.getTime() + durationMin * 60000);
   } else {
     const err = new Error("Valid reschedule date and time are required.");
@@ -1000,7 +1079,9 @@ async function rescheduleCustomerAppointment(req, appointmentId, rescheduleData)
         entityId: appointment.id,
       });
     }
-  } catch {}
+  } catch (e) {
+    void e;
+  }
 
   return getCustomerAppointmentById(req, appointmentId);
 }
@@ -1087,7 +1168,9 @@ async function cancelCustomerAppointment(req, appointmentId, cancelData) {
         entityId: appointment.id,
       });
     }
-  } catch {}
+  } catch (e) {
+    void e;
+  }
 
   return getCustomerAppointmentById(req, appointmentId);
 }
@@ -1268,7 +1351,7 @@ async function createAppointmentBooking(req, bookingData) {
   }
 
   const durationMin = service.durationMinutes || 30;
-  const startTime = new Date(Date.UTC(year, month - 1, day, hour, minute, 0));
+  const startTime = new Date(year, month - 1, day, hour, minute, 0);
   const endTime = new Date(startTime.getTime() + durationMin * 60000);
 
   const verifiedPriceNumber = service.pricePaise
@@ -1347,8 +1430,9 @@ async function createAppointmentBooking(req, bookingData) {
         data: {
           appointmentId: appt.id,
           amountPaise: verifiedPriceNumber * 100,
-          paymentMethod: "CARD",
+          paymentMethod: "ONLINE",
           status: isPrepaidConfirmed ? "PAID" : "PENDING",
+          providerPaymentId: bookingData.providerPaymentId || null,
           paidAt: isPrepaidConfirmed ? new Date() : null,
         },
       }).catch(() => null);
@@ -1431,7 +1515,9 @@ async function createAppointmentBooking(req, bookingData) {
         entityId: createdAppointment.id,
       });
     }
-  } catch {}
+  } catch (e) {
+    void e;
+  }
 
   return {
     success: true,

@@ -13,6 +13,7 @@ import {
   RotateCw,
   AlertCircle,
   Archive,
+  Eye,
   ChevronLeft,
   ChevronRight,
   Edit2,
@@ -262,6 +263,15 @@ export default function AnnouncementsPage() {
     }
   };
 
+  const handleAnnouncementAction = (action, ann) => {
+    const id = ann.id || ann.dbId;
+    if (action === "publish") handlePublishAnnouncement(id);
+    if (action === "archive") handleDeactivateAnnouncement(id);
+    if (action === "edit") openEditModal(ann);
+    if (action === "view") setSelectedAnnouncement(ann);
+    if (action === "delete") handleDeleteAnnouncement(id);
+  };
+
   const toggleRole = (role) => {
     setFormState((prev) => {
       const exists = prev.recipientRoles.includes(role);
@@ -482,50 +492,57 @@ export default function AnnouncementsPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
-                    {(ann.status === "Draft" || ann.status === "Scheduled") && (
-                      <button
-                        type="button"
-                        onClick={() => handlePublishAnnouncement(ann.id || ann.dbId)}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/60 text-xs font-semibold cursor-pointer"
-                        title="Publish this bulletin immediately"
-                      >
-                        Publish
-                      </button>
-                    )}
-                    {ann.status === "Published" && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeactivateAnnouncement(ann.id || ann.dbId)}
-                        className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 text-xs cursor-pointer"
-                        title="Archive bulletin"
-                      >
-                        <Archive className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(ann)}
-                      className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs cursor-pointer"
-                      title="Edit bulletin"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedAnnouncement(ann)}
-                      className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
-                    >
-                      View
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteAnnouncement(ann.id || ann.dbId)}
-                      className="p-1.5 rounded-lg border border-slate-200 text-rose-600 hover:bg-rose-50 text-xs cursor-pointer"
-                      title="Delete bulletin"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                  <div className="shrink-0 self-end sm:self-auto">
+                    <ThemedSelect
+                      value=""
+                      placeholder="Actions"
+                      onChange={(action) => handleAnnouncementAction(action, ann)}
+                      align="right"
+                      className="w-32"
+                      buttonClassName="w-full whitespace-nowrap"
+                      menuClassName="w-44"
+                      options={[
+                        ...(ann.status === "Draft" || ann.status === "Scheduled"
+                          ? [{
+                              value: "publish",
+                              label: "Publish now",
+                              icon: Send,
+                              iconClassName: "text-emerald-600",
+                              className: "text-emerald-700 hover:bg-emerald-50 font-semibold",
+                            }]
+                          : []),
+                        ...(ann.status === "Published"
+                          ? [{
+                              value: "archive",
+                              label: "Archive",
+                              icon: Archive,
+                              iconClassName: "text-amber-600",
+                              className: "text-amber-700 hover:bg-amber-50 font-medium",
+                            }]
+                          : []),
+                        {
+                          value: "edit",
+                          label: "Edit announcement",
+                          icon: Edit2,
+                          iconClassName: "text-blue-600",
+                          className: "text-slate-700 hover:bg-blue-50 font-medium",
+                        },
+                        {
+                          value: "view",
+                          label: "View details",
+                          icon: Eye,
+                          iconClassName: "text-slate-500",
+                          className: "text-slate-700 hover:bg-slate-50 font-medium",
+                        },
+                        {
+                          value: "delete",
+                          label: "Delete",
+                          icon: Trash2,
+                          iconClassName: "text-rose-600",
+                          className: "text-rose-700 hover:bg-rose-50 font-medium",
+                        },
+                      ]}
+                    />
                   </div>
                 </div>
               </div>

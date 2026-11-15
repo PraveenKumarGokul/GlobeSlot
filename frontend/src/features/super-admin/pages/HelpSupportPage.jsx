@@ -113,7 +113,7 @@ const INITIAL_NOTIFICATIONS = [
     id: "NOTIF-103",
     title: "Subscription Auto-Renew Executed",
     message:
-      "Wellness Health Enterprise Plan ($499.00) renewed successfully for November 2026.",
+      "Wellness Health Enterprise Plan (₹499.00) renewed successfully for November 2026.",
     time: "3 hours ago",
     unread: false,
     category: "Billing",

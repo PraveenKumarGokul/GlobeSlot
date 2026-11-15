@@ -1,6 +1,9 @@
 const firebaseConfig = require("../config/firebase");
 const { recordAdminSession } = require("../modules/super-admin/profile/admin-sessions.service");
 
+const tokenAuthCache = new Map();
+const AUTH_CACHE_TTL_MS = 15_000;
+
 async function verifyWithIdentityToolkit(token) {
   const apiKey = firebaseConfig.firebaseClientConfig.apiKey;
   const url = "https:" + String.fromCharCode(47, 47) + "identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(apiKey);
@@ -47,6 +50,27 @@ function createFirebaseAuthMiddleware(getAuth = () => firebaseConfig.auth) {
       return next(error);
     }
 
+    const cachedAuth = tokenAuthCache.get(token);
+    const nowTime = Date.now();
+    if (cachedAuth && (nowTime - cachedAuth.cachedAt < AUTH_CACHE_TTL_MS)) {
+      req.authIdentityVerified = true;
+      req.user = { ...cachedAuth.user };
+      if (["ADMIN", "SUPER_ADMIN"].includes(req.user.role)) {
+        try {
+          const sessionResult = await recordAdminSession(req.user.dbUser, req.user, req);
+          if (sessionResult?.revoked) {
+            tokenAuthCache.delete(token);
+            const revokedError = new Error("This administrative session has been ended. Sign in again to continue.");
+            revokedError.statusCode = 401;
+            return next(revokedError);
+          }
+        } catch (sessionError) {
+          console.error("Failed to record administrative session activity.", sessionError.message);
+        }
+      }
+      return next();
+    }
+
     let decodedIdentity = null;
     let authErrorOccurred = null;
 
@@ -73,24 +97,44 @@ function createFirebaseAuthMiddleware(getAuth = () => firebaseConfig.auth) {
     const uid = decodedIdentity?.uid || decodedIdentity?.localId || "";
     const email = decodedIdentity?.email ? decodedIdentity.email.toLowerCase() : "";
 
-    const dbUser = await prisma.user.findFirst({
-      where: {
-        OR: [
-          ...(uid ? [{ firebaseUuid: uid }] : []),
-          ...(isUuid ? [{ id: token }] : []),
-          ...(email ? [{ email }] : []),
-          { firebaseUuid: token },
-          { email: token.toLowerCase() },
-        ],
-      },
-      include: {
-        adminProfile: true,
-        superAdmin: true,
-        businessMember: { include: { business: true } },
-        staffProfiles: { include: { business: true } },
-        customers: { include: { business: true } },
-      },
-    });
+    const userInclude = {
+      adminProfile: true,
+      superAdmin: true,
+      businessMember: { include: { business: true } },
+      staffProfiles: { include: { business: true } },
+      customers: { include: { business: true } },
+    };
+
+    let dbUser = null;
+    if (uid) {
+      dbUser = await prisma.user.findFirst({
+        where: { firebaseUuid: uid },
+        include: userInclude,
+      });
+    }
+    if (!dbUser && email) {
+      dbUser = await prisma.user.findFirst({
+        where: { email },
+        include: userInclude,
+      });
+    }
+    if (!dbUser && isUuid) {
+      dbUser = await prisma.user.findUnique({
+        where: { id: token },
+        include: userInclude,
+      });
+    }
+    if (!dbUser) {
+      dbUser = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { firebaseUuid: token },
+            { email: token.toLowerCase() },
+          ],
+        },
+        include: userInclude,
+      });
+    }
 
     if (!dbUser && !decodedIdentity) {
       const finalError = authErrorOccurred || new Error("Invalid or expired authentication credentials.");
@@ -123,10 +167,19 @@ function createFirebaseAuthMiddleware(getAuth = () => firebaseConfig.auth) {
         dbUser,
       };
 
+      tokenAuthCache.set(token, { cachedAt: Date.now(), user: req.user });
+      if (tokenAuthCache.size > 1000) {
+        const expiry = Date.now() - 30_000;
+        for (const [k, v] of tokenAuthCache.entries()) {
+          if (v.cachedAt < expiry) tokenAuthCache.delete(k);
+        }
+      }
+
       if (["ADMIN", "SUPER_ADMIN"].includes(dbUser.role)) {
         try {
           const sessionResult = await recordAdminSession(dbUser, decodedIdentity || req.user, req);
           if (sessionResult?.revoked) {
+            tokenAuthCache.delete(token);
             const revokedError = new Error("This administrative session has been ended. Sign in again to continue.");
             revokedError.statusCode = 401;
             return next(revokedError);
