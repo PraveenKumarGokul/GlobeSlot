@@ -5,6 +5,7 @@ export const authService = {
   register: (payload) => api.post('/auth/register', payload),
   sync: (payload) => api.post('/auth/sync', payload),
   me: () => api.get('/auth/me'),
+  updateCustomerProfile: (payload) => api.put('/auth/profile', payload),
   getConfig: () => api.get('/auth/config'),
   getAdmins: () => api.get('/super-admin/admins'),
   getAdminById: (id) => api.get(`/super-admin/admins/${id}`),

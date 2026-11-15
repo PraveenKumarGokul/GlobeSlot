@@ -21,6 +21,11 @@ async function me(req, res) {
   res.json({ user: result, ...result });
 }
 
+async function updateProfile(req, res) {
+  const result = await authService.updateCurrentUserProfile(req.user, req.body);
+  res.json({ user: result, ...result });
+}
+
 function getConfig(req, res) {
   res.json(firebaseClientConfig);
 }
@@ -50,6 +55,7 @@ module.exports = {
   login,
   syncUser,
   me,
+  updateProfile,
   getConfig,
   getAdmins,
   createAdmin,

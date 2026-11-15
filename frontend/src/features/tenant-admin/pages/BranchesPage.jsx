@@ -139,11 +139,11 @@ function StatusBadge({ status }) {
 
 function StatCard({ icon: Icon, label, value, note }) {
   return (
-    <article className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5">
-      <Icon className="h-4 w-4 text-blue-100" aria-hidden="true" />
+    <article className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5 backdrop-blur-xs">
+      <Icon className="h-4 w-4 text-violet-100" aria-hidden="true" />
       <strong className="mt-1 text-xl font-bold text-white sm:text-2xl">{value}</strong>
-      <span className="text-[11px] font-medium text-blue-100">{label}</span>
-      <span className="text-[10px] text-blue-100/80">{note}</span>
+      <span className="branch-stat-muted text-[11px] font-medium text-violet-100">{label}</span>
+      <span className="branch-stat-muted text-[10px] text-violet-200/90">{note}</span>
     </article>
   );
 }
@@ -185,7 +185,15 @@ export default function BranchesPage() {
   }, []);
 
   useEffect(() => {
-    loadBranches();
+    let ignore = false;
+    Promise.resolve().then(() => {
+      if (!ignore) {
+        loadBranches();
+      }
+    });
+    return () => {
+      ignore = true;
+    };
   }, [loadBranches]);
 
   const openBranchHours = (branch) => {
@@ -324,32 +332,108 @@ export default function BranchesPage() {
   );
 
   return (
-    <main className="grid gap-6 pb-8 text-slate-900 space-y-6">
+    <main className="tenant-admin-branches grid gap-6 pb-8 text-slate-900 space-y-6">
       <PageHeader
         title="Branches"
         description="See your locations, contacts, and operating status in one place."
-        className="no-underline"
       >
-        <button type="button" onClick={() => setShowCreateForm((value) => !value)} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-violet-800 cursor-pointer"><Plus className="h-4 w-4" aria-hidden="true" />Add branch</button>
+        <button
+          type="button"
+          onClick={() => setShowCreateForm((value) => !value)}
+          className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2 text-sm font-semibold text-white shadow-2xs hover:bg-violet-800 transition active:scale-98 cursor-pointer"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>Add branch</span>
+        </button>
         <button
           type="button"
           onClick={loadBranches}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-blue-200 hover:bg-blue-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4 font-semibold"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-2xs hover:border-violet-300 hover:bg-violet-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition active:scale-98 [&>svg]:h-4 [&>svg]:w-4"
         >
-          <RotateCw className={loading ? "animate-spin" : ""} />
-          {loading ? "Refreshing..." : "Refresh"}
+          <RotateCw className={loading ? "animate-spin text-violet-700" : "text-slate-500"} />
+          <span>{loading ? "Refreshing..." : "Refresh"}</span>
         </button>
       </PageHeader>
 
-      {showCreateForm && <form onSubmit={createBranch} className="grid gap-4 rounded-2xl border border-violet-200 bg-white p-5 shadow-sm md:grid-cols-2">
-        <label className="text-sm font-medium text-slate-700">Branch name<input required maxLength={120} value={branchDraft.name} onChange={(event) => setBranchDraft((current) => ({ ...current, name: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
-        <label className="text-sm font-medium text-slate-700">Business type<select value={branchDraft.type} onChange={(event) => setBranchDraft((current) => ({ ...current, type: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5"><option value="SALON">Salon</option><option value="CLINIC">Clinic</option><option value="OTHERS">Other</option></select></label>
-        <label className="text-sm font-medium text-slate-700">Phone number<input type="tel" maxLength={40} value={branchDraft.phone} onChange={(event) => setBranchDraft((current) => ({ ...current, phone: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
-        <label className="text-sm font-medium text-slate-700">Address<input value={branchDraft.address} onChange={(event) => setBranchDraft((current) => ({ ...current, address: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5" /></label>
-        <label className="text-sm font-medium text-slate-700">Time zone<select value={branchDraft.timezone} onChange={(event) => setBranchDraft((current) => ({ ...current, timezone: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5"><option value="Asia/Kolkata">India Standard Time</option><option value="America/New_York">Eastern Time</option><option value="America/Chicago">Central Time</option><option value="America/Denver">Mountain Time</option><option value="America/Los_Angeles">Pacific Time</option><option value="UTC">UTC</option></select></label>
-        <div className="flex justify-end gap-2 md:col-span-2"><button type="button" onClick={() => setShowCreateForm(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Cancel</button><button type="submit" disabled={creatingBranch} className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{creatingBranch ? "Saving…" : "Save branch"}</button></div>
-      </form>}
+      {showCreateForm && (
+        <form onSubmit={createBranch} className="grid gap-4 rounded-2xl border border-violet-200/80 bg-white p-5 shadow-2xs md:grid-cols-2">
+          <label className="text-sm font-medium text-slate-700">
+            Branch name
+            <input
+              required
+              maxLength={120}
+              placeholder="e.g. Downtown Wellness Suite"
+              value={branchDraft.name}
+              onChange={(event) => setBranchDraft((current) => ({ ...current, name: event.target.value }))}
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+            />
+          </label>
+          <label className="text-sm font-medium text-slate-700">
+            Business type
+            <select
+              value={branchDraft.type}
+              onChange={(event) => setBranchDraft((current) => ({ ...current, type: event.target.value }))}
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+            >
+              <option value="SALON">Salon</option>
+              <option value="CLINIC">Clinic</option>
+              <option value="OTHERS">Other</option>
+            </select>
+          </label>
+          <label className="text-sm font-medium text-slate-700">
+            Phone number
+            <input
+              type="tel"
+              maxLength={40}
+              placeholder="+91 98765 43210"
+              value={branchDraft.phone}
+              onChange={(event) => setBranchDraft((current) => ({ ...current, phone: event.target.value }))}
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+            />
+          </label>
+          <label className="text-sm font-medium text-slate-700">
+            Address
+            <input
+              placeholder="Suite, Street, City, State"
+              value={branchDraft.address}
+              onChange={(event) => setBranchDraft((current) => ({ ...current, address: event.target.value }))}
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+            />
+          </label>
+          <label className="text-sm font-medium text-slate-700">
+            Time zone
+            <select
+              value={branchDraft.timezone}
+              onChange={(event) => setBranchDraft((current) => ({ ...current, timezone: event.target.value }))}
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+            >
+              <option value="Asia/Kolkata">India Standard Time (IST)</option>
+              <option value="America/New_York">Eastern Time (EST)</option>
+              <option value="America/Chicago">Central Time (CST)</option>
+              <option value="America/Denver">Mountain Time (MST)</option>
+              <option value="America/Los_Angeles">Pacific Time (PST)</option>
+              <option value="UTC">UTC</option>
+            </select>
+          </label>
+          <div className="flex justify-end items-center gap-2 md:col-span-2 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(false)}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={creatingBranch}
+              className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white shadow-2xs hover:bg-violet-800 disabled:opacity-60 transition cursor-pointer"
+            >
+              {creatingBranch ? "Saving…" : "Save branch"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {loadError && (
         <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
@@ -357,16 +441,17 @@ export default function BranchesPage() {
         </p>
       )}
 
-      <section aria-label="Branch overview" className="tenant-admin-hero grid items-center gap-7 overflow-hidden rounded-2xl bg-linear-to-r from-blue-600 to-blue-500 p-6 text-white shadow-xl shadow-blue-600/10 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-100">
+      <section aria-label="Branch overview" className="tenant-admin-hero branch-overview-hero relative grid items-center gap-7 overflow-hidden rounded-3xl bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
+        <div aria-hidden="true" className="absolute -right-10 -top-20 h-60 w-60 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+        <div className="relative min-w-0">
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-violet-100">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             Location overview
           </div>
           <h2 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">Every location, organized.</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-blue-50 sm:text-base">Keep branch addresses and operating status easy to find as your workspace grows.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-violet-100 sm:text-base">Keep branch addresses and operating status easy to find as your workspace grows.</p>
         </div>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Branch summary">
+        <div className="relative grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Branch summary">
           <StatCard icon={Building2} label="Total branches" value={loading || loadError ? "—" : branches.length} note="In this workspace" />
           <StatCard icon={CheckCircle2} label="Active locations" value={loading || loadError ? "—" : activeCount} note="Currently operating" />
           <StatCard icon={Clock3} label="Onboarding" value={loading || loadError ? "—" : onboardingCount} note="Preparing to open" />
@@ -377,7 +462,7 @@ export default function BranchesPage() {
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-5 border-b border-slate-100 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-blue-600">
+            <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-violet-700">
               Workspace locations
             </span>
             <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">
@@ -398,8 +483,8 @@ export default function BranchesPage() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search branches"
-              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+              placeholder="Search branches..."
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
             />
           </label>
         </div>
@@ -417,7 +502,7 @@ export default function BranchesPage() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-violet-700">
               <Search className="h-5 w-5" aria-hidden="true" />
             </span>
             <h3 className="mt-4 font-semibold text-slate-900">
@@ -451,7 +536,7 @@ export default function BranchesPage() {
                   </span>
                   <StatusBadge status={branch.status} />
                 </div>
-                <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-blue-600">
+                <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-violet-700">
                   {branch.type || "Workspace branch"}
                 </p>
                 <h3 className="mt-1 text-lg font-bold leading-snug text-slate-900">
@@ -465,7 +550,7 @@ export default function BranchesPage() {
                 <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
                   <div className="flex items-start gap-2.5 text-sm text-slate-600">
                     <MapPin
-                      className="mt-0.5 h-4 w-4 shrink-0 text-blue-500"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-violet-600"
                       aria-hidden="true"
                     />
                     <span>
@@ -477,7 +562,7 @@ export default function BranchesPage() {
                   </div>
                   <div className="flex items-center gap-2.5 text-sm text-slate-600">
                     <Phone
-                      className="h-4 w-4 shrink-0 text-blue-500"
+                      className="h-4 w-4 shrink-0 text-violet-600"
                       aria-hidden="true"
                     />
                     <span>
@@ -485,17 +570,17 @@ export default function BranchesPage() {
                     </span>
                   </div>
                   <div className="flex items-center gap-2.5 text-xs text-slate-400">
-                    <Globe2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <Globe2 className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                     <span>{branch.timezone || "Timezone not specified"}</span>
                   </div>
                 </div>
                 <div className="mt-4 grid gap-2 rounded-xl bg-slate-50 p-3">
                   <div className="flex items-start gap-2 text-xs text-slate-600">
-                    <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
+                    <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" aria-hidden="true" />
                     <span>{hoursSummary(branch.operatingHours)}</span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-600">
-                    <CalendarDays className="h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
+                    <CalendarDays className="h-4 w-4 shrink-0 text-violet-600" aria-hidden="true" />
                     <span>{(branch.closures || []).length} closure date{(branch.closures || []).length === 1 ? "" : "s"} listed</span>
                   </div>
                 </div>
@@ -543,12 +628,12 @@ export default function BranchesPage() {
                           return (
                             <div key={value} className="grid min-w-0 gap-2.5 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center lg:grid-cols-[minmax(7rem,1fr)_auto_minmax(13rem,auto)]">
                               <span className="text-sm font-medium text-slate-700">{label}</span>
-                              <label className="flex items-center gap-2 text-xs text-slate-600">
+                              <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
                                 <input
                                   type="checkbox"
                                   checked={day.isOpen}
                                   onChange={(event) => setHoursDraft((current) => ({ ...current, [value]: { ...current[value], isOpen: event.target.checked } }))}
-                                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                                  className="h-4 w-4 rounded border-slate-300 text-violet-600 accent-violet-600"
                                 />
                                 Open
                               </label>
@@ -559,7 +644,7 @@ export default function BranchesPage() {
                                   value={day.opensAt}
                                   disabled={!day.isOpen}
                                   onChange={(event) => setHoursDraft((current) => ({ ...current, [value]: { ...current[value], opensAt: event.target.value } }))}
-                                  className="min-h-10 min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:bg-slate-100 disabled:text-slate-400"
+                                  className="min-h-10 min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs text-slate-900 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:bg-slate-100 disabled:text-slate-400"
                                 />
                                 <input
                                   type="time"
@@ -567,7 +652,7 @@ export default function BranchesPage() {
                                   value={day.closesAt}
                                   disabled={!day.isOpen}
                                   onChange={(event) => setHoursDraft((current) => ({ ...current, [value]: { ...current[value], closesAt: event.target.value } }))}
-                                  className="min-h-10 min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:bg-slate-100 disabled:text-slate-400"
+                                  className="min-h-10 min-w-0 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs text-slate-900 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100 disabled:bg-slate-100 disabled:text-slate-400"
                                 />
                               </div>
                             </div>
@@ -582,17 +667,17 @@ export default function BranchesPage() {
                       <form onSubmit={(event) => addBranchClosure(event, branch)} className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <label className="grid gap-1 text-xs font-medium text-slate-600">
                           Date
-                          <input type="date" required min={localDateValue()} value={closureDraft.closureDate} onChange={(event) => setClosureDraft((current) => ({ ...current, closureDate: event.target.value }))} className="min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+                          <input type="date" required min={localDateValue()} value={closureDraft.closureDate} onChange={(event) => setClosureDraft((current) => ({ ...current, closureDate: event.target.value }))} className="min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
                         </label>
                         <label className="grid gap-1 text-xs font-medium text-slate-600">
                           Holiday or closure name
-                          <input required maxLength={100} value={closureDraft.title} onChange={(event) => setClosureDraft((current) => ({ ...current, title: event.target.value }))} placeholder="e.g. Public holiday" className="min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+                          <input required maxLength={100} value={closureDraft.title} onChange={(event) => setClosureDraft((current) => ({ ...current, title: event.target.value }))} placeholder="e.g. Public holiday" className="min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
                         </label>
                         <label className="grid gap-1 text-xs font-medium text-slate-600">
                           Note <span className="font-normal text-slate-400">(optional)</span>
-                          <input maxLength={240} value={closureDraft.note} onChange={(event) => setClosureDraft((current) => ({ ...current, note: event.target.value }))} placeholder="Short note for your team" className="min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+                          <input maxLength={240} value={closureDraft.note} onChange={(event) => setClosureDraft((current) => ({ ...current, note: event.target.value }))} placeholder="Short note for your team" className="min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
                         </label>
-                        <button type="submit" disabled={savingClosure || !closureDraft.closureDate || !closureDraft.title.trim()} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 cursor-pointer">
+                        <button type="submit" disabled={savingClosure || !closureDraft.closureDate || !closureDraft.title.trim()} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition cursor-pointer">
                           {savingClosure ? "Adding…" : "Add closure date"}
                         </button>
                       </form>

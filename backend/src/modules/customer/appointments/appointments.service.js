@@ -1,5 +1,6 @@
 const prisma = require("../../../lib/prisma");
 const notificationService = require("../../admin/notifications/notifications.service");
+const { verifyRazorpayTransaction } = require("../payments/payments.service");
 const {
   assertTenantPlanCapacity,
   withSerializablePlanTransaction,
@@ -1494,7 +1495,24 @@ async function createAppointmentBooking(req, bookingData) {
     ? Math.round(service.pricePaise / 100)
     : (service.price ? Number(service.price) : 50);
 
-  const isPrepaidConfirmed = Boolean(bookingData.paymentOption === "online" && (bookingData.paymentConfirmed || bookingData.gatewayConfirmed));
+  let verifiedPayment = null;
+  if (bookingData.paymentOption === "online" || bookingData.paymentMethod === "PAY_ONLINE") {
+    if (!bookingData.providerOrderId || !bookingData.providerPaymentId || !bookingData.providerPaymentSignature) {
+      const error = new Error("Complete Razorpay payment verification before confirming this appointment.");
+      error.statusCode = 400;
+      throw error;
+    }
+    verifiedPayment = await verifyRazorpayTransaction({
+      userId: effectiveUserId,
+      orderId: bookingData.providerOrderId,
+      paymentId: bookingData.providerPaymentId,
+      signature: bookingData.providerPaymentSignature,
+      serviceId: service.id,
+      businessId: business.id,
+      amountPaise: service.pricePaise,
+    });
+  }
+  const isPrepaidConfirmed = Boolean(verifiedPayment);
   const initialStatus = isPrepaidConfirmed ? "CONFIRMED" : "PENDING";
 
   const createdAppointment = await withSerializablePlanTransaction(prisma, async (tx) => {
@@ -1567,13 +1585,13 @@ async function createAppointmentBooking(req, bookingData) {
       await tx.appointmentPayment.create({
         data: {
           appointmentId: appt.id,
-          amountPaise: verifiedPriceNumber * 100,
+          amountPaise: verifiedPayment?.amount || verifiedPriceNumber * 100,
           paymentMethod: "ONLINE",
           status: isPrepaidConfirmed ? "PAID" : "PENDING",
-          providerPaymentId: bookingData.providerPaymentId || null,
+          providerPaymentId: verifiedPayment ? bookingData.providerPaymentId : null,
           paidAt: isPrepaidConfirmed ? new Date() : null,
         },
-      }).catch(() => null);
+      });
     }
 
     return appt;
@@ -1608,7 +1626,7 @@ async function createAppointmentBooking(req, bookingData) {
     customerEmail: userEmail,
     customerPhone: userPhone,
     notes: bookingData.notes,
-    price: `$${verifiedPriceNumber}`,
+    price: `₹${verifiedPriceNumber}`,
     createdAt: createdAppointment.createdAt ? createdAppointment.createdAt.toISOString() : new Date().toISOString(),
     savedOnBackend: true,
   };

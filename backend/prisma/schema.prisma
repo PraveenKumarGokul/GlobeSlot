@@ -87,6 +87,7 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   email        String   @unique @db.VarChar
+  phone        String?  @db.VarChar(30)
   role         UserRole @default(CUSTOMER)
   password     String   @map("password") @db.VarChar
   roleId       String?  @map("role_id") @db.Uuid

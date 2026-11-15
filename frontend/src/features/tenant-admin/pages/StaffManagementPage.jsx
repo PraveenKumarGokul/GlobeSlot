@@ -24,7 +24,7 @@ function getServices(payload) {
 function serviceIsActive(service) { return service.isActive ?? service.active ?? String(service.status || '').toLowerCase() === 'active' }
 function serviceListFor(member) {
   const lists = [member?.services, member?.staffServices, member?.serviceAssignments]
-  return lists.find((list) => Array.isArray(list) && list.length) || lists.find(Array.isArray) || []
+  return lists.find(Array.isArray) || []
 }
 function serviceIdsFor(member) {
   return serviceListFor(member)
@@ -55,6 +55,7 @@ export default function StaffManagementPage() {
   const [serviceFilter, setServiceFilter] = useState('all')
   const [sort, setSort] = useState('name')
   const [selected, setSelected] = useState(null)
+  const selectedStaffIdRef = useRef(null)
   const assignmentEditorRef = useRef(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -68,8 +69,8 @@ export default function StaffManagementPage() {
   const [staffPendingRemoval, setStaffPendingRemoval] = useState(null)
   const [newStaff, setNewStaff] = useState({ name: '', email: '', password: '', serviceIds: [] })
 
-  const loadStaff = useCallback(async () => {
-    setLoading(true)
+  const loadStaff = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true)
     setError('')
     try {
       const [staffResponse, serviceResponse] = await Promise.all([
@@ -81,23 +82,28 @@ export default function StaffManagementPage() {
       if (!staffList || !serviceList) throw new Error('The workspace returned an unexpected staff or services response.')
       setStaff(staffList)
       setServices(serviceList)
-      setSelected((current) => staffList.find((member) => member.id === current?.id) || null)
-      setServiceDraft([])
+      const selectedRecord = staffList.find((member) => member.id === selectedStaffIdRef.current) || null
+      selectedStaffIdRef.current = selectedRecord?.id || null
+      setSelected(selectedRecord)
+      setServiceDraft(selectedRecord ? serviceIdsFor(selectedRecord) : [])
     } catch (loadError) {
       setError(loadError.response?.data?.error?.message || loadError.message || 'Could not load live staff and services.')
       setStaff([])
       setServices([])
       setSelected(null)
+      selectedStaffIdRef.current = null
       setServiceDraft([])
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [])
   useEffect(() => { Promise.resolve().then(loadStaff) }, [loadStaff])
 
   function toggleStaffDetails(member) {
     const closing = selected?.id === member.id
-    setSelected(closing ? null : member)
+    const nextSelected = closing ? null : member
+    selectedStaffIdRef.current = nextSelected?.id || null
+    setSelected(nextSelected)
     setServiceDraft(closing ? [] : serviceIdsFor(member))
     setAssignmentMessage('')
 
@@ -146,7 +152,9 @@ export default function StaffManagementPage() {
       const updatedStaff = { ...selected, services: savedServices }
       setStaff((current) => current.map((member) => member.id === selected.id ? updatedStaff : member))
       setSelected(updatedStaff)
+      selectedStaffIdRef.current = updatedStaff.id
       setServiceDraft(savedServices.map((service) => service.id))
+      await loadStaff({ silent: true })
       setAssignmentMessage('Service assignments saved.')
     } catch (saveError) {
       setAssignmentMessage(saveError.response?.data?.error?.message || 'Assignments could not be saved. Please try again.')
@@ -192,6 +200,7 @@ export default function StaffManagementPage() {
       setStaff((current) => [...current, createdStaff])
       setNewStaff({ name: '', email: '', password: '', serviceIds: [] })
       setShowCreateForm(false)
+      await loadStaff({ silent: true })
       setCreateMessage(`${createdStaff.displayName || createdStaff.name} was added to the team.`)
     } catch (createError) {
       setCreateError(createError.response?.data?.error?.message || createError.response?.data?.message || createError.message || 'Could not create the staff account.')
@@ -209,8 +218,13 @@ export default function StaffManagementPage() {
       await staffService.remove(member.id)
       const removedMember = { ...member, isActive: false, active: false, status: 'inactive' }
       setStaff((current) => current.map((item) => item.id === member.id ? removedMember : item))
-      setSelected((current) => current?.id === member.id ? null : current)
+      if (selectedStaffIdRef.current === member.id) {
+        selectedStaffIdRef.current = null
+        setSelected(null)
+        setServiceDraft([])
+      }
       setStaffPendingRemoval(null)
+      await loadStaff({ silent: true })
       setStaffActionMessage(`${memberName} was removed from active staff. Their appointment history is preserved.`)
     } catch (removeError) {
       setStaffActionMessage(removeError.response?.data?.error?.message || removeError.response?.data?.message || 'Could not remove this staff member. Please try again.')
@@ -222,7 +236,7 @@ export default function StaffManagementPage() {
   }
 
   return (
-    <main className="grid gap-6 pb-8 text-slate-900">
+    <main className="tenant-admin-staff grid gap-6 pb-8 text-slate-900">
       <PageHeader
         title="Staff Management"
         description="Keep your team directory clear, organized, and easy to review."
@@ -271,7 +285,7 @@ export default function StaffManagementPage() {
       )}
 
       {showCreateForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" role="presentation">
+        <div className="tenant-admin-staff-modal fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" role="presentation">
           <form onSubmit={createStaff} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="add-staff-heading">
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-5">
               <div className="flex min-w-0 items-center gap-3.5">
@@ -327,7 +341,7 @@ export default function StaffManagementPage() {
       )}
 
       {staffPendingRemoval && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
+        <div className="tenant-admin-staff-modal fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
           <section role="dialog" aria-modal="true" aria-labelledby="remove-staff-heading" className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600"><Trash2 className="h-5 w-5" aria-hidden="true" /></div>
             <h2 id="remove-staff-heading" className="mt-4 text-lg font-bold text-slate-900">Remove {nameOf(staffPendingRemoval)}?</h2>
@@ -349,8 +363,9 @@ export default function StaffManagementPage() {
         </p>
       )}
 
+      <div className={selected ? "grid gap-6 2xl:grid-cols-[minmax(0,1.35fr)_minmax(390px,.9fr)]" : "grid gap-6"}>
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="tenant-admin-hero relative overflow-hidden bg-violet-700 px-6 py-7 text-white sm:px-8 sm:py-8">
+        <div className="tenant-admin-hero staff-directory-hero relative overflow-hidden bg-violet-700 px-6 py-7 text-white sm:px-8 sm:py-8">
           <div aria-hidden="true" className="absolute -right-10 -top-20 h-60 w-60 rounded-full bg-white/10 blur-2xl" />
           <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
             <div className="max-w-2xl">
@@ -366,7 +381,7 @@ export default function StaffManagementPage() {
               ].map(([label, value, Icon]) => (
                 <div key={label} className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm sm:p-4">
                   <Icon className="h-4 w-4 text-violet-100" aria-hidden="true" />
-                  <p className="mt-2 text-xl font-bold sm:text-2xl">{loading ? '—' : value}</p>
+                  <p className="staff-stat-value mt-2 text-xl font-bold text-white sm:text-2xl">{loading ? '—' : value}</p>
                   <p className="mt-0.5 text-[11px] font-medium text-violet-100 sm:text-xs">{label}</p>
                 </div>
               ))}
@@ -382,10 +397,11 @@ export default function StaffManagementPage() {
                 : `${filteredStaff.length} of ${staff.length} members`}
             </p>
           </div>
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <div className="grid gap-3 xl:grid-cols-[auto_minmax(240px,1fr)_auto] xl:items-center">
             <div
-              className="flex flex-wrap gap-1.5 rounded-2xl bg-slate-100 p-1"
+              className="staff-status-tabs flex w-fit max-w-full flex-wrap gap-1.5 rounded-2xl p-1"
               aria-label="Filter staff by status"
+              role="group"
             >
               {["All", "Active", "Inactive"].map((item) => {
                 const isSelected = status === item;
@@ -395,16 +411,10 @@ export default function StaffManagementPage() {
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setStatus(item)}
-                    className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
-                      isSelected
-                        ? "bg-white text-violet-700 shadow-sm"
-                        : "text-slate-600 hover:bg-white/70 hover:text-slate-900"
-                    }`}
+                    className={`staff-status-tab inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${isSelected ? "is-active" : ""}`}
                   >
                     {item}
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${isSelected ? "bg-violet-100 text-violet-700" : "bg-slate-200/80 text-slate-700"}`}
-                    >
+                    <span className={`staff-status-count rounded-full px-1.5 py-0.5 text-[10px] font-bold ${isSelected ? "is-active" : ""}`}>
                       {loading || error
                         ? "—"
                         : item === "All"
@@ -418,7 +428,7 @@ export default function StaffManagementPage() {
               })}
             </div>
 
-            <label className="relative flex w-full items-center xl:max-w-sm xl:flex-1">
+            <label className="relative flex w-full min-w-0 items-center">
               <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />
               <span className="sr-only">Search staff</span>
               <input
@@ -560,7 +570,7 @@ export default function StaffManagementPage() {
 
       {selected && (
         <section
-          className="rounded-3xl border border-violet-200 bg-gradient-to-br from-violet-50/80 to-white p-5 shadow-sm sm:p-6"
+          className="self-start rounded-3xl border border-violet-200 bg-gradient-to-br from-violet-50/80 to-white p-5 shadow-sm sm:p-6"
           aria-label="Selected staff details"
         >
           <div className="flex items-center justify-between gap-4">
@@ -583,7 +593,7 @@ export default function StaffManagementPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setSelected(null)}
+                onClick={() => { selectedStaffIdRef.current = null; setSelected(null); setServiceDraft([]) }}
                 aria-label="Close staff details"
                 className="grid h-9 w-9 cursor-pointer place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
               >
@@ -592,7 +602,7 @@ export default function StaffManagementPage() {
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3.5">
               <span className="block text-[11px] font-medium text-slate-500">
                 Role
@@ -745,6 +755,7 @@ export default function StaffManagementPage() {
           </div>
         </section>
       )}
+      </div>
     </main>
   );
 }

@@ -449,8 +449,13 @@ async function getStaffAppointments(req, queryParams) {
   const startIndex = (queryParams.page - 1) * queryParams.limit;
   const paginatedAppointments = formatted.slice(startIndex, startIndex + queryParams.limit);
 
+  const now = new Date();
   const totalCount = formatted.length;
-  const upcomingCount = formatted.filter((a) => a.status === "Confirmed" || a.status === "Rescheduled").length;
+  const upcomingCount = formatted.filter((a) => {
+    const isUpcomingStatus = a.status === "Confirmed" || a.status === "Rescheduled";
+    const isFutureTime = a.rawStart ? new Date(a.rawStart) >= now : true;
+    return isUpcomingStatus && isFutureTime;
+  }).length;
   const inProgressCount = formatted.filter((a) => a.status === "In Progress").length;
   const completedCount = formatted.filter((a) => a.status === "Completed").length;
   const cancelledCount = formatted.filter((a) => a.status === "Cancelled").length;

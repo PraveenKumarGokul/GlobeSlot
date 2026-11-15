@@ -8,7 +8,6 @@ import {
   RotateCw,
   ShieldCheck,
   MapPin,
-  Settings,
   HelpCircle,
   Plus,
   Trash2,
@@ -19,7 +18,6 @@ import {
   Home,
   Briefcase,
   Bell,
-  MessageCircle,
   ChevronDown,
   ChevronUp,
   Send,
@@ -29,7 +27,6 @@ import {
   Eye,
   EyeOff,
   KeyRound,
-  Shield,
   Smartphone,
   Mail,
   Calendar,
@@ -48,10 +45,8 @@ import {
   reauthenticateWithCredential,
   EmailAuthProvider,
   sendPasswordResetEmail,
-  deleteUser,
   GoogleAuthProvider,
   linkWithPopup,
-  signOut
 } from 'firebase/auth'
 import { auth } from '../../../lib/utils.js'
 
@@ -314,9 +309,9 @@ function formatAccountDate(value) {
 
 function Detail({ icon: Icon, label, value }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600"><Icon className="h-4 w-4" /></span>
-      <div className="min-w-0"><p className="text-xs font-medium text-slate-400">{label}</p><p className="mt-1 break-words text-sm font-semibold text-slate-800">{value || 'Not provided'}</p></div>
+    <div className="profile-detail flex min-w-0 items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
+      <span className="profile-detail-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><Icon className="h-4 w-4" /></span>
+      <div className="min-w-0"><p className="profile-detail-label text-xs font-medium text-slate-400">{label}</p><p className="profile-detail-value mt-1 break-words text-sm font-semibold text-slate-800">{value || 'Not provided'}</p></div>
     </div>
   )
 }
@@ -371,6 +366,7 @@ export default function ProfilePage() {
   const activeSettingsTab = 'All'
   const [isLinkingGoogle, setIsLinkingGoogle] = useState(false)
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false)
+  const [isSavingProfile, setIsSavingProfile] = useState(false)
   const [editName, setEditName] = useState('')
   const [editPhone, setEditPhone] = useState('')
 
@@ -405,7 +401,7 @@ export default function ProfilePage() {
     try {
       token = localStorage.getItem('globeslot_token') || ''
     } catch {
-      token = ''
+      // ignore storage error
     }
     if (!token) {
       setRefreshError('Sign in to refresh your account details from the server.')
@@ -443,8 +439,9 @@ export default function ProfilePage() {
     try {
       hasToken = Boolean(localStorage.getItem('globeslot_token'))
     } catch {
-      hasToken = false
+      // ignore storage error
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (hasToken) refreshProfile()
   }, [refreshProfile])
 
@@ -474,6 +471,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (isAddressesMode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       loadAddresses()
     }
   }, [isAddressesMode, loadAddresses])
@@ -494,6 +492,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (isSettingsMode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       loadSettings()
     }
   }, [isSettingsMode, loadSettings])
@@ -520,6 +519,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (isSupportMode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       loadTickets()
     }
   }, [isSupportMode, loadTickets])
@@ -824,23 +824,6 @@ export default function ProfilePage() {
     }
   }
 
-  const handleUpdateSettingValue = async (key, value) => {
-    const previous = settings[key]
-    const updated = { ...settings, [key]: value }
-    setSettings(updated)
-    saveStoredSettings(updated)
-    try {
-      await settingsService.updateSettings({ [key]: value })
-      showNotice('Setting updated.')
-    } catch (err) {
-      const reverted = { ...settings, [key]: previous }
-      setSettings(reverted)
-      saveStoredSettings(reverted)
-      const msg = err?.response?.data?.message || 'Could not update setting.'
-      showNotice(msg)
-    }
-  }
-
   const handleUpdatePassword = async (e) => {
     e.preventDefault()
     setPasswordMessage('')
@@ -881,13 +864,13 @@ export default function ProfilePage() {
           await updatePassword(fbUser, newPassword)
         } catch (fbErr) {
           if (fbErr.code === 'auth/wrong-password' || fbErr.code === 'auth/invalid-credential') {
-            throw new Error('Current password is incorrect. Please check and try again.')
+            throw new Error('Current password is incorrect. Please check and try again.', { cause: fbErr })
           }
           if (fbErr.code === 'auth/weak-password') {
-            throw new Error('New password is too weak. Please use letters and numbers.')
+            throw new Error('New password is too weak. Please use letters and numbers.', { cause: fbErr })
           }
           if (fbErr.code === 'auth/requires-recent-login') {
-            throw new Error('For security, please sign in again before changing your password.')
+            throw new Error('For security, please sign in again before changing your password.', { cause: fbErr })
           }
         }
       }
@@ -958,21 +941,31 @@ export default function ProfilePage() {
     }, 1000)
   }
 
-  const handleSaveProfileChanges = (e) => {
+  const handleSaveProfileChanges = async (e) => {
     e.preventDefault()
-    const updatedUser = {
-      ...(user || {}),
-      name: editName || (user?.name || 'Alex Morgan'),
-      phone: editPhone || user?.phone || '+91 98765 00000'
+    const fullName = editName.trim()
+    if (!fullName) {
+      showNotice('Enter your full name before saving.')
+      return
     }
-    setUser(updatedUser)
+    setIsSavingProfile(true)
     try {
-      localStorage.setItem('globeslot_user', JSON.stringify(updatedUser))
+      const response = await authService.updateCustomerProfile({ fullName, phone: editPhone.trim() })
+      const updatedUser = response.data?.user || response.data
+      if (!updatedUser || typeof updatedUser !== 'object') throw new Error('Unexpected profile response.')
+      setUser(updatedUser)
+      try {
+        localStorage.setItem('globeslot_user', JSON.stringify(updatedUser))
+      } catch {
+        // The database remains the source of truth when browser storage is unavailable.
+      }
+      setIsEditProfileOpen(false)
+      showNotice('Profile changes saved.')
     } catch {
-      void 0
+      showNotice('Could not save profile changes. Please try again.')
+    } finally {
+      setIsSavingProfile(false)
     }
-    setIsEditProfileOpen(false)
-    showNotice('Personal profile updated.')
   }
 
   const handleAttachmentChange = (e) => {
@@ -2193,26 +2186,26 @@ export default function ProfilePage() {
         </section>
       ) : (
         <>
-          <section className="profile-hero relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 dark:from-[#472337] dark:to-[#2B1922] dark:border dark:border-[#472B39] p-6 text-white shadow-md shadow-blue-900/10 sm:p-8">
+          <section className="profile-hero relative overflow-hidden rounded-2xl p-6 shadow-md sm:p-8">
             <div aria-hidden="true" className="absolute -right-12 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-              <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-2xl font-bold shadow-inner">
+              <div className="profile-avatar flex h-20 w-20 items-center justify-center rounded-2xl border text-2xl font-bold shadow-inner">
                 {initials(user)}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-blue-100 dark:text-[#D2AFC1]">Account Profile</p>
-                <h2 className="mt-1 truncate text-2xl font-bold tracking-tight">{name || 'Alex Morgan'}</h2>
-                <p className="mt-1 truncate text-sm text-blue-100 dark:text-[#D2AFC1]">{user?.email || 'alex.morgan@example.com'}</p>
+                <p className="profile-hero-label text-sm font-semibold">Account Profile</p>
+                <h2 className="profile-hero-name mt-1 truncate font-bold tracking-tight">{name || 'Name not provided'}</h2>
+                <p className="profile-hero-email mt-1 truncate text-sm">{user?.email || 'Email not available'}</p>
               </div>
               <div className="sm:ml-auto flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
-                    setEditName(name || 'Alex Morgan')
-                    setEditPhone(user?.phone || '+91 98765 43210')
+                    setEditName(name)
+                    setEditPhone(user?.phone || '')
                     setIsEditProfileOpen(true)
                   }}
-                  className="px-4 py-2 rounded-xl bg-white text-blue-700 text-xs font-semibold hover:bg-blue-50 shadow-xs transition"
+                  className="profile-edit-button px-4 py-2 rounded-xl text-sm font-semibold shadow-xs transition"
                 >
                   Edit Profile
                 </button>
@@ -2220,16 +2213,16 @@ export default function ProfilePage() {
             </div>
           </section>
 
-          <section className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,.8fr)]">
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <section className="grid gap-6">
+            <article className="profile-details-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
               <div className="mb-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600">Personal information</p>
                 <h3 className="mt-1 text-lg font-bold tracking-tight text-slate-900">Account Details</h3>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Detail icon={CircleUserRound} label="Full name" value={name || 'Alex Morgan'} />
-                <Detail icon={AtSign} label="Email address" value={user?.email || 'alex.morgan@example.com'} />
-                <Detail icon={Phone} label="Phone number" value={user?.phone || '+91 98765 43210'} />
+                <Detail icon={CircleUserRound} label="Full name" value={name} />
+                <Detail icon={AtSign} label="Email address" value={user?.email} />
+                <Detail icon={Phone} label="Phone number" value={user?.phone} />
                 <Detail icon={BadgeCheck} label="Account role" value={role} />
                 <Detail icon={Calendar} label="Member since" value={formatAccountDate(user?.createdAt)} />
                 <Detail
@@ -2240,27 +2233,11 @@ export default function ProfilePage() {
                 <Detail icon={Clock} label="Last updated" value={formatAccountDate(user?.updatedAt)} />
                 {accountId && <Detail icon={Fingerprint} label="Account ID" value={accountId} />}
               </div>
+              <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-slate-100 pt-4">
+                <Link to="/customer/settings" className="text-sm font-semibold text-blue-600 hover:text-blue-700">Account Settings <span aria-hidden="true">→</span></Link>
+                <Link to="/customer/addresses" className="text-sm font-semibold text-blue-600 hover:text-blue-700">Saved Addresses <span aria-hidden="true">→</span></Link>
+              </div>
             </article>
-
-            <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 flex flex-col justify-between">
-              <div>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><ShieldCheck className="h-5 w-5" /></span>
-                <h3 className="mt-4 font-semibold text-slate-900">Account Security</h3>
-                <p className="mt-1 text-sm leading-6 text-slate-500">Your account is secured with verified authentication credentials.</p>
-                <div className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  Active Customer Session
-                </div>
-              </div>
-              <div className="pt-4 border-t border-slate-100 mt-4 flex items-center justify-between">
-                <Link to="/customer/settings" className="text-xs font-semibold text-blue-600 hover:text-blue-700">
-                  Account Settings &rarr;
-                </Link>
-                <Link to="/customer/addresses" className="text-xs font-semibold text-blue-600 hover:text-blue-700">
-                  Saved Addresses &rarr;
-                </Link>
-              </div>
-            </aside>
           </section>
         </>
       )}
@@ -2513,7 +2490,7 @@ export default function ProfilePage() {
 
       {isEditProfileOpen && (
         <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <form onSubmit={handleSaveProfileChanges} className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
+          <form onSubmit={handleSaveProfileChanges} className="profile-edit-modal bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-base">Edit Account Information</h3>
               <button type="button" onClick={() => setIsEditProfileOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
@@ -2535,9 +2512,9 @@ export default function ProfilePage() {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Contact Phone</label>
                 <input
                   type="text"
-                  required
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
+                  placeholder="Optional"
                   className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500"
                 />
               </div>
@@ -2545,6 +2522,7 @@ export default function ProfilePage() {
             <div className="mt-6 flex justify-end gap-2.5">
               <button
                 type="button"
+                disabled={isSavingProfile}
                 onClick={() => setIsEditProfileOpen(false)}
                 className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
@@ -2552,9 +2530,10 @@ export default function ProfilePage() {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white shadow-xs"
+                disabled={isSavingProfile}
+                className="profile-modal-save px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white shadow-xs"
               >
-                Save Changes
+                {isSavingProfile ? 'Saving…' : 'Save Changes'}
               </button>
             </div>
           </form>

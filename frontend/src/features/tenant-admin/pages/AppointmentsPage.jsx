@@ -332,7 +332,7 @@ export default function AppointmentsPage() {
     week.some((d) => sameDay(dateOf(a), d)),
   ).length;
   return (
-    <div className="mx-auto max-w-[1600px] space-y-6 pb-8">
+    <div className="tenant-admin-appointments mx-auto max-w-[1600px] space-y-6 pb-8">
       <PageHeader
         title="Appointments"
         description="Plan the week and follow each day’s booking timeline."
@@ -470,22 +470,15 @@ export default function AppointmentsPage() {
                   day: "numeric",
                 })}
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                {loading ? "Loading appointments…" : `${dayItems.length} ${dayItems.length === 1 ? "appointment" : "appointments"} shown`}
-              </p>
             </div>
             <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center xl:justify-end">
-              <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-slate-100 p-1">
+              <div className="agenda-filter-track flex flex-wrap items-center gap-1.5 rounded-xl p-1" role="group" aria-label="Filter daily agenda by status">
                 {filters.map((f) => (
                   <button
                     key={f}
                     onClick={() => setFilter(f)}
                     aria-pressed={filter === f}
-                    className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                      filter === f
-                        ? "bg-white text-violet-700 shadow-sm"
-                        : "text-slate-600 hover:bg-white/70 hover:text-slate-900"
-                    }`}
+                    className={`agenda-filter-button rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${filter === f ? "is-active" : ""}`}
                   >
                     {f}
                   </button>

@@ -9,7 +9,6 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
-  List,
   MapPin,
   Video,
   X,
@@ -47,7 +46,7 @@ export default function AppointmentsPage() {
   const [statusFilter, setStatusFilter] = useState('All Statuses')
   const [serviceFilter, setServiceFilter] = useState('All Services')
   const [modeFilter, setModeFilter] = useState('All Modes')
-  const [viewMode, setViewMode] = useState('list')
+  const [viewMode] = useState('list')
   const [selectedAppointment, setSelectedAppointment] = useState(null)
   const [selectedCustomer, setSelectedCustomer] = useState(null)
   const [cancelModalApp, setCancelModalApp] = useState(null)
@@ -120,7 +119,11 @@ export default function AppointmentsPage() {
       } else {
         setSummary({
           totalCount: list.length,
-          upcomingCount: list.filter((a) => a.status === 'Confirmed' || a.status === 'Rescheduled').length,
+          upcomingCount: list.filter((a) => {
+            const isUpcomingStatus = a.status === 'Confirmed' || a.status === 'Rescheduled'
+            const isFutureTime = a.rawStart ? new Date(a.rawStart) >= new Date() : true
+            return isUpcomingStatus && isFutureTime
+          }).length,
           inProgressCount: list.filter((a) => a.status === 'In Progress').length,
           completedCount: list.filter((a) => a.status === 'Completed').length,
           cancelledCount: list.filter((a) => a.status === 'Cancelled').length
@@ -153,7 +156,15 @@ export default function AppointmentsPage() {
   }, [currentPage, pageSize, searchQuery, dateFilter, statusFilter, serviceFilter, modeFilter])
 
   useEffect(() => {
-    fetchAppointments(false)
+    let ignore = false
+    Promise.resolve().then(() => {
+      if (!ignore) {
+        fetchAppointments(false)
+      }
+    })
+    return () => {
+      ignore = true
+    }
   }, [fetchAppointments])
 
   const handleRefresh = () => {
@@ -398,7 +409,11 @@ export default function AppointmentsPage() {
   const totalCount = summary?.totalCount ?? appointments.length
   const upcomingCount =
     summary?.upcomingCount ??
-    appointments.filter((a) => a.status === 'Confirmed' || a.status === 'Rescheduled').length
+    appointments.filter((a) => {
+      const isUpcomingStatus = a.status === 'Confirmed' || a.status === 'Rescheduled'
+      const isFutureTime = a.rawStart ? new Date(a.rawStart) >= new Date() : true
+      return isUpcomingStatus && isFutureTime
+    }).length
   const inProgressCount =
     summary?.inProgressCount ?? appointments.filter((a) => a.status === 'In Progress').length
   const completedCount =
@@ -788,7 +803,7 @@ export default function AppointmentsPage() {
                       </td>
                     </tr>
                   ) : (
-                    appointments.map((app, idx) => (
+                    appointments.map((app) => (
                       <tr key={app.id} className="hover:bg-slate-50/70 transition-colors group">
                         <td className="py-3.5 px-4 sm:px-6">
                           <div className="flex items-center gap-3">

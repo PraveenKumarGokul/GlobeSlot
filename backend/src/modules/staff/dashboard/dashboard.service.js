@@ -126,7 +126,11 @@ async function getDashboardOverview(req, query = {}) {
 
   const staffCondition = staffProfile
     ? { OR: [{ staffProfileId: staffProfile.id }, { staffId: user.id }] }
-    : { staffId: user.id };
+    : query.staffId
+      ? { staffId: query.staffId }
+      : query.staffProfileId
+        ? { staffProfileId: query.staffProfileId }
+        : {};
 
   const todayWhere = {
     businessId: business.id,

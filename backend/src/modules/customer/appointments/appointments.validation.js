@@ -172,9 +172,11 @@ function validateBookingCreation(body = {}) {
     mode,
     notes,
     paymentOption,
-    paymentConfirmed: Boolean(body.paymentConfirmed || body.gatewayConfirmed),
+    providerOrderId: typeof body.providerOrderId === "string" ? body.providerOrderId.trim() : "",
+    providerPaymentId: typeof body.providerPaymentId === "string" ? body.providerPaymentId.trim() : "",
+    providerPaymentSignature: typeof body.providerPaymentSignature === "string" ? body.providerPaymentSignature.trim() : "",
     category,
-    price: body.price || "$50",
+    price: body.price || "₹50",
     priceNumber: typeof body.priceNumber === "number" ? body.priceNumber : 50,
   };
 }

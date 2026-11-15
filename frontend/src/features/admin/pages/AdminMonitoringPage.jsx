@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   XCircle,
   Check,
-  X,
   MapPin,
   History,
   Download,
@@ -21,23 +20,10 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Sparkles,
-  Stethoscope,
-  ShoppingBag,
   Activity,
-  Pill,
-  Briefcase,
   Loader2,
   AlertCircle
 } from "lucide-react";
-
-const CATEGORY_OPTIONS = [
-  { value: "ALL", label: "All Categories" },
-  { value: "Shops", label: "Shops" },
-  { value: "Hospitals", label: "Hospitals" },
-  { value: "Clinics", label: "Clinics" },
-  { value: "Service Desks", label: "Service Desks" },
-  { value: "Pharmacies", label: "Pharmacies" }
-];
 
 const STATUS_FILTER_OPTIONS = [
   { value: "ALL", label: "All Statuses" },
@@ -54,21 +40,8 @@ const DATE_RANGE_OPTIONS = [
   { value: "MONTH", label: "This Month" }
 ];
 
-const CATEGORY_ICONS = {
-  Shops: ShoppingBag,
-  Hospitals: Building2,
-  Clinics: Stethoscope,
-  "Service Desks": Briefcase,
-  Pharmacies: Pill
-};
-
-const CATEGORY_COLORS = {
-  Shops: "bg-purple-50 text-purple-700 border-purple-200/60",
-  Hospitals: "bg-blue-50 text-blue-700 border-blue-200/60",
-  Clinics: "bg-emerald-50 text-emerald-700 border-emerald-200/60",
-  "Service Desks": "bg-cyan-50 text-cyan-700 border-cyan-200/60",
-  Pharmacies: "bg-amber-50 text-amber-700 border-amber-200/60"
-};
+const DEFAULT_SORT_FIELD = "appointmentDate";
+const DEFAULT_SORT_DIRECTION = "desc";
 
 const STATUS_COLORS = {
   Confirmed: "bg-blue-50 text-blue-700 border-blue-200/60",
@@ -88,8 +61,6 @@ export default function AdminMonitoringPage() {
   const [dateRangeFilter, setDateRangeFilter] = useState("ALL");
   const [locationFilter, setLocationFilter] = useState("ALL");
 
-  const [sortField, setSortField] = useState("appointmentDate");
-  const [sortDirection, setSortDirection] = useState("desc");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
   const [totalPages, setTotalPages] = useState(1);
@@ -130,8 +101,8 @@ export default function AdminMonitoringPage() {
         status: statusFilter !== "ALL" ? statusFilter : undefined,
         dateRange: dateRangeFilter !== "ALL" ? dateRangeFilter : undefined,
         location: locationFilter !== "ALL" ? locationFilter : undefined,
-        sortField,
-        sortDirection
+        sortField: DEFAULT_SORT_FIELD,
+        sortDirection: DEFAULT_SORT_DIRECTION
       };
 
       const res = await appointmentService.getAdminAppointments(params);
@@ -177,13 +148,19 @@ export default function AdminMonitoringPage() {
     tenantFilter,
     statusFilter,
     dateRangeFilter,
-    locationFilter,
-    sortField,
-    sortDirection
+    locationFilter
   ]);
 
   useEffect(() => {
-    fetchAppointments();
+    let ignore = false;
+    Promise.resolve().then(() => {
+      if (!ignore) {
+        fetchAppointments();
+      }
+    });
+    return () => {
+      ignore = true;
+    };
   }, [fetchAppointments]);
 
   const tenantFilterOptions = useMemo(() => {
@@ -280,8 +257,8 @@ export default function AdminMonitoringPage() {
         status: statusFilter !== "ALL" ? statusFilter : undefined,
         dateRange: dateRangeFilter !== "ALL" ? dateRangeFilter : undefined,
         location: locationFilter !== "ALL" ? locationFilter : undefined,
-        sortField,
-        sortDirection
+        sortField: DEFAULT_SORT_FIELD,
+        sortDirection: DEFAULT_SORT_DIRECTION
       };
 
       const res = await appointmentService.getAdminAppointments(params);

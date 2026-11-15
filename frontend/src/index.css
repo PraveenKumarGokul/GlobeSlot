@@ -1003,6 +1003,783 @@ body:has(.modal-backdrop-active) main {
   border: 1px solid var(--border-std);
 }
 
+/* Tenant admin dashboard: slate surfaces/typography plus emerald/amber status
+   tints, scoped to the page. Violet tokens remap via the theme palette. */
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard :is([class~="bg-slate-50"], [class~="bg-slate-50/60"], [class~="bg-slate-100"]) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [class~="bg-slate-200"] {
+  background-color: #3B2330 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard :is([class~="border-slate-100"], [class~="border-slate-200"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [class~="divide-slate-100"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [class~="hover:text-slate-800"]:hover {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [class~="bg-emerald-50"] {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [class~="text-emerald-700"] {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [class~="bg-amber-50"] {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard :is([class~="text-amber-900"]) {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [class~="border-amber-300"] {
+  border-color: var(--border-std) !important;
+}
+
+/* Tenant admin appointments: slate surfaces/typography plus emerald/amber/rose
+   status tints, scoped to the page. Violet and blue tokens remap via the theme
+   palette; solid buttons keep the app-wide pattern. */
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments :is([class~="bg-slate-50"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"]) {
+  background-color: var(--soft-bg) !important;
+}
+
+/* Daily agenda segmented control: the track, active pill and hover state need
+   distinct tones in dark mode or the control dissolves into the header strip. */
+.tenant-admin-appointments .agenda-filter-track {
+  border: 1px solid var(--border-std);
+  background: var(--soft-bg);
+}
+
+.tenant-admin-appointments .agenda-filter-button {
+  color: var(--secondary-text);
+}
+
+.tenant-admin-appointments .agenda-filter-button:hover:not(.is-active) {
+  background: var(--white-surface);
+  color: var(--primary-text);
+}
+
+.tenant-admin-appointments .agenda-filter-button.is-active {
+  background: var(--primary-violet);
+  color: #fff;
+  box-shadow: 0 1px 3px rgb(25 13 20 / 18%);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="bg-slate-100"] {
+  background-color: #3B2330 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="bg-white"][class~="text-violet-700"] {
+  background-color: var(--primary-violet) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="hover:bg-white/70"]:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments :is([class~="border-slate-100"], [class~="border-slate-200"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="divide-slate-100"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments :is([class~="hover:bg-slate-50"], [class~="hover:bg-slate-50/70"]):hover {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="hover:text-slate-900"]:hover {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments .agenda-filter-track {
+  border-color: var(--border-std);
+  background: var(--soft-bg);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments .agenda-filter-button.is-active {
+  background: var(--primary-violet);
+  color: #190D14;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="bg-emerald-50"] {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="text-emerald-700"] {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="bg-amber-50"] {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="text-amber-700"] {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="bg-rose-50"] {
+  background-color: color-mix(in srgb, #f43f5e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="text-rose-700"] {
+  color: #fda4af !important;
+}
+
+/* Tenant admin staff management: slate surfaces/typography plus emerald/amber/
+   rose status tints, scoped to the page and its two modals. Violet and blue
+   tokens remap via the theme palette; solid buttons keep the app pattern. */
+.tenant-admin-staff .staff-status-tabs {
+  border: 1px solid var(--border-std);
+  background: var(--soft-bg);
+}
+
+.tenant-admin-staff .staff-status-tab {
+  color: var(--secondary-text);
+  white-space: nowrap;
+}
+
+.tenant-admin-staff .staff-status-tab:hover:not(.is-active) {
+  background: var(--white-surface);
+  color: var(--primary-text);
+}
+
+.tenant-admin-staff .staff-status-tab.is-active {
+  background: var(--primary-violet);
+  color: #fff;
+  box-shadow: 0 1px 3px rgb(25 13 20 / 18%);
+}
+
+.tenant-admin-staff .staff-status-count {
+  background: color-mix(in srgb, var(--primary-text) 8%, transparent);
+  color: var(--secondary-text);
+}
+
+.tenant-admin-staff .staff-status-count.is-active {
+  background: rgb(255 255 255 / 18%);
+  color: inherit;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-staff .staff-status-tab.is-active {
+  color: #190D14;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-staff .staff-status-count.is-active {
+  background: rgb(25 13 20 / 18%);
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-staff .staff-directory-hero {
+  background: linear-gradient(120deg, #36202c 0%, #25161e 60%, #1f1219 100%) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-staff .staff-directory-hero [class~="text-violet-100"] {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="bg-violet-700"] {
+  background-color: var(--primary-violet) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="hover:bg-violet-800"]:hover {
+  background-color: var(--primary-hover) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is([class~="bg-slate-50"], [class~="bg-slate-50/70"], [class~="bg-slate-100"]) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="bg-slate-200/80"] {
+  background-color: #3B2330 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is(
+  [class~="bg-violet-50"],
+  [class~="bg-violet-50/30"],
+  [class~="bg-violet-50/40"],
+  [class~="bg-violet-50/70"],
+  [class~="bg-violet-50/80"],
+  [class~="bg-violet-100"],
+  [class~="bg-indigo-50"]
+) {
+  background-color: color-mix(in srgb, var(--primary-violet) 13%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-staff [class~="bg-gradient-to-br"] {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--primary-violet) 20%, var(--surface-raised)),
+    color-mix(in srgb, var(--secondary-violet) 10%, var(--surface-raised))
+  ) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-300"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is(
+  [class~="border-violet-100"],
+  [class~="border-violet-200"],
+  [class~="border-violet-300"]
+) {
+  border-color: color-mix(in srgb, var(--primary-violet) 35%, var(--border-std)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="ring-violet-100"] {
+  --tw-ring-color: color-mix(in srgb, var(--primary-violet) 28%, transparent) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-staff :is(input:not([type="checkbox"]), select, textarea) {
+  border-color: var(--border-std);
+  background-color: var(--white-surface);
+  color: var(--primary-text);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-staff input::placeholder {
+  color: var(--muted-text);
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is([class~="hover:bg-slate-50"], [class~="hover:bg-slate-100"]):hover {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-staff :is([class~="hover:bg-violet-50"], [class~="hover:bg-violet-50/30"]):hover {
+  background-color: color-mix(in srgb, var(--primary-violet) 16%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-staff [class~="hover:bg-blue-50/50"]:hover {
+  background-color: color-mix(in srgb, var(--primary-violet) 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is([class~="hover:text-slate-800"], [class~="hover:text-slate-900"]):hover {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="bg-emerald-50"] {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is([class~="border-emerald-100"], [class~="border-emerald-200"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is([class~="text-emerald-700"], [class~="text-emerald-800"]) {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="bg-amber-50"] {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is([class~="border-amber-200"], [class~="border-amber-300"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="text-amber-800"] {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="bg-rose-50"] {
+  background-color: color-mix(in srgb, #f43f5e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="hover:bg-rose-50"]:hover {
+  background-color: color-mix(in srgb, #f43f5e 22%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="border-rose-200"] {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) :is([class~="text-rose-600"], [class~="text-rose-700"]) {
+  color: #fda4af !important;
+}
+
+/* Tenant admin reports & analytics: slate surfaces/typography plus emerald/
+   amber/rose status tints, scoped to the page. Violet tokens remap via the
+   theme palette. */
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports :is([class~="bg-slate-50"], [class~="bg-slate-50/70"], [class~="bg-slate-100"]) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="text-slate-500"] {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports :is([class~="border-slate-100"], [class~="border-slate-200"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="divide-slate-100"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="hover:bg-slate-50/70"]:hover {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="bg-emerald-50"] {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="text-emerald-700"] {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="bg-amber-50"] {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports :is([class~="text-amber-700"], [class~="text-amber-900"]) {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="border-amber-200"] {
+  border-color: var(--border-std) !important;
+}
+
+/* Confirmed chips use sky blue so they stay distinct from the pink accent. */
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="bg-sky-50"] {
+  background-color: color-mix(in srgb, #0ea5e9 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="text-sky-700"] {
+  color: #7dd3fc !important;
+}
+
+/* Tenant admin hero banners: the light rule pins the background to
+   --primary-violet, which flips to bright pink in dark mode; re-skin with the
+   deep rose gradient and muted accent text. */
+:is(.dark, [data-theme="dark"]) .tenant-admin-pages .tenant-admin-hero {
+  background-color: var(--surface-raised) !important;
+  background-image: linear-gradient(135deg, #472337, #2B1922) !important;
+  border: 1px solid var(--border-std);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-pages .tenant-admin-hero [class~="text-violet-200"] {
+  color: #F2A9C7 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-pages .tenant-admin-hero [class~="text-violet-100"] {
+  color: #D2AFC1 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="bg-rose-50"] {
+  background-color: color-mix(in srgb, #f43f5e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="text-rose-700"] {
+  color: #fda4af !important;
+}
+
+/* Tenant service catalog surfaces and text adapt as a unit in dark mode. */
+.tenant-admin-services .service-status-tabs {
+  border: 1px solid var(--border-std);
+  background: var(--soft-bg);
+}
+
+.tenant-admin-services .service-status-tab {
+  color: var(--secondary-text);
+  white-space: nowrap;
+}
+
+.tenant-admin-services .service-status-tab:hover:not(.is-active) {
+  background: var(--white-surface);
+  color: var(--primary-text);
+}
+
+.tenant-admin-services .service-status-tab.is-active {
+  background: var(--primary-violet);
+  color: #fff;
+  box-shadow: 0 1px 3px rgb(25 13 20 / 18%);
+}
+
+.tenant-admin-services .service-status-count {
+  background: color-mix(in srgb, var(--primary-text) 8%, transparent);
+  color: var(--secondary-text);
+}
+
+.tenant-admin-services .service-status-count.is-active {
+  background: rgb(255 255 255 / 18%);
+  color: inherit;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services .service-status-tab.is-active {
+  color: #190D14;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services .service-status-count.is-active {
+  background: rgb(25 13 20 / 18%);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services .service-catalog-hero {
+  background: linear-gradient(120deg, #36202c 0%, #25161e 60%, #1f1219 100%) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services .service-catalog-hero [class~="text-violet-100"] {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-services, .tenant-admin-services-modal) [class~="bg-violet-700"] {
+  background-color: var(--primary-violet) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-services, .tenant-admin-services-modal) [class~="hover:bg-violet-800"]:hover {
+  background-color: var(--primary-hover) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services :is(
+  [class~="bg-slate-50"],
+  [class~="bg-slate-100"],
+  [class~="bg-slate-200/80"],
+  [class~="bg-violet-50"],
+  [class~="bg-violet-50/50"],
+  [class~="bg-violet-50/60"],
+  [class~="bg-violet-50/80"],
+  [class~="bg-violet-100"]
+) {
+  background-color: color-mix(in srgb, var(--primary-violet) 13%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services :is(
+  [class~="border-slate-100"],
+  [class~="border-slate-200"],
+  [class~="border-slate-300"],
+  [class~="border-violet-100"],
+  [class~="border-violet-200"],
+  [class~="border-violet-300"],
+  [class~="border-blue-200"]
+) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services :is(input, textarea) {
+  border-color: var(--border-std);
+  background-color: var(--white-surface);
+  color: var(--primary-text);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services input::placeholder,
+:is(.dark, [data-theme="dark"]) .tenant-admin-services textarea::placeholder {
+  color: var(--muted-text);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services [class~="hover:bg-slate-50"]:hover {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services [class~="hover:bg-violet-50"]:hover {
+  background-color: color-mix(in srgb, var(--primary-violet) 16%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services [class~="bg-emerald-50"] {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services :is([class~="text-emerald-700"], [class~="text-emerald-800"]) {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services :is([class~="border-emerald-100"], [class~="border-emerald-200"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services [class~="bg-amber-50"] {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services [class~="text-amber-800"] {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services [class~="border-amber-200"] {
+  border-color: var(--border-std) !important;
+}
+
+/* Tenant branch directory and schedule editor use the active theme tokens. */
+:is(.dark, [data-theme="dark"]) .tenant-admin-branches .branch-overview-hero {
+  background: linear-gradient(120deg, #36202c 0%, #25161e 60%, #1f1219 100%) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-branches .branch-overview-hero :is(
+  [class~="text-violet-100"],
+  [class~="text-violet-200"],
+  [class~="text-blue-100"],
+  [class~="text-blue-50"]
+) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-branches .branch-stat-muted {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is(
+  [class~="bg-slate-50"],
+  [class~="bg-slate-100"],
+  [class~="bg-slate-200"]
+) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is(
+  [class~="bg-violet-50"],
+  [class~="bg-violet-100"],
+  [class~="bg-violet-50/60"],
+  [class~="bg-blue-50"],
+  [class~="bg-blue-50/50"]
+) {
+  background-color: color-mix(in srgb, var(--primary-violet) 13%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is([class~="bg-violet-600"], [class~="bg-violet-700"]) {
+  background-color: var(--primary-violet) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is([class~="hover:bg-violet-700"], [class~="hover:bg-violet-800"]):hover {
+  background-color: var(--primary-hover) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is(
+  [class~="border-slate-100"],
+  [class~="border-slate-200"],
+  [class~="border-slate-200/80"],
+  [class~="border-slate-300"],
+  [class~="border-violet-100"],
+  [class~="border-violet-200"]
+) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is(input:not([type="checkbox"]), select, textarea) {
+  border-color: var(--border-std);
+  background-color: var(--white-surface);
+  color: var(--primary-text);
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is(input, textarea)::placeholder {
+  color: var(--muted-text);
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is(input:disabled, select:disabled, textarea:disabled) {
+  background-color: var(--soft-bg);
+  color: var(--muted-text);
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is([class~="hover:bg-slate-50"], [class~="hover:bg-slate-100"]):hover {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is([class~="hover:bg-blue-50/50"], [class~="hover:bg-violet-100"]):hover {
+  background-color: color-mix(in srgb, var(--primary-violet) 16%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) [class~="bg-emerald-50"] {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) [class~="bg-amber-50"] {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) [class~="text-emerald-700"] {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is([class~="text-amber-700"], [class~="text-amber-800"]) {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) [class~="text-rose-600"] {
+  color: #fda4af !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) :is([class~="border-emerald-200"], [class~="border-amber-300"], [class~="border-amber-200"], [class~="border-rose-200"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.tenant-admin-branches, .tenant-admin-availability) [class~="hover:bg-rose-50"]:hover {
+  background-color: color-mix(in srgb, #f43f5e 18%, var(--surface-raised)) !important;
+}
+
+/* Tenant organization settings form follows the selected theme throughout. */
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="bg-slate-50"] {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="bg-violet-50"] {
+  background-color: color-mix(in srgb, var(--primary-violet) 13%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="bg-violet-700"] {
+  background-color: var(--primary-violet) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="hover:bg-violet-800"]:hover {
+  background-color: var(--primary-hover) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-rose-200"], [class~="border-emerald-200"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings :is(input:not([type="checkbox"]), select, textarea) {
+  border-color: var(--border-std);
+  background-color: var(--white-surface);
+  color: var(--primary-text);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings :is(input, textarea)::placeholder {
+  color: var(--muted-text);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings :is(input:disabled, select:disabled, textarea:disabled) {
+  background-color: var(--soft-bg);
+  color: var(--muted-text);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="bg-rose-50"] {
+  background-color: color-mix(in srgb, #f43f5e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="text-rose-800"] {
+  color: #fda4af !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="bg-emerald-50"] {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="text-emerald-800"] {
+  color: #86efac !important;
+}
+
 :is(.dark, [data-theme="dark"]) .super-admin-dashboard table thead {
   border-bottom: 1px solid var(--border-std) !important;
 }
@@ -1915,6 +2692,46 @@ body:has(.modal-backdrop-active) main {
   color: #D2AFC1 !important;
 }
 
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-hero {
+  background: linear-gradient(135deg, #3B2330 0%, #24141C 100%) !important;
+  border-color: #563044 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-hero button {
+  background: #E879A5 !important;
+  color: #24141C !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-hero button:hover {
+  background: #F097B9 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-details-card {
+  background: #1D1118 !important;
+  border-color: #472B39 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-details-card [class~="bg-blue-50"] {
+  background: #3B2330 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-details-card [class~="text-blue-600"] {
+  color: #F097B9 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-details-card :is([class~="text-blue-700"], [class~="hover:text-blue-700"]:hover) {
+  color: #F5B4CC !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile-modal [class~="bg-blue-600"] {
+  background-color: #E879A5 !important;
+  color: #24141C !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile-modal [class~="hover:bg-blue-700"]:hover {
+  background-color: #F097B9 !important;
+}
+
 /* My Profile: actionable buttons show the pointer cursor (disabled stays default). */
 .customer-profile button:not(:disabled) {
   cursor: pointer;
@@ -2063,4 +2880,207 @@ body:has(.modal-backdrop-active) main {
     background-color: var(--interactive-hover-bg) !important;
   }
 }
+
+/* Customer profile palette and type scale, with explicit values to avoid
+   clashes between light and dark utility variants. */
+.customer-profile .profile-hero {
+  background: linear-gradient(130deg, #FFF1F6 0%, #FCE7F3 100%) !important;
+  border: 1px solid #F3C3D7 !important;
+  color: #281621 !important;
+}
+
+.customer-profile .profile-hero-label {
+  color: #8D4D69 !important;
+  letter-spacing: 0.01em;
+}
+
+.customer-profile .profile-hero-name {
+  color: #281621 !important;
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  line-height: 1.15;
+}
+
+.customer-profile .profile-hero-email {
+  color: #705363 !important;
+  line-height: 1.5;
+}
+
+.customer-profile .profile-avatar {
+  background: rgb(255 255 255 / 72%) !important;
+  border-color: #EAB4CA !important;
+  color: #A93468 !important;
+}
+
+.customer-profile .profile-edit-button {
+  background: #281621 !important;
+  color: #FFF7FA !important;
+}
+
+.customer-profile .profile-edit-button:hover {
+  background: #49263A !important;
+}
+
+.customer-profile .profile-details-card {
+  background: #FFFFFF !important;
+  border-color: #E8DDE3 !important;
+}
+
+.customer-profile .profile-detail {
+  background: #FBF8FA !important;
+  border-color: #EAE0E5 !important;
+  min-height: 82px;
+}
+
+.customer-profile .profile-detail-icon {
+  background: #FCE7F3 !important;
+  color: #B83269 !important;
+}
+
+.customer-profile .profile-detail-label {
+  color: #725B68 !important;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.customer-profile .profile-detail-value {
+  color: #251720 !important;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.customer-profile .profile-details-card > div:first-child > p {
+  color: #B83269 !important;
+  letter-spacing: 0.13em;
+}
+
+.customer-profile .profile-details-card > div:first-child > h3 {
+  color: #251720 !important;
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-hero {
+  background: linear-gradient(130deg, #38212E 0%, #24141C 100%) !important;
+  border-color: #563044 !important;
+  color: #FFF7FA !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-hero-label {
+  color: #F0A9C5 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-hero-name {
+  color: #FFF7FA !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-hero-email {
+  color: #D7B7C6 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-avatar {
+  background: #4A2A3B !important;
+  border-color: #70445C !important;
+  color: #FFD9E8 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-edit-button {
+  background: #E879A5 !important;
+  color: #24141C !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-edit-button:hover {
+  background: #F097B9 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-details-card {
+  background: #1D1118 !important;
+  border-color: #472B39 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-detail {
+  background: #2B1A24 !important;
+  border-color: #4A2B3B !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-detail-icon {
+  background: #442638 !important;
+  color: #F097B9 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-detail-label {
+  color: #C9A2B3 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-detail-value {
+  color: #FFF4F8 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-details-card > div:first-child > p {
+  color: #F097B9 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-details-card > div:first-child > h3 {
+  color: #FFF4F8 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-edit-modal {
+  background: #21141B !important;
+  border-color: #4A2B3B !important;
+  color: #FFF4F8 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-modal-save {
+  background: #E879A5 !important;
+  color: #24141C !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile .profile-modal-save:hover {
+  background: #F097B9 !important;
+}
+
+/* Supplemental Customer Profile & Modal Dark Theme Refinements */
+:is(.dark, [data-theme="dark"]) .customer-profile-modal .bg-white {
+  background-color: #21141B !important;
+  border-color: #4A2B3B !important;
+  color: #FFF4F8 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile-modal :is(input, textarea, select) {
+  background-color: #2B1A24 !important;
+  color: #FFF4F8 !important;
+  border-color: #4A2B3B !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile-modal :is(input, textarea, select):focus {
+  border-color: #E879A5 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile-modal label {
+  color: #D7B7C6 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile-modal .border-b,
+:is(.dark, [data-theme="dark"]) .customer-profile-modal .border-t {
+  border-color: #4A2B3B !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile-modal button:not(.profile-modal-save):not([type="submit"]) {
+  border-color: #4A2B3B !important;
+  color: #D7B7C6 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile-modal button:not(.profile-modal-save):not([type="submit"]):hover {
+  background-color: #2B1A24 !important;
+  color: #FFF4F8 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile a.text-blue-600 {
+  color: #F097B9 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-profile a.text-blue-600:hover {
+  color: #F5B4CC !important;
+}
+
 

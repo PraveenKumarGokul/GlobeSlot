@@ -165,7 +165,7 @@ function formatUserProfile(user) {
           ? "Workspace Administrator"
           : null);
 
-  const phone = business?.phone || null;
+  const phone = user.phone || user.customers?.find((customer) => customer.phone)?.phone || null;
 
   const initials = (user.fullName || user.email || "U")
     .trim()
@@ -592,6 +592,31 @@ async function getCurrentUser(identity) {
   throw error;
 }
 
+async function updateCurrentUserProfile(identity, body = {}) {
+  const current = await getCurrentUser(identity);
+  const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  if (!fullName || fullName.length > 120) {
+    const error = new Error("Enter a name between 1 and 120 characters.");
+    error.statusCode = 400;
+    throw error;
+  }
+  if (phone.length > 30) {
+    const error = new Error("Phone number must be 30 characters or fewer.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: current.id }, data: { fullName, phone: phone || null } });
+    await tx.customer.updateMany({
+      where: { userId: current.id },
+      data: { fullName, phone: phone || null },
+    });
+  });
+  return getCurrentUser(identity);
+}
+
 async function createAdmin(creatorIdentity, body) {
   const creator = await getRequester(creatorIdentity);
   if (!creator || (creator.role !== "SUPER_ADMIN" && creator.role !== "ADMIN")) {
@@ -1004,6 +1029,7 @@ module.exports = {
   login,
   syncUser,
   getCurrentUser,
+  updateCurrentUserProfile,
   formatUserProfile,
   createAdmin,
   getAdmins,

@@ -3,15 +3,30 @@ const notificationService = require("../../admin/notifications/notifications.ser
 const razorpay = require("../../tenant/razorpay.service");
 
 async function createRazorpayOrder(req, body = {}) {
-  const amount = Number(body.amount);
-  if (!amount || Number.isNaN(amount) || amount <= 0) {
-    const error = new Error("Invalid payment amount.");
+  const serviceId = typeof body.serviceId === "string" ? body.serviceId.trim() : "";
+  if (!serviceId) {
+    const error = new Error("Choose a valid service before starting payment.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const service = await prisma.service.findFirst({
+    where: { id: serviceId, isActive: true },
+    select: { id: true, name: true, businessId: true, pricePaise: true },
+  });
+  if (!service || !Number.isInteger(service.pricePaise) || service.pricePaise <= 0) {
+    const error = new Error("This service is unavailable for online payment.");
+    error.statusCode = service ? 400 : 404;
+    throw error;
+  }
+  if (body.businessId && body.businessId !== service.businessId) {
+    const error = new Error("The selected service does not belong to this provider.");
     error.statusCode = 400;
     throw error;
   }
 
   const { keyId } = razorpay.getCredentials();
-  const amountPaise = Math.round(amount * 100);
+  const amountPaise = service.pricePaise;
   const receipt = `RCPT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
   const order = await razorpay.createOrder({
@@ -20,7 +35,8 @@ async function createRazorpayOrder(req, body = {}) {
     receipt,
     notes: {
       serviceId: body.serviceId || "",
-      serviceName: body.serviceName || "",
+      serviceName: service.name,
+      businessId: service.businessId,
       userId: req.user?.id || "",
       customerEmail: req.user?.email || body.customerEmail || "",
     },
@@ -36,7 +52,7 @@ async function createRazorpayOrder(req, body = {}) {
 }
 
 async function verifyRazorpayPayment(req, body = {}) {
-  const { razorpay_order_id, razorpay_payment_id, razorpay_signature, appointmentId } = body;
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body;
 
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
     const error = new Error("Incomplete Razorpay payment response.");
@@ -44,68 +60,65 @@ async function verifyRazorpayPayment(req, body = {}) {
     throw error;
   }
 
-  const isValid = razorpay.verifyCheckoutSignature(
-    razorpay_order_id,
-    razorpay_payment_id,
-    razorpay_signature,
-  );
-
-  if (!isValid) {
-    const error = new Error("Invalid Razorpay payment signature.");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  if (appointmentId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(appointmentId)) {
-    const appt = await prisma.appointment.findUnique({
-      where: { id: appointmentId },
-      include: { service: true },
-    });
-
-    if (appt) {
-      await prisma.appointment.update({
-        where: { id: appt.id },
-        data: { status: "CONFIRMED" },
-      });
-
-      const verifiedAmount = appt.price || (appt.service?.pricePaise ? appt.service.pricePaise / 100 : 50);
-
-      await prisma.appointmentPayment.create({
-        data: {
-          appointmentId: appt.id,
-          amountPaise: Math.round(verifiedAmount * 100),
-          paymentMethod: "ONLINE",
-          status: "PAID",
-          providerPaymentId: razorpay_payment_id,
-          paidAt: new Date(),
-        },
-      }).catch(() => null);
-
-      try {
-        if (req.user?.id) {
-          await notificationService.createNotification({
-            userId: req.user.id,
-            title: "Online Payment Successful",
-            message: `Razorpay payment of ₹${verifiedAmount} for appointment #${appt.id.slice(0, 8)} was confirmed.`,
-            category: "Payment Alerts",
-            type: "payment_success",
-            severity: "success",
-            actionUrl: "/customer/bookings",
-            entityType: "PAYMENT",
-            entityId: razorpay_payment_id,
-          });
-        }
-      } catch (e) {
-        void e;
-      }
-    }
-  }
+  const payment = await verifyRazorpayTransaction({
+    userId: req.user?.id,
+    orderId: razorpay_order_id,
+    paymentId: razorpay_payment_id,
+    signature: razorpay_signature,
+  });
 
   return {
     verified: true,
     paymentId: razorpay_payment_id,
     orderId: razorpay_order_id,
+    signature: razorpay_signature,
+    amount: payment.amount,
+    currency: payment.currency,
+    serviceId: payment.serviceId,
+    businessId: payment.businessId,
+    status: payment.status,
+  };
+}
+
+async function verifyRazorpayTransaction({ userId, orderId, paymentId, signature, serviceId, businessId, amountPaise }) {
+  const reject = (message = "Razorpay could not confirm this payment.") => {
+    const error = new Error(message);
+    error.statusCode = 400;
+    return error;
+  };
+  if (!razorpay.verifyCheckoutSignature(orderId, paymentId, signature)) {
+    throw reject("Invalid Razorpay payment signature.");
+  }
+
+  const [order, payment] = await Promise.all([
+    razorpay.fetchOrder(orderId),
+    razorpay.fetchPayment(paymentId),
+  ]);
+  const notes = order.notes || {};
+  if (
+    order.id !== orderId ||
+    payment.id !== paymentId ||
+    payment.order_id !== orderId ||
+    payment.status !== "captured" ||
+    order.status !== "paid" ||
+    payment.amount !== order.amount ||
+    payment.currency !== "INR" ||
+    order.currency !== "INR"
+  ) {
+    throw reject("Razorpay has not captured the full appointment payment.");
+  }
+  if (userId && notes.userId !== userId) throw reject("This payment does not belong to your account.");
+  if (serviceId && notes.serviceId !== serviceId) throw reject("This payment is for a different service.");
+  if (businessId && notes.businessId !== businessId) throw reject("This payment is for a different provider.");
+  if (Number.isInteger(amountPaise) && order.amount !== amountPaise) {
+    throw reject("The payment amount does not match the current service price.");
+  }
+  return {
     status: "PAID",
+    amount: payment.amount,
+    currency: payment.currency,
+    serviceId: notes.serviceId || null,
+    businessId: notes.businessId || null,
   };
 }
 
@@ -638,6 +651,7 @@ async function retryCustomerPayment(req, body = {}) {
 module.exports = {
   createRazorpayOrder,
   verifyRazorpayPayment,
+  verifyRazorpayTransaction,
   getCustomerPaymentHistory,
   getCustomerPaymentById,
   retryCustomerPayment,

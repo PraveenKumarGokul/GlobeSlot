@@ -53,6 +53,10 @@ function createOrder(order) {
   return requestRazorpay("/orders", { method: "POST", body: order });
 }
 
+function fetchOrder(orderId) {
+  return requestRazorpay(`/orders/${encodeURIComponent(orderId)}`);
+}
+
 function verifyCheckoutSignature(orderId, paymentId, signature) {
   const { keySecret } = getCredentials();
   if (typeof signature !== "string" || !/^[a-f0-9]{64}$/i.test(signature)) {
@@ -75,4 +79,4 @@ function fetchOrderPayments(orderId) {
   return requestRazorpay(`/orders/${encodeURIComponent(orderId)}/payments`);
 }
 
-module.exports = { createOrder, fetchPayment, fetchOrderPayments, getCredentials, verifyCheckoutSignature };
+module.exports = { createOrder, fetchOrder, fetchPayment, fetchOrderPayments, getCredentials, verifyCheckoutSignature };

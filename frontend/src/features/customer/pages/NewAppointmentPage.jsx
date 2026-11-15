@@ -1189,10 +1189,9 @@ export default function NewAppointmentPage() {
     if (isOnlinePayment) {
       try {
         await loadRazorpayCheckout();
-        const priceNum = selectedService?.priceNumber || 50;
         const orderRes = await paymentService.createRazorpayOrder({
-          amount: priceNum,
           serviceId: selectedService?.id,
+          businessId: selectedBusiness?.businessId || selectedBusiness?.id,
           serviceName: selectedService?.name,
           customerEmail: customerEmail.trim(),
         });
@@ -1227,6 +1226,7 @@ export default function NewAppointmentPage() {
                   confirmed: true,
                   paymentId: response.razorpay_payment_id,
                   orderId: response.razorpay_order_id,
+                  signature: response.razorpay_signature,
                   verification: verifyRes?.data,
                 });
               } catch (verifyErr) {
@@ -1304,9 +1304,9 @@ export default function NewAppointmentPage() {
         `Booked appointment for ${selectedService?.name || "Service"}.`,
       paymentOption,
       paymentMethod: isOnlinePayment ? "PAY_ONLINE" : "PAY_AT_VENUE",
-      paymentConfirmed: gatewayConfirmed,
       providerPaymentId: razorpayPaymentResult?.paymentId || null,
       providerOrderId: razorpayPaymentResult?.orderId || null,
+      providerPaymentSignature: razorpayPaymentResult?.signature || null,
       price: selectedService?.price || "₹50",
       priceNumber: selectedService?.priceNumber || 50,
     };

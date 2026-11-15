@@ -12,6 +12,7 @@ router.post("/firebase", firebaseAuthMiddleware, authController.syncUser);
 router.get("/me", firebaseAuthMiddleware, authController.me);
 router.get("/user", firebaseAuthMiddleware, authController.me);
 router.get("/profile", firebaseAuthMiddleware, authController.me);
+router.put("/profile", firebaseAuthMiddleware, authController.updateProfile);
 router.get("/admins", firebaseAuthMiddleware, authController.getAdmins);
 router.post("/admin", firebaseAuthMiddleware, authController.createAdmin);
 router.patch("/admin/:id/status", firebaseAuthMiddleware, authController.updateAdminStatus);

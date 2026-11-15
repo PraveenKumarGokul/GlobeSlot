@@ -46,10 +46,10 @@ function Metric({ label, value, detail, icon: Icon }) {
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-slate-500">{label}</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">{label}</p>
         <span className="rounded-xl bg-violet-50 p-2.5 text-violet-700"><Icon className="h-5 w-5" aria-hidden="true" /></span>
       </div>
-      <p className="mt-4 text-3xl font-bold text-slate-900">{value}</p>
+      <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900">{value}</p>
       <p className="mt-1 text-xs text-slate-500">{detail}</p>
     </article>
   );
@@ -59,7 +59,7 @@ function RankedList({ title, items, emptyText }) {
   const max = Math.max(1, items[0]?.[1] || 0);
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="font-semibold text-slate-900">{title}</h2>
+      <h2 className="text-base font-bold text-slate-900">{title}</h2>
       {items.length ? (
         <ul className="mt-4 space-y-4">
           {items.map(([name, count]) => (
@@ -160,7 +160,7 @@ export default function ReportsPage() {
   const recent = [...report.records].sort((a, b) => appointmentDate(b) - appointmentDate(a)).slice(0, 8);
 
   return (
-    <main className="grid gap-6 pb-8 text-slate-900">
+    <main className="tenant-admin-reports grid gap-6 pb-8 text-slate-900">
       <PageHeader
         title="Reports & Analytics"
         description="Track booking volume, revenue, popular services, and team performance."
@@ -196,7 +196,7 @@ export default function ReportsPage() {
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold text-slate-900">Booking trend</h2><p className="mt-1 text-sm text-slate-500">Appointments grouped across the selected period.</p></div><span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700"><TrendingUp className="h-3.5 w-3.5" />{report.records.length ? "Activity recorded" : "No activity"}</span></div>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-bold text-slate-900">Booking trend</h2><p className="mt-1 text-sm text-slate-500">Appointments grouped across the selected period.</p></div><span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700"><TrendingUp className="h-3.5 w-3.5" />{report.records.length ? "Activity recorded" : "No activity"}</span></div>
           <div className="mt-6 grid h-56 grid-cols-7 items-end gap-3 border-b border-slate-100 pb-2 sm:gap-5">{report.buckets.map((bucket, index) => <div key={`${bucket.label}-${index}`} className="flex h-full flex-col items-center justify-end gap-2"><span className="text-xs font-medium text-slate-600">{bucket.total}</span><div className="flex h-full w-full items-end justify-center"><div className="w-full max-w-12 rounded-t-lg bg-violet-600 transition-all" style={{ height: `${Math.max(4, (bucket.total / maxCount) * 82)}%` }} /></div><span className="text-center text-[10px] leading-4 text-slate-500 sm:text-[11px]">{bucket.label}</span></div>)}</div>
         </section>
 
@@ -207,8 +207,8 @@ export default function ReportsPage() {
         </section>
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 p-5 sm:px-6"><div><span className="text-[11px] font-bold uppercase tracking-[0.15em] text-violet-600">Booking details</span><h2 className="mt-1 text-lg font-bold text-slate-900">Recent appointments</h2><p className="mt-1 text-sm text-slate-500">Latest bookings in the selected report period.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{report.records.length} total</span></div>
-          {recent.length ? <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Date</th><th className="px-5 py-3 font-semibold">Client</th><th className="px-5 py-3 font-semibold">Service</th><th className="px-5 py-3 font-semibold">Staff</th><th className="px-5 py-3 font-semibold">Branch</th><th className="px-5 py-3 font-semibold">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{recent.map((item, index) => { const status = appointmentStatus(item); const isCancelled = CANCELLED.has(status); const isCompleted = COMPLETED.has(status); return <tr key={item.id || item._id || index} className="hover:bg-slate-50/70"><td className="whitespace-nowrap px-5 py-3.5 text-slate-600">{appointmentDate(item)?.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) || "—"}</td><td className="px-5 py-3.5 font-medium text-slate-900">{item.customerName || item.clientName || item.customer?.name || "Client not listed"}</td><td className="px-5 py-3.5 text-slate-600">{item.serviceName || item.service?.name || "Service not listed"}</td><td className="px-5 py-3.5 text-slate-600">{item.staffName || item.staff?.name || "Unassigned"}</td><td className="px-5 py-3.5 text-slate-600">{item.branchName || item.branch?.name || "—"}</td><td className="px-5 py-3.5"><span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${isCancelled ? "bg-rose-50 text-rose-700" : isCompleted ? "bg-emerald-50 text-emerald-700" : "bg-violet-50 text-violet-700"}`}>{status.replaceAll("_", " ")}</span></td></tr> })}</tbody></table></div> : <p className="p-10 text-center text-sm text-slate-500">No appointments in the selected period.</p>}
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 p-5 sm:px-6"><div><span className="text-[11px] font-bold uppercase tracking-[0.15em] text-violet-600">Booking details</span><h2 className="mt-1 text-base font-bold text-slate-900">Recent appointments</h2><p className="mt-1 text-sm text-slate-500">Latest bookings in the selected report period.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{report.records.length} total</span></div>
+          {recent.length ? <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Date</th><th className="px-5 py-3 font-semibold">Client</th><th className="px-5 py-3 font-semibold">Service</th><th className="px-5 py-3 font-semibold">Staff</th><th className="px-5 py-3 font-semibold">Branch</th><th className="px-5 py-3 font-semibold">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{recent.map((item, index) => { const status = appointmentStatus(item); const isCancelled = CANCELLED.has(status); const isCompleted = COMPLETED.has(status); return <tr key={item.id || item._id || index} className="hover:bg-slate-50/70"><td className="whitespace-nowrap px-5 py-3.5 text-slate-600">{appointmentDate(item)?.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) || "—"}</td><td className="px-5 py-3.5 font-medium text-slate-900">{item.customerName || item.clientName || item.customer?.name || "Client not listed"}</td><td className="px-5 py-3.5 text-slate-600">{item.serviceName || item.service?.name || "Service not listed"}</td><td className="px-5 py-3.5 text-slate-600">{item.staffName || item.staff?.name || "Unassigned"}</td><td className="px-5 py-3.5 text-slate-600">{item.branchName || item.branch?.name || "—"}</td><td className="px-5 py-3.5"><span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${isCancelled ? "bg-rose-50 text-rose-700" : isCompleted ? "bg-emerald-50 text-emerald-700" : status === "confirmed" ? "bg-sky-50 text-sky-700" : "bg-amber-50 text-amber-700"}`}>{status.replaceAll("_", " ")}</span></td></tr> })}</tbody></table></div> : <p className="p-10 text-center text-sm text-slate-500">No appointments in the selected period.</p>}
         </section>
       </>}
     </main>

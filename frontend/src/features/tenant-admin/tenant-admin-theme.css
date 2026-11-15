@@ -32,6 +32,16 @@
   color: #fff;
 }
 
+:is(.dark, [data-theme="dark"]) .tenant-admin-pages .branch-overview-hero :is(
+  [class~="text-violet-100"],
+  [class~="text-violet-200"],
+  [class~="text-blue-100"],
+  [class~="text-blue-50"],
+  .branch-stat-muted
+) {
+  color: var(--secondary-text) !important;
+}
+
 .tenant-admin-pages .tenant-admin-hero :is(h1, h2, h3) {
   color: #fff !important;
 }

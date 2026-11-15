@@ -86,7 +86,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1200px] space-y-6 pb-8">
+    <div className="tenant-admin-organization-settings mx-auto max-w-[1200px] space-y-6 pb-8">
       <PageHeader title="Organization Settings" description="Manage the business details used by your tenant workspace.">
         <button type="button" onClick={loadProfile} disabled={loading || saving} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-violet-50 disabled:opacity-60">
           <RotateCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" /> Refresh
