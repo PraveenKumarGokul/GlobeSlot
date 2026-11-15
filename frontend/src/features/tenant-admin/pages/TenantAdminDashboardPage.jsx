@@ -478,24 +478,65 @@ export default function TenantAdminDashboardPage() {
             title="Appointment overview"
             detail="Appointment trends update with your selected status and branch filters."
             action={
-              <div className="flex rounded-lg bg-slate-100 p-1">
-                {[
-                  ["week", "This week"],
-                  ["month", "This month"],
-                  ["quarter", "Last 90 days"],
-                ].map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setDateRange(value)}
-                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${dateRange === value ? "bg-white text-violet-800 shadow-sm" : "text-slate-500 hover:text-slate-800"} cursor-pointer`}
-                  >
-                    {label}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <label className="sr-only" htmlFor="dashboard-branch-filter">Filter appointments by branch</label>
+                <select
+                  id="dashboard-branch-filter"
+                  value={selectedBranch}
+                  onChange={(event) => setSelectedBranch(event.target.value)}
+                  className="min-h-9 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
+                >
+                  <option value="all">All branches</option>
+                  {branches.map((branch) => (
+                    <option key={getBranchRecordId(branch)} value={getBranchRecordId(branch)}>
+                      {branch.name || branch.branchName || "Branch"}
+                    </option>
+                  ))}
+                  {unassignedAppointmentCount > 0 && (
+                    <option value="unassigned">Unassigned ({unassignedAppointmentCount})</option>
+                  )}
+                </select>
+                <div className="flex flex-wrap rounded-lg bg-slate-100 p-1">
+                  {[
+                    ["week", "This week"],
+                    ["month", "This month"],
+                    ["quarter", "Last 90 days"],
+                  ].map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setDateRange(value)}
+                      aria-pressed={dateRange === value}
+                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${dateRange === value ? "bg-white text-violet-800 shadow-sm" : "text-slate-500 hover:text-slate-800"} cursor-pointer`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             }
           />
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter appointments by status">
+              {statusOptions.map(({ value, label, count }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setStatusFilter(value)}
+                  aria-pressed={statusFilter === value}
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition ${statusFilter === value ? "bg-violet-700 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-violet-50 hover:text-violet-800"}`}
+                >
+                  {label}<span className={`rounded-full px-1.5 py-0.5 text-[10px] ${statusFilter === value ? "bg-white/20 text-white" : "bg-white text-slate-500"}`}>{count}</span>
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500" aria-live="polite">
+              Showing {selectedBranchLabel.toLowerCase()} · {dateRangeLabel.toLowerCase()}
+              {selectedBranch === "all" && unassignedAppointmentCount > 0 && (
+                <span className="ml-1 text-amber-700">· {unassignedAppointmentCount} unassigned</span>
+              )}
+            </p>
+          </div>
           <div className="mt-5 flex items-center gap-4 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1.5">
               <i className="h-2.5 w-2.5 rounded-sm bg-violet-600" />

@@ -13,6 +13,9 @@ import {
   Copy,
   RotateCcw,
   Plus,
+  Pencil,
+  Save,
+  X,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import branchService from "../../../services/branchService.js";
@@ -103,6 +106,24 @@ function addressOf(branch) {
   );
 }
 
+function addressForInput(branch) {
+  if (typeof branch.address === "string") return branch.address;
+  const address = branch.address || {};
+  return [address.street, address.city, address.state, address.postalCode, address.country]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function branchSetupItems(branch) {
+  const hours = Array.isArray(branch.operatingHours) ? branch.operatingHours : [];
+  return [
+    { label: "Opening hours", complete: hours.length === 7 && hours.some((day) => day.isOpen) },
+    { label: "Address", complete: addressOf(branch) !== "Address not listed" },
+    { label: "Phone", complete: Boolean(branch.phone || branch.phoneNumber) },
+    { label: "Time zone", complete: Boolean(branch.timezone) },
+  ];
+}
+
 function statusOf(branch) {
   const status = String(branch.status || "ACTIVE").toLowerCase();
   if (status === "onboarding") return "Onboarding";
@@ -159,7 +180,16 @@ export default function BranchesPage() {
   const [savingHours, setSavingHours] = useState(false);
   const [savingClosure, setSavingClosure] = useState(false);
   const [removingClosureId, setRemovingClosureId] = useState("");
+  const [updatingStatusId, setUpdatingStatusId] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
+  const [statusError, setStatusError] = useState("");
   const [branchMessage, setBranchMessage] = useState("");
+  const [detailsMessage, setDetailsMessage] = useState("");
+  const [detailsError, setDetailsError] = useState("");
+  const [editingDetailsBranchId, setEditingDetailsBranchId] = useState("");
+  const [detailsDraft, setDetailsDraft] = useState({ name: "", type: "OTHERS", phone: "", timezone: "Asia/Kolkata", address: "" });
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("all");
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [creatingBranch, setCreatingBranch] = useState(false);
   const [branchDraft, setBranchDraft] = useState({ name: "", type: "OTHERS", phone: "", timezone: "Asia/Kolkata", address: "" });
@@ -197,10 +227,44 @@ export default function BranchesPage() {
   }, [loadBranches]);
 
   const openBranchHours = (branch) => {
+    setEditingDetailsBranchId("");
     setEditingBranchId((current) => current === branch.id ? "" : branch.id);
     setHoursDraft(readHours(branch.operatingHours));
     setClosureDraft({ closureDate: "", title: "", note: "" });
     setBranchMessage("");
+  };
+
+  const openBranchDetails = (branch) => {
+    setEditingBranchId("");
+    setEditingDetailsBranchId((current) => current === branch.id ? "" : branch.id);
+    setDetailsDraft({
+      name: branch.name || branch.displayName || "",
+      type: String(branch.type || "OTHERS").toUpperCase(),
+      phone: branch.phone || branch.phoneNumber || "",
+      timezone: branch.timezone || "Asia/Kolkata",
+      address: addressForInput(branch),
+    });
+    setDetailsMessage("");
+    setDetailsError("");
+  };
+
+  const saveBranchDetails = async (event, branch) => {
+    event.preventDefault();
+    setSavingDetails(true);
+    setDetailsMessage("");
+    setDetailsError("");
+    try {
+      const response = await branchService.update(branch.id, detailsDraft);
+      const updatedBranch = response.data?.branch;
+      if (!updatedBranch) throw new Error("The workspace did not confirm the updated branch details.");
+      setBranches((current) => current.map((item) => item.id === branch.id ? { ...item, ...updatedBranch } : item));
+      setEditingDetailsBranchId("");
+      setDetailsMessage(`${updatedBranch.name || detailsDraft.name} details saved.`);
+    } catch (error) {
+      setDetailsError(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Branch details could not be saved.");
+    } finally {
+      setSavingDetails(false);
+    }
   };
 
   const saveBranchHours = async (branch) => {
@@ -265,6 +329,25 @@ export default function BranchesPage() {
     }
   };
 
+  const toggleBranchStatus = async (branch) => {
+    const currentStatus = String(branch.status || "ONBOARDING").toUpperCase();
+    const nextStatus = currentStatus === "ACTIVE" ? "ONBOARDING" : "ACTIVE";
+    setUpdatingStatusId(branch.id);
+    setStatusMessage("");
+    setStatusError("");
+    try {
+      const response = await branchService.updateStatus(branch.id, nextStatus);
+      const updatedBranch = response.data?.branch;
+      if (!updatedBranch) throw new Error("The workspace did not confirm the branch status change.");
+      setBranches((current) => current.map((item) => item.id === branch.id ? { ...item, ...updatedBranch } : item));
+      setStatusMessage(`${branch.name} is now ${nextStatus === "ACTIVE" ? "active" : "in onboarding"}.`);
+    } catch (error) {
+      setStatusError(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Branch status could not be updated.");
+    } finally {
+      setUpdatingStatusId("");
+    }
+  };
+
   const createBranch = async (event) => {
     event.preventDefault();
     setCreatingBranch(true);
@@ -301,6 +384,9 @@ export default function BranchesPage() {
   const onboardingCount = branches.filter(
     (branch) => statusOf(branch) === "Onboarding",
   ).length;
+  const suspendedCount = branches.filter(
+    (branch) => statusOf(branch) === "Suspended",
+  ).length;
   const cityCount = new Set(
     branches
       .map((branch) => {
@@ -326,9 +412,11 @@ export default function BranchesPage() {
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
-        return text.includes(search.trim().toLowerCase());
+        const matchesSearch = text.includes(search.trim().toLowerCase());
+        const matchesStatus = statusFilter === "all" || String(branch.status || "ACTIVE").toLowerCase() === statusFilter;
+        return matchesSearch && matchesStatus;
       }),
-    [branches, search],
+    [branches, search, statusFilter],
   );
 
   return (
@@ -440,6 +528,26 @@ export default function BranchesPage() {
           <strong>Branches could not be loaded.</strong> {loadError}
         </p>
       )}
+      {statusMessage && (
+        <p role="status" aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {statusMessage}
+        </p>
+      )}
+      {statusError && (
+        <p role="alert" aria-live="assertive" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {statusError}
+        </p>
+      )}
+      {detailsMessage && (
+        <p role="status" aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {detailsMessage}
+        </p>
+      )}
+      {detailsError && (
+        <p role="alert" aria-live="assertive" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {detailsError}
+        </p>
+      )}
 
       <section aria-label="Branch overview" className="tenant-admin-hero branch-overview-hero relative grid items-center gap-7 overflow-hidden rounded-3xl bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
         <div aria-hidden="true" className="absolute -right-10 -top-20 h-60 w-60 rounded-full bg-white/10 blur-2xl pointer-events-none" />
@@ -489,6 +597,26 @@ export default function BranchesPage() {
           </label>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3 sm:px-6" role="group" aria-label="Filter branches by status">
+          {[
+            ["all", "All", branches.length],
+            ["active", "Active", activeCount],
+            ["onboarding", "Onboarding", onboardingCount],
+            ["suspended", "Suspended", suspendedCount],
+          ].map(([value, label, count]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setStatusFilter(value)}
+              aria-pressed={statusFilter === value}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition ${statusFilter === value ? "bg-violet-700 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-violet-50 hover:text-violet-800"}`}
+            >
+              {label}<span className={`rounded-full px-1.5 py-0.5 text-[10px] ${statusFilter === value ? "bg-white/20 text-white" : "bg-white text-slate-500"}`}>{count}</span>
+            </button>
+          ))}
+          <span className="ml-auto text-xs text-slate-500">Showing {filtered.length} of {branches.length} locations</span>
+        </div>
+
         {loading ? (
           <p className="p-10 text-center text-sm text-slate-500">
             Loading branches...
@@ -507,22 +635,25 @@ export default function BranchesPage() {
             </span>
             <h3 className="mt-4 font-semibold text-slate-900">
               {branches.length
-                ? "No branches match your search"
+                ? "No branches match these filters"
                 : "No branches found"}
             </h3>
             <p className="mt-1 text-sm text-slate-500">
               {branches.length
-                ? "Try another name, city, or contact detail."
+                ? "Try another search or choose a different status filter."
                 : "Locations will appear here when they are added to the workspace."}
             </p>
           </div>
         ) : (
-          <div className={editingBranchId
+          <div className={editingBranchId || editingDetailsBranchId
             ? "grid gap-4 p-4 sm:p-5"
             : "grid gap-4 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3"}>
             {filtered.map((branch, index) => {
               const isHoursSaved = Array.isArray(branch.operatingHours) && branch.operatingHours.length === 7;
               const hoursHaveChanged = !isHoursSaved || JSON.stringify(Object.values(hoursDraft)) !== JSON.stringify(Object.values(readHours(branch.operatingHours)));
+              const setupItems = branchSetupItems(branch);
+              const completedSetupItems = setupItems.filter((item) => item.complete).length;
+              const setupProgress = Math.round((completedSetupItems / setupItems.length) * 100);
               return (
               <article
                 key={branch.id || index}
@@ -584,6 +715,81 @@ export default function BranchesPage() {
                     <span>{(branch.closures || []).length} closure date{(branch.closures || []).length === 1 ? "" : "s"} listed</span>
                   </div>
                 </div>
+                <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs font-semibold text-slate-800">Setup readiness</p>
+                    <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${completedSetupItems === setupItems.length ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                      {completedSetupItems}/{setupItems.length} complete
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white">
+                    <div className={`h-full rounded-full transition-all ${completedSetupItems === setupItems.length ? "bg-emerald-500" : "bg-violet-600"}`} style={{ width: `${setupProgress}%` }} />
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500">
+                    {setupItems.map((item) => (
+                      <span key={item.label} className={item.complete ? "text-emerald-700" : "text-amber-700"}>
+                        {item.complete ? "✓" : "○"} {item.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => openBranchDetails(branch)}
+                    aria-expanded={editingDetailsBranchId === branch.id}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-3 py-2 text-sm font-semibold text-violet-800 transition hover:bg-violet-50 cursor-pointer"
+                  >
+                    {editingDetailsBranchId === branch.id ? <X className="h-4 w-4" aria-hidden="true" /> : <Pencil className="h-4 w-4" aria-hidden="true" />}
+                    {editingDetailsBranchId === branch.id ? "Close edit" : "Edit details"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleBranchStatus(branch)}
+                    disabled={updatingStatusId === branch.id}
+                    className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-60 cursor-pointer ${statusOf(branch) === "Active"
+                      ? "border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                      : "bg-emerald-600 text-white hover:bg-emerald-700"}`}
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    {updatingStatusId === branch.id
+                      ? "Updating…"
+                      : statusOf(branch) === "Active"
+                        ? "Set onboarding"
+                        : statusOf(branch) === "Suspended"
+                          ? "Reactivate"
+                          : "Activate branch"}
+                  </button>
+                </div>
+                {editingDetailsBranchId === branch.id && (
+                  <form onSubmit={(event) => saveBranchDetails(event, branch)} className="mt-4 grid gap-3 rounded-2xl border border-violet-100 bg-violet-50/40 p-4 sm:grid-cols-2">
+                    <p className="text-sm font-semibold text-slate-800 sm:col-span-2">Edit branch details</p>
+                    <label className="grid gap-1 text-xs font-semibold text-slate-600">Branch name
+                      <input required maxLength={120} value={detailsDraft.name} onChange={(event) => setDetailsDraft((current) => ({ ...current, name: event.target.value }))} className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" />
+                    </label>
+                    <label className="grid gap-1 text-xs font-semibold text-slate-600">Business type
+                      <select value={detailsDraft.type} onChange={(event) => setDetailsDraft((current) => ({ ...current, type: event.target.value }))} className="min-h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100">
+                        <option value="SALON">Salon</option><option value="CLINIC">Clinic</option><option value="OTHERS">Other</option>
+                      </select>
+                    </label>
+                    <label className="grid gap-1 text-xs font-semibold text-slate-600">Phone number
+                      <input type="tel" maxLength={40} value={detailsDraft.phone} onChange={(event) => setDetailsDraft((current) => ({ ...current, phone: event.target.value }))} placeholder="+91 98765 43210" className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" />
+                    </label>
+                    <label className="grid gap-1 text-xs font-semibold text-slate-600">Time zone
+                      <select value={detailsDraft.timezone} onChange={(event) => setDetailsDraft((current) => ({ ...current, timezone: event.target.value }))} className="min-h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100">
+                        <option value="Asia/Kolkata">India Standard Time (IST)</option><option value="America/New_York">Eastern Time (ET)</option><option value="America/Chicago">Central Time (CT)</option><option value="America/Denver">Mountain Time (MT)</option><option value="America/Los_Angeles">Pacific Time (PT)</option><option value="UTC">UTC</option>
+                        {!['Asia/Kolkata', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'UTC'].includes(detailsDraft.timezone) && <option value={detailsDraft.timezone}>{detailsDraft.timezone}</option>}
+                      </select>
+                    </label>
+                    <label className="grid gap-1 text-xs font-semibold text-slate-600 sm:col-span-2">Address
+                      <input value={detailsDraft.address} onChange={(event) => setDetailsDraft((current) => ({ ...current, address: event.target.value }))} placeholder="Street, city, state, postal code" className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" />
+                    </label>
+                    <div className="flex justify-end gap-2 sm:col-span-2">
+                      <button type="button" onClick={() => setEditingDetailsBranchId("")} disabled={savingDetails} className="min-h-9 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Cancel</button>
+                      <button type="submit" disabled={savingDetails} className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-violet-700 px-3 text-xs font-semibold text-white hover:bg-violet-800 disabled:cursor-wait disabled:opacity-60"><Save className="h-3.5 w-3.5" aria-hidden="true" />{savingDetails ? "Saving…" : "Save details"}</button>
+                    </div>
+                  </form>
+                )}
                 {branch.id && (
                   <button
                     type="button"
