@@ -318,6 +318,15 @@
   --sidebar-ring: var(--primary-violet);
 }
 
+/* Theme switching is instantaneous with zero delay, transitions, or animations. */
+.theme-transitioning,
+.theme-transitioning *,
+.theme-transitioning *::before,
+.theme-transitioning *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
 /* Help & Support uses a dense set of slate utility colors. Keep its cards,
    FAQ rows, ticket table, inputs, and dialogs readable in the dashboard theme. */
 [data-theme="dark"] .support-center :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-100"]),
@@ -1564,6 +1573,90 @@ body:has(.modal-backdrop-active) main {
 }
 
 :is(.dark, [data-theme="dark"]) .super-reports :is([class~="text-rose-600"], [class~="text-rose-700"]) {
+  color: #fda4af !important;
+}
+
+/* Global Platform Settings (super admin): slate surfaces/typography, inputs,
+   toggle switches and emerald/amber/rose status tints, scoped to the page and
+   its modal. Blue/indigo/purple tokens remap via the theme palette; solid
+   colored buttons keep the app-wide pattern. */
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) :is([class~="bg-slate-50"], [class~="bg-slate-50/40"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-100"]) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) [class~="bg-slate-200"] {
+  background-color: #3B2330 !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/60"], [class~="border-slate-200/80"], [class~="border-slate-300"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) :is([class~="hover:border-slate-300"], [class~="hover:border-slate-400"]):hover {
+  border-color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) [class~="focus:bg-white"]:focus {
+  background-color: var(--surface-raised) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) :is([class~="hover:bg-slate-50"], [class~="hover:bg-slate-100"]):hover {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) [class~="hover:text-slate-900"]:hover {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) [class~="bg-emerald-50"] {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) [class~="bg-amber-50"] {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) :is([class~="bg-rose-50"], [class~="bg-rose-50/30"]) {
+  background-color: color-mix(in srgb, #f43f5e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) [class~="bg-rose-100"] {
+  background-color: color-mix(in srgb, #f43f5e 24%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) :is([class~="border-emerald-200"], [class~="border-emerald-200/60"], [class~="border-amber-200"], [class~="border-amber-200/60"], [class~="border-rose-200"], [class~="border-rose-200/60"]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) [class~="border-rose-400"] {
+  border-color: rgba(244, 63, 94, 0.55) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) :is([class~="text-emerald-400"], [class~="text-emerald-600"], [class~="text-emerald-700"]) {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) :is([class~="text-amber-600"], [class~="text-amber-700"]) {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) :is([class~="text-rose-500"], [class~="text-rose-600"], [class~="text-rose-700"], [class~="text-rose-800"], [class~="text-rose-900"], [class~="text-rose-950"]) {
   color: #fda4af !important;
 }
 

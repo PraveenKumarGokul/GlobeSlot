@@ -197,6 +197,14 @@ model Role {
   @@map("roles")
 }
 
+model PlatformSetting {
+  key       String   @id @default("global") @db.VarChar(50)
+  settings  Json     @default("{}") @db.JsonB
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("platform_settings")
+}
+
 model UserRoleAssignment {
   id         String   @id @default(uuid()) @db.Uuid
   userId     String   @map("user_id") @db.Uuid

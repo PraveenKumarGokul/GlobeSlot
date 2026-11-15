@@ -37,21 +37,6 @@ const ANALYTICS_STATUS_OPTIONS = [
   { value: "COMPLETED", label: "Completed" },
   { value: "PENDING", label: "Pending" },
   { value: "CANCELLED", label: "Cancelled" },
-  { value: "REJECTED", label: "Rejected" },
-];
-
-const ANALYTICS_CATEGORY_OPTIONS = [
-  { value: "ALL", label: "All Categories" },
-  { value: "Healthcare & Medical", label: "Healthcare & Medical" },
-  { value: "Design & Architecture", label: "Design & Architecture" },
-  { value: "Dental Specialists", label: "Dental Specialists" },
-  { value: "Management Consulting", label: "Management Consulting" },
-  { value: "Health & Fitness", label: "Health & Fitness" },
-  { value: "Legal & Compliance", label: "Legal & Compliance" },
-  { value: "Technology & Software", label: "Technology & Software" },
-  { value: "Veterinary Medicine", label: "Veterinary Medicine" },
-  { value: "Logistics & Transport", label: "Logistics & Transport" },
-  { value: "Biotechnology", label: "Biotechnology" },
 ];
 
 export default function ReportsPage() {
@@ -59,7 +44,6 @@ export default function ReportsPage() {
   const [analyticsToast, setAnalyticsToast] = useState(null);
   const [analyticsActiveMonth, setAnalyticsActiveMonth] = useState(null);
   const [analyticsSearchQuery, setAnalyticsSearchQuery] = useState("");
-  const [analyticsPlanFilter, setAnalyticsPlanFilter] = useState("ALL");
   const [analyticsTenantFilter, setAnalyticsTenantFilter] = useState("ALL");
   const [analyticsStatusFilter, setAnalyticsStatusFilter] = useState("ALL");
   const [analyticsCategoryFilter, setAnalyticsCategoryFilter] = useState("ALL");
@@ -67,21 +51,18 @@ export default function ReportsPage() {
   const [analyticsSortField, setAnalyticsSortField] = useState("appointments");
   const [analyticsSortDirection, setAnalyticsSortDirection] = useState("desc");
   const [isAnalyticsLoading, setIsAnalyticsLoading] = useState(true);
+  const [analyticsLoadError, setAnalyticsLoadError] = useState("");
+  const [analyticsRetryKey, setAnalyticsRetryKey] = useState(0);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
-  const [backendTenants, setBackendTenants] = useState(ANALYTICS_TENANTS_DATA);
-  const [backendMonths, setBackendMonths] = useState(ANALYTICS_MONTHS);
-  const [backendTenantOptions, setBackendTenantOptions] = useState(ANALYTICS_TENANT_OPTIONS);
-  const [backendCategoryOptions, setBackendCategoryOptions] = useState(ANALYTICS_CATEGORY_OPTIONS);
+  const [backendTenants, setBackendTenants] = useState([]);
+  const [backendMonths, setBackendMonths] = useState([]);
+  const [backendTenantOptions, setBackendTenantOptions] = useState([
+    { value: "ALL", label: "All Tenants" },
+  ]);
+  const [backendCategoryOptions, setBackendCategoryOptions] = useState([
+    { value: "ALL", label: "All Categories" },
+  ]);
   const [backendMetrics, setBackendMetrics] = useState(null);
-
-  const storedUser = (() => {
-    try {
-      return JSON.parse(localStorage.getItem("globeslot_user") || "null");
-    } catch {
-      return null;
-    }
-  })();
-  const userRole = (storedUser?.role || storedUser?.user?.role || "").toUpperCase();
 
   const triggerAnalyticsToast = (message, type = "success") => {
     setAnalyticsToast({ message, type });
@@ -92,46 +73,48 @@ export default function ReportsPage() {
 
   useEffect(() => {
     let isMounted = true;
+    setIsAnalyticsLoading(true);
+    setAnalyticsLoadError("");
+    setBackendTenants([]);
+    setBackendMonths([]);
+    setBackendTenantOptions([{ value: "ALL", label: "All Tenants" }]);
+    setBackendCategoryOptions([{ value: "ALL", label: "All Categories" }]);
+    setBackendMetrics(null);
 
-    const fetchAnalytics = userRole === "ADMIN" && tenantService.getAdminAnalytics
-      ? tenantService.getAdminAnalytics({ period: analyticsPeriod })
-      : tenantService.getSuperAdminAnalytics
-        ? tenantService.getSuperAdminAnalytics({ period: analyticsPeriod })
-        : Promise.resolve(null);
-
-    Promise.allSettled([fetchAnalytics])
-      .then(([res]) => {
+    tenantService.getSuperAdminAnalytics({ period: analyticsPeriod })
+      .then((res) => {
         if (!isMounted) return;
-        if (res.status === "fulfilled" && res.value?.data) {
-          const d = res.value.data;
-          if (Array.isArray(d.tenants) && d.tenants.length > 0) {
-            setBackendTenants(d.tenants);
-          }
-          if (Array.isArray(d.months) && d.months.length > 0) {
-            setBackendMonths(d.months);
-          }
-          if (Array.isArray(d.tenantOptions) && d.tenantOptions.length > 0) {
-            setBackendTenantOptions(d.tenantOptions);
-          }
-          if (Array.isArray(d.categoryOptions) && d.categoryOptions.length > 0) {
-            setBackendCategoryOptions(d.categoryOptions);
-          }
-          if (d.metrics) {
-            setBackendMetrics(d.metrics);
-          }
+        const data = res?.data?.data || res?.data;
+        if (!data || !Array.isArray(data.tenants) || !Array.isArray(data.months)) {
+          throw new Error("The analytics service returned an incomplete report.");
         }
-        setIsAnalyticsLoading(false);
+        setBackendTenants(data.tenants);
+        setBackendMonths(data.months);
+        setBackendTenantOptions(Array.isArray(data.tenantOptions) && data.tenantOptions.length > 0
+          ? data.tenantOptions
+          : [{ value: "ALL", label: "All Tenants" }]);
+        setBackendCategoryOptions(Array.isArray(data.categoryOptions) && data.categoryOptions.length > 0
+          ? data.categoryOptions
+          : [{ value: "ALL", label: "All Categories" }]);
+        setBackendMetrics(data.metrics || null);
       })
-      .catch(() => {
-        if (isMounted) {
-          setIsAnalyticsLoading(false);
-        }
+      .catch((error) => {
+        if (!isMounted) return;
+        setBackendTenants([]);
+        setBackendMonths([]);
+        setBackendTenantOptions([{ value: "ALL", label: "All Tenants" }]);
+        setBackendCategoryOptions([{ value: "ALL", label: "All Categories" }]);
+        setBackendMetrics(null);
+        setAnalyticsLoadError(error?.response?.data?.message || error?.response?.data?.error || error?.message || "Unable to load analytics from the database.");
+      })
+      .finally(() => {
+        if (isMounted) setIsAnalyticsLoading(false);
       });
 
     return () => {
       isMounted = false;
     };
-  }, [analyticsPeriod]);
+  }, [analyticsPeriod, analyticsRetryKey]);
 
   const handleExportAnalyticsReport = async (format = "csv") => {
     setIsExportMenuOpen(false);
@@ -144,15 +127,16 @@ export default function ReportsPage() {
     }
 
     try {
-      const exportMethod =
-        (userRole === "ADMIN" ? tenantService.exportAdminAnalytics : null) ||
-        tenantService.exportSuperAdminAnalytics ||
-        tenantService.exportAdminAnalytics;
+    const exportMethod = tenantService.exportSuperAdminAnalytics;
 
       if (exportMethod) {
         const res = await exportMethod({
           period: analyticsPeriod,
           format: "csv",
+          tenantId: analyticsTenantFilter,
+          category: analyticsCategoryFilter,
+          status: analyticsStatusFilter,
+          search: analyticsSearchQuery.trim(),
         });
         const blob = new Blob([res.data], { type: "text/csv;charset=utf-8;" });
         const url = window.URL.createObjectURL(blob);
@@ -180,7 +164,7 @@ export default function ReportsPage() {
       "Plan Tier",
       "Appointments",
       "Completion Rate (%)",
-      "Monthly Revenue (INR ₹)",
+      "Plan Revenue / Month (INR ₹)",
       "Status",
     ];
     const rows = filteredTenants.map((t) => [
@@ -217,9 +201,9 @@ export default function ReportsPage() {
     const q = analyticsSearchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
-      item.name.toLowerCase().includes(q) ||
-      item.domain.toLowerCase().includes(q) ||
-      item.category.toLowerCase().includes(q);
+      (item.name || "").toLowerCase().includes(q) ||
+      (item.domain || "").toLowerCase().includes(q) ||
+      (item.category || "").toLowerCase().includes(q);
     const matchesTenant =
       analyticsTenantFilter === "ALL" ||
       item.id === analyticsTenantFilter ||
@@ -227,23 +211,19 @@ export default function ReportsPage() {
     const matchesCategory =
       analyticsCategoryFilter === "ALL" ||
       item.category === analyticsCategoryFilter;
-    const matchesPlan =
-      analyticsPlanFilter === "ALL" ||
-      item.plan.toUpperCase() === analyticsPlanFilter;
     const matchesStatus =
       analyticsStatusFilter === "ALL" ||
       (analyticsStatusFilter === "COMPLETED"
-        ? item.completionRate >= 93
+        ? item.completed > 0
         : analyticsStatusFilter === "PENDING"
-          ? item.pending > 150
+          ? item.pending > 0
           : analyticsStatusFilter === "CANCELLED"
-            ? item.cancelled > 50
-            : item.rejected > 30);
+            ? item.cancelled > 0
+          : false);
     return (
       matchesSearch &&
       matchesTenant &&
       matchesCategory &&
-      matchesPlan &&
       matchesStatus
     );
   });
@@ -273,36 +253,35 @@ export default function ReportsPage() {
   // Tenant rows are already period-scoped real data from the backend, so plain
   // sums are the true totals for the current filters.
   const totalFilteredAppointments = filteredTenants.reduce(
-    (sum, t) => sum + t.appointments,
+    (sum, t) => sum + (Number(t.appointments) || 0),
     0,
   );
   const totalFilteredCompleted = filteredTenants.reduce(
-    (sum, t) => sum + t.completed,
+    (sum, t) => sum + (Number(t.completed) || 0),
     0,
   );
   const totalFilteredPending = filteredTenants.reduce(
-    (sum, t) => sum + t.pending,
+    (sum, t) => sum + (Number(t.pending) || 0),
     0,
   );
   const totalFilteredCancelled = filteredTenants.reduce(
-    (sum, t) => sum + t.cancelled,
-    0,
-  );
-  const totalFilteredRejected = filteredTenants.reduce(
-    (sum, t) => sum + t.rejected,
+    (sum, t) => sum + (Number(t.cancelled) || 0),
     0,
   );
   const totalFilteredRevenue = filteredTenants.reduce(
-    (sum, t) => sum + (t.periodRevenue || 0),
+    (sum, t) => sum + (Number(t.periodRevenue) || 0),
     0,
   );
 
   const activeTenantsCount = filteredTenants.filter(
     (t) => t.status === "Active",
   ).length;
-  const isSingleTenant = analyticsTenantFilter !== "ALL";
+  const hasDimensionFilters = analyticsTenantFilter !== "ALL" ||
+    analyticsStatusFilter !== "ALL" || analyticsCategoryFilter !== "ALL" ||
+    analyticsSearchQuery.trim() !== "";
 
   const trendOf = (key) => {
+    if (hasDimensionFilters) return { trend: "—", trendType: "neutral" };
     const pct = backendMetrics?.trends?.[key];
     if (pct == null) return { trend: "—", trendType: "neutral" };
     return {
@@ -311,41 +290,27 @@ export default function ReportsPage() {
     };
   };
   const operationalRateLabel =
-    backendMetrics?.operationalRate != null
+    hasDimensionFilters
+      ? "Filtered database records"
+      : backendMetrics?.operationalRate != null
       ? `${backendMetrics.operationalRate}% operational rate`
       : "Operational status";
 
   const summaryMetrics = [
     {
       label: "Total Registered Tenants",
-      value: isSingleTenant
-        ? "1"
-        : analyticsCategoryFilter !== "ALL"
-          ? filteredTenants.length.toLocaleString()
-          : backendMetrics?.registeredTenants != null
-            ? backendMetrics.registeredTenants.toLocaleString()
-            : "—",
+      value: filteredTenants.length.toLocaleString(),
       ...trendOf("registeredTenants"),
       period: "vs previous period",
       icon: Building2,
       iconBg: "bg-blue-50 text-blue-600",
-      description: isSingleTenant
-        ? "Selected single organization"
-        : "Across all tenant clusters",
+      description: "Matching database tenant records",
     },
     {
       label: "Active Tenants",
-      value: isSingleTenant
-        ? filteredTenants[0]?.status === "Active"
-          ? "1"
-          : "0"
-        : analyticsCategoryFilter !== "ALL"
-          ? activeTenantsCount.toLocaleString()
-          : backendMetrics?.activeTenants != null
-            ? backendMetrics.activeTenants.toLocaleString()
-            : "—",
+      value: activeTenantsCount.toLocaleString(),
       ...trendOf("activeTenants"),
-      period: isSingleTenant ? "Operational status" : operationalRateLabel,
+      period: operationalRateLabel,
       icon: Activity,
       iconBg: "bg-emerald-50 text-emerald-600",
       description: "Currently active organizations",
@@ -374,22 +339,27 @@ export default function ReportsPage() {
   const appointmentsMax = Math.max(1, ...backendMonths.map((m) => m.appointments));
   const revenueMax = Math.max(1, ...backendMonths.map((m) => m.revenue));
 
-  const dynamicChartData = backendMonths;
+  const dynamicChartData = backendMonths.map((month, index) => {
+    const previousRevenue = Number(backendMonths[index - 1]?.revenue) || 0;
+    const revenue = Number(month.revenue) || 0;
+    return {
+      ...month,
+      growth: previousRevenue > 0
+        ? `${(((revenue - previousRevenue) / previousRevenue) * 100).toFixed(1)}%`
+        : "—",
+    };
+  });
 
   const statusTotal = Math.max(
     1,
     totalFilteredCompleted +
       totalFilteredPending +
-      totalFilteredCancelled +
-      totalFilteredRejected,
+      totalFilteredCancelled,
   );
   const completedPct = Math.round((totalFilteredCompleted / statusTotal) * 100);
   const pendingPct = Math.round((totalFilteredPending / statusTotal) * 100);
   const cancelledPct = Math.round((totalFilteredCancelled / statusTotal) * 100);
-  const rejectedPct = Math.max(
-    1,
-    100 - completedPct - pendingPct - cancelledPct,
-  );
+  const latestMonthRevenue = Number(dynamicChartData.at(-1)?.revenue) || 0;
 
   const tablePageSize = 5;
   const totalTablePages = Math.max(
@@ -406,7 +376,6 @@ export default function ReportsPage() {
     analyticsTenantFilter !== "ALL" ||
     analyticsStatusFilter !== "ALL" ||
     analyticsCategoryFilter !== "ALL" ||
-    analyticsPlanFilter !== "ALL" ||
     analyticsSearchQuery.trim() !== "";
 
   const handleResetAnalyticsFilters = () => {
@@ -414,7 +383,6 @@ export default function ReportsPage() {
     setAnalyticsTenantFilter("ALL");
     setAnalyticsStatusFilter("ALL");
     setAnalyticsCategoryFilter("ALL");
-    setAnalyticsPlanFilter("ALL");
     setAnalyticsSearchQuery("");
     setAnalyticsTablePage(1);
     triggerAnalyticsToast("All analytics filters reset to default");
@@ -437,6 +405,19 @@ export default function ReportsPage() {
             className="ml-2 text-slate-400 hover:text-white cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {analyticsLoadError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 flex flex-wrap items-center justify-between gap-3">
+          <span>Analytics could not be synchronized with the database: {analyticsLoadError}</span>
+          <button
+            type="button"
+            onClick={() => setAnalyticsRetryKey((key) => key + 1)}
+            className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 font-semibold hover:bg-rose-100"
+          >
+            Retry
           </button>
         </div>
       )}
@@ -673,7 +654,7 @@ export default function ReportsPage() {
                         {isHovered && (
                           <div className="absolute -top-12 z-30 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] whitespace-nowrap shadow-lg animate-in fade-in zoom-in-95 pointer-events-none">
                             <p className="font-bold">
-                              {item.month} 2026:{" "}
+                              {item.month} {item.year}:{" "}
                               {item.appointments.toLocaleString()} Bookings
                             </p>
                             <p className="text-emerald-400 text-[9px]">
@@ -772,7 +753,7 @@ export default function ReportsPage() {
                         {isHovered && (
                           <div className="absolute -top-12 z-30 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] whitespace-nowrap shadow-lg animate-in fade-in zoom-in-95 pointer-events-none">
                             <p className="font-bold">
-                              {item.month} 2026: {item.activeTenants} Active
+                              {item.month} {item.year}: {item.activeTenants} Active
                               Tenants
                             </p>
                             <p className="text-blue-300 text-[9px]">
@@ -904,29 +885,13 @@ export default function ReportsPage() {
                     </div>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-rose-50/60 border border-rose-100 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
-                      <span className="font-semibold text-slate-800">
-                        Rejected
-                      </span>
-                    </div>
-                    <div className="text-right">
-                      <span className="font-bold text-slate-900 block">
-                        {totalFilteredRejected.toLocaleString()}
-                      </span>
-                      <span className="text-[10px] text-rose-600 font-semibold">
-                        {rejectedPct}%
-                      </span>
-                    </div>
-                  </div>
                 </div>
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>Resolution Rate: 97.4%</span>
+                <span>Completion Rate: {completedPct}%</span>
                 <span className="font-semibold text-slate-700">
-                  Telemetry: Verified
+                  Live database records
                 </span>
               </div>
             </div>
@@ -942,7 +907,7 @@ export default function ReportsPage() {
                   </p>
                 </div>
                 <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-100">
-                  ₹{totalFilteredRevenue.toLocaleString()} MRR
+                  ₹{latestMonthRevenue.toLocaleString("en-IN")} latest month
                 </span>
               </div>
 
@@ -968,7 +933,7 @@ export default function ReportsPage() {
                         {isHovered && (
                           <div className="absolute -top-12 z-30 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] whitespace-nowrap shadow-lg animate-in fade-in zoom-in-95 pointer-events-none">
                             <p className="font-bold">
-                              {item.month} 2026: ₹
+                              {item.month} {item.year}: ₹
                               {item.revenue.toLocaleString()}
                             </p>
                             <p className="text-purple-300 text-[9px]">
@@ -1001,12 +966,12 @@ export default function ReportsPage() {
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-sm bg-purple-600" />
                   <span>
-                    Monthly Recurring ARR: ₹
-                    {(totalFilteredRevenue * 12).toLocaleString()}
+                    Annualized Run Rate: ₹
+                    {(latestMonthRevenue * 12).toLocaleString("en-IN")}
                   </span>
                 </span>
                 <span className="font-semibold text-emerald-600">
-                  +16.8% Financial Growth
+                  {trendOf("revenue").trend} Financial Growth
                 </span>
               </div>
             </div>
@@ -1065,7 +1030,7 @@ export default function ReportsPage() {
                         className="px-5 py-3.5 text-center whitespace-nowrap cursor-pointer hover:text-slate-900 transition-colors select-none"
                       >
                         <div className="flex items-center justify-center gap-1.5">
-                          <span>Revenue</span>
+                          <span>Plan Revenue / Month</span>
                         </div>
                       </th>
                       <th

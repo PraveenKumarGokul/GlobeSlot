@@ -28,16 +28,24 @@ function resolveCategory(business) {
 
 function resolvePlanName(subscription) {
   if (!subscription || !subscription.plan) {
-    return "Pro";
+    return "No active plan";
   }
-  return subscription.plan.name || "Pro";
+  return subscription.plan.name || "No active plan";
 }
 
 function resolveMonthlyRevenue(subscription) {
   if (!subscription || !subscription.plan || !subscription.plan.pricePaise) {
     return 0;
   }
-  return Math.round(subscription.plan.pricePaise / 100);
+  const monthlyPaise = subscription.plan.billingInterval === "YEARLY"
+    ? subscription.plan.pricePaise / 12
+    : subscription.plan.pricePaise;
+  return Number((monthlyPaise / 100).toFixed(2));
+}
+
+function sumRupees(payments) {
+  const totalPaise = payments.reduce((sum, payment) => sum + (Number(payment.amountPaise) || 0), 0);
+  return Number((totalPaise / 100).toFixed(2));
 }
 
 async function getAnalyticsData(query = {}) {
@@ -81,6 +89,7 @@ async function getAnalyticsData(query = {}) {
         id: true,
         subscriptionId: true,
         amountPaise: true,
+        currency: true,
         status: true,
         paidAt: true,
       },
@@ -88,8 +97,8 @@ async function getAnalyticsData(query = {}) {
   ]);
 
   const appointmentsInPeriod = allAppointments.filter((a) => {
-    if (rangeKey === "all") return true;
-    return new Date(a.startTime) >= startDate;
+    const appointmentDate = new Date(a.startTime);
+    return appointmentDate <= now && (rangeKey === "all" || appointmentDate >= startDate);
   });
 
   const tenantOptions = [
@@ -119,7 +128,9 @@ async function getAnalyticsData(query = {}) {
     SUSPENDED: "Suspended",
   };
 
-  const paidPayments = allPayments.filter((p) => p.status === "PAID" && p.paidAt);
+  const paidPayments = allPayments.filter((p) =>
+    p.status === "PAID" && p.paidAt && String(p.currency || "INR").toUpperCase() === "INR"
+  );
   const subscriptionBusinessMap = new Map();
   businesses.forEach((b) => {
     (b.subscriptions || []).forEach((s) => {
@@ -128,7 +139,9 @@ async function getAnalyticsData(query = {}) {
   });
 
   const tenantsData = businesses.map((b) => {
-    const activeSub = b.subscriptions?.[0];
+    const activeSub = b.subscriptions?.find((subscription) =>
+      subscription.status === "ACTIVE" || subscription.status === "TRIALING"
+    );
     const category = resolveCategory(b);
     const plan = resolvePlanName(activeSub);
     const revenue = resolveMonthlyRevenue(activeSub);
@@ -141,7 +154,6 @@ async function getAnalyticsData(query = {}) {
     ).length;
     const pendingCount = bAppointments.filter((a) => a.status === "PENDING").length;
     const cancelledCount = bAppointments.filter((a) => a.status === "CANCELLED").length;
-    const rejectedCount = bAppointments.filter((a) => a.status === "REJECTED").length;
 
     const completionRate =
       totalCount > 0 ? Number(((completedCount / totalCount) * 100).toFixed(1)) : 0;
@@ -149,14 +161,13 @@ async function getAnalyticsData(query = {}) {
     return {
       id: b.id,
       name: b.name,
-      domain: `${b.name.toLowerCase().replace(/[^a-z0-9]/g, "")}.globeslot.io`,
+      domain: b.settings?.domain || `${b.name.toLowerCase().replace(/[^a-z0-9]/g, "")}.globeslot.io`,
       category,
       plan,
       appointments: totalCount,
       completed: completedCount,
       pending: pendingCount,
       cancelled: cancelledCount,
-      rejected: rejectedCount,
       completionRate,
       revenue,
       periodRevenue: paidPayments
@@ -165,7 +176,8 @@ async function getAnalyticsData(query = {}) {
             new Date(p.paidAt) >= startDate &&
             subscriptionBusinessMap.get(p.subscriptionId) === b.id
         )
-        .reduce((sum, p) => sum + Math.round((p.amountPaise || 0) / 100), 0),
+        .filter((p) => new Date(p.paidAt) <= now)
+        .reduce((sum, p) => sum + (Number(p.amountPaise) || 0), 0) / 100,
       status: tenantStatus,
     };
   });
@@ -196,13 +208,14 @@ async function getAnalyticsData(query = {}) {
 
     const mAppointments = allAppointments.filter((a) => {
       const aDate = new Date(a.startTime);
-      return aDate >= mStart && aDate <= mEnd;
+      return aDate >= mStart && aDate <= mEnd && aDate <= now;
     });
 
     const mPayments = allPayments.filter((p) => {
       if (p.status !== "PAID" || !p.paidAt) return false;
       const pDate = new Date(p.paidAt);
-      return pDate >= mStart && pDate <= mEnd;
+      return pDate >= mStart && pDate <= mEnd && pDate <= now &&
+        String(p.currency || "INR").toUpperCase() === "INR";
     });
 
     const mNewTenants = businesses.filter((b) => {
@@ -215,10 +228,7 @@ async function getAnalyticsData(query = {}) {
       return bDate <= mEnd && b.status === "ACTIVE";
     }).length;
 
-    const baseRevenue = mPayments.reduce(
-      (sum, p) => sum + Math.round((p.amountPaise || 0) / 100),
-      0
-    );
+    const baseRevenue = sumRupees(mPayments);
 
     const appCount = mAppointments.length;
     const completedCount = mAppointments.filter(
@@ -226,16 +236,15 @@ async function getAnalyticsData(query = {}) {
     ).length;
     const pendingCount = mAppointments.filter((a) => a.status === "PENDING").length;
     const cancelledCount = mAppointments.filter((a) => a.status === "CANCELLED").length;
-    const rejectedCount = mAppointments.filter((a) => a.status === "REJECTED").length;
 
     monthsData.push({
       month: mName,
+      year: mYear,
       revenue: baseRevenue,
       appointments: appCount,
       completed: completedCount,
       pending: pendingCount,
       cancelled: cancelledCount,
-      rejected: rejectedCount,
       newTenants: mNewTenants,
       activeTenants: mActiveTenants,
     });
@@ -245,9 +254,9 @@ async function getAnalyticsData(query = {}) {
   const activeTenantsCount = businesses.filter((b) => b.status === "ACTIVE").length;
 
   const periodAppointments = appointmentsInPeriod.length;
-  const periodRevenue = paidPayments
-    .filter((p) => new Date(p.paidAt) >= startDate)
-    .reduce((sum, p) => sum + Math.round((p.amountPaise || 0) / 100), 0);
+  const periodRevenue = sumRupees(paidPayments.filter((p) =>
+    new Date(p.paidAt) <= now && (rangeKey === "all" || new Date(p.paidAt) >= startDate)
+  ));
   const periodNewTenants = businesses.filter(
     (b) => new Date(b.createdAt) >= startDate
   ).length;
@@ -255,6 +264,20 @@ async function getAnalyticsData(query = {}) {
     registeredTenantsCount > 0
       ? Number(((activeTenantsCount / registeredTenantsCount) * 100).toFixed(1))
       : 0;
+
+  const search = String(query.search || "").trim().toLowerCase();
+  const requestedStatus = String(query.status || "ALL").toUpperCase();
+  const filteredTenants = tenantsData.filter((tenant) => {
+    if (query.tenantId && query.tenantId !== "ALL" && tenant.id !== query.tenantId) return false;
+    if (query.category && query.category !== "ALL" && tenant.category !== query.category) return false;
+    if (search && ![tenant.name, tenant.domain, tenant.category].some((value) =>
+      String(value || "").toLowerCase().includes(search)
+    )) return false;
+    if (requestedStatus === "COMPLETED" && tenant.completed === 0) return false;
+    if (requestedStatus === "PENDING" && tenant.pending === 0) return false;
+    if (requestedStatus === "CANCELLED" && tenant.cancelled === 0) return false;
+    return true;
+  });
 
   let trends = {
     registeredTenants: null,
@@ -270,12 +293,11 @@ async function getAnalyticsData(query = {}) {
       const t = new Date(a.startTime);
       return t >= prevWindowStart && t < startDate;
     }).length;
-    const prevRevenue = paidPayments
+    const prevRevenue = sumRupees(paidPayments
       .filter((p) => {
         const t = new Date(p.paidAt);
         return t >= prevWindowStart && t < startDate;
-      })
-      .reduce((sum, p) => sum + Math.round((p.amountPaise || 0) / 100), 0);
+      }));
     const prevRegistered = businesses.filter(
       (b) => new Date(b.createdAt) < startDate
     ).length;
@@ -295,7 +317,7 @@ async function getAnalyticsData(query = {}) {
     period: rangeKey,
     tenantOptions,
     categoryOptions,
-    tenants: tenantsData,
+    tenants: filteredTenants,
     months: monthsData,
     metrics: {
       registeredTenants: registeredTenantsCount,

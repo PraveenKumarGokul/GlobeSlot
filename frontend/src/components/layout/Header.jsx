@@ -41,11 +41,10 @@ export default function Header({
           aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
         >
-          {theme === 'dark' ? (
-            <Sun className="w-5 h-5 text-amber-400 hover:rotate-45 transition-transform duration-200" />
-          ) : (
-            <Moon className="w-5 h-5 text-slate-600 hover:-rotate-12 transition-transform duration-200" />
-          )}
+          <span className="relative block w-5 h-5">
+            <Sun className={`absolute inset-0 w-5 h-5 text-amber-400 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${theme === 'dark' ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-75 opacity-0'}`} />
+            <Moon className={`absolute inset-0 w-5 h-5 text-slate-600 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${theme === 'light' ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-75 opacity-0'}`} />
+          </span>
         </button>
 
         <NotificationBell tenantMode={tenantNotifications} />

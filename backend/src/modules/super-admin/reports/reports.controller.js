@@ -21,7 +21,7 @@ async function exportAnalytics(req, res, next) {
         "Plan Tier",
         "Appointments",
         "Completion Rate (%)",
-        "Monthly Revenue ($)",
+        "Plan Revenue / Month (INR ₹)",
         "Status",
       ];
       const rows = (data.tenants || []).map((t) => [
@@ -31,7 +31,7 @@ async function exportAnalytics(req, res, next) {
         `"${t.plan || ""}"`,
         t.appointments,
         `"${t.completionRate}%"`,
-        `"$${t.revenue}"`,
+        `"₹${t.revenue}"`,
         `"${t.status || ""}"`,
       ]);
       const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");

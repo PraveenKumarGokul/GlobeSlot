@@ -14,7 +14,6 @@ import {
   Globe,
   Image,
   Info,
-  Key,
   Mail,
   MessageSquare,
   Palette,
@@ -22,10 +21,8 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
-  Shield,
   ShieldAlert,
   Sliders,
-  UserCheck,
   Wrench,
   X,
   Zap,
@@ -242,7 +239,7 @@ export default function SettingsPage() {
   const [lastSavedState, setLastSavedState] = useState(() =>
     JSON.parse(JSON.stringify(INITIAL_SETTINGS)),
   );
-  const [activeSection, setActiveSection] = useState("all");
+  const [activeSection, setActiveSection] = useState("general");
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -256,13 +253,20 @@ export default function SettingsPage() {
     try {
       const res = await authService.getPlatformSettings();
       const fetched = res.data?.settings || res.data?.data || res.data;
-      if (fetched && typeof fetched === "object" && fetched.general) {
-        const normalized = withRupeeCurrency(fetched);
-        setSettings(normalized);
-        setLastSavedState(JSON.parse(JSON.stringify(normalized)));
+      if (!fetched || typeof fetched !== "object" || !fetched.general) {
+        throw new Error("The settings service returned an incomplete configuration.");
       }
+      const normalized = withRupeeCurrency(fetched);
+      setSettings(normalized);
+      setLastSavedState(JSON.parse(JSON.stringify(normalized)));
     } catch (err) {
-      setLoadError(err?.response?.data?.message || "Failed to load platform settings from server.");
+      const responseError = err?.response?.data?.error;
+      const message =
+        err?.response?.data?.message ||
+        (typeof responseError === "string" ? responseError : responseError?.message) ||
+        (typeof err?.message === "string" ? err.message : null) ||
+        "Failed to load platform settings from server.";
+      setLoadError(message);
     } finally {
       setIsLoading(false);
     }
@@ -315,31 +319,26 @@ export default function SettingsPage() {
     }));
   };
 
-  const toggleMfaMethod = (method) => {
-    const current = settings.security.mfaMethods;
-    if (current.includes(method)) {
-      if (current.length === 1) return;
-      updateField(
-        "security",
-        "mfaMethods",
-        current.filter((m) => m !== method),
-      );
-    } else {
-      updateField("security", "mfaMethods", [...current, method]);
-    }
-  };
-
   const handleSave = async () => {
-    if (!isValid || !isDirty) return;
+    if (isLoading || loadError || !isDirty) return;
+    if (!isValid) {
+      setToastMessage(Object.values(validationErrors)[0]);
+      setTimeout(() => setToastMessage(null), 3500);
+      return;
+    }
     setIsSaving(true);
     try {
       const res = await authService.updatePlatformSettings(settings);
-      const updated = withRupeeCurrency(res.data?.settings || res.data?.data || settings);
+      const savedSettings = res.data?.settings || res.data?.data;
+      if (!savedSettings || typeof savedSettings !== "object" || !savedSettings.general) {
+        throw new Error("The server did not return the saved platform settings.");
+      }
+      const updated = withRupeeCurrency(savedSettings);
       setSettings(updated);
       setLastSavedState(JSON.parse(JSON.stringify(updated)));
       setToastMessage("Global platform settings updated successfully!");
     } catch (err) {
-      setToastMessage(err?.response?.data?.message || "Failed to update platform settings.");
+      setToastMessage(err?.response?.data?.message || err?.response?.data?.error || err?.message || "Failed to update platform settings.");
     } finally {
       setIsSaving(false);
       setTimeout(() => setToastMessage(null), 3500);
@@ -347,6 +346,7 @@ export default function SettingsPage() {
   };
 
   const handleOpenMaintenanceConfirm = (targetMode) => {
+    if (isLoading || loadError) return;
     setConfirmDialog({
       type: "maintenance",
       title: targetMode
@@ -372,8 +372,10 @@ export default function SettingsPage() {
         updateField("maintenance", "platformAvailability", targetMode ? "maintenance" : "operational");
         setConfirmDialog(null);
         try {
-          await authService.updatePlatformSettings(nextSettings);
-          setLastSavedState(JSON.parse(JSON.stringify(nextSettings)));
+          const res = await authService.updatePlatformSettings(nextSettings);
+          const savedSettings = withRupeeCurrency(res.data?.settings || res.data?.data || nextSettings);
+          setSettings(savedSettings);
+          setLastSavedState(JSON.parse(JSON.stringify(savedSettings)));
           setToastMessage(
             targetMode
               ? "Maintenance mode enabled."
@@ -417,7 +419,7 @@ export default function SettingsPage() {
       type: "reset",
       title: "Revert All Platform Settings to Defaults?",
       message:
-        "This will reset platform identity, custom brand assets, regional configurations, security policies, and notification routes back to factory presets. All unsaved and customized entries will be overwritten.",
+        "This will reset platform identity, custom brand assets, regional configurations, and notification routes back to factory presets. All unsaved and customized entries will be overwritten.",
       confirmLabel: "Revert to Factory Defaults",
       confirmVariant: "danger",
       action: async () => {
@@ -438,17 +440,15 @@ export default function SettingsPage() {
   };
 
   const sectionTabs = [
-    { id: "all", label: "All Settings", icon: Sliders },
     { id: "general", label: "General & Identity", icon: Info },
     { id: "branding", label: "Branding & Assets", icon: Palette },
     { id: "localization", label: "Localization & Regional", icon: Globe },
     { id: "notifications", label: "Notification Protocols", icon: Bell },
-    { id: "security", label: "Security & Access Control", icon: Shield },
     { id: "maintenance", label: "Maintenance & Availability", icon: Wrench },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="super-settings space-y-6">
       {toastMessage && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 text-white shadow-xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -464,7 +464,7 @@ export default function SettingsPage() {
       )}
 
       {confirmDialog && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active super-settings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200/80 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3">
               <div
@@ -519,8 +519,8 @@ export default function SettingsPage() {
           </div>
           <p className="text-xs text-slate-500 mt-1 max-w-2xl">
             Centralized platform identity, branding assets, regional
-            localization, notification channels, security policies, and
-            maintenance availability modes.
+            localization, notification channels, and maintenance availability
+            modes.
           </p>
         </div>
 
@@ -528,7 +528,7 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={handleOpenResetConfirm}
-            disabled={isSaving}
+            disabled={isSaving || isLoading}
             className="h-9.5 inline-flex items-center gap-1.5 px-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs hover:shadow-xs transition-all cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
@@ -538,9 +538,9 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={handleSave}
-            disabled={isSaving || !isDirty || !isValid}
+            disabled={isSaving || isLoading || Boolean(loadError) || !isDirty}
             className={`h-9.5 inline-flex items-center gap-1.5 px-4 rounded-xl text-xs font-semibold shadow-2xs transition-all cursor-pointer ${
-              isDirty && isValid
+              isDirty
                 ? "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20 active:scale-98"
                 : "bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200/60"
             }`}
@@ -1467,286 +1467,6 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {(activeSection === "all" || activeSection === "security") && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 sm:p-6 space-y-5">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
-                <Shield className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-base">
-                  Security Policies &amp; Access Controls
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Authentication complexity rules, multi-factor enforcement,
-                  login rate limits, and network allowlists
-                </p>
-              </div>
-            </div>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/60">
-              Editable
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
-            <div className="space-y-3 p-4 rounded-xl border border-slate-200/80 bg-slate-50/40">
-              <div className="flex items-center justify-between">
-                <strong className="text-slate-900 font-bold flex items-center gap-1.5">
-                  <UserCheck className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Multi-Factor Authentication (MFA / 2FA)</span>
-                </strong>
-                <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
-                  Enforced
-                </span>
-              </div>
-              <div className="space-y-2">
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span className="text-slate-700 font-medium">
-                    Enforce MFA for All Super Admins
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={settings.security.mfaSuperAdmin}
-                    onChange={(e) =>
-                      updateField("security", "mfaSuperAdmin", e.target.checked)
-                    }
-                    className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
-                  />
-                </label>
-                <label className="flex items-center justify-between cursor-pointer">
-                  <span className="text-slate-700 font-medium">
-                    Enforce MFA for All Tenant Organization Admins
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={settings.security.mfaTenantAdmin}
-                    onChange={(e) =>
-                      updateField(
-                        "security",
-                        "mfaTenantAdmin",
-                        e.target.checked,
-                      )
-                    }
-                    className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
-                  />
-                </label>
-              </div>
-              <div className="pt-2 border-t border-slate-200/60 space-y-1.5">
-                <span className="text-[11px] font-semibold text-slate-500 block">
-                  Permitted MFA Verification Protocols:
-                </span>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {[
-                    { id: "totp", label: "Authenticator App (TOTP)" },
-                    {
-                      id: "security_key",
-                      label: "Hardware Key (FIDO2 / WebAuthn)",
-                    },
-                    { id: "sms_otp", label: "SMS Security Token" },
-                  ].map((proto) => {
-                    const isChecked = settings.security.mfaMethods.includes(
-                      proto.id,
-                    );
-                    return (
-                      <button
-                        key={proto.id}
-                        type="button"
-                        onClick={() => toggleMfaMethod(proto.id)}
-                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
-                          isChecked
-                            ? "border-blue-600 bg-blue-50 text-blue-700 font-semibold"
-                            : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
-                        }`}
-                      >
-                        {isChecked && (
-                          <Check className="w-3 h-3 text-blue-600" />
-                        )}
-                        <span>{proto.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-3 p-4 rounded-xl border border-slate-200/80 bg-slate-50/40">
-              <strong className="text-slate-900 font-bold flex items-center gap-1.5">
-                <Key className="w-3.5 h-3.5 text-amber-600" />
-                <span>Password Complexity Policy</span>
-              </strong>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-700 font-medium">
-                    Minimum Password Length:
-                  </span>
-                  <span className="font-bold text-slate-900 font-mono">
-                    {settings.security.minPasswordLength} Characters
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min="8"
-                  max="20"
-                  value={settings.security.minPasswordLength}
-                  onChange={(e) =>
-                    updateField(
-                      "security",
-                      "minPasswordLength",
-                      parseInt(e.target.value, 10),
-                    )
-                  }
-                  className="w-full accent-blue-600 cursor-pointer"
-                />
-                <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
-                  <label className="flex items-center gap-1.5 cursor-pointer text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={settings.security.requireUppercase}
-                      onChange={(e) =>
-                        updateField(
-                          "security",
-                          "requireUppercase",
-                          e.target.checked,
-                        )
-                      }
-                      className="w-3.5 h-3.5 rounded text-blue-600"
-                    />
-                    <span>Uppercase</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={settings.security.requireNumbers}
-                      onChange={(e) =>
-                        updateField(
-                          "security",
-                          "requireNumbers",
-                          e.target.checked,
-                        )
-                      }
-                      className="w-3.5 h-3.5 rounded text-blue-600"
-                    />
-                    <span>Numbers</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={settings.security.requireSpecialChars}
-                      onChange={(e) =>
-                        updateField(
-                          "security",
-                          "requireSpecialChars",
-                          e.target.checked,
-                        )
-                      }
-                      className="w-3.5 h-3.5 rounded text-blue-600"
-                    />
-                    <span>Symbols</span>
-                  </label>
-                </div>
-              </div>
-              <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between">
-                <span className="text-slate-600 font-medium text-[11px]">
-                  Password Expiration Cycle:
-                </span>
-                <ThemedSelect
-                  value={settings.security.passwordExpiration}
-                  onChange={(val) =>
-                    updateField("security", "passwordExpiration", val)
-                  }
-                  options={PASSWORD_EXPIRATION_OPTIONS}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="font-semibold text-slate-700 block">
-                Session Inactivity Timeout
-              </label>
-              <ThemedSelect
-                className="w-full"
-                buttonClassName="w-full"
-                value={settings.security.sessionTimeout}
-                onChange={(val) =>
-                  updateField("security", "sessionTimeout", val)
-                }
-                options={SESSION_TIMEOUT_OPTIONS}
-              />
-              <span className="text-[11px] text-slate-400">
-                Idle duration before JWT authentication bearer expires
-              </span>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="font-semibold text-slate-700 block">
-                Consecutive Login Failure Lockout
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <ThemedSelect
-                  className="w-full"
-                  buttonClassName="w-full"
-                  value={settings.security.maxLoginAttempts}
-                  onChange={(val) =>
-                    updateField("security", "maxLoginAttempts", val)
-                  }
-                  options={MAX_LOGIN_ATTEMPTS_OPTIONS}
-                />
-                <ThemedSelect
-                  className="w-full"
-                  buttonClassName="w-full"
-                  value={settings.security.lockoutDuration}
-                  onChange={(val) =>
-                    updateField("security", "lockoutDuration", val)
-                  }
-                  options={LOCKOUT_DURATION_OPTIONS}
-                />
-              </div>
-              <span className="text-[11px] text-slate-400">
-                Lockout threshold before temporary account suspension
-              </span>
-            </div>
-
-            <div className="md:col-span-2 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="font-semibold text-slate-700 block">
-                  IP Range Allowlist (CIDR notation)
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-slate-600">
-                  <input
-                    type="checkbox"
-                    checked={settings.security.ipAllowlistEnabled}
-                    onChange={(e) =>
-                      updateField(
-                        "security",
-                        "ipAllowlistEnabled",
-                        e.target.checked,
-                      )
-                    }
-                    className="w-3.5 h-3.5 rounded text-blue-600"
-                  />
-                  <span>Enforce IP Allowlist</span>
-                </label>
-              </div>
-              <input
-                type="text"
-                disabled={!settings.security.ipAllowlistEnabled}
-                value={settings.security.allowedIps}
-                onChange={(e) =>
-                  updateField("security", "allowedIps", e.target.value)
-                }
-                placeholder="192.168.1.0/24, 10.0.0.0/16"
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 font-mono text-[11px] focus:bg-white focus:outline-hidden focus:border-blue-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              />
-              <span className="text-[11px] text-slate-400">
-                Permitted IPv4/IPv6 subnets allowed to access the Super Admin
-                control plane
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
       {(activeSection === "all" || activeSection === "maintenance") && (
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 sm:p-6 space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -2008,37 +1728,6 @@ export default function SettingsPage() {
         </div>
       )}
 
-      <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2 text-slate-500 font-medium">
-          <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>
-            All platform settings changes are cryptographically logged to the
-            immutable Super Admin Audit Trail.
-          </span>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleOpenResetConfirm}
-            disabled={isSaving}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold transition-colors cursor-pointer"
-          >
-            Reset Defaults
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving || !isDirty || !isValid}
-            className={`px-4 py-2 rounded-xl font-semibold shadow-2xs transition-all cursor-pointer ${
-              isDirty && isValid
-                ? "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20 active:scale-98"
-                : "bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200/60"
-            }`}
-          >
-            {isSaving ? "Saving Changes..." : "Save Changes"}
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

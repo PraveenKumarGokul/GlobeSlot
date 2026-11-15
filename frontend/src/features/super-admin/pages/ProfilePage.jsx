@@ -11,7 +11,6 @@ import {
   Globe2,
   KeyRound,
   Lock,
-  LogOut,
   Mail,
   Phone,
   RotateCw,
@@ -65,8 +64,6 @@ export default function ProfilePage() {
   const [serverProfile, setServerProfile] = useState(null);
   const [copiedId, setCopiedId] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isSessionsLoading, setIsSessionsLoading] = useState(true);
-  const [endingSessionId, setEndingSessionId] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
@@ -137,8 +134,6 @@ export default function ProfilePage() {
         }
       } catch (err) {
         void err;
-      } finally {
-        if (active) setIsSessionsLoading(false);
       }
     }
     fetchSuperAdminProfile();
@@ -161,7 +156,6 @@ export default function ProfilePage() {
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
-    setIsSessionsLoading(true);
     setErrorMessage(null);
     try {
       const res = await authService.getProfile();
@@ -184,30 +178,9 @@ export default function ProfilePage() {
       );
       setTimeout(() => setErrorMessage(null), 4000);
     } finally {
-      setIsSessionsLoading(false);
       setTimeout(() => setIsRefreshing(false), 400);
     }
   }, [refreshUser, syncFormFromProfile]);
-
-  const handleEndSession = async (session) => {
-    if (!session?.id || !session.canRevoke) return;
-    setEndingSessionId(session.id);
-    setErrorMessage(null);
-    try {
-      await authService.endAdminSession(session.id);
-      const res = await authService.getProfile();
-      const data = res?.data?.profile || res?.data?.data || res?.data;
-      if (data) syncFormFromProfile(data);
-      setSaveStatus("Administrative session ended.");
-      setTimeout(() => setSaveStatus(null), 3000);
-    } catch (err) {
-      setErrorMessage(
-        err?.response?.data?.message || err?.message || "Failed to end session.",
-      );
-    } finally {
-      setEndingSessionId(null);
-    }
-  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -407,8 +380,6 @@ export default function ProfilePage() {
   const displayAvatar =
     editForm.avatar || serverProfile?.avatar || serverProfile?.photoURL || "";
   const initials = initialsFor(displayName);
-  const sessionsToDisplay = Array.isArray(serverProfile?.sessions) ? serverProfile.sessions : [];
-  const activeSessionsCount = sessionsToDisplay.filter((session) => ["Current", "Active"].includes(session.status)).length;
 
   return (
     <div className="admin-profile-page space-y-6 max-w-7xl mx-auto pb-12">
@@ -810,113 +781,6 @@ export default function ProfilePage() {
               </p>
             </div>
           </div>
-        </div>
-      </div>
-
-      <div className="p-6 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div>
-            <h3 className="font-bold text-slate-900 text-sm">
-              Recent Administrative Sessions
-            </h3>
-            <p className="text-xs text-slate-400">
-              Recent sign-ins recorded for this administrator account
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-100">
-              {activeSessionsCount} Active {activeSessionsCount === 1 ? "Session" : "Sessions"}
-            </span>
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={isRefreshing || isSessionsLoading}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer disabled:opacity-50"
-              aria-label="Refresh administrative sessions"
-            >
-              <RotateCw className={`w-3.5 h-3.5 ${isRefreshing || isSessionsLoading ? "animate-spin" : ""}`} />
-              Refresh
-            </button>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase text-[10px] tracking-wider">
-                <th className="py-2.5 px-3">Device / Platform</th>
-                <th className="py-2.5 px-3">IP Address</th>
-                <th className="py-2.5 px-3">Last Active</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 font-medium">
-              {isSessionsLoading ? (
-                <tr>
-                  <td colSpan={5} className="py-8 px-3 text-center text-slate-400">
-                    Loading administrative sessions…
-                  </td>
-                </tr>
-              ) : sessionsToDisplay.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-8 px-3 text-center text-slate-400">
-                    No administrative sessions have been recorded yet.
-                  </td>
-                </tr>
-              ) : sessionsToDisplay.map((sess) => (
-                <tr
-                  key={sess.id}
-                  className="hover:bg-slate-50/60 transition-colors"
-                >
-                  <td className="py-3 px-3 text-slate-900">
-                    <div className="flex items-center gap-2">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${sess.status === "Current" || sess.status === "Active" ? "bg-emerald-500" : sess.status === "Ended" ? "bg-rose-500" : "bg-slate-400"}`} />
-                      <span>{sess.device}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-3 font-mono text-slate-600">
-                    {sess.ipAddress || "Unavailable"}
-                  </td>
-                  <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
-                    {sess.lastActiveAt
-                      ? new Date(sess.lastActiveAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
-                      : "Unavailable"}
-                  </td>
-                  <td className="py-3 px-3">
-                    <span
-                      className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        sess.status === "Current" || sess.status === "Active"
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
-                          : sess.status === "Ended"
-                            ? "bg-rose-50 text-rose-700 border border-rose-200/60"
-                            : "bg-slate-100 text-slate-600 border border-slate-200"
-                      }`}
-                    >
-                      {sess.status}
-                    </span>
-                  </td>
-                  <td className="py-3 px-3 text-right">
-                    {sess.canRevoke ? (
-                      <button
-                        type="button"
-                        onClick={() => handleEndSession(sess)}
-                        disabled={endingSessionId === sess.id}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer disabled:opacity-50"
-                        title={`End session on ${sess.device}`}
-                        aria-label={`End session on ${sess.device}`}
-                      >
-                        {endingSessionId === sess.id ? <RotateCw className="w-3 h-3 animate-spin" /> : <LogOut className="w-3 h-3" />}
-                        End
-                      </button>
-                    ) : (
-                      <span className="text-slate-400">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       </div>
 

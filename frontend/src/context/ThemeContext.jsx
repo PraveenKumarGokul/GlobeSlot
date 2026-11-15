@@ -33,10 +33,11 @@ const getSavedThemeForUser = (targetUser) => {
 }
 
 const applyThemeToDom = (themeToApply) => {
-  if (typeof document === 'undefined') return
+  if (typeof document === 'undefined') return false
   const isDark = themeToApply === 'dark'
   const root = document.documentElement
   const body = document.body
+  const changed = root.getAttribute('data-theme') !== themeToApply
   if (isDark) {
     root.classList.add('dark')
     body.classList.add('dark')
@@ -50,6 +51,11 @@ const applyThemeToDom = (themeToApply) => {
     body.setAttribute('data-theme', 'light')
     root.style.colorScheme = 'light'
   }
+  return changed
+}
+
+const enableThemeTransition = () => {
+  // Instant theme switching with zero delay, transitions, or animations
 }
 
 export function ThemeProvider({ children }) {
@@ -61,6 +67,7 @@ export function ThemeProvider({ children }) {
     applyThemeToDom(initialTheme)
     return initialTheme
   })
+  const themeRef = useRef(theme)
 
   const persistTheme = useCallback((newTheme, targetUser) => {
     const id = getUserIdentifier(targetUser)
@@ -114,8 +121,11 @@ export function ThemeProvider({ children }) {
     if (newUserId !== prevUserIdRef.current) {
       prevUserIdRef.current = newUserId
       const nextTheme = getSavedThemeForUser(user)
+      themeRef.current = nextTheme
       setThemeState(nextTheme)
-      applyThemeToDom(nextTheme)
+      if (applyThemeToDom(nextTheme)) {
+        enableThemeTransition()
+      }
     }
 
     if (newUserId) {
@@ -131,8 +141,11 @@ export function ThemeProvider({ children }) {
           if (!active) return
           const remoteTheme = res.data?.theme || (res.data?.settings?.darkMode ? 'dark' : null)
           if (remoteTheme === 'dark' || remoteTheme === 'light') {
+            themeRef.current = remoteTheme
             setThemeState(remoteTheme)
-            applyThemeToDom(remoteTheme)
+            if (applyThemeToDom(remoteTheme)) {
+              enableThemeTransition()
+            }
             try {
               localStorage.setItem(`globeslot_theme_${newUserId}`, remoteTheme)
             } catch {}
@@ -154,15 +167,21 @@ export function ThemeProvider({ children }) {
         const newUserId = getUserIdentifier(parsed)
         prevUserIdRef.current = newUserId
         const nextTheme = getSavedThemeForUser(parsed)
+        themeRef.current = nextTheme
         setThemeState(nextTheme)
-        applyThemeToDom(nextTheme)
+        if (applyThemeToDom(nextTheme)) {
+          enableThemeTransition()
+        }
       } catch {}
     }
 
     const handleUnauthorizedEvent = () => {
       prevUserIdRef.current = null
+      themeRef.current = 'light'
       setThemeState('light')
-      applyThemeToDom('light')
+      if (applyThemeToDom('light')) {
+        enableThemeTransition()
+      }
     }
 
     window.addEventListener('auth:login', handleAuthEvent)
@@ -177,12 +196,14 @@ export function ThemeProvider({ children }) {
   }, [])
 
   const setTheme = useCallback((newTheme) => {
-    const resolved = typeof newTheme === 'function' ? newTheme(theme) : newTheme
+    const resolved = typeof newTheme === 'function' ? newTheme(themeRef.current) : newTheme
     if (resolved !== 'dark' && resolved !== 'light') return
+    if (themeRef.current === resolved) return
+    themeRef.current = resolved
     setThemeState(resolved)
     applyThemeToDom(resolved)
     persistTheme(resolved, user)
-  }, [theme, persistTheme, user])
+  }, [persistTheme, user])
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))

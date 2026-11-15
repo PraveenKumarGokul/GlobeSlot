@@ -23,7 +23,7 @@ const DEFAULT_PLATFORM_SETTINGS = {
     timezone: "America/New_York",
     dateFormat: "MM/DD/YYYY",
     timeFormat: "12h",
-    currency: "USD",
+    currency: "INR",
     numberFormat: "comma-period",
     weekStart: "sunday",
     measurementUnit: "metric",
@@ -80,13 +80,24 @@ const SENSITIVE_SECURITY_KEYS = [
   "serviceAccountKey",
   "tokenSecret",
 ];
+const PLATFORM_SETTINGS_KEY = "global";
 
 function sanitizeSettings(settings) {
-  if (!settings || typeof settings !== "object") {
-    return JSON.parse(JSON.stringify(DEFAULT_PLATFORM_SETTINGS));
+  const defaults = JSON.parse(JSON.stringify(DEFAULT_PLATFORM_SETTINGS));
+  const clean = mergeDeep(
+    defaults,
+    settings && typeof settings === "object" && !Array.isArray(settings) ? settings : {},
+  );
+  for (const [section, sectionDefaults] of Object.entries(defaults)) {
+    const sectionValue = clean[section];
+    clean[section] = {
+      ...sectionDefaults,
+      ...(sectionValue && typeof sectionValue === "object" && !Array.isArray(sectionValue)
+        ? sectionValue
+        : {}),
+    };
   }
-
-  const clean = JSON.parse(JSON.stringify(settings));
+  clean.localization.currency = "INR";
   for (const key of SENSITIVE_SECURITY_KEYS) {
     if (clean[key] !== undefined) delete clean[key];
     if (clean.security && clean.security[key] !== undefined) delete clean.security[key];
@@ -114,112 +125,52 @@ function mergeDeep(target, source) {
 }
 
 async function getPlatformSettings() {
-  const roleRecord = await prisma.role.findUnique({
-    where: { code: "SUPER_ADMIN" },
-    select: { permissions: true },
+  const record = await prisma.platformSetting.upsert({
+    where: { key: PLATFORM_SETTINGS_KEY },
+    create: {
+      key: PLATFORM_SETTINGS_KEY,
+      settings: DEFAULT_PLATFORM_SETTINGS,
+    },
+    update: {},
   });
+  const sanitized = sanitizeSettings(record.settings);
 
-  const permissions = roleRecord?.permissions || {};
-  const storedConfig =
-    permissions.mod_settings &&
-    typeof permissions.mod_settings === "object" &&
-    permissions.mod_settings.platformSettings &&
-    typeof permissions.mod_settings.platformSettings === "object"
-      ? permissions.mod_settings.platformSettings
-      : {};
+  // Normalize legacy or incomplete values in the database as they are read.
+  if (JSON.stringify(record.settings) !== JSON.stringify(sanitized)) {
+    await prisma.platformSetting.update({
+      where: { key: PLATFORM_SETTINGS_KEY },
+      data: { settings: sanitized },
+    });
+  }
 
-  const merged = mergeDeep(DEFAULT_PLATFORM_SETTINGS, storedConfig);
-  return sanitizeSettings(merged);
+  return sanitized;
 }
 
 async function updatePlatformSettings(incomingSettings) {
-  const roleRecord = await prisma.role.findUnique({
-    where: { code: "SUPER_ADMIN" },
-    select: { id: true, permissions: true },
-  });
-
-  if (!roleRecord) {
-    const error = new Error("Super Admin role configuration not found.");
-    error.statusCode = 404;
-    throw error;
-  }
-
+  const currentSettings = await getPlatformSettings();
   const sanitizedIncoming = sanitizeSettings(incomingSettings);
-  const currentPermissions = roleRecord.permissions || {};
-  const currentModSettings =
-    currentPermissions.mod_settings && typeof currentPermissions.mod_settings === "object"
-      ? currentPermissions.mod_settings
-      : {
-          Edit: true,
-          View: true,
-          Create: true,
-          Delete: true,
-          Manage: true,
-          Approve: true,
-        };
+  const nextPlatformSettings = sanitizeSettings(
+    mergeDeep(currentSettings, sanitizedIncoming),
+  );
 
-  const currentPlatformSettings =
-    currentModSettings.platformSettings && typeof currentModSettings.platformSettings === "object"
-      ? currentModSettings.platformSettings
-      : DEFAULT_PLATFORM_SETTINGS;
-
-  const nextPlatformSettings = mergeDeep(currentPlatformSettings, sanitizedIncoming);
-
-  const updatedPermissions = {
-    ...currentPermissions,
-    mod_settings: {
-      ...currentModSettings,
-      platformSettings: nextPlatformSettings,
-    },
-  };
-
-  await prisma.role.update({
-    where: { id: roleRecord.id },
-    data: { permissions: updatedPermissions },
+  await prisma.platformSetting.upsert({
+    where: { key: PLATFORM_SETTINGS_KEY },
+    create: { key: PLATFORM_SETTINGS_KEY, settings: nextPlatformSettings },
+    update: { settings: nextPlatformSettings },
   });
 
-  return getPlatformSettings();
+  return nextPlatformSettings;
 }
 
 async function resetPlatformSettings() {
-  const roleRecord = await prisma.role.findUnique({
-    where: { code: "SUPER_ADMIN" },
-    select: { id: true, permissions: true },
+  const settings = sanitizeSettings(DEFAULT_PLATFORM_SETTINGS);
+  await prisma.platformSetting.upsert({
+    where: { key: PLATFORM_SETTINGS_KEY },
+    create: { key: PLATFORM_SETTINGS_KEY, settings },
+    update: { settings },
   });
 
-  if (!roleRecord) {
-    const error = new Error("Super Admin role configuration not found.");
-    error.statusCode = 404;
-    throw error;
-  }
-
-  const currentPermissions = roleRecord.permissions || {};
-  const currentModSettings =
-    currentPermissions.mod_settings && typeof currentPermissions.mod_settings === "object"
-      ? currentPermissions.mod_settings
-      : {
-          Edit: true,
-          View: true,
-          Create: true,
-          Delete: true,
-          Manage: true,
-          Approve: true,
-        };
-
-  const updatedPermissions = {
-    ...currentPermissions,
-    mod_settings: {
-      ...currentModSettings,
-      platformSettings: DEFAULT_PLATFORM_SETTINGS,
-    },
-  };
-
-  await prisma.role.update({
-    where: { id: roleRecord.id },
-    data: { permissions: updatedPermissions },
-  });
-
-  return DEFAULT_PLATFORM_SETTINGS;
+  return settings;
 }
 
 async function purgePlatformCache() {
