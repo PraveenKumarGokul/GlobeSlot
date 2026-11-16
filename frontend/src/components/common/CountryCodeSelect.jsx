@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Check } from "lucide-react";
 
@@ -105,12 +106,12 @@ export default function CountryCodeSelect({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         onClick={() => !disabled && setIsOpen(!isOpen)}
-        className={`px-2.5 rounded-xl border border-slate-200 bg-white flex-1 min-w-0 flex items-center justify-center gap-1 text-xs font-semibold text-slate-700 transition-all shadow-2xs select-none cursor-pointer dark:border-[var(--border-std)] dark:bg-[var(--surface-raised)] dark:text-[var(--primary-text)] ${
+        className={`px-2.5 rounded-xl border border-slate-200 bg-white flex-1 min-w-0 flex items-center justify-center gap-1 text-xs font-semibold text-slate-700 transition-all shadow-2xs select-none cursor-pointer dark:border-border-std dark:bg-surface-raised dark:text-primary-text ${
           disabled
-            ? "opacity-60 cursor-not-allowed bg-slate-50 dark:bg-[var(--pale-lavender)]"
+            ? "opacity-60 cursor-not-allowed bg-slate-50 dark:bg-(--pale-lavender)"
             : isOpen
               ? "border-violet-400 ring-1 ring-violet-400/20 dark:border-[#E879A5]/60 dark:ring-[#E879A5]/25"
-              : "hover:border-slate-300 hover:bg-slate-50/50 dark:hover:border-[#5A3448] dark:hover:bg-[var(--lavender)]"
+              : "hover:border-slate-300 hover:bg-slate-50/50 dark:hover:border-[#5A3448] dark:hover:bg-(--lavender)"
         } ${buttonClassName}`}
       >
         <span className="truncate">
@@ -130,7 +131,7 @@ export default function CountryCodeSelect({
             onClick={() => setIsOpen(false)}
           />
           <div
-            className={`absolute left-0 z-50 w-60 max-w-[calc(100vw-2rem)] ${openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5"} max-h-64 overflow-y-auto bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden dark:bg-[var(--surface-raised)] dark:border-[var(--border-std)] dark:shadow-black/40`}
+            className={`absolute left-0 z-50 w-60 max-w-[calc(100vw-2rem)] ${openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5"} max-h-64 overflow-y-auto bg-white rounded-xl border border-slate-200 shadow-xl shadow-slate-900/10 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100 no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden dark:bg-surface-raised dark:border-border-std dark:shadow-black/40`}
             role="listbox"
           >
             <button
@@ -138,15 +139,15 @@ export default function CountryCodeSelect({
               onClick={() => applyDial("")}
               className={`w-full flex items-center justify-between gap-3 px-3 py-2 text-xs rounded-lg transition-all cursor-pointer text-left ${
                 dial === ""
-                  ? "bg-violet-50/80 text-violet-800 font-semibold dark:bg-[#E879A5]/15 dark:text-[var(--accent-violet)]"
-                  : "text-slate-500 hover:bg-slate-100/80 hover:text-slate-900 font-medium dark:text-[var(--muted-text)] dark:hover:bg-[var(--lavender)] dark:hover:text-[var(--primary-text)]"
+                  ? "bg-violet-50/80 text-violet-800 font-semibold dark:bg-[#E879A5]/15 dark:text-(--accent-violet)"
+                  : "text-slate-500 hover:bg-slate-100/80 hover:text-slate-900 font-medium dark:text-muted-text dark:hover:bg-(--lavender) dark:hover:text-primary-text"
               }`}
               role="option"
               aria-selected={dial === ""}
             >
               <span className="truncate">No country code</span>
               {dial === "" && (
-                <Check className="w-3.5 h-3.5 text-violet-500 dark:text-[var(--primary-violet)] shrink-0" />
+                <Check className="w-3.5 h-3.5 text-violet-500 dark:text-(--primary-violet) shrink-0" />
               )}
             </button>
             {COUNTRY_CODES.map((country) => {
@@ -158,19 +159,19 @@ export default function CountryCodeSelect({
                   onClick={() => applyDial(country.dial)}
                   className={`w-full flex items-center gap-2 px-3 py-2 text-xs rounded-lg transition-all cursor-pointer text-left ${
                     isSelected
-                      ? "bg-violet-50/80 text-violet-800 font-semibold dark:bg-[#E879A5]/15 dark:text-[var(--accent-violet)]"
-                      : "text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 font-medium dark:text-[var(--secondary-text)] dark:hover:bg-[var(--lavender)] dark:hover:text-[var(--primary-text)]"
+                      ? "bg-violet-50/80 text-violet-800 font-semibold dark:bg-[#E879A5]/15 dark:text-(--accent-violet)"
+                      : "text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 font-medium dark:text-secondary-text dark:hover:bg-(--lavender) dark:hover:text-primary-text"
                   }`}
                   role="option"
                   aria-selected={isSelected}
                 >
                   <span className="shrink-0">{flagFor(country.iso)}</span>
                   <span className="truncate flex-1 min-w-0">{country.name}</span>
-                  <span className="shrink-0 text-slate-500 dark:text-[var(--muted-text)] font-semibold">
+                  <span className="shrink-0 text-slate-500 dark:text-muted-text font-semibold">
                     {country.dial}
                   </span>
                   {isSelected && (
-                    <Check className="w-3.5 h-3.5 text-violet-500 dark:text-[var(--primary-violet)] shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-violet-500 dark:text-(--primary-violet) shrink-0" />
                   )}
                 </button>
               );

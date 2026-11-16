@@ -317,11 +317,15 @@ async function createTenant(data, user) {
   };
 
   const businessType = typeMapping[data.category] || "OTHERS";
+  const businessName = data.name.trim();
+  const email = typeof data.email === "string" && data.email.trim()
+    ? data.email.trim().toLowerCase()
+    : `contact+${Date.now()}@${businessName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tenant"}.globeslot.io`;
 
   const business = await prisma.business.create({
     data: {
-      name: data.name.trim(),
-      email: data.email.trim(),
+      name: businessName,
+      email,
       phone: data.phone?.trim() || "+1 (555) 019-2834",
       type: businessType,
       status: "ACTIVE",
