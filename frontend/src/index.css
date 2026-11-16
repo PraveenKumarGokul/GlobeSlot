@@ -373,11 +373,11 @@
 
 /* Staff appointments page uses dense slate utilities; tune its surfaces and
    typography to the shared Dark Rose theme while preserving status colors. */
-[data-theme="dark"] .staff-appointments :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/70"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
+[data-theme="dark"] .staff-appointments :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
   background-color: #1F1219 !important;
 }
 
-[data-theme="dark"] .staff-appointments :is([class~="bg-slate-50/50"], [class~="bg-slate-50/70"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
+[data-theme="dark"] .staff-appointments :is([class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
   background-color: #2B1922 !important;
 }
 
@@ -393,8 +393,12 @@
   color: #A98296 !important;
 }
 
-[data-theme="dark"] .staff-appointments :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/80"], [class~="border-slate-300"]) {
+[data-theme="dark"] .staff-appointments :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/60"], [class~="border-slate-200/80"], [class~="border-slate-300"]) {
   border-color: #472B39 !important;
+}
+
+[data-theme="dark"] .staff-appointments [class~="hover:border-slate-300"]:hover {
+  border-color: #603149 !important;
 }
 
 [data-theme="dark"] .staff-appointments :is(input, textarea, select) {
@@ -417,15 +421,52 @@
 }
 
 [data-theme="dark"] .staff-appointments [class~="hover:bg-slate-50"]:hover,
-[data-theme="dark"] .staff-appointments [class~="hover:bg-slate-50/70"]:hover {
+[data-theme="dark"] .staff-appointments [class~="hover:bg-slate-50/70"]:hover,
+[data-theme="dark"] .staff-appointments [class~="hover:bg-slate-100"]:hover {
   background-color: #36202C !important;
 }
 
-[data-theme="dark"] .staff-schedule :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/70"], [class~="bg-slate-100"], [class~="bg-slate-100/80"]) {
+[data-theme="dark"] .staff-appointments [class~="bg-slate-900"] {
+  background-color: #472337 !important;
+}
+
+[data-theme="dark"] .staff-appointments [class~="hover:bg-slate-800"]:hover {
+  background-color: #5A3448 !important;
+}
+
+[data-theme="dark"] .staff-appointments :is([class~="hover:text-slate-900"], [class~="hover:text-slate-800"]):hover {
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .staff-appointments :is([class~="hover:text-slate-700"], [class~="hover:text-slate-600"]):hover {
+  color: #F0DCE6 !important;
+}
+
+/* Day-view status chips use tinted slate/emerald/amber surfaces with opacity
+   variants the generic .dark rules do not catch; keep their status colors. */
+[data-theme="dark"] .staff-appointments [class~="bg-emerald-50/80"] {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  color: #34D399 !important;
+}
+
+[data-theme="dark"] .staff-appointments [class~="bg-amber-50/80"] {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+  color: #FBBF24 !important;
+}
+
+[data-theme="dark"] .staff-appointments [class~="text-emerald-900"] {
+  color: #34D399 !important;
+}
+
+[data-theme="dark"] .staff-appointments [class~="text-amber-900"] {
+  color: #FBBF24 !important;
+}
+
+[data-theme="dark"] .staff-schedule :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/80"]) {
   background-color: #1F1219 !important;
 }
 
-[data-theme="dark"] .staff-schedule :is([class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/70"], [class~="bg-slate-100"], [class~="bg-slate-100/80"]) {
+[data-theme="dark"] .staff-schedule :is([class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/80"]) {
   background-color: #2B1922 !important;
 }
 
@@ -441,8 +482,12 @@
   color: #A98296 !important;
 }
 
-[data-theme="dark"] .staff-schedule :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/80"], [class~="border-neutral-100"], [class~="border-neutral-200"]) {
+[data-theme="dark"] .staff-schedule :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/60"], [class~="border-slate-200/80"], [class~="border-slate-200/90"], [class~="border-neutral-100"], [class~="border-neutral-200"]) {
   border-color: #472B39 !important;
+}
+
+[data-theme="dark"] .staff-schedule [class~="hover:border-slate-300"]:hover {
+  border-color: #603149 !important;
 }
 
 [data-theme="dark"] .staff-schedule :is(input, textarea, select) {
@@ -465,8 +510,18 @@
 }
 
 [data-theme="dark"] .staff-schedule [class~="hover:bg-slate-50"]:hover,
-[data-theme="dark"] .staff-schedule [class~="hover:bg-slate-100"]:hover {
+[data-theme="dark"] .staff-schedule [class~="hover:bg-slate-50/60"]:hover,
+[data-theme="dark"] .staff-schedule [class~="hover:bg-slate-100"]:hover,
+[data-theme="dark"] .staff-schedule [class~="hover:bg-slate-200/60"]:hover {
   background-color: #36202C !important;
+}
+
+[data-theme="dark"] .staff-schedule :is([class~="hover:text-slate-900"], [class~="hover:text-slate-800"]):hover {
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .staff-schedule [class~="hover:text-slate-600"]:hover {
+  color: #F0DCE6 !important;
 }
 
 [data-theme="dark"] .staff-schedule .schedule-view-switch {
@@ -678,46 +733,52 @@
   color: #F6BED2 !important;
 }
 
-/* Staff dashboard page: slate utilities (including opacity variants such as
-   bg-slate-50/80) are not remapped by the generic .dark rules, so retune its
-   surfaces and typography to the shared Dark Rose theme here. Status tints on
-   emerald/amber/rose badges stay handled by the global rules. */
-[data-theme="dark"] .staff-dashboard :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
+/* Staff dashboard, leave requests, assigned services, and performance pages:
+   slate utilities (including opacity variants such as bg-slate-50/80) are not
+   remapped by the generic .dark rules, so retune their surfaces and typography
+   to the shared Dark Rose theme here. Status tints on emerald/amber/rose badges
+   stay handled by the global rules. */
+[data-theme="dark"] :is(.staff-dashboard, .staff-leave-requests, .staff-services, .staff-performance) :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
   background-color: #1F1219 !important;
 }
 
-[data-theme="dark"] .staff-dashboard :is([class~="bg-slate-50/50"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
+[data-theme="dark"] :is(.staff-dashboard, .staff-leave-requests, .staff-services, .staff-performance) :is([class~="bg-slate-50/50"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
   background-color: #2B1922 !important;
 }
 
-[data-theme="dark"] .staff-dashboard :is([class~="text-slate-900"], [class~="text-slate-800"], [class~="text-slate-700"]) {
+[data-theme="dark"] :is(.staff-dashboard, .staff-leave-requests, .staff-services, .staff-performance) [class~="bg-slate-900"] {
+  background-color: #472337 !important;
+}
+
+[data-theme="dark"] :is(.staff-dashboard, .staff-leave-requests, .staff-services, .staff-performance) [class~="hover:bg-slate-800"]:hover {
+  background-color: #5A3448 !important;
+}
+
+[data-theme="dark"] :is(.staff-dashboard, .staff-leave-requests, .staff-services, .staff-performance) :is([class~="text-slate-900"], [class~="text-slate-800"], [class~="text-slate-700"]) {
   color: #F0DCE6 !important;
 }
 
-[data-theme="dark"] .staff-dashboard :is([class~="text-slate-600"], [class~="text-slate-500"]) {
+[data-theme="dark"] :is(.staff-dashboard, .staff-leave-requests, .staff-services, .staff-performance) :is([class~="text-slate-600"], [class~="text-slate-500"]) {
   color: #D2AFC1 !important;
 }
 
-[data-theme="dark"] .staff-dashboard :is([class~="text-slate-400"], [class~="text-slate-300"]) {
+[data-theme="dark"] :is(.staff-dashboard, .staff-leave-requests, .staff-services, .staff-performance) :is([class~="text-slate-400"], [class~="text-slate-300"]) {
   color: #A98296 !important;
 }
 
-[data-theme="dark"] .staff-dashboard :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/60"], [class~="border-slate-200/70"], [class~="border-slate-200/80"], [class~="border-slate-200/90"], [class~="border-slate-300"]) {
+[data-theme="dark"] :is(.staff-dashboard, .staff-leave-requests, .staff-services, .staff-performance) :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/60"], [class~="border-slate-200/70"], [class~="border-slate-200/80"], [class~="border-slate-200/90"], [class~="border-slate-300"]) {
   border-color: #472B39 !important;
 }
 
-[data-theme="dark"] .staff-dashboard [class~="hover:bg-slate-50"]:hover,
-[data-theme="dark"] .staff-dashboard [class~="hover:bg-slate-50/50"]:hover,
-[data-theme="dark"] .staff-dashboard [class~="hover:bg-slate-50/70"]:hover,
-[data-theme="dark"] .staff-dashboard [class~="hover:bg-slate-100"]:hover {
+[data-theme="dark"] :is(.staff-dashboard, .staff-leave-requests, .staff-services, .staff-performance) :is([class~="hover:bg-slate-50"], [class~="hover:bg-slate-50/50"], [class~="hover:bg-slate-50/70"], [class~="hover:bg-slate-100"]):hover {
   background-color: #36202C !important;
 }
 
-[data-theme="dark"] .staff-dashboard :is([class~="hover:text-slate-900"], [class~="hover:text-slate-800"]):hover {
+[data-theme="dark"] :is(.staff-dashboard, .staff-leave-requests, .staff-services, .staff-performance) :is([class~="hover:text-slate-900"], [class~="hover:text-slate-800"]):hover {
   color: #FFFFFF !important;
 }
 
-[data-theme="dark"] .staff-dashboard :is([class~="hover:text-slate-700"], [class~="hover:text-slate-600"]):hover {
+[data-theme="dark"] :is(.staff-dashboard, .staff-leave-requests, .staff-services, .staff-performance) :is([class~="hover:text-slate-700"], [class~="hover:text-slate-600"]):hover {
   color: #F0DCE6 !important;
 }
 

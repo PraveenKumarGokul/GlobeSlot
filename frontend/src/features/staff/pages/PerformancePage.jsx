@@ -129,7 +129,7 @@ export default function PerformancePage() {
   );
 
   return (
-    <div className="space-y-6 sm:space-y-7">
+    <div className="staff-performance space-y-6 sm:space-y-7">
       {feedback && (
         <div
           className={`p-4 rounded-xl border text-xs sm:text-sm flex items-center justify-between shadow-2xs transition-all ${

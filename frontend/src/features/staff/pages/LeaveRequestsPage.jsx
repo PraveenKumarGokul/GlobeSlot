@@ -305,7 +305,7 @@ export default function LeaveRequestsPage() {
   };
 
   return (
-    <div className="space-y-6 sm:space-y-7">
+    <div className="staff-leave-requests space-y-6 sm:space-y-7">
       {leaveFeedback && (
         <div
           className={`p-4 rounded-xl border text-xs sm:text-sm flex items-center justify-between shadow-2xs transition-all ${

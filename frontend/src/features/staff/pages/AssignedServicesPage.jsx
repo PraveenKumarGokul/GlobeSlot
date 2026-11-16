@@ -175,7 +175,7 @@ export default function AssignedServicesPage() {
   const totalPages = Math.max(1, pagination.totalPages || 1);
 
   return (
-    <div className="space-y-6 sm:space-y-7">
+    <div className="staff-services space-y-6 sm:space-y-7">
       {feedback && (
         <div
           className={`p-4 rounded-xl border text-xs sm:text-sm flex items-center justify-between shadow-2xs transition-all ${
