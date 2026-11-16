@@ -149,6 +149,14 @@ function createFirebaseAuthMiddleware(getAuth = () => firebaseConfig.auth) {
         return next(inactiveError);
       }
 
+      const businessId =
+        dbUser.businessMember?.businessId ||
+        dbUser.businessMember?.business?.id ||
+        dbUser.staffProfiles?.find((p) => p.isActive !== false)?.businessId ||
+        dbUser.staffProfiles?.[0]?.businessId ||
+        dbUser.customers?.[0]?.businessId ||
+        null;
+
       req.user = {
         ...(decodedIdentity || {}),
         id: dbUser.id,
@@ -157,6 +165,7 @@ function createFirebaseAuthMiddleware(getAuth = () => firebaseConfig.auth) {
         name: dbUser.fullName,
         fullName: dbUser.fullName,
         role: dbUser.role,
+        businessId,
         isActive: dbUser.isActive,
         status: dbUser.adminProfile?.status || (dbUser.isActive ? "Active" : "Suspended"),
         superAdminId: dbUser.adminProfile?.superAdminId || null,

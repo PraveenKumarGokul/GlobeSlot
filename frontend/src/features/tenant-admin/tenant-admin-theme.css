@@ -32,7 +32,7 @@
   color: #fff;
 }
 
-:is(.dark, [data-theme="dark"]) .tenant-admin-pages .branch-overview-hero :is(
+:is(.dark, [data-theme="dark"]) .tenant-admin-pages :is(.branch-overview-hero, .tenant-admin-profile-hero) :is(
   [class~="text-violet-100"],
   [class~="text-violet-200"],
   [class~="text-blue-100"],
@@ -44,6 +44,48 @@
 
 .tenant-admin-pages .tenant-admin-hero :is(h1, h2, h3) {
   color: #fff !important;
+}
+
+/* Keep the selected option readable when a Tenant Admin select is open. */
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments .themed-select-menu [role="option"][aria-selected="true"] {
+  background-color: var(--accent-violet) !important;
+  color: #3b1728 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-appointments .themed-select-menu [role="option"][aria-selected="false"]:hover {
+  background-color: var(--soft-bg) !important;
+  color: var(--primary-text) !important;
+}
+
+/* Appointment overview chart accents should stay legible on the dark surface. */
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard .appointment-overview-panel :is(
+  [class~="bg-violet-50/70"],
+  [class~="bg-violet-50"],
+  [class~="bg-violet-100"]
+):not(.themed-select-menu):not(.themed-select-menu *) {
+  background-color: color-mix(in srgb, var(--primary-violet) 15%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard .appointment-overview-panel :is(
+  [class~="text-violet-700"],
+  [class~="text-violet-800"]
+):not(.themed-select-menu):not(.themed-select-menu *) {
+  color: var(--accent-violet) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard .appointment-overview-panel [class~="ring-violet-200"]:not(.themed-select-menu):not(.themed-select-menu *) {
+  --tw-ring-color: color-mix(in srgb, var(--primary-violet) 45%, transparent) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard .appointment-overview-panel .appointment-status-selected {
+  background-color: var(--accent-violet) !important;
+  color: #3b1728 !important;
+  --tw-ring-color: var(--accent-violet) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard .appointment-overview-panel .appointment-status-count-selected {
+  background-color: color-mix(in srgb, #3b1728 14%, var(--accent-violet)) !important;
+  color: #3b1728 !important;
 }
 
 .tenant-admin-pages .dashboard-welcome-banner :is(h1, h2, h3) {

@@ -203,10 +203,24 @@ async function markAllAsRead(user) {
 
   const orConditions = [];
   if (userId) orConditions.push({ userId });
+
   if (role === "SUPER_ADMIN") {
     orConditions.push({ role: "SUPER_ADMIN" });
-  } else if (businessId) {
-    orConditions.push({ businessId });
+    orConditions.push({ userId: null, businessId: null });
+  } else if (role === "ADMIN") {
+    orConditions.push({ role: "ADMIN" });
+    if (businessId) {
+      orConditions.push({ businessId, role: null });
+    }
+  } else if (role === "BUSINESS" || role === "TENANT_ADMIN") {
+    if (businessId) {
+      orConditions.push({ businessId });
+    }
+    orConditions.push({ role: "BUSINESS" }, { role: "TENANT_ADMIN" });
+  } else if (role === "STAFF") {
+    if (businessId) {
+      orConditions.push({ businessId, role: "STAFF" });
+    }
   }
 
   if (orConditions.length === 0) {
@@ -244,7 +258,8 @@ async function deleteNotification(notificationId, user) {
   const isOwner =
     (notification.userId && notification.userId === userId) ||
     role === "SUPER_ADMIN" ||
-    (notification.businessId && notification.businessId === businessId);
+    (notification.businessId && notification.businessId === businessId) ||
+    (notification.role && notification.role === role);
 
   if (!isOwner) {
     const error = new Error("Access denied. You cannot delete this notification.");

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Building2, Check, RotateCw, Save } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import tenantService from "../../../services/tenantService.js";
 
 const EMPTY_PROFILE = { name: "", email: "", phone: "", timezone: "Asia/Kolkata" };
@@ -107,16 +108,65 @@ export default function SettingsPage() {
             <label className="space-y-1.5 text-sm font-medium text-slate-700">Business name<input required maxLength={120} name="name" autoComplete="organization" className={inputClassName} value={profile.name} onChange={updateField} /></label>
             <label className="space-y-1.5 text-sm font-medium text-slate-700">Contact email<input required type="email" name="email" autoComplete="email" className={inputClassName} value={profile.email} onChange={updateField} /></label>
             <label className="space-y-1.5 text-sm font-medium text-slate-700">Phone number<input required type="tel" name="phone" autoComplete="tel" className={inputClassName} value={profile.phone} onChange={updateField} /></label>
-            <label className="space-y-1.5 text-sm font-medium text-slate-700">Business time zone<select name="timezone" className={`${inputClassName} cursor-pointer`} value={profile.timezone} onChange={updateField}>
-              {!TIME_ZONES.includes(profile.timezone) && <option value={profile.timezone}>{profile.timezone}</option>}
-              <option value="Asia/Kolkata">India Standard Time</option><option value="America/New_York">Eastern Time</option><option value="America/Chicago">Central Time</option><option value="America/Denver">Mountain Time</option><option value="America/Los_Angeles">Pacific Time</option><option value="UTC">UTC</option>
-            </select></label>
+            <div className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-700">
+              <span>Business time zone</span>
+              <ThemedSelect
+                value={profile.timezone}
+                onChange={(value) => {
+                  setProfile((current) => ({ ...current, timezone: value }));
+                  setMessage("");
+                }}
+                ariaLabel="Business time zone"
+                options={[
+                  ...(!TIME_ZONES.includes(profile.timezone)
+                    ? [{ value: profile.timezone, label: profile.timezone }]
+                    : []),
+                  { value: "Asia/Kolkata", label: "India Standard Time" },
+                  { value: "America/New_York", label: "Eastern Time" },
+                  { value: "America/Chicago", label: "Central Time" },
+                  { value: "America/Denver", label: "Mountain Time" },
+                  { value: "America/Los_Angeles", label: "Pacific Time" },
+                  { value: "UTC", label: "UTC" },
+                ]}
+                className="w-full"
+                buttonClassName="h-11 w-full justify-between rounded-xl px-3.5 text-sm"
+                menuClassName="w-full"
+              />
+            </div>
           </div>
         )}
 
         {!loading && <div className="mt-7 grid gap-5 border-t border-slate-100 pt-6 md:grid-cols-2">
-          <label className="space-y-1.5 text-sm font-medium text-slate-700">Default appointment length<select name="appointmentLength" className={`${inputClassName} cursor-pointer`} value={settings.appointmentLength} onChange={updateSetting}><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option></select></label>
-          <label className="space-y-1.5 text-sm font-medium text-slate-700">Cancellation notice<select name="cancellationNotice" className={`${inputClassName} cursor-pointer`} value={settings.cancellationNotice} onChange={updateSetting}><option value="0">No minimum notice</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="48">48 hours</option></select></label>
+          <div className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-700">
+            <span>Default appointment length</span>
+            <ThemedSelect
+              value={settings.appointmentLength}
+              onChange={(value) => {
+                setSettings((current) => ({ ...current, appointmentLength: value }));
+                setMessage("");
+              }}
+              ariaLabel="Default appointment length"
+              options={[{ value: "15", label: "15 minutes" }, { value: "30", label: "30 minutes" }, { value: "45", label: "45 minutes" }, { value: "60", label: "1 hour" }]}
+              className="w-full"
+              buttonClassName="h-11 w-full justify-between rounded-xl px-3.5 text-sm"
+              menuClassName="w-full"
+            />
+          </div>
+          <div className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-700">
+            <span>Cancellation notice</span>
+            <ThemedSelect
+              value={settings.cancellationNotice}
+              onChange={(value) => {
+                setSettings((current) => ({ ...current, cancellationNotice: value }));
+                setMessage("");
+              }}
+              ariaLabel="Cancellation notice"
+              options={[{ value: "0", label: "No minimum notice" }, { value: "12", label: "12 hours" }, { value: "24", label: "24 hours" }, { value: "48", label: "48 hours" }]}
+              className="w-full"
+              buttonClassName="h-11 w-full justify-between rounded-xl px-3.5 text-sm"
+              menuClassName="w-full"
+            />
+          </div>
           <div className="space-y-3 rounded-2xl bg-slate-50 p-4 md:col-span-2"><p className="text-sm font-semibold text-slate-800">Workspace notifications and booking rules</p>
             {[["allowOnlineCancellation", "Allow online cancellations"], ["bookingEmails", "New booking notifications"], ["scheduleChanges", "Appointment change notifications"], ["weeklySummary", "Weekly summary"]].map(([key, label]) => <label key={key} className="flex items-center justify-between gap-4 text-sm text-slate-700"><span>{label}</span><input name={key} type="checkbox" checked={Boolean(settings[key])} onChange={updateSetting} className="h-4 w-4 accent-violet-700" /></label>)}
           </div>

@@ -65,6 +65,7 @@ export function NotificationProvider({ children }) {
         setConnected(false)
       }
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchNotifications()
   }, [user, fetchNotifications])
 
@@ -74,6 +75,7 @@ export function NotificationProvider({ children }) {
         eventSourceRef.current.close()
         eventSourceRef.current = null
       }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setConnected(false)
       return
     }

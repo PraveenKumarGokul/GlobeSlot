@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import branchService from "../../../services/branchService.js";
 
 const WEEKDAYS = [
@@ -457,18 +458,21 @@ export default function BranchesPage() {
               className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
             />
           </label>
-          <label className="text-sm font-medium text-slate-700">
-            Business type
-            <select
+          <div className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-700">
+            <span>Business type</span>
+            <ThemedSelect
               value={branchDraft.type}
-              onChange={(event) => setBranchDraft((current) => ({ ...current, type: event.target.value }))}
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
-            >
-              <option value="SALON">Salon</option>
-              <option value="CLINIC">Clinic</option>
-              <option value="OTHERS">Other</option>
-            </select>
-          </label>
+              onChange={(value) => setBranchDraft((current) => ({ ...current, type: value }))}
+              options={[
+                { value: "SALON", label: "Salon" },
+                { value: "CLINIC", label: "Clinic" },
+                { value: "OTHERS", label: "Other" },
+              ]}
+              className="w-full"
+              buttonClassName="h-11 w-full justify-between rounded-xl px-3.5 text-sm"
+              menuClassName="w-full"
+            />
+          </div>
           <label className="text-sm font-medium text-slate-700">
             Phone number
             <input
@@ -489,21 +493,24 @@ export default function BranchesPage() {
               className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
             />
           </label>
-          <label className="text-sm font-medium text-slate-700">
-            Time zone
-            <select
+          <div className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-700">
+            <span>Time zone</span>
+            <ThemedSelect
               value={branchDraft.timezone}
-              onChange={(event) => setBranchDraft((current) => ({ ...current, timezone: event.target.value }))}
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
-            >
-              <option value="Asia/Kolkata">India Standard Time (IST)</option>
-              <option value="America/New_York">Eastern Time (EST)</option>
-              <option value="America/Chicago">Central Time (CST)</option>
-              <option value="America/Denver">Mountain Time (MST)</option>
-              <option value="America/Los_Angeles">Pacific Time (PST)</option>
-              <option value="UTC">UTC</option>
-            </select>
-          </label>
+              onChange={(value) => setBranchDraft((current) => ({ ...current, timezone: value }))}
+              options={[
+                { value: "Asia/Kolkata", label: "India Standard Time (IST)" },
+                { value: "America/New_York", label: "Eastern Time (EST)" },
+                { value: "America/Chicago", label: "Central Time (CST)" },
+                { value: "America/Denver", label: "Mountain Time (MST)" },
+                { value: "America/Los_Angeles", label: "Pacific Time (PST)" },
+                { value: "UTC", label: "UTC" },
+              ]}
+              className="w-full"
+              buttonClassName="h-11 w-full justify-between rounded-xl px-3.5 text-sm"
+              menuClassName="w-full"
+            />
+          </div>
           <div className="flex justify-end items-center gap-2 md:col-span-2 pt-2 border-t border-slate-100">
             <button
               type="button"
@@ -767,20 +774,25 @@ export default function BranchesPage() {
                     <label className="grid gap-1 text-xs font-semibold text-slate-600">Branch name
                       <input required maxLength={120} value={detailsDraft.name} onChange={(event) => setDetailsDraft((current) => ({ ...current, name: event.target.value }))} className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" />
                     </label>
-                    <label className="grid gap-1 text-xs font-semibold text-slate-600">Business type
-                      <select value={detailsDraft.type} onChange={(event) => setDetailsDraft((current) => ({ ...current, type: event.target.value }))} className="min-h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100">
-                        <option value="SALON">Salon</option><option value="CLINIC">Clinic</option><option value="OTHERS">Other</option>
-                      </select>
-                    </label>
+                    <div className="grid min-w-0 gap-1 text-xs font-semibold text-slate-600">Business type
+                      <ThemedSelect value={detailsDraft.type} onChange={(value) => setDetailsDraft((current) => ({ ...current, type: value }))} options={[{ value: "SALON", label: "Salon" }, { value: "CLINIC", label: "Clinic" }, { value: "OTHERS", label: "Other" }]} className="w-full" buttonClassName="h-10 w-full justify-between rounded-lg px-3 text-sm font-normal" menuClassName="w-full" />
+                    </div>
                     <label className="grid gap-1 text-xs font-semibold text-slate-600">Phone number
                       <input type="tel" maxLength={40} value={detailsDraft.phone} onChange={(event) => setDetailsDraft((current) => ({ ...current, phone: event.target.value }))} placeholder="+91 98765 43210" className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" />
                     </label>
-                    <label className="grid gap-1 text-xs font-semibold text-slate-600">Time zone
-                      <select value={detailsDraft.timezone} onChange={(event) => setDetailsDraft((current) => ({ ...current, timezone: event.target.value }))} className="min-h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100">
-                        <option value="Asia/Kolkata">India Standard Time (IST)</option><option value="America/New_York">Eastern Time (ET)</option><option value="America/Chicago">Central Time (CT)</option><option value="America/Denver">Mountain Time (MT)</option><option value="America/Los_Angeles">Pacific Time (PT)</option><option value="UTC">UTC</option>
-                        {!['Asia/Kolkata', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'UTC'].includes(detailsDraft.timezone) && <option value={detailsDraft.timezone}>{detailsDraft.timezone}</option>}
-                      </select>
-                    </label>
+                    <div className="grid min-w-0 gap-1 text-xs font-semibold text-slate-600">Time zone
+                      <ThemedSelect value={detailsDraft.timezone} onChange={(value) => setDetailsDraft((current) => ({ ...current, timezone: value }))} options={[
+                        { value: "Asia/Kolkata", label: "India Standard Time (IST)" },
+                        { value: "America/New_York", label: "Eastern Time (ET)" },
+                        { value: "America/Chicago", label: "Central Time (CT)" },
+                        { value: "America/Denver", label: "Mountain Time (MT)" },
+                        { value: "America/Los_Angeles", label: "Pacific Time (PT)" },
+                        { value: "UTC", label: "UTC" },
+                        ...(!["Asia/Kolkata", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "UTC"].includes(detailsDraft.timezone)
+                          ? [{ value: detailsDraft.timezone, label: detailsDraft.timezone }]
+                          : []),
+                      ]} className="w-full" buttonClassName="h-10 w-full justify-between rounded-lg px-3 text-sm font-normal" menuClassName="w-full" />
+                    </div>
                     <label className="grid gap-1 text-xs font-semibold text-slate-600 sm:col-span-2">Address
                       <input value={detailsDraft.address} onChange={(event) => setDetailsDraft((current) => ({ ...current, address: event.target.value }))} placeholder="Street, city, state, postal code" className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" />
                     </label>

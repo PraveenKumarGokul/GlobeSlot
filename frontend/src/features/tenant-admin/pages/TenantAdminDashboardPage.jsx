@@ -12,6 +12,7 @@ import appointmentService from "../../../services/appointmentService.js";
 import tenantService from "../../../services/tenantService.js";
 import branchService from "../../../services/branchService.js";
 import { useAuth } from "../../../hooks/useAuth.js";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 
 const closedStatuses = [
   "cancelled",
@@ -472,31 +473,31 @@ export default function TenantAdminDashboardPage() {
       )}
 
       <div className="grid gap-5 2xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,.8fr)]">
-        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
+        <section className="appointment-overview-panel rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
           <PanelHeading
             eyebrow="Live schedule"
             title="Appointment overview"
             detail="Appointment trends update with your selected status and branch filters."
             action={
               <div className="flex flex-wrap items-center justify-end gap-2">
-                <label className="sr-only" htmlFor="dashboard-branch-filter">Filter appointments by branch</label>
-                <select
-                  id="dashboard-branch-filter"
+                <ThemedSelect
                   value={selectedBranch}
-                  onChange={(event) => setSelectedBranch(event.target.value)}
-                  className="min-h-9 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100"
-                >
-                  <option value="all">All branches</option>
-                  {branches.map((branch) => (
-                    <option key={getBranchRecordId(branch)} value={getBranchRecordId(branch)}>
-                      {branch.name || branch.branchName || "Branch"}
-                    </option>
-                  ))}
-                  {unassignedAppointmentCount > 0 && (
-                    <option value="unassigned">Unassigned ({unassignedAppointmentCount})</option>
-                  )}
-                </select>
-                <div className="flex flex-wrap rounded-lg bg-slate-100 p-1">
+                  onChange={setSelectedBranch}
+                  options={[
+                    { value: "all", label: "All branches" },
+                    ...branches.map((branch) => ({
+                      value: getBranchRecordId(branch),
+                      label: branch.name || branch.branchName || "Branch",
+                    })),
+                    ...(unassignedAppointmentCount > 0
+                      ? [{ value: "unassigned", label: `Unassigned (${unassignedAppointmentCount})` }]
+                      : []),
+                  ]}
+                  className="min-w-[180px]"
+                  buttonClassName="h-9 rounded-lg text-xs font-semibold"
+                  menuClassName="min-w-[220px]"
+                />
+                <div className="flex flex-wrap rounded-lg bg-slate-100 p-1 dark:bg-slate-800/60" role="group" aria-label="Select date range">
                   {[
                     ["week", "This week"],
                     ["month", "This month"],
@@ -507,7 +508,11 @@ export default function TenantAdminDashboardPage() {
                       type="button"
                       onClick={() => setDateRange(value)}
                       aria-pressed={dateRange === value}
-                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${dateRange === value ? "bg-white text-violet-800 shadow-sm" : "text-slate-500 hover:text-slate-800"} cursor-pointer`}
+                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        dateRange === value
+                          ? "bg-violet-100 text-violet-800 shadow-sm dark:bg-violet-500/20 dark:text-violet-100"
+                          : "text-slate-500 hover:text-slate-800 hover:bg-white/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700/50"
+                      }`}
                     >
                       {label}
                     </button>
@@ -524,9 +529,22 @@ export default function TenantAdminDashboardPage() {
                   type="button"
                   onClick={() => setStatusFilter(value)}
                   aria-pressed={statusFilter === value}
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition ${statusFilter === value ? "bg-violet-700 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-violet-50 hover:text-violet-800"}`}
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    statusFilter === value
+                      ? "appointment-status-selected bg-violet-100 text-violet-800 shadow-sm ring-1 ring-violet-200 dark:bg-violet-500/20 dark:text-violet-100 dark:ring-violet-500/30"
+                      : "bg-slate-100 text-slate-600 hover:bg-violet-50 hover:text-violet-800 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-violet-900/30 dark:hover:text-violet-200"
+                  }`}
                 >
-                  {label}<span className={`rounded-full px-1.5 py-0.5 text-[10px] ${statusFilter === value ? "bg-white/20 text-white" : "bg-white text-slate-500"}`}>{count}</span>
+                  {label}
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                      statusFilter === value
+                        ? "appointment-status-count-selected bg-violet-200/70 text-violet-900 dark:bg-violet-400/20 dark:text-violet-100"
+                        : "bg-white text-slate-500 dark:bg-slate-900/70 dark:text-slate-300"
+                    }`}
+                  >
+                    {count}
+                  </span>
                 </button>
               ))}
             </div>
@@ -614,7 +632,7 @@ export default function TenantAdminDashboardPage() {
             action={
               <Link
                 to="/tenant-admin/appointments"
-                className="text-xs font-semibold text-violet-700 hover:text-violet-900"
+                className="text-xs font-semibold text-violet-700 transition-colors hover:text-violet-800 dark:text-violet-300 dark:hover:text-violet-200"
               >
                 View all →
               </Link>
@@ -643,7 +661,7 @@ export default function TenantAdminDashboardPage() {
                       appointment._id ||
                       `${date?.toISOString()}-${index}`
                     }
-                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 p-3.5 transition hover:border-violet-100 hover:bg-violet-50/30"
+                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 p-3.5 transition hover:border-violet-200 hover:bg-violet-50/40 dark:hover:border-violet-500/30 dark:hover:bg-violet-500/10"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-slate-900">
@@ -682,7 +700,7 @@ export default function TenantAdminDashboardPage() {
             action={
               <Link
                 to="/tenant-admin/staff"
-                className="text-xs font-semibold text-violet-700 hover:text-violet-900"
+                className="text-xs font-semibold text-violet-700 transition-colors hover:text-violet-800 dark:text-violet-300 dark:hover:text-violet-200"
               >
                 Manage staff →
               </Link>
@@ -774,7 +792,7 @@ export default function TenantAdminDashboardPage() {
           action={
             <Link
               to="/tenant-admin/services"
-              className="text-xs font-semibold text-violet-700 hover:text-violet-900"
+              className="text-xs font-semibold text-violet-700 transition-colors hover:text-violet-800 dark:text-violet-300 dark:hover:text-violet-200"
             >
               View services →
             </Link>

@@ -233,7 +233,7 @@ export default function AvailabilityPage() {
         </p>
       ) : (
         <>
-          <section className="tenant-admin-hero relative grid gap-6 rounded-3xl bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15 lg:grid-cols-[1fr_auto] lg:items-end sm:p-8 overflow-hidden">
+          <section className="tenant-admin-hero relative z-20 grid gap-6 rounded-3xl bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15 lg:grid-cols-[1fr_auto] lg:items-end sm:p-8">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-10 -top-20 h-60 w-60 rounded-full bg-white/10 blur-2xl"
@@ -347,7 +347,7 @@ export default function AvailabilityPage() {
                 return (
                   <div
                     key={value}
-                    className="grid gap-3 py-4 sm:grid-cols-[minmax(130px,1fr)_150px_160px_160px] sm:items-center"
+                    className="grid gap-3 py-4 sm:grid-cols-2 lg:grid-cols-[minmax(130px,1fr)_minmax(140px,150px)_minmax(140px,160px)_minmax(140px,160px)] lg:items-center"
                   >
                     <span className="text-sm font-semibold text-slate-900">{label}</span>
                     <label className="flex items-center gap-2 text-sm font-medium text-slate-600 cursor-pointer">

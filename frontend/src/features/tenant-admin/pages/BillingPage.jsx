@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import paymentService from "../../../services/paymentService.js";
 import tenantService from "../../../services/tenantService.js";
 
@@ -355,7 +356,7 @@ export default function BillingPage() {
   }, [paymentRecords, paymentSearch, paymentFilter]);
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-6 pb-8">
+    <div className="tenant-admin-billing mx-auto max-w-[1600px] space-y-6 pb-8">
       <PageHeader
         title="Subscription & Billing"
         description="Review your plan, usage, payment method, and payment history."
@@ -509,7 +510,7 @@ export default function BillingPage() {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+      <section className="relative z-20 rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-600">
@@ -520,33 +521,27 @@ export default function BillingPage() {
               Review captured subscription payments and export their details.
             </p>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <label className="sr-only" htmlFor="payment-search">
-              Search payments
-            </label>
+          <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <label className="sr-only" htmlFor="payment-search">Search payments</label>
             <input
               id="payment-search"
               value={paymentSearch}
               onChange={(event) => setPaymentSearch(event.target.value)}
               placeholder="Search payment reference"
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
+              className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100 sm:w-60"
             />
-            <label className="sr-only" htmlFor="payment-filter">
-              Filter payment records by status
-            </label>
-            <select
-              id="payment-filter"
+            <ThemedSelect
               value={paymentFilter}
-              onChange={(event) => setPaymentFilter(event.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-600 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-            >
-              <option>All payments</option>
-              {[...new Set(paymentRecords.map((payment) => statusLabel(payment.status)))].map(
-                (status) => (
-                  <option key={status}>{status}</option>
-                ),
-              )}
-            </select>
+              onChange={setPaymentFilter}
+              ariaLabel="Filter payment records by status"
+              options={[
+                { value: "All payments", label: "All payments" },
+                ...[...new Set(paymentRecords.map((payment) => statusLabel(payment.status)))].map((status) => ({ value: status, label: status })),
+              ]}
+              className="w-full shrink-0 sm:w-44"
+              buttonClassName="h-10 w-full justify-between text-sm"
+              menuClassName="w-full"
+            />
           </div>
         </div>
 

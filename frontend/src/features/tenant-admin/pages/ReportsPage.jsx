@@ -170,7 +170,7 @@ export default function ReportsPage() {
         <button type="button" onClick={loadAppointments} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-violet-200 hover:bg-violet-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4 font-semibold"><RotateCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" /> Refresh</button>
       </PageHeader>
 
-      <section className="tenant-admin-hero grid gap-6 rounded-3xl bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15 lg:grid-cols-[1fr_auto] lg:items-end sm:p-8">
+      <section className="tenant-admin-hero relative z-20 grid gap-6 rounded-3xl bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15 lg:grid-cols-[1fr_auto] lg:items-end sm:p-8">
         <div><span className="text-xs font-bold uppercase tracking-[0.16em] text-violet-200">Workspace overview</span><h2 className="mt-3 text-3xl font-bold !text-white sm:text-4xl">Your business, at a glance.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100">Compare booking activity, service demand, and team workload over time.</p></div>
         <div className="grid gap-1.5 text-xs font-semibold text-violet-100 sm:w-56">
           <span>Report period</span>

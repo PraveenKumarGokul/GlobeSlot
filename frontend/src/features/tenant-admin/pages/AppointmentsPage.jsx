@@ -398,16 +398,20 @@ export default function AppointmentsPage() {
                   key={d.toISOString()}
                   onClick={() => setSelected(d)}
                   aria-pressed={chosen}
-                  className={`flex min-h-24 flex-col items-center justify-center rounded-2xl border p-2 transition sm:min-h-28 ${chosen ? "border-blue-600 bg-blue-600 text-white shadow-md" : "border-slate-100 bg-slate-50 text-slate-600 hover:border-blue-200 hover:bg-blue-50"} cursor-pointer`}
+                  className={`flex min-h-24 flex-col items-center justify-center rounded-2xl border p-2 transition sm:min-h-28 cursor-pointer ${
+                    chosen
+                      ? "border-violet-600 bg-violet-600 text-white shadow-md dark:border-violet-500 dark:bg-violet-600"
+                      : "border-slate-100 bg-slate-50 text-slate-600 hover:border-violet-200 hover:bg-violet-50/60 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300 dark:hover:border-violet-500/40 dark:hover:bg-violet-500/10"
+                  }`}
                 >
                   <span
-                    className={`text-[11px] font-semibold uppercase ${chosen ? "text-blue-100" : "text-slate-400"}`}
+                    className={`text-[11px] font-semibold uppercase ${chosen ? "text-violet-100" : "text-slate-400"}`}
                   >
                     {d.toLocaleDateString(undefined, { weekday: "short" })}
                   </span>
                   <span className="mt-2 text-xl font-bold">{d.getDate()}</span>
                   <span
-                    className={`mt-2 text-[10px] ${chosen ? "text-blue-100" : "text-slate-400"}`}
+                    className={`mt-2 text-[10px] ${chosen ? "text-violet-100" : "text-slate-400"}`}
                   >
                     {today
                       ? "Today"
@@ -491,7 +495,7 @@ export default function AppointmentsPage() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search this day…"
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-violet-500/60 dark:focus:ring-violet-500/20"
                 />
               </label>
             </div>
@@ -524,8 +528,8 @@ export default function AppointmentsPage() {
                 key={a.id || a._id || i}
                 className="grid gap-4 p-4 transition-colors hover:bg-slate-50/70 sm:p-5 lg:grid-cols-[132px_minmax(0,1fr)_260px] lg:items-center lg:gap-6 lg:px-6"
               >
-                <div className="flex items-center gap-3 rounded-2xl bg-violet-50 px-3.5 py-3 text-sm font-bold text-slate-900 lg:flex-col lg:items-start lg:gap-2">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-violet-700 shadow-sm">
+                <div className="flex items-center gap-3 rounded-2xl bg-violet-50 px-3.5 py-3 text-sm font-bold text-slate-900 dark:bg-violet-500/10 dark:text-slate-100 lg:flex-col lg:items-start lg:gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-violet-600 shadow-sm dark:bg-slate-800 dark:text-pink-400">
                     <Clock3 className="h-4 w-4" />
                   </span>
                   <span>{time(a)}</span>
