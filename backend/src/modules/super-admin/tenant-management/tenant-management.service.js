@@ -5,76 +5,64 @@ const prisma = require("../../../lib/prisma");
 function mapBusinessToTenant(b) {
   const ownerMember = b.members?.find((m) => m.role === "OWNER");
   const owner = ownerMember?.user || b.members?.[0]?.user;
-  const contact = owner?.fullName || b.name + " Owner";
+  const contact = owner?.fullName || "—";
   const sub = b.subscriptions?.[0];
-  const planName = sub?.plan?.name || "Pro";
+  const planName = sub?.plan?.name || "—";
   const planPrice = sub?.plan?.pricePaise
     ? `$${Math.round(sub.plan.pricePaise / 100)} / month`
-    : planName === "Enterprise"
-    ? "$499 / month"
-    : planName === "Starter"
-    ? "$49 / month"
-    : "$149 / month";
+    : "—";
   const renewalDate = sub?.currentPeriodEnd
     ? new Date(sub.currentPeriodEnd).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       })
-    : "Dec 14, 2026";
+    : "—";
   const registrationDate = b.createdAt
     ? new Date(b.createdAt).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       })
-    : "Oct 14, 2026";
+    : "—";
 
   const categoryMap = {
     SALON: "Shops & Salons",
-    CLINIC: "Healthcare & Medical",
-    OTHERS: "Professional Services",
+    CLINIC: "Clinics",
+    OTHERS: "Service Desks",
   };
-  const category = categoryMap[b.type] || "Professional Services";
+  const storedCategory =
+    b.settings && typeof b.settings === "object" ? b.settings.category : null;
+  const category = storedCategory || categoryMap[b.type] || "—";
   const statusMap = {
     ACTIVE: "Active",
     ONBOARDING: "Pending",
     SUSPENDED: "Suspended",
   };
-  const status = statusMap[b.status] || "Active";
-  const usersCount = (b.members?.length || 0) + (b.staffProfiles?.length || 0) || 1;
+  const status = statusMap[b.status] || "—";
+  const usersCount = (b.members?.length || 0) + (b.staffProfiles?.length || 0);
 
   return {
     id: b.id,
     name: b.name,
     category,
-    domain: b.name.toLowerCase().replace(/[^a-z0-9]/g, "") + ".globeslot.io",
+    domain: b.name ? b.name.toLowerCase().replace(/[^a-z0-9]/g, "") + ".globeslot.io" : "—",
     contact,
     ownerName: contact,
-    email: b.email || owner?.email || ("contact@" + b.name.toLowerCase().replace(/[^a-z0-9]/g, "") + ".com"),
-    phone: b.phone && b.phone !== "Not provided" ? b.phone : "+1 (555) 019-2834",
+    email: b.email || owner?.email || "—",
+    phone: b.phone || "—",
     plan: planName,
     status,
     usersCount,
     registrationDate,
     createdAt: b.createdAt,
-    branchesCount: b.branches?.length || 1,
-    branches:
-      b.branches && b.branches.length > 0
-        ? b.branches.map((br) => ({
+    branchesCount: b.branches?.length || 0,
+    branches: (b.branches || []).map((br) => ({
             id: br.id,
             name: br.name,
-            phone: br.phone || b.phone || "+1 (555) 019-2834",
+            phone: br.phone || b.phone || "—",
             status: br.status === "ACTIVE" ? "Active" : "Suspended",
-          }))
-        : [
-            {
-              id: "BR-" + b.id.slice(0, 4),
-              name: b.name + " Main Branch",
-              phone: b.phone || "+1 (555) 019-2834",
-              status: "Active",
-            },
-          ],
+          })),
     staffCount: b.staffProfiles?.length || 0,
     staff:
       b.staffProfiles && b.staffProfiles.length > 0
@@ -84,38 +72,22 @@ function mapBusinessToTenant(b) {
             designation: s.designation || "Staff Specialist",
             email: s.user?.email || b.email,
           }))
-        : [
-            {
-              id: "ST-OWNER",
-              name: contact,
-              designation: "Account Owner",
-              email: b.email,
-            },
-          ],
+        : [],
     servicesCount: b.services?.length || 0,
-    services:
-      b.services && b.services.length > 0
-        ? b.services.map((svc) => ({
-            id: svc.id,
-            name: svc.name,
-            price: `$${Math.round((svc.pricePaise || 5000) / 100)}`,
-            duration: `${svc.durationMinutes || 30} mins`,
-          }))
-        : [
-            {
-              id: "SVC-DEFAULT",
-              name: "Standard Consultation",
-              price: "$50",
-              duration: "30 mins",
-            },
-          ],
+    services: (b.services || []).map((svc) => ({
+      id: svc.id,
+      name: svc.name,
+      price: Math.round((svc.pricePaise || 0) / 100),
+      duration: `${svc.durationMinutes || 0} mins`,
+      status: svc.isActive ? "Active" : "Inactive",
+    })),
     subscription: {
-      id: sub?.id || "sub-default",
+      id: sub?.id || null,
       planName: `${planName} Tier`,
       billingCycle: sub?.plan?.billingInterval === "YEARLY" ? "Annual" : "Monthly",
       renewalDate,
       monthlyValue: planPrice,
-      status: sub?.status === "ACTIVE" ? "Active" : "Active",
+      status: sub?.status || "—",
     },
     activities:
       b.tenantActivities && b.tenantActivities.length > 0
@@ -129,33 +101,36 @@ function mapBusinessToTenant(b) {
             }),
             text: a.summary,
           }))
-        : [
-            {
-              date: registrationDate,
-              text: `Workspace initialized for ${b.name}.`,
-            },
-          ],
+        : [],
   };
 }
 
 function resolveBusinessType(category = "") {
   const norm = String(category).toLowerCase();
   if (
+    norm === "clinic" ||
+    norm === "clinics" ||
+    norm === "hospitals" ||
+    norm === "healthcare & medical" ||
     norm.includes("health") ||
     norm.includes("clinic") ||
     norm.includes("hospital") ||
     norm.includes("dental") ||
     norm.includes("medical") ||
-    norm.includes("therap")
+    norm.includes("therap") ||
+    norm.includes("pharm") ||
+    norm.includes("lab")
   ) {
     return "CLINIC";
   }
   if (
+    norm === "salon" ||
+    norm === "shops & salons" ||
     norm.includes("salon") ||
     norm.includes("shop") ||
     norm.includes("beauty") ||
     norm.includes("hair") ||
-    norm.includes("design")
+    norm.includes("personal care")
   ) {
     return "SALON";
   }
@@ -262,8 +237,7 @@ async function getTenantById(id) {
 async function createTenant(data, user) {
   const bType = resolveBusinessType(data.category);
   const name = data.name.trim();
-  const domainPrefix = name.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const email = data.email?.trim().toLowerCase() || `contact@${domainPrefix}.globeslot.io`;
+  const email = data.email.trim().toLowerCase();
   const phone = data.phone?.trim() || "+1 (555) 019-2834";
 
   const statusMap = {
@@ -278,13 +252,11 @@ async function createTenant(data, user) {
 
   let ownerUser = null;
 
-  if (data.contact && data.email) {
-    ownerUser = await prisma.user.findUnique({ where: { email } });
-    if (ownerUser && (ownerUser.role !== "BUSINESS" || ownerUser.businessMember)) {
-      const error = new Error("This email already belongs to an account or workspace. Use a different owner email.");
-      error.statusCode = 409;
-      throw error;
-    }
+  ownerUser = await prisma.user.findUnique({ where: { email } });
+  if (ownerUser && (ownerUser.role !== "BUSINESS" || ownerUser.businessMember)) {
+    const error = new Error("This email already belongs to an account or workspace. Use a different owner email.");
+    error.statusCode = 409;
+    throw error;
   }
 
   const planName = data.plan || "Pro";
@@ -315,6 +287,23 @@ async function createTenant(data, user) {
       phone,
       type: bType,
       status: targetStatus,
+      settings:
+        typeof data.category === "string" && data.category.trim()
+          ? {
+              category: data.category.trim(),
+              ...(targetStatus === "ONBOARDING"
+                ? {
+                    tenantRequest: {
+                      status: "Pending Review",
+                      ownerName: data.contact.trim(),
+                      category: data.category.trim(),
+                      plan: planName,
+                      submissionDate: new Date().toISOString(),
+                    },
+                  }
+                : {}),
+            }
+          : {},
       branches: {
         create: {
           name: `${name} Main Facility`,
@@ -326,15 +315,15 @@ async function createTenant(data, user) {
       ...(ownerUser
         ? {
             members: {
-              create: { user: { connect: { id: ownerUser.id } }, role: "OWNER", status: "INVITED" },
+              create: { user: { connect: { id: ownerUser.id } }, role: "OWNER", status: targetStatus === "ACTIVE" ? "ACTIVE" : "INVITED", joinedAt: targetStatus === "ACTIVE" ? new Date() : null },
             },
           }
-        : data.contact && data.email
-          ? {
+          : {
               members: {
                 create: {
                   role: "OWNER",
-                  status: "INVITED",
+                  status: targetStatus === "ACTIVE" ? "ACTIVE" : "INVITED",
+                  joinedAt: targetStatus === "ACTIVE" ? new Date() : null,
                   user: {
                     create: {
                       email,
@@ -347,7 +336,7 @@ async function createTenant(data, user) {
                 },
               },
             }
-          : {}),
+          ),
       subscriptions: {
         create: {
           planId: targetPlan.id,
@@ -360,9 +349,11 @@ async function createTenant(data, user) {
         create: {
           actorUserId: user?.id || null,
           actorName: user?.name || user?.fullName || "Super Administrator",
-          action: "TENANT_PROVISIONED",
+          action: targetStatus === "ONBOARDING" ? "TENANT_REVIEW_REQUESTED" : "TENANT_PROVISIONED",
           entityType: "TENANT",
-          summary: `Workspace provisioned under Super Admin authority for ${name}. Primary contact: ${data.contact || "Platform Administrator"}.`,
+          summary: targetStatus === "ONBOARDING"
+            ? `Tenant review requested for ${name}.`
+            : `Workspace provisioned under Super Admin authority for ${name}. Primary contact: ${data.contact}.`,
         },
       },
     },
@@ -415,13 +406,27 @@ async function updateTenant(id, data, user) {
     updatePayload.status = statusMap[data.status] || data.status;
   }
   if (data.category) {
-    updatePayload.type = resolveBusinessType(data.category);
+    const category = String(data.category).trim();
+    updatePayload.type = resolveBusinessType(category);
+    updatePayload.settings = {
+      ...(existing.settings && typeof existing.settings === "object"
+        ? existing.settings
+        : {}),
+      category,
+    };
   }
 
   if (Object.keys(updatePayload).length > 0) {
     await prisma.business.update({
       where: { id },
       data: updatePayload,
+    });
+  }
+
+  if (updatePayload.status === "ACTIVE") {
+    await prisma.businessMember.updateMany({
+      where: { businessId: id, role: "OWNER" },
+      data: { status: "ACTIVE", joinedAt: new Date() },
     });
   }
 

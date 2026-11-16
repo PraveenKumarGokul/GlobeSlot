@@ -18,7 +18,7 @@ export function emitAdminActivityNotification(activity) {
   let normalizedActivity = activity;
   if (role === "SUPER_ADMIN" && activity?.actionUrl?.startsWith("/admin/")) {
     const routeMap = [
-      ["/admin/tenant-requests", "/super-admin/tenants"],
+      ["/admin/requests", "/super-admin/tenants"],
       ["/admin/tenants", "/super-admin/tenants"],
       ["/admin/users", "/super-admin/users"],
       ["/admin/subscriptions", "/super-admin/subscriptions"],
@@ -44,8 +44,8 @@ export function emitAdminActivityNotification(activity) {
 
 function getRouteForMutation(path, role) {
   const isSuperAdmin = role === "SUPER_ADMIN";
-  if (/tenant-requests|\/requests(?:\/|$)/.test(path)) {
-    return { entity: "Tenant request", route: isSuperAdmin ? "/super-admin/tenants" : "/admin/tenant-requests" };
+  if (/\/requests(?:\/|$)/.test(path)) {
+    return { entity: "Tenant", route: isSuperAdmin ? "/super-admin/tenants" : "/admin/tenants" };
   }
   if (/tenant-management|dashboard\/tenants|\/tenants(?:\/|$)/.test(path)) {
     return { entity: "Tenant", route: isSuperAdmin ? "/super-admin/tenants" : "/admin/tenants" };

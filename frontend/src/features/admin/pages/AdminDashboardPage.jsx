@@ -142,18 +142,6 @@ export default function AdminDashboardPage() {
         isPositive: true,
       },
       {
-        label: "Pending Tenant Requests",
-        value:
-          s?.pendingRequests?.value !== undefined
-            ? String(s.pendingRequests.value)
-            : "—",
-        change: s?.pendingRequests?.change || "Action needed",
-        description: "Awaiting approval",
-        icon: AlertCircle,
-        iconBg: "bg-amber-50 text-amber-600",
-        isNegative: true,
-      },
-      {
         label: "Total Transactions",
         value:
           s?.totalTransactions?.value !== undefined
@@ -406,7 +394,7 @@ export default function AdminDashboardPage() {
             Welcome{userRoleLabel ? `, ${userRoleLabel}` : ""}
           </h2>
           <p className="max-w-3xl text-base sm:text-lg leading-relaxed text-white/85">
-            Review tenant requests and monitor platform activity from your admin dashboard.
+            Monitor tenant activity and platform operations from your admin dashboard.
           </p>
         </div>
       </div>

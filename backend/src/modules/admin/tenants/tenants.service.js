@@ -61,11 +61,13 @@ function mapBusinessToTenant(b) {
       })
     : "Oct 14, 2026";
   const categoryMap = {
-    SALON: "Shops",
+    SALON: "Shops & Salons",
     CLINIC: "Clinics",
     OTHERS: "Service Desks",
   };
-  const category = categoryMap[b.type] || "Clinics";
+  const storedCategory =
+    b.settings && typeof b.settings === "object" ? b.settings.category : null;
+  const category = storedCategory || categoryMap[b.type] || "Service Desks";
   const statusMap = {
     ACTIVE: "Active",
     ONBOARDING: "Pending",
@@ -125,22 +127,13 @@ function mapBusinessToTenant(b) {
             },
           ],
     servicesCount: b.services?.length || 0,
-    services:
-      b.services && b.services.length > 0
-        ? b.services.map((svc) => ({
-            id: svc.id,
-            name: svc.name,
-            price: `$${Math.round((svc.pricePaise || 5000) / 100)}`,
-            duration: `${svc.durationMinutes || 30} mins`,
-          }))
-        : [
-            {
-              id: "SVC-DEFAULT",
-              name: "Standard Consultation",
-              price: "$50",
-              duration: "30 mins",
-            },
-          ],
+    services: (b.services || []).map((svc) => ({
+      id: svc.id,
+      name: svc.name,
+      price: Math.round((svc.pricePaise || 0) / 100),
+      duration: `${svc.durationMinutes || 0} mins`,
+      status: svc.isActive ? "Active" : "Inactive",
+    })),
     subscription: {
       id: sub?.id || "sub-default",
       planName: `${planName} Tier`,
@@ -177,9 +170,11 @@ async function getTenants(user, query = {}) {
   const whereConditions = [];
 
   if (!isGlobal) {
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const isOwnerUuid = uuidRegex.test(platformOwnership);
     whereConditions.push({
       OR: [
-        { id: platformOwnership },
+        ...(isOwnerUuid ? [{ id: platformOwnership }] : []),
         { name: { equals: platformOwnership, mode: "insensitive" } },
         { members: { some: { userId: user.id } } },
       ],
@@ -309,14 +304,19 @@ async function createTenant(data, user) {
   }
 
   const typeMapping = {
-    Shops: "SALON",
+    "Shops & Salons": "SALON",
     Hospitals: "CLINIC",
     Clinics: "CLINIC",
-    Pharmacies: "CLINIC",
     "Service Desks": "OTHERS",
+    "Pharmacies & Labs": "CLINIC",
+    "Healthcare & Medical": "CLINIC",
+    "Professional Services": "OTHERS",
+    Shops: "SALON",
+    Pharmacies: "CLINIC",
   };
 
-  const businessType = typeMapping[data.category] || "OTHERS";
+  const category = typeof data.category === "string" ? data.category.trim() : "";
+  const businessType = typeMapping[category] || "OTHERS";
   const businessName = data.name.trim();
   const email = typeof data.email === "string" && data.email.trim()
     ? data.email.trim().toLowerCase()
@@ -329,6 +329,7 @@ async function createTenant(data, user) {
       phone: data.phone?.trim() || "+1 (555) 019-2834",
       type: businessType,
       status: "ACTIVE",
+      settings: category ? { category } : {},
       branches: {
         create: {
           name: data.name.trim() + " Main Branch",
@@ -411,17 +412,28 @@ async function updateTenant(id, data, user) {
   if (data.status) {
     updatePayload.status = statusMap[data.status] || data.status;
   }
-  if (data.category) {
+  if (data.category && typeof data.category === "string" && data.category.trim()) {
+    const category = data.category.trim();
     const catMap = {
-      Shops: "SALON",
+      "Shops & Salons": "SALON",
       Hospitals: "CLINIC",
       Clinics: "CLINIC",
-      Pharmacies: "CLINIC",
       "Service Desks": "OTHERS",
+      "Pharmacies & Labs": "CLINIC",
+      "Healthcare & Medical": "CLINIC",
+      "Professional Services": "OTHERS",
+      Shops: "SALON",
+      Pharmacies: "CLINIC",
     };
-    if (catMap[data.category]) {
-      updatePayload.type = catMap[data.category];
+    if (catMap[category]) {
+      updatePayload.type = catMap[category];
     }
+    updatePayload.settings = {
+      ...(existing.settings && typeof existing.settings === "object"
+        ? existing.settings
+        : {}),
+      category,
+    };
   }
 
   if (data.plan && role === "SUPER_ADMIN" && typeof data.plan === "string" && data.plan.trim()) {

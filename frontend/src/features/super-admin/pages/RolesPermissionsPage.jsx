@@ -29,12 +29,6 @@ const MATRIX_MODULES = [
     supportedActions: ["View", "Create", "Edit", "Delete", "Approve", "Manage"],
   },
   {
-    id: "mod_requests",
-    name: "Tenant Requests",
-    desc: "Self-service onboarding applications and tenant KYC queue",
-    supportedActions: ["View", "Edit", "Approve", "Manage"],
-  },
-  {
     id: "mod_users",
     name: "User Management",
     desc: "Platform customer profiles, staff members and user credentials",

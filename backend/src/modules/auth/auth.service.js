@@ -4,8 +4,12 @@ const { getFirebaseAuth } = require("../../config/firebase");
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-async function activateVerifiedOwnerMembership(user, emailVerified) {
-  if (!emailVerified || user?.role !== "BUSINESS" || user.businessMember?.status !== "INVITED") {
+async function activateApprovedOwnerMembership(user) {
+  if (
+    user?.role !== "BUSINESS" ||
+    user.businessMember?.status !== "INVITED" ||
+    user.businessMember?.business?.status !== "ACTIVE"
+  ) {
     return user;
   }
 
@@ -24,6 +28,24 @@ async function activateVerifiedOwnerMembership(user, emailVerified) {
       customers: { include: { business: true } },
     },
   });
+}
+
+function assertTenantOwnerCanAccess(user) {
+  if (user?.role !== "BUSINESS" || !user.businessMember?.business) {
+    return;
+  }
+
+  if (user.businessMember.business.status === "ONBOARDING") {
+    const error = new Error("Your tenant registration is pending Super Admin approval.");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  if (user.businessMember.business.status === "SUSPENDED") {
+    const error = new Error("Your tenant workspace is suspended. Please contact your Super Admin.");
+    error.statusCode = 403;
+    throw error;
+  }
 }
 
 function invalidInput(message) {
@@ -309,7 +331,7 @@ async function register(body) {
 
 async function login(body) {
   const { email, password } = validateCredentials(body, false);
-  const user = await prisma.user.findUnique({
+  let user = await prisma.user.findUnique({
     where: { email },
     include: {
       superAdmin: true,
@@ -332,6 +354,9 @@ async function login(body) {
     throw error;
   }
 
+  assertTenantOwnerCanAccess(user);
+  user = await activateApprovedOwnerMembership(user);
+
   const profile = formatUserProfile(user);
   return {
     ...profile,
@@ -348,8 +373,6 @@ async function syncUser(firebaseUser, body = {}) {
 
   const firebaseUuid = firebaseUser.uid.trim();
   const rawEmail = typeof firebaseUser.email === "string" ? firebaseUser.email.trim().toLowerCase() : "";
-  const emailVerified = firebaseUser.email_verified === true || firebaseUser.emailVerified === true;
-
   if (!rawEmail || !emailPattern.test(rawEmail) || rawEmail.length > 254) {
     throw invalidInput("A valid email is required from the authentication provider.");
   }
@@ -398,11 +421,7 @@ async function syncUser(firebaseUser, body = {}) {
       error.statusCode = 403;
       throw error;
     }
-    if (user.role === "BUSINESS" && user.businessMember?.status === "INVITED" && !emailVerified) {
-      const error = new Error("Verify your email address before accessing this tenant workspace.");
-      error.statusCode = 403;
-      throw error;
-    }
+    assertTenantOwnerCanAccess(user);
     if (!user.fullName && name) {
       user = await prisma.user.update({
         where: { id: user.id },
@@ -416,7 +435,7 @@ async function syncUser(firebaseUser, body = {}) {
         },
       });
     }
-    user = await activateVerifiedOwnerMembership(user, emailVerified);
+    user = await activateApprovedOwnerMembership(user);
     const profile = formatUserProfile(user);
     return { ...profile, token: user.id };
   }
@@ -443,11 +462,7 @@ async function syncUser(firebaseUser, body = {}) {
       error.statusCode = 403;
       throw error;
     }
-    if (user.role === "BUSINESS" && user.businessMember?.status === "INVITED" && !emailVerified) {
-      const error = new Error("Verify your email address before accessing this tenant workspace.");
-      error.statusCode = 403;
-      throw error;
-    }
+    assertTenantOwnerCanAccess(user);
     user = await prisma.user.update({
       where: { id: user.id },
       data: {
@@ -462,7 +477,7 @@ async function syncUser(firebaseUser, body = {}) {
         customers: { include: { business: true } },
       },
     });
-    user = await activateVerifiedOwnerMembership(user, emailVerified);
+    user = await activateApprovedOwnerMembership(user);
     const profile = formatUserProfile(user);
     return { ...profile, token: user.id };
   }
@@ -474,6 +489,12 @@ async function syncUser(firebaseUser, body = {}) {
   }
 
   const role = isGoogleProvider ? "CUSTOMER" : requestedRole;
+
+  if (role === "BUSINESS") {
+    const error = new Error("A Super Admin must create your tenant before you can register this email address.");
+    error.statusCode = 403;
+    throw error;
+  }
 
   try {
     user = await prisma.user.create({
@@ -578,6 +599,8 @@ async function getCurrentUser(identity) {
       error.statusCode = 403;
       throw error;
     }
+    assertTenantOwnerCanAccess(user);
+    user = await activateApprovedOwnerMembership(user);
     const profile = formatUserProfile(user);
     return { ...profile, token: user.id };
   }

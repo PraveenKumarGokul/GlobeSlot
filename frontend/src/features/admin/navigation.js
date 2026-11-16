@@ -5,7 +5,6 @@ import {
   CreditCard,
   BarChart3,
   LifeBuoy,
-  UserCheck,
   ShieldCheck,
   CalendarDays,
   Briefcase,
@@ -15,7 +14,6 @@ import {
 export const adminNavigation = [
   { label: 'Dashboard', path: '/admin', icon: LayoutDashboard },
   { label: 'Tenant Management', path: '/admin/tenants', icon: Building2 },
-  { label: 'Tenant Requests', path: '/admin/tenant-requests', icon: UserCheck },
   { label: 'User Management', path: '/admin/users', icon: Users },
   { label: 'Roles & Permissions', path: '/admin/roles-permissions', icon: ShieldCheck },
   { label: 'Appointment Monitoring', path: '/admin/appointments', icon: CalendarDays },

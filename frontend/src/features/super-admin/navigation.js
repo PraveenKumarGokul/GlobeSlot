@@ -10,8 +10,7 @@ import {
   Briefcase,
   Megaphone,
   BarChart3,
-  LifeBuoy,
-  UserCheck
+  LifeBuoy
 } from 'lucide-react'
 
 export const superAdminNavigation = [
@@ -31,7 +30,6 @@ export const superAdminNavigation = [
 export const adminDashboardNavigation = [
   { label: 'Dashboard', path: '/admin', icon: LayoutDashboard },
   { label: 'Tenant Management', path: '/admin/tenants', icon: Building2 },
-  { label: 'Tenant Requests', path: '/admin/tenant-requests', icon: UserCheck },
   { label: 'User Management', path: '/admin/users', icon: Users },
   { label: 'Role & Permission Overview', path: '/admin/roles-permissions', icon: ShieldCheck },
   { label: 'Appointment Monitoring', path: '/admin/appointments', icon: CalendarDays },

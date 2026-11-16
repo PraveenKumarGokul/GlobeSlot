@@ -32,7 +32,7 @@ TENANT_BUSINESS_TYPE="OTHERS"
 TENANT_BUSINESS_PHONE="Not provided"
 ```
 
-Then run `npm run tenant:setup`. The command is safe to rerun for an account that already has a workspace membership. If the account already exists with a different role, setup stops without changing it. Create or sign into the Firebase account using the same email afterward; `/api/auth/sync` links it to the provisioned tenant admin record.
+Create or sign into the Firebase account using the same email; `/api/auth/sync` links the account to its tenant workspace.
 
 ## API endpoints
 

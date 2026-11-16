@@ -6,7 +6,6 @@ import {
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  sendEmailVerification,
   updateProfile,
   signOut,
 } from 'firebase/auth'
@@ -222,6 +221,9 @@ export async function loginWithEmailPassword(email, password) {
       window.dispatchEvent(new Event('auth:login'))
       return userData
     } catch (fbErr) {
+      if (fbErr?.response?.status === 403) {
+        throw fbErr
+      }
       if (backendErr?.response?.data?.message || backendErr?.response?.data?.error) {
         throw backendErr
       }
@@ -244,9 +246,16 @@ export async function signupWithEmailPassword(name, email, password, role = 'CUS
       }
     }
     if (String(role).toUpperCase().replace(/[\s-]/g, '_') === 'TENANT_ADMIN' || String(role).toUpperCase() === 'BUSINESS') {
-      await sendEmailVerification(credential.user)
-      await signOut(auth)
-      return { verificationPending: true, email: normalizedEmail }
+      const token = await credential.user.getIdToken()
+      const response = await api.auth.sync(
+        { name: trimmedName, email: credential.user.email, role, allowCreate: false, isSignUp: true },
+        token
+      )
+      const userData = response.data?.user || response.data
+      localStorage.setItem('globeslot_token', token)
+      localStorage.setItem('globeslot_user', JSON.stringify(userData))
+      window.dispatchEvent(new Event('auth:login'))
+      return userData
     }
     const token = await credential.user.getIdToken()
     const response = await api.auth.sync(

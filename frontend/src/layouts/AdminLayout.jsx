@@ -42,7 +42,7 @@ export default function AdminLayout({ user, onLogout, items }) {
     if (label.includes('profile') || p.includes('/profile')) return false
     if (p.includes('/settings')) return false
     if (permissions.length === 0) return true
-    if (p.includes('/tenants') || p.includes('/tenant-requests')) return permissions.some((x) => x.toLowerCase().includes('tenant'))
+    if (p.includes('/tenants')) return permissions.some((x) => x.toLowerCase().includes('tenant'))
     if (p.includes('/users') || p.includes('/roles-permissions')) return permissions.some((x) => x.toLowerCase().includes('user'))
     if (p.includes('/subscriptions') || p.includes('/billing')) return permissions.some((x) => x.toLowerCase().includes('billing') || x.toLowerCase().includes('subscription'))
     if (p.includes('/analytics')) return permissions.some((x) => x.toLowerCase().includes('analytic') || x.toLowerCase().includes('report'))

@@ -3,6 +3,7 @@ const { validateCreateTenant, validateUpdateTenant } = require("./tenant-managem
 
 async function getTenants(req, res, next) {
   try {
+    res.set("Cache-Control", "no-store");
     const result = await tenantManagementService.getTenants(req.query);
     res.json({
       success: true,

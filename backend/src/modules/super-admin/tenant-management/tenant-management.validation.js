@@ -3,12 +3,13 @@ function validateCreateTenant(data = {}) {
   if (!data.name || typeof data.name !== "string" || !data.name.trim()) {
     errors.push("Business name is required.");
   }
-  if (data.email) {
-    if (typeof data.email !== "string" || !data.email.trim()) {
-      errors.push("Email cannot be empty when provided.");
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
-      errors.push("A valid email address is required.");
-    }
+  if (!data.contact || typeof data.contact !== "string" || !data.contact.trim()) {
+    errors.push("Tenant admin name is required.");
+  }
+  if (!data.email || typeof data.email !== "string" || !data.email.trim()) {
+    errors.push("Tenant admin email is required.");
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+    errors.push("A valid email address is required.");
   }
   if (data.status) {
     const allowedStatuses = ["Active", "Pending", "Suspended", "ACTIVE", "ONBOARDING", "SUSPENDED"];

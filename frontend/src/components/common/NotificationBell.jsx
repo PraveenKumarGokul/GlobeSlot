@@ -18,12 +18,11 @@ import { useAuth } from '../../hooks/useAuth.js'
 function normalizeActionUrl(actionUrl, role) {
   if (!actionUrl || typeof actionUrl !== 'string' || !actionUrl.startsWith('/') || actionUrl.startsWith('//')) return null
   const aliases = [
-    ['/admin/requests', '/admin/tenant-requests'],
+    ['/admin/requests', '/admin/tenants'],
     ['/admin/audit-logs', '/admin/monitoring'],
     ['/admin/appointments', '/admin/monitoring'],
     ['/admin/reports', '/admin/analytics'],
     ['/admin/notifications', '/admin/support'],
-    ['/super-admin/tenant-requests', '/super-admin/tenants'],
     ['/super-admin/admin-management', '/super-admin/admins'],
     ['/super-admin/reports', '/super-admin/analytics'],
   ]
@@ -38,7 +37,7 @@ function normalizeActionUrl(actionUrl, role) {
   const path = normalizedUrl.split(/[?#]/, 1)[0]
   const r = String(role || '').toUpperCase()
   const adminRoutes = [
-    '/admin/dashboard', '/admin/tenants', '/admin/tenant-requests', '/admin/users',
+    '/admin/dashboard', '/admin/tenants', '/admin/users',
     '/admin/roles-permissions', '/admin/services', '/admin/subscriptions',
     '/admin/analytics', '/admin/monitoring', '/admin/support', '/admin/announcements', '/admin/profile'
   ]
@@ -92,7 +91,7 @@ function destinationForRole(entityType, role, actionUrl) {
   }
 
   if (r === 'ADMIN') {
-    if (type.includes('REQUEST')) return '/admin/tenant-requests'
+    if (type.includes('REQUEST')) return '/admin/tenants'
     if (type.includes('TENANT')) return '/admin/tenants'
     if (type.includes('ROLE') || type.includes('PERMISSION')) return '/admin/roles-permissions'
     if (type.includes('USER') || type.includes('ADMIN')) return '/admin/users'

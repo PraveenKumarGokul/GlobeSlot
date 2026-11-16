@@ -5,7 +5,6 @@ const authRoutes = require("../modules/auth/auth.routes");
 const tenantRoutes = require("../modules/tenant/tenant.routes");
 const adminRoutes = require("../modules/admin/admin.routes");
 const adminTenantRoutes = require("../modules/admin/tenants/tenants.routes");
-const adminTenantRequestsRoutes = require("../modules/admin/tenant-requests/tenant-requests.routes");
 const superAdminRoutes = require("../modules/super-admin/super-admin.routes");
 const staffRoutes = require("../modules/staff/staff.routes");
 const customerRoutes = require("../modules/customer/customer.routes");
@@ -172,11 +171,13 @@ router.get("/admin/dashboard-overview", firebaseAuthMiddleware, async (req, res,
       !platformOwnership ||
       platformOwnership.toLowerCase().includes("global") ||
       platformOwnership.toLowerCase() === "all";
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const isOwnerUuid = uuidRegex.test(platformOwnership);
     const tenantScopeWhere = isGlobalTenantScope
       ? {}
       : {
           OR: [
-            { id: platformOwnership },
+            ...(isOwnerUuid ? [{ id: platformOwnership }] : []),
             { name: { equals: platformOwnership, mode: "insensitive" } },
             { members: { some: { userId: user.id } } },
           ],
@@ -365,7 +366,6 @@ router.use((req, res, next) => {
 router.use("/admin", adminRoutes);
 router.use("/super-admin", superAdminRoutes);
 router.use("/tenants", adminTenantRoutes);
-router.use("/tenant-requests", adminTenantRequestsRoutes);
 
 router.get("/customer/payment-methods", firebaseAuthMiddleware, async (req, res) => {
   const role = (req.user?.role || req.user?.user?.role || "CUSTOMER").toUpperCase();

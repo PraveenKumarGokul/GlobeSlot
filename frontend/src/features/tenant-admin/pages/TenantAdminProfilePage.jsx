@@ -40,7 +40,7 @@ function displayRole(user) {
 
 function ProfileDetail({ icon: Icon, label, value }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+    <div className="profile-detail-card flex min-w-0 items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>

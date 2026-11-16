@@ -28,8 +28,25 @@
 
 .tenant-admin-pages .tenant-admin-hero {
   background-color: var(--primary-violet) !important;
-  background-image: none !important;
   color: #fff;
+}
+
+.tenant-admin-pages .tenant-admin-hero:not(.tenant-admin-profile-hero):not(.dashboard-welcome-banner) {
+  background-image: none !important;
+}
+
+.tenant-admin-pages .tenant-admin-profile-hero {
+  background-color: #472337 !important;
+  background-image: linear-gradient(135deg, #472337 0%, #361A29 60%, #24111B 100%) !important;
+  border: 1px solid #5A2E46 !important;
+  color: #ffffff !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-pages .tenant-admin-profile-hero {
+  background-color: var(--surface-raised, #2B1922) !important;
+  background-image: linear-gradient(120deg, #36202c 0%, #25161e 60%, #1f1219 100%) !important;
+  border: 1px solid var(--border-std, #472B39) !important;
+  color: var(--primary-text) !important;
 }
 
 :is(.dark, [data-theme="dark"]) .tenant-admin-pages :is(.branch-overview-hero, .tenant-admin-profile-hero) :is(

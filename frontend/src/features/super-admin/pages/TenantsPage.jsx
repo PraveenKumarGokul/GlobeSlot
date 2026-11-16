@@ -25,18 +25,16 @@ import {
   Loader2,
   Check,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { tenantService } from "../../../services/tenantService.js";
 
 const CATEGORY_OPTIONS = [
-  { value: "Healthcare & Medical", label: "Healthcare & Medical" },
-  { value: "Design & Architecture", label: "Design & Architecture" },
-  { value: "Dental Specialists", label: "Dental Specialists" },
-  { value: "Management Consulting", label: "Management Consulting" },
-  { value: "Health & Fitness", label: "Health & Fitness" },
-  { value: "Legal & Compliance", label: "Legal & Compliance" },
-  { value: "Veterinary Medicine", label: "Veterinary Medicine" },
-  { value: "Technology & Software", label: "Technology & Software" },
+  { value: "Shops & Salons", label: "Shops & Salons" },
+  { value: "Hospitals", label: "Hospitals" },
+  { value: "Clinics", label: "Clinics" },
+  { value: "Service Desks", label: "Service Desks" },
+  { value: "Pharmacies & Labs", label: "Pharmacies & Labs" },
 ];
 
 const STATUS_FILTER_OPTIONS = [
@@ -46,104 +44,25 @@ const STATUS_FILTER_OPTIONS = [
   { value: "SUSPENDED", label: "Suspended" },
 ];
 
-const PLAN_FILTER_OPTIONS = [
-  { value: "ALL", label: "All Plans" },
-  { value: "ENTERPRISE", label: "Enterprise" },
-  { value: "PRO", label: "Pro" },
-  { value: "STARTER", label: "Starter" },
-];
-
 const DATE_FILTER_OPTIONS = [
   { value: "ALL", label: "All Dates" },
-  { value: "THIS_MONTH", label: "October 2026" },
-  { value: "LAST_MONTH", label: "September 2026" },
+  { value: "THIS_MONTH", label: "This month" },
+  { value: "LAST_MONTH", label: "Last month" },
   { value: "OLDER", label: "Older" },
 ];
 
-const MODAL_PLAN_OPTIONS = [
-  { value: "Starter", label: "Starter (₹49/mo)" },
-  { value: "Pro", label: "Pro (₹149/mo)" },
-  { value: "Enterprise", label: "Enterprise (₹499/mo)" },
-];
+const formatCurrency = (value) => new Intl.NumberFormat(undefined, { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value || 0);
+const formatSubmittedAt = (value) => value ? new Date(value).toLocaleDateString() : "—";
 
 const MODAL_STATUS_OPTIONS = [
   { value: "Active", label: "Active" },
   { value: "Pending", label: "Pending Review" },
 ];
 
-const initialTenantRequests = [
-  {
-    id: "REQ-301",
-    businessName: "Horizon Dental Specialists",
-    category: "Dental Specialists",
-    contactName: "Dr. Clara Thorne",
-    email: "clara@horizondental.org",
-    phone: "+1 (555) 234-8902",
-    plan: "Pro Plan (₹149/mo)",
-    status: "Pending Review",
-    submittedAt: "18 mins ago",
-    domain: "horizondental.globeslot.io",
-    locationsCount: 2,
-    description: "Multi-chair outpatient clinical practice with digital appointment scheduling requirement."
-  },
-  {
-    id: "REQ-302",
-    businessName: "Nova Dental Specialists",
-    category: "Dental Specialists",
-    contactName: "Dr. Kevin Zhao",
-    email: "kevin@novadental.com",
-    phone: "+1 (555) 777-4001",
-    plan: "Pro Plan (₹149/mo)",
-    status: "Pending Review",
-    submittedAt: "2 hours ago",
-    domain: "novadental.globeslot.io",
-    locationsCount: 1,
-    description: "Pediatric and cosmetic dentistry group looking to migrate calendar systems."
-  },
-  {
-    id: "REQ-303",
-    businessName: "Summit Physical Therapy",
-    category: "Physical Therapy",
-    contactName: "David Miller",
-    email: "david@summitpt.org",
-    phone: "+1 (555) 888-1290",
-    plan: "Enterprise (₹499/mo)",
-    status: "Pending Review",
-    submittedAt: "5 hours ago",
-    domain: "summitpt.globeslot.io",
-    locationsCount: 4,
-    description: "Sports injury and post-op rehab pavilion requiring multi-practitioner assignment."
-  },
-  {
-    id: "REQ-304",
-    businessName: "Vanguard Dynamics",
-    category: "Technology & Software",
-    contactName: "Alicia Zhang",
-    email: "alicia@vanguarddynamics.com",
-    phone: "+1 (555) 444-2200",
-    plan: "Enterprise (₹499/mo)",
-    status: "Approved",
-    submittedAt: "1 day ago",
-    domain: "vanguarddynamics.globeslot.io",
-    locationsCount: 3,
-    description: "Enterprise IT support desks and internal onboarding workstation queues."
-  }
-];
-
-const initialAuthorizedServices = [
-  { id: "SVC-101", name: "Comprehensive Specialty Exam", category: "Hospitals", tenant: "St. Jude Memorial Hospital", duration: "60 mins", price: "₹120", status: "Active" },
-  { id: "SVC-102", name: "Diagnostic Ultrasound & Radiology", category: "Hospitals", tenant: "Metro Imaging Hospital", duration: "45 mins", price: "₹95", status: "Active" },
-  { id: "SVC-103", name: "General Clinical Consultation", category: "Clinics", tenant: "Wellness Health", duration: "30 mins", price: "₹50", status: "Active" },
-  { id: "SVC-104", name: "Post-Op Physical Therapy Session", category: "Clinics", tenant: "Summit Physical Therapy", duration: "45 mins", price: "₹85", status: "Active" },
-  { id: "SVC-105", name: "Personal Stylist & Fitting Slot", category: "Shops & Salons", tenant: "Studio North", duration: "45 mins", price: "₹40", status: "Active" },
-  { id: "SVC-106", name: "IT Helpdesk & Device Onboarding", category: "Service Desks", tenant: "Atlas Consulting", duration: "30 mins", price: "₹30", status: "Active" },
-  { id: "SVC-107", name: "Prescription Medication Therapy Review", category: "Pharmacies & Labs", tenant: "Bloom Wellness", duration: "30 mins", price: "₹20", status: "Active" },
-  { id: "SVC-108", name: "Diagnostic Blood Panel & Lab Slot", category: "Pharmacies & Labs", tenant: "Bloom Wellness", duration: "30 mins", price: "₹65", status: "Active" }
-];
-
 export default function TenantsPage() {
   const [tenants, setTenants] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [tenantLoadError, setTenantLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [planFilter, setPlanFilter] = useState("ALL");
@@ -162,7 +81,7 @@ export default function TenantsPage() {
 
   const [newTenantData, setNewTenantData] = useState({
     name: "",
-    category: "Healthcare & Medical",
+    category: "",
     contact: "",
     email: "",
     plan: "Pro",
@@ -180,14 +99,13 @@ export default function TenantsPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const isSubAdmin = location.pathname.startsWith("/admin");
-  const activeTab = location.pathname.includes("/tenant-requests")
-    ? "requests"
-    : location.pathname.includes("/services")
+  const activeTab = location.pathname.includes("/services")
     ? "services"
     : "tenants";
 
-  const [requests, setRequests] = useState(initialTenantRequests);
-  const [services, setServices] = useState(initialAuthorizedServices);
+  const [requests, setRequests] = useState([]);
+  const [services, setServices] = useState([]);
+  const [plans, setPlans] = useState([]);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [requestFilter, setRequestFilter] = useState("ALL");
   const [requestSearch, setRequestSearch] = useState("");
@@ -203,8 +121,9 @@ export default function TenantsPage() {
 
   const fetchTenants = useCallback(async () => {
     setLoading(true);
+    setTenantLoadError(false);
     try {
-      const res = await tenantService.getAll();
+      const res = await tenantService.getSuperAdminTenants();
       if (res?.data?.tenants && Array.isArray(res.data.tenants)) {
         setTenants(res.data.tenants);
       } else {
@@ -212,6 +131,7 @@ export default function TenantsPage() {
       }
     } catch {
       setTenants([]);
+      setTenantLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -221,16 +141,49 @@ export default function TenantsPage() {
     Promise.resolve().then(fetchTenants);
   }, [fetchTenants]);
 
+  useEffect(() => {
+    let cancelled = false;
+    Promise.allSettled([tenantService.getSuperAdminPlans()]).then(([plansResult]) => {
+      if (cancelled) return;
+      if (plansResult.status === "fulfilled") {
+        const rows = plansResult.value?.data?.plans || plansResult.value?.data?.data?.plans || [];
+        const activePlans = rows.filter((p) => p.isActive !== false && p.status !== "Archived");
+        setPlans(activePlans);
+        if (activePlans.length) {
+          setNewTenantData((prev) => ({ ...prev, plan: activePlans.some((p) => p.name === prev.plan) ? prev.plan : activePlans[0].name }));
+          setSelectedNewPlan((prev) => activePlans.some((p) => p.name === prev) ? prev : activePlans[0].name);
+        }
+      }
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    setServices(tenants.flatMap((tenant) => (tenant.services || []).map((service) => ({
+      id: service.id,
+      name: service.name,
+      category: tenant.category || "Other",
+      tenant: tenant.name,
+      duration: service.duration || "—",
+      price: Number.isFinite(Number(service.price)) ? Number(service.price) : null,
+      status: service.status || "Inactive",
+    }))));
+  }, [tenants]);
+
   const handleCreateTenant = async (e) => {
     e.preventDefault();
     if (!newTenantData.name.trim()) {
       showToast("Business name is required.", "error");
       return;
     }
+    if (!newTenantData.category) {
+      showToast("Select an industry / business category.", "error");
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      const res = await tenantService.create({
+      const res = await tenantService.createSuperAdminTenant({
         name: newTenantData.name.trim(),
         category: newTenantData.category,
         contact: newTenantData.contact.trim(),
@@ -243,7 +196,7 @@ export default function TenantsPage() {
       setIsAddModalOpen(false);
       setNewTenantData({
         name: "",
-        category: "Healthcare & Medical",
+        category: "",
         contact: "",
         email: "",
         plan: "Pro",
@@ -287,7 +240,7 @@ export default function TenantsPage() {
     };
 
     try {
-      const res = await tenantService.update(editingTenant.id, updatedPayload);
+      const res = await tenantService.updateSuperAdminTenant(editingTenant.id, updatedPayload);
       const updated = res?.data?.tenant || res?.data?.business || { ...editingTenant, ...updatedPayload };
 
       setTenants((prev) =>
@@ -316,7 +269,7 @@ export default function TenantsPage() {
     setIsSubmitting(true);
 
     try {
-      const res = await tenantService.update(subscriptionTenant.id, {
+      const res = await tenantService.updateSuperAdminTenant(subscriptionTenant.id, {
         plan: selectedNewPlan,
       });
       const updated = res?.data?.tenant || res?.data?.business || {
@@ -349,12 +302,28 @@ export default function TenantsPage() {
     const { type, tenant } = confirmationAction;
     setIsSubmitting(true);
 
+    if (type === "DELETE") {
+      try {
+        await tenantService.deleteSuperAdminTenant(tenant.id);
+        setTenants((prev) => prev.filter((item) => item.id !== tenant.id));
+        if (selectedTenant?.id === tenant.id) setSelectedTenant(null);
+        showToast(`Deleted tenant: ${tenant.name}`, "success");
+        await fetchTenants();
+      } catch (err) {
+        showToast(err?.response?.data?.message || "Failed to delete tenant.", "error");
+      } finally {
+        setIsSubmitting(false);
+        setConfirmationAction(null);
+      }
+      return;
+    }
+
     let targetStatus = tenant.status;
     if (type === "SUSPEND") targetStatus = "Suspended";
     if (type === "REACTIVATE" || type === "APPROVE") targetStatus = "Active";
 
     try {
-      const res = await tenantService.update(tenant.id, { status: targetStatus });
+      const res = await tenantService.updateSuperAdminTenant(tenant.id, { status: targetStatus });
       const updated = res?.data?.tenant || res?.data?.business || { ...tenant, status: targetStatus };
 
       setTenants((prev) =>
@@ -387,7 +356,7 @@ export default function TenantsPage() {
   const handleViewTenant = async (tenant) => {
     setSelectedTenant(tenant);
     try {
-      const res = await tenantService.getById(tenant.id);
+      const res = await tenantService.getSuperAdminTenantById(tenant.id);
       if (res?.data?.tenant) {
         setSelectedTenant(res.data.tenant);
       }
@@ -423,36 +392,38 @@ export default function TenantsPage() {
   };
 
 
-  const handleApproveRequest = (reqId) => {
-    setRequests((prev) =>
-      prev.map((r) => (r.id === reqId ? { ...r, status: "Approved" } : r))
-    );
-    if (selectedRequest?.id === reqId) {
-      setSelectedRequest((prev) => (prev ? { ...prev, status: "Approved" } : null));
+  const handleApproveRequest = async (reqId) => {
+    try {
+      await tenantService.approveRequest(reqId);
+      setRequests((prev) => prev.map((r) => r.id === reqId ? { ...r, status: "Approved" } : r));
+      if (selectedRequest?.id === reqId) setSelectedRequest((prev) => prev ? { ...prev, status: "Approved" } : null);
+      showToast("Tenant request approved.", "success");
+      fetchTenants();
+    } catch (err) {
+      showToast(err?.response?.data?.error?.message || "Failed to approve tenant request.", "error");
     }
-    showToast("Tenant request approved and workspace environment provisioned.", "success");
   };
 
-  const handleDeclineRequest = (reqId) => {
-    setRequests((prev) =>
-      prev.map((r) => (r.id === reqId ? { ...r, status: "Declined" } : r))
-    );
-    if (selectedRequest?.id === reqId) {
-      setSelectedRequest((prev) => (prev ? { ...prev, status: "Declined" } : null));
+  const handleDeclineRequest = async (reqId) => {
+    try {
+      await tenantService.rejectRequest(reqId, { reason: "Declined by Super Admin" });
+      setRequests((prev) => prev.map((r) => r.id === reqId ? { ...r, status: "Declined" } : r));
+      if (selectedRequest?.id === reqId) setSelectedRequest((prev) => prev ? { ...prev, status: "Declined" } : null);
+      showToast("Tenant request declined.", "info");
+    } catch (err) {
+      showToast(err?.response?.data?.error?.message || "Failed to decline tenant request.", "error");
     }
-    showToast("Tenant registration request declined.", "info");
   };
 
-  const handleToggleServiceStatus = (svcId) => {
-    setServices((prev) =>
-      prev.map((s) => {
-        if (s.id !== svcId) return s;
-        const next = s.status === "Active" ? "Paused" : "Active";
-        return { ...s, status: next };
-      })
-    );
-    showToast("Service availability status updated.", "success");
-  };
+  const planOptions = plans.map((plan) => ({ value: plan.name, label: `${plan.name} (${formatCurrency(plan.monthlyPrice)}/mo)` }));
+  const planFilterOptions = [
+    { value: "ALL", label: "All Plans" },
+    ...plans.map((plan) => ({ value: plan.name.toUpperCase(), label: plan.name })),
+  ];
+  const serviceCategoryOptions = [
+    { value: "ALL", label: "All Categories" },
+    ...Array.from(new Set(services.map((service) => service.category))).map((category) => ({ value: category, label: category })),
+  ];
 
   const handleResetFilters = () => {
     setSearchQuery("");
@@ -488,15 +459,18 @@ export default function TenantsPage() {
         planFilter === "ALL" ||
         tenant.plan.toUpperCase() === planFilter.toUpperCase();
 
-      const matchesDate =
-        dateFilter === "ALL" ||
-        (dateFilter === "THIS_MONTH" &&
-          tenant.registrationDate.startsWith("Oct")) ||
-        (dateFilter === "LAST_MONTH" &&
-          tenant.registrationDate.startsWith("Sep")) ||
-        (dateFilter === "OLDER" &&
-          !tenant.registrationDate.startsWith("Oct") &&
-          !tenant.registrationDate.startsWith("Sep"));
+      const createdDate = new Date(tenant.createdAt || tenant.registrationDate);
+      const validCreatedDate = !Number.isNaN(createdDate.getTime());
+      const now = new Date();
+      const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const matchesDate = dateFilter === "ALL" || (
+        validCreatedDate && (
+          (dateFilter === "THIS_MONTH" && createdDate >= thisMonthStart) ||
+          (dateFilter === "LAST_MONTH" && createdDate >= lastMonthStart && createdDate < thisMonthStart) ||
+          (dateFilter === "OLDER" && createdDate < lastMonthStart)
+        )
+      );
 
       return matchesSearch && matchesStatus && matchesPlan && matchesDate;
     });
@@ -512,7 +486,7 @@ export default function TenantsPage() {
     {
       label: "Total Tenants",
       value: summary.total.toString(),
-      trend: "+12% vs last month",
+      trend: summary.total === 0 ? "Ready for your first tenant" : "Registered businesses",
       trendType: "positive",
       icon: Building2,
       iconBg: "bg-blue-50 text-blue-600",
@@ -520,7 +494,7 @@ export default function TenantsPage() {
     {
       label: "Active Tenants",
       value: summary.active.toString(),
-      trend: `${((summary.active / (summary.total || 1)) * 100).toFixed(0)}% operational`,
+      trend: summary.total ? `${((summary.active / summary.total) * 100).toFixed(0)}% operational` : "No active tenants",
       trendType: "positive",
       icon: CheckCircle2,
       iconBg: "bg-emerald-50 text-emerald-600",
@@ -528,7 +502,7 @@ export default function TenantsPage() {
     {
       label: "Pending Tenants",
       value: summary.pending.toString(),
-      trend: "Requires review",
+      trend: summary.pending ? "Requires review" : "No pending reviews",
       trendType: "warning",
       icon: Clock,
       iconBg: "bg-amber-50 text-amber-600",
@@ -536,7 +510,7 @@ export default function TenantsPage() {
     {
       label: "Suspended Tenants",
       value: summary.suspended.toString(),
-      trend: "Policy or billing holds",
+      trend: summary.suspended ? "Policy or billing holds" : "No suspended tenants",
       trendType: "danger",
       icon: AlertCircle,
       iconBg: "bg-rose-50 text-rose-600",
@@ -575,7 +549,7 @@ export default function TenantsPage() {
             <div className="flex items-start gap-3.5">
               <div
                 className={`p-3 rounded-xl shrink-0 ${
-                  confirmationAction.type === "SUSPEND"
+                  confirmationAction.type === "SUSPEND" || confirmationAction.type === "DELETE"
                     ? "bg-rose-50 text-rose-600"
                     : "bg-blue-50 text-blue-600"
                 }`}
@@ -590,6 +564,7 @@ export default function TenantsPage() {
                     "Reactivate Tenant Account"}
                   {confirmationAction.type === "APPROVE" &&
                     "Approve Tenant Registration"}
+                  {confirmationAction.type === "DELETE" && "Delete Tenant"}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                   {confirmationAction.type === "SUSPEND" && (
@@ -617,6 +592,12 @@ export default function TenantsPage() {
                       <strong>{confirmationAction.tenant.plan}</strong> tier.
                     </>
                   )}
+                  {confirmationAction.type === "DELETE" && (
+                    <>
+                      Delete <strong>{confirmationAction.tenant.name}</strong> (
+                      {confirmationAction.tenant.id})? This permanently removes the tenant workspace and its tenant data.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -635,7 +616,7 @@ export default function TenantsPage() {
                 disabled={isSubmitting}
                 onClick={handleExecuteConfirmation}
                 className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50 ${
-                  confirmationAction.type === "SUSPEND"
+                  confirmationAction.type === "SUSPEND" || confirmationAction.type === "DELETE"
                     ? "bg-rose-600 hover:bg-rose-700"
                     : confirmationAction.type === "APPROVE"
                       ? "bg-emerald-600 hover:bg-emerald-700"
@@ -651,6 +632,7 @@ export default function TenantsPage() {
                   {confirmationAction.type === "REACTIVATE" &&
                     "Confirm Reactivation"}
                   {confirmationAction.type === "APPROVE" && "Approve Tenant"}
+                  {confirmationAction.type === "DELETE" && "Delete Tenant"}
                 </span>
               </button>
             </div>
@@ -683,9 +665,9 @@ export default function TenantsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateTenant} className="space-y-3.5 text-xs">
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">
+            <form onSubmit={handleCreateTenant} className="space-y-4 text-xs">
+              <div className="space-y-1.5">
+                <label className="block font-semibold text-slate-700 leading-5">
                   Business / Organization Name
                 </label>
                 <input
@@ -696,12 +678,12 @@ export default function TenantsPage() {
                   onChange={(e) =>
                     setNewTenantData({ ...newTenantData, name: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">
+              <div className="space-y-1.5">
+                <label className="block font-semibold text-slate-700 leading-5">
                   Industry / Business Category
                 </label>
                 <ThemedSelect
@@ -710,14 +692,15 @@ export default function TenantsPage() {
                     setNewTenantData({ ...newTenantData, category: val })
                   }
                   options={CATEGORY_OPTIONS}
+                  placeholder="Select industry / business category"
                   buttonClassName="w-full justify-between h-10 px-3"
                   menuClassName="w-full max-h-56 overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">
+                <div className="space-y-1.5">
+                  <label className="block font-semibold text-slate-700 leading-5">
                     Primary Contact
                   </label>
                   <input
@@ -730,11 +713,11 @@ export default function TenantsPage() {
                         contact: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
                   />
                 </div>
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">
+                <div className="space-y-1.5">
+                  <label className="block font-semibold text-slate-700 leading-5">
                     Contact Email
                   </label>
                   <input
@@ -747,14 +730,14 @@ export default function TenantsPage() {
                         email: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">
+                <div className="space-y-1.5">
+                  <label className="block font-semibold text-slate-700 leading-5">
                     Subscription Tier
                   </label>
                   <ThemedSelect
@@ -762,13 +745,13 @@ export default function TenantsPage() {
                     onChange={(val) =>
                       setNewTenantData({ ...newTenantData, plan: val })
                     }
-                    options={MODAL_PLAN_OPTIONS}
+                    options={planOptions}
                     buttonClassName="w-full justify-between h-10 px-3"
                     menuClassName="w-full"
                   />
                 </div>
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">
+                <div className="space-y-1.5">
+                  <label className="block font-semibold text-slate-700 leading-5">
                     Initial Status
                   </label>
                   <ThemedSelect
@@ -788,14 +771,14 @@ export default function TenantsPage() {
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
+                  className="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting && (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -833,9 +816,9 @@ export default function TenantsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveEdit} className="space-y-3.5 text-xs">
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">
+            <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
+              <div className="space-y-1.5">
+                <label className="block font-semibold text-slate-700 leading-5">
                   Business Name
                 </label>
                 <input
@@ -845,13 +828,13 @@ export default function TenantsPage() {
                   onChange={(e) =>
                     setEditFormData({ ...editFormData, name: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">
-                  Industry / Category
+              <div className="space-y-1.5">
+                <label className="block font-semibold text-slate-700 leading-5">
+                  Industry / Business Category
                 </label>
                 <ThemedSelect
                   value={editFormData.category}
@@ -859,13 +842,14 @@ export default function TenantsPage() {
                     setEditFormData({ ...editFormData, category: val })
                   }
                   options={CATEGORY_OPTIONS}
+                  placeholder="Select industry / business category"
                   buttonClassName="w-full justify-between h-10 px-3"
                   menuClassName="w-full max-h-56 overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">
+              <div className="space-y-1.5">
+                <label className="block font-semibold text-slate-700 leading-5">
                   Primary Contact Person
                 </label>
                 <input
@@ -877,12 +861,12 @@ export default function TenantsPage() {
                       contact: e.target.value,
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">
+              <div className="space-y-1.5">
+                <label className="block font-semibold text-slate-700 leading-5">
                   Contact Email
                 </label>
                 <input
@@ -891,7 +875,7 @@ export default function TenantsPage() {
                   onChange={(e) =>
                     setEditFormData({ ...editFormData, email: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900"
                 />
               </div>
 
@@ -900,14 +884,14 @@ export default function TenantsPage() {
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => setEditingTenant(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
+                  className="h-10 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting && (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -946,61 +930,21 @@ export default function TenantsPage() {
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <div
-                onClick={() => setSelectedNewPlan("Starter")}
-                className={`p-3 rounded-xl border cursor-pointer transition-all ${
-                  selectedNewPlan === "Starter"
-                    ? "border-blue-600 bg-blue-50/50 shadow-2xs"
-                    : "border-slate-200 hover:border-slate-300"
-                }`}
-              >
-                <div className="flex items-center justify-between font-semibold">
-                  <span className="text-slate-900 text-sm">Starter Plan</span>
-                  <span className="text-slate-700 font-bold">₹49 / month</span>
-                </div>
-                <p className="text-slate-500 text-[11px] mt-1">
-                  Up to 10 staff seats, shared compute namespace, and daily
-                  database snapshots.
-                </p>
-              </div>
-
-              <div
-                onClick={() => setSelectedNewPlan("Pro")}
-                className={`p-3 rounded-xl border cursor-pointer transition-all ${
-                  selectedNewPlan === "Pro"
-                    ? "border-blue-600 bg-blue-50/50 shadow-2xs"
-                    : "border-slate-200 hover:border-slate-300"
-                }`}
-              >
-                <div className="flex items-center justify-between font-semibold">
-                  <span className="text-slate-900 text-sm">Pro Plan</span>
-                  <span className="text-slate-700 font-bold">₹149 / month</span>
-                </div>
-                <p className="text-slate-500 text-[11px] mt-1">
-                  Up to 35 staff seats, custom domain, automated SMS/email
-                  reminders, and team roster telemetry.
-                </p>
-              </div>
-
-              <div
-                onClick={() => setSelectedNewPlan("Enterprise")}
-                className={`p-3 rounded-xl border cursor-pointer transition-all ${
-                  selectedNewPlan === "Enterprise"
-                    ? "border-blue-600 bg-blue-50/50 shadow-2xs"
-                    : "border-slate-200 hover:border-slate-300"
-                }`}
-              >
-                <div className="flex items-center justify-between font-semibold">
-                  <span className="text-slate-900 text-sm">
-                    Enterprise Plan
-                  </span>
-                  <span className="text-slate-700 font-bold">₹499 / month</span>
-                </div>
-                <p className="text-slate-500 text-[11px] mt-1">
-                  Unlimited staff seats, dedicated database shard, webhook API
-                  endpoints, and priority 99.99% SLA.
-                </p>
-              </div>
+              {plans.map((plan) => (
+                <button
+                  key={plan.id}
+                  type="button"
+                  onClick={() => setSelectedNewPlan(plan.name)}
+                  className={`w-full text-left p-3 rounded-xl border cursor-pointer transition-all ${selectedNewPlan === plan.name ? "border-blue-600 bg-blue-50/50 shadow-2xs" : "border-slate-200 hover:border-slate-300"}`}
+                >
+                  <div className="flex items-center justify-between font-semibold">
+                    <span className="text-slate-900 text-sm">{plan.name}</span>
+                    <span className="text-slate-700 font-bold">{formatCurrency(plan.monthlyPrice)} / month</span>
+                  </div>
+                  <p className="text-slate-500 text-[11px] mt-1">{plan.description || `${plan.seats || "Plan"} · ${plan.branchLimit || "—"} branches`}</p>
+                </button>
+              ))}
+              {!plans.length && <p className="text-sm text-slate-500">Subscription plans are unavailable.</p>}
             </div>
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2 text-xs">
@@ -1194,22 +1138,6 @@ export default function TenantsPage() {
             }`}
           >
             Assigned Tenants ({tenants.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("/admin/tenant-requests")}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === "requests"
-                ? "bg-brand-700 text-white shadow-xs"
-                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            <span>Tenant Requests</span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-              activeTab === "requests" ? "bg-white/20 text-white" : "bg-amber-100 text-amber-800"
-            }`}>
-              {requests.filter((r) => r.status === "Pending Review").length}
-            </span>
           </button>
           <button
             type="button"
@@ -1465,13 +1393,17 @@ export default function TenantsPage() {
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Average Price</span>
-              <div className="text-2xl font-bold text-blue-600 mt-2">₹64.00</div>
+              <div className="text-2xl font-bold text-blue-600 mt-2">
+                {services.length
+                  ? formatCurrency(services.reduce((sum, service) => sum + (service.price || 0), 0) / services.length)
+                  : "—"}
+              </div>
               <span className="text-xs text-slate-400 mt-1 inline-block">Across all categories</span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Categories Covered</span>
-              <div className="text-2xl font-bold text-purple-600 mt-2">5 Sectors</div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">Hospitals, Clinics, Desks & more</span>
+              <div className="text-2xl font-bold text-purple-600 mt-2">{new Set(services.map((service) => service.category)).size}</div>
+              <span className="text-xs text-slate-400 mt-1 inline-block">Categories represented in tenant catalogs</span>
             </div>
           </div>
 
@@ -1491,14 +1423,7 @@ export default function TenantsPage() {
               <ThemedSelect
                 value={serviceCategoryFilter}
                 onChange={(val) => setServiceCategoryFilter(val)}
-                options={[
-                  { value: "ALL", label: "All Categories" },
-                  { value: "Hospitals", label: "Hospitals" },
-                  { value: "Clinics", label: "Clinics" },
-                  { value: "Shops & Salons", label: "Shops & Salons" },
-                  { value: "Service Desks", label: "Service Desks" },
-                  { value: "Pharmacies & Labs", label: "Pharmacies & Labs" },
-                ]}
+                options={serviceCategoryOptions}
               />
             </div>
 
@@ -1512,7 +1437,7 @@ export default function TenantsPage() {
                     <th className="px-4 py-3">Duration</th>
                     <th className="px-4 py-3">Pricing</th>
                     <th className="px-4 py-3 text-center">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3 text-right">Management</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1542,7 +1467,7 @@ export default function TenantsPage() {
                         </td>
                         <td className="px-4 py-3 text-slate-800 font-medium">{svc.tenant}</td>
                         <td className="px-4 py-3 text-slate-500">{svc.duration}</td>
-                        <td className="px-4 py-3 font-bold text-slate-900">{svc.price}</td>
+                        <td className="px-4 py-3 font-bold text-slate-900">{svc.price === null ? "—" : formatCurrency(svc.price)}</td>
                         <td className="px-4 py-3 text-center">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             svc.status === "Active"
@@ -1552,19 +1477,7 @@ export default function TenantsPage() {
                             {svc.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleServiceStatus(svc.id)}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                              svc.status === "Active"
-                                ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                                : "bg-emerald-600 text-white hover:bg-emerald-700"
-                            }`}
-                          >
-                            {svc.status === "Active" ? "Pause Service" : "Activate"}
-                          </button>
-                        </td>
+                        <td className="px-4 py-3 text-right text-xs text-slate-400">Tenant managed</td>
                       </tr>
                     ))}
                 </tbody>
@@ -1685,7 +1598,7 @@ export default function TenantsPage() {
                   setPlanFilter(val);
                   setCurrentPage(1);
                 }}
-                options={PLAN_FILTER_OPTIONS}
+                options={planFilterOptions}
               />
 
               <ThemedSelect
@@ -1753,13 +1666,25 @@ export default function TenantsPage() {
                           <SearchX className="w-6 h-6" />
                         </div>
                         <h4 className="text-sm font-bold text-slate-900">
-                          No tenants found
+                          {tenantLoadError ? "Tenant directory unavailable" : tenants.length === 0 ? "Your tenant directory is clear" : "No tenants found"}
                         </h4>
                         <p className="text-xs text-slate-500 mt-1 text-center">
-                          {tenants.length === 0
-                            ? "No tenant organizations are currently registered in the database."
-                            : "No organizations match your current search query or applied filters."}
+                          {tenantLoadError
+                            ? "Could not load tenant records. Refresh to try again."
+                            : tenants.length === 0
+                              ? "No tenant records are registered. Create a tenant to get started."
+                              : "No organizations match your current search query or applied filters."}
                         </p>
+                        {tenants.length === 0 && !tenantLoadError && (
+                          <button
+                            type="button"
+                            onClick={() => setIsAddModalOpen(true)}
+                            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            Create your first tenant
+                          </button>
+                        )}
                         {tenants.length > 0 && (
                           <button
                             onClick={handleResetFilters}
@@ -1968,6 +1893,19 @@ export default function TenantsPage() {
                                     <span>Reactivate</span>
                                   </button>
                                 )}
+
+                                <div className="my-1 border-t border-slate-100" />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionId(null);
+                                    setConfirmationAction({ type: "DELETE", tenant });
+                                  }}
+                                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 transition-colors font-medium cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                                  <span>Delete Tenant</span>
+                                </button>
                               </div>
                             </>
                           )}

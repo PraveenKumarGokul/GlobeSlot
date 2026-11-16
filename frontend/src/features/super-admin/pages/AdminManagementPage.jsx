@@ -31,7 +31,6 @@ import {
 const AVAILABLE_PERMISSIONS = [
   { id: "perm_dashboard", label: "Dashboard", desc: "Access platform KPI metrics and real-time dashboard" },
   { id: "perm_tenants", label: "Tenant Management", desc: "View, onboard, update and oversee tenant organizations" },
-  { id: "perm_requests", label: "Tenant Requests", desc: "Review, approve and reject pending tenant applications" },
   { id: "perm_users", label: "User Management", desc: "Manage platform users, customer identities and credentials" },
   { id: "perm_roles", label: "Roles & Permissions", desc: "Review assigned roles, authority levels and permission policies" },
   { id: "perm_appointments", label: "Appointment Monitoring", desc: "Monitor multi-tenant client bookings and session telemetry" },

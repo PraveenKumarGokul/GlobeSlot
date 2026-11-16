@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect } from "react";
-import { useLocation } from "react-router-dom";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import {
   Building2,
@@ -89,10 +88,6 @@ const REQUEST_DATE_OPTIONS = [
 
 export default function AdminTenantsPage() {
   const { user } = useAuth();
-  const location = useLocation();
-
-  const isRequestsRoute = location.pathname.includes("/tenant-requests");
-  const activeTab = isRequestsRoute ? "requests" : "tenants";
 
   const userRole = (user?.role || "").toUpperCase();
   const userPermissions = Array.isArray(user?.permissions)
@@ -195,25 +190,8 @@ export default function AdminTenantsPage() {
     }
   };
 
-  const fetchTenantRequests = async () => {
-    setRequestsLoading(true);
-    try {
-      const res = await tenantService.getRequests();
-      if (res?.data?.requests && Array.isArray(res.data.requests)) {
-        setRequests(res.data.requests);
-      } else {
-        setRequests([]);
-      }
-    } catch {
-      void 0;
-    } finally {
-      setRequestsLoading(false);
-    }
-  };
-
   useEffect(() => {
     fetchTenants();
-    fetchTenantRequests();
   }, []);
 
   const summary = useMemo(() => {
@@ -670,13 +648,13 @@ export default function AdminTenantsPage() {
     link.href = url;
     link.setAttribute(
       "download",
-      "tenant-requests-" + new Date().toISOString().split("T")[0] + ".csv",
+      "tenant-directory-" + new Date().toISOString().split("T")[0] + ".csv",
     );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    showToast("Exported tenant requests list as CSV", "info");
+    showToast("Exported tenant directory as CSV", "info");
   };
 
   const summaryCards = [
@@ -1767,37 +1745,31 @@ export default function AdminTenantsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            {activeTab === "requests" ? "Tenant Requests" : "Tenant Management"}
+            Tenant Management
           </h2>
           <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-            {activeTab === "requests"
-              ? "Review incoming business tenant onboarding requests, verify applicant credentials, and process approvals."
-              : "Monitor and manage organizations assigned to your administrative authority across all business categories."}
+            Monitor and manage organizations assigned to your administrative authority across all business categories.
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={
-              activeTab === "requests" ? fetchTenantRequests : fetchTenants
-            }
-            disabled={activeTab === "requests" ? requestsLoading : loading}
+            onClick={fetchTenants}
+            disabled={loading}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
             title="Refresh from platform backend"
           >
             <RefreshCw
               className={
                 "w-3.5 h-3.5 " +
-                ((activeTab === "requests" ? requestsLoading : loading)
-                  ? "animate-spin"
-                  : "")
+                (loading ? "animate-spin" : "")
               }
             />
             <span>Refresh</span>
           </button>
 
-          {activeTab === "tenants" && canCreateTenant && (
+          {canCreateTenant && (
             <button
               type="button"
               onClick={() => setIsAddModalOpen(true)}
@@ -1810,7 +1782,7 @@ export default function AdminTenantsPage() {
         </div>
       </div>
 
-      {activeTab === "requests" ? (
+      {false ? (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             {requestSummaryCards.map((card, idx) => {
@@ -1951,7 +1923,7 @@ export default function AdminTenantsPage() {
                           colSpan={7}
                           className="py-12 text-center text-slate-400 text-xs"
                         >
-                          No tenant requests match the specified criteria.
+                          No tenants match the specified criteria.
                         </td>
                       </tr>
                     ) : (

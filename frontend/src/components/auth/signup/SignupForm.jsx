@@ -58,10 +58,6 @@ export default function SignupForm() {
         form.password,
         form.role
       )
-      if (result?.verificationPending) {
-        setSuccessMsg(`A verification email was sent to ${result.email}. Verify the address, then sign in to open your tenant workspace.`)
-        return
-      }
       navigate('/dashboard')
     } catch (err) {
       setErrorMsg(getErrorMessage(err))

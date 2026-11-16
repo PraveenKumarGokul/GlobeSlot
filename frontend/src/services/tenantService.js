@@ -2,6 +2,14 @@ import api from './api.js'
 
 export const tenantService = {
   getAll: (params) => api.get('/tenants', { params }),
+  getSuperAdminTenants: (params) => api.get('/super-admin/tenants', {
+    params,
+    headers: { 'Cache-Control': 'no-cache' },
+  }),
+  getSuperAdminTenantById: (id) => api.get(`/super-admin/tenants/${id}`),
+  createSuperAdminTenant: (data) => api.post('/super-admin/tenants', data),
+  updateSuperAdminTenant: (id, data) => api.put(`/super-admin/tenants/${id}`, data),
+  deleteSuperAdminTenant: (id) => api.delete(`/super-admin/tenants/${id}`),
   getById: (id) => api.get(`/tenants/${id}`),
   getCurrent: () => api.get('/tenant'),
   updateCurrent: (data) => api.put('/tenant', data),
@@ -11,10 +19,6 @@ export const tenantService = {
   markNotificationsRead: () => api.put('/notifications/read'),
   create: (data) => api.post('/tenants', data),
   update: (id, data) => api.put(`/tenants/${id}`, data),
-  getRequests: (params) => api.get('/tenant-requests', { params }),
-  getRequestById: (id) => api.get(`/tenant-requests/${id}`),
-  approveRequest: (id) => api.post(`/tenant-requests/${id}/approve`),
-  rejectRequest: (id, data) => api.post(`/tenant-requests/${id}/reject`, data),
   getSuperAdminDashboard: (params) => api.get('/super-admin/dashboard', { params }),
   updateDashboardTenantStatus: (id, status) => api.patch(`/super-admin/dashboard/tenants/${id}/status`, { status }),
   approveDashboardTenant: (id) => api.post(`/super-admin/dashboard/tenants/${id}/approve`),

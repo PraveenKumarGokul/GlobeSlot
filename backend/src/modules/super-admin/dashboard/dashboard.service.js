@@ -431,6 +431,13 @@ async function updateTenantStatus(id, newStatus, user) {
     },
   });
 
+  if (targetStatus === "ACTIVE") {
+    await prisma.businessMember.updateMany({
+      where: { businessId: id, role: "OWNER" },
+      data: { status: "ACTIVE", joinedAt: new Date() },
+    });
+  }
+
   try {
     await prisma.tenantActivity.create({
       data: {
@@ -460,6 +467,11 @@ async function approveTenantRequest(id, user) {
     data: {
       status: "ACTIVE",
     },
+  });
+
+  await prisma.businessMember.updateMany({
+    where: { businessId: id, role: "OWNER" },
+    data: { status: "ACTIVE", joinedAt: new Date() },
   });
 
   try {
