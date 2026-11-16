@@ -678,6 +678,49 @@
   color: #F6BED2 !important;
 }
 
+/* Staff dashboard page: slate utilities (including opacity variants such as
+   bg-slate-50/80) are not remapped by the generic .dark rules, so retune its
+   surfaces and typography to the shared Dark Rose theme here. Status tints on
+   emerald/amber/rose badges stay handled by the global rules. */
+[data-theme="dark"] .staff-dashboard :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
+  background-color: #1F1219 !important;
+}
+
+[data-theme="dark"] .staff-dashboard :is([class~="bg-slate-50/50"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
+  background-color: #2B1922 !important;
+}
+
+[data-theme="dark"] .staff-dashboard :is([class~="text-slate-900"], [class~="text-slate-800"], [class~="text-slate-700"]) {
+  color: #F0DCE6 !important;
+}
+
+[data-theme="dark"] .staff-dashboard :is([class~="text-slate-600"], [class~="text-slate-500"]) {
+  color: #D2AFC1 !important;
+}
+
+[data-theme="dark"] .staff-dashboard :is([class~="text-slate-400"], [class~="text-slate-300"]) {
+  color: #A98296 !important;
+}
+
+[data-theme="dark"] .staff-dashboard :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/60"], [class~="border-slate-200/70"], [class~="border-slate-200/80"], [class~="border-slate-200/90"], [class~="border-slate-300"]) {
+  border-color: #472B39 !important;
+}
+
+[data-theme="dark"] .staff-dashboard [class~="hover:bg-slate-50"]:hover,
+[data-theme="dark"] .staff-dashboard [class~="hover:bg-slate-50/50"]:hover,
+[data-theme="dark"] .staff-dashboard [class~="hover:bg-slate-50/70"]:hover,
+[data-theme="dark"] .staff-dashboard [class~="hover:bg-slate-100"]:hover {
+  background-color: #36202C !important;
+}
+
+[data-theme="dark"] .staff-dashboard :is([class~="hover:text-slate-900"], [class~="hover:text-slate-800"]):hover {
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .staff-dashboard :is([class~="hover:text-slate-700"], [class~="hover:text-slate-600"]):hover {
+  color: #F0DCE6 !important;
+}
+
 @layer base {
   *,
   ::before,

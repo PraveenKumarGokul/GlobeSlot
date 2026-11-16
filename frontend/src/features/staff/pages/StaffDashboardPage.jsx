@@ -1459,7 +1459,7 @@ export default function StaffDashboardPage() {
   }
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="staff-dashboard space-y-6 sm:space-y-8">
       <div className="dashboard-welcome-banner bg-brand-700 text-white rounded-2xl p-5 sm:p-6 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
