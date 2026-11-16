@@ -39,6 +39,7 @@ import {
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
+import CountryCodeSelect from '../../../components/common/CountryCodeSelect.jsx'
 import authService, { addressService, settingsService, ticketService } from '../../../services/authService.js'
 import {
   updatePassword,
@@ -2308,18 +2309,25 @@ export default function ProfilePage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
-                  <input
-                    type="tel"
-                    required
-                    disabled={isSubmittingAddress}
-                    placeholder="e.g. +91 98765 43210"
-                    value={addrPhone}
-                    onChange={(e) => {
-                      setAddrPhone(e.target.value)
-                      if (addressFormError) setAddressFormError('')
-                    }}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-slate-50/50 focus:bg-white transition disabled:opacity-60"
-                  />
+                  <div className="flex items-stretch gap-2">
+                    <CountryCodeSelect
+                      value={addrPhone}
+                      onChange={setAddrPhone}
+                      className="w-24"
+                    />
+                    <input
+                      type="tel"
+                      required
+                      disabled={isSubmittingAddress}
+                      placeholder="e.g. 98765 43210"
+                      value={addrPhone}
+                      onChange={(e) => {
+                        setAddrPhone(e.target.value)
+                        if (addressFormError) setAddressFormError('')
+                      }}
+                      className="w-full min-w-0 flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 bg-slate-50/50 focus:bg-white transition disabled:opacity-60"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -2510,13 +2518,20 @@ export default function ProfilePage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Contact Phone</label>
-                <input
-                  type="text"
-                  value={editPhone}
-                  onChange={(e) => setEditPhone(e.target.value)}
-                  placeholder="Optional"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500"
-                />
+                <div className="flex items-stretch gap-2">
+                  <CountryCodeSelect
+                    value={editPhone}
+                    onChange={setEditPhone}
+                    className="w-24"
+                  />
+                  <input
+                    type="text"
+                    value={editPhone}
+                    onChange={(e) => setEditPhone(e.target.value)}
+                    placeholder="Optional"
+                    className="w-full min-w-0 flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500"
+                  />
+                </div>
               </div>
             </div>
             <div className="mt-6 flex justify-end gap-2.5">

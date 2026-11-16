@@ -1028,7 +1028,7 @@ export default function AdminAnnouncementsPage() {
       </div>
 
       {showCreateModal && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
+        <div className="modal-backdrop-active admin-announcements-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 space-y-4 my-8 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -1281,7 +1281,7 @@ export default function AdminAnnouncementsPage() {
       )}
 
       {previewAnnouncement && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
+        <div className="modal-backdrop-active admin-announcements-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full p-6 space-y-4 my-8 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
@@ -1417,22 +1417,27 @@ export default function AdminAnnouncementsPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+            <div className="flex items-center pt-3 border-t border-slate-100">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => handleToggleArchive(previewAnnouncement.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                  className={
+                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer " +
+                    (previewAnnouncement.status === "Archived"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                      : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100")
+                  }
                 >
                   {previewAnnouncement.status === "Archived" ? (
-                    <ArchiveRestore className="w-3.5 h-3.5 text-emerald-600" />
+                    <ArchiveRestore className="w-3.5 h-3.5" />
                   ) : (
-                    <Archive className="w-3.5 h-3.5 text-slate-400" />
+                    <Archive className="w-3.5 h-3.5" />
                   )}
                   <span>
                     {previewAnnouncement.status === "Archived"
                       ? "Restore to Active"
-                      : "Archive Announcement"}
+                      : "Archive"}
                   </span>
                 </button>
                 <button
@@ -1442,7 +1447,7 @@ export default function AdminAnnouncementsPage() {
                     setPreviewAnnouncement(null);
                     handleOpenEditModal(toEdit);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-indigo-700 hover:bg-indigo-50 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold cursor-pointer"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                   <span>Edit</span>
@@ -1459,21 +1464,13 @@ export default function AdminAnnouncementsPage() {
                   </button>
                 )}
               </div>
-
-              <button
-                type="button"
-                onClick={() => setPreviewAnnouncement(null)}
-                className="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold cursor-pointer"
-              >
-                Close Preview
-              </button>
             </div>
           </div>
         </div>
       )}
 
       {deleteTargetId && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in">
+        <div className="modal-backdrop-active admin-announcements-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-5 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">

@@ -2276,9 +2276,6 @@ export default function AdminTenantsPage() {
                         Business Name
                       </th>
                       <th className="px-4 py-3.5 whitespace-nowrap">
-                        Owner Name
-                      </th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">
                         Business Category
                       </th>
                       <th className="px-4 py-3.5 whitespace-nowrap">
@@ -2293,9 +2290,6 @@ export default function AdminTenantsPage() {
                       <th className="px-4 py-3.5 text-center whitespace-nowrap">
                         Account Status
                       </th>
-                      <th className="px-4 py-3.5 text-right whitespace-nowrap">
-                        Actions
-                      </th>
                     </tr>
                   </thead>
 
@@ -2303,7 +2297,7 @@ export default function AdminTenantsPage() {
                     {loading ? (
                       <tr>
                         <td
-                          colSpan={9}
+                          colSpan={7}
                           className="py-16 text-center text-slate-400"
                         >
                           <div className="flex flex-col items-center justify-center gap-2">
@@ -2317,7 +2311,7 @@ export default function AdminTenantsPage() {
                     ) : paginatedTenants.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={9}
+                          colSpan={7}
                           className="py-16 text-center text-slate-400"
                         >
                           <div className="flex flex-col items-center justify-center gap-2">
@@ -2347,9 +2341,6 @@ export default function AdminTenantsPage() {
                                   .toLowerCase()
                                   .replace(/[^a-z0-9]/g, "") + ".globeslot.io"}
                             </div>
-                          </td>
-                          <td className="px-4 py-3.5 font-medium text-slate-800 whitespace-nowrap">
-                            {tenant.ownerName || "Unassigned"}
                           </td>
                           <td className="px-4 py-3.5 whitespace-nowrap">
                             <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">

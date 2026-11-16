@@ -641,7 +641,7 @@ export default function BillingInvoicesPage() {
                   type="button"
                   disabled={sendingReceiptId === (selectedInvoice.id || selectedInvoice.uuid)}
                   onClick={() => handleSendReceipt(selectedInvoice)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-semibold cursor-pointer transition-colors disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer transition-colors shadow-2xs disabled:opacity-60"
                 >
                   {sendingReceiptId === (selectedInvoice.id || selectedInvoice.uuid) ? (
                     <>
@@ -659,22 +659,29 @@ export default function BillingInvoicesPage() {
                   type="button"
                   disabled={downloadingId === (selectedInvoice.id || selectedInvoice.uuid)}
                   onClick={() => handleDownloadInvoice(selectedInvoice)}
-                  className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer transition-colors disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-semibold cursor-pointer transition-colors disabled:opacity-60"
                   title="Download Statement"
                 >
                   {downloadingId === (selectedInvoice.id || selectedInvoice.uuid) ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Downloading...</span>
+                    </>
                   ) : (
-                    <Download className="w-4 h-4" />
+                    <>
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download</span>
+                    </>
                   )}
                 </button>
                 <button
                   type="button"
                   onClick={handlePrintInvoice}
-                  className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold cursor-pointer transition-colors"
                   title="Print Invoice"
                 >
-                  <Printer className="w-4 h-4" />
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print</span>
                 </button>
               </div>
             </div>

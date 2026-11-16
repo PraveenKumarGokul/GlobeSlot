@@ -23,6 +23,9 @@ import {
   Tag,
   ArrowUpRight,
   RefreshCw,
+  Play,
+  RotateCcw,
+  XCircle,
 } from "lucide-react";
 import tenantService from "../../../services/tenantService.js";
 import { emitAdminActivityNotification } from "../../../utils/adminActivityNotifications.js";
@@ -531,7 +534,7 @@ export default function AdminSupportPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="admin-support space-y-6">
       {toastMessage && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 text-white shadow-xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">
           {toastType === "error" ? (
@@ -1054,9 +1057,10 @@ export default function AdminSupportPage() {
                       onClick={() =>
                         handleUpdateTicketStatus(selectedTicket.realId || selectedTicket.id, "In Progress")
                       }
-                      className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold cursor-pointer disabled:opacity-50"
                     >
-                      Mark In Progress
+                      <Play className="w-3.5 h-3.5" />
+                      <span>Mark In Progress</span>
                     </button>
                   )}
                 {selectedTicket.status !== "Resolved" && (
@@ -1069,9 +1073,10 @@ export default function AdminSupportPage() {
                         nextStatus: "Resolved",
                       })
                     }
-                    className="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
                   >
-                    Resolve Ticket
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Resolve Ticket</span>
                   </button>
                 )}
                 {(selectedTicket.status === "Resolved" || selectedTicket.status === "Closed") && (
@@ -1081,9 +1086,10 @@ export default function AdminSupportPage() {
                     onClick={() =>
                       handleUpdateTicketStatus(selectedTicket.realId || selectedTicket.id, "Open")
                     }
-                    className="px-2.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold cursor-pointer disabled:opacity-50"
                   >
-                    Reopen Ticket
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reopen Ticket</span>
                   </button>
                 )}
                 {selectedTicket.status !== "Closed" && (
@@ -1096,27 +1102,21 @@ export default function AdminSupportPage() {
                         nextStatus: "Closed",
                       })
                     }
-                    className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold cursor-pointer disabled:opacity-50"
                   >
-                    Close
+                    <XCircle className="w-3.5 h-3.5" />
+                    <span>Close</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setEscalatingTicket(selectedTicket)}
-                  className="px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold cursor-pointer"
                 >
-                  Escalate
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  <span>Escalate</span>
                 </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedTicket(null)}
-                className="px-4 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold cursor-pointer"
-              >
-                Dismiss
-              </button>
             </div>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
+import CountryCodeSelect from "../../../components/common/CountryCodeSelect.jsx";
 import { useState, useEffect, useRef } from "react";
 import api from "../../../services/api.js";
 import {
@@ -775,21 +776,33 @@ export default function ProfilePage() {
                 </span>
                 {isEditing ? (
                   <div>
-                    <input
-                      type="text"
-                      value={editFormData.phone}
-                      onChange={(e) =>
-                        setEditFormData({
-                          ...editFormData,
-                          phone: e.target.value,
-                        })
-                      }
-                      className={`mt-1 w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
-                        errors.phone
-                          ? "border-rose-300 focus:ring-rose-500/20"
-                          : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
-                      }`}
-                    />
+                    <div className="mt-1 flex items-stretch gap-2">
+                      <CountryCodeSelect
+                        value={editFormData.phone}
+                        onChange={(phone) =>
+                          setEditFormData({
+                            ...editFormData,
+                            phone,
+                          })
+                        }
+                        className="w-24"
+                      />
+                      <input
+                        type="text"
+                        value={editFormData.phone}
+                        onChange={(e) =>
+                          setEditFormData({
+                            ...editFormData,
+                            phone: e.target.value,
+                          })
+                        }
+                        className={`w-full min-w-0 flex-1 px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
+                          errors.phone
+                            ? "border-rose-300 focus:ring-rose-500/20"
+                            : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
+                        }`}
+                      />
+                    </div>
                     {errors.phone && (
                       <p className="text-[11px] text-rose-500 font-medium mt-1">
                         {errors.phone}

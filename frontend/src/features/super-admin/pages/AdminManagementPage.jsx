@@ -460,7 +460,7 @@ export default function AdminManagementPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="super-admins space-y-6">
       {toast && (
         <div
           className={`fixed bottom-5 right-5 z-120 flex items-center gap-2.5 px-4 py-3 text-white rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-3 duration-200 ${
@@ -1005,7 +1005,7 @@ export default function AdminManagementPage() {
       {isAddModalOpen &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="modal-backdrop-active super-admins-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
             <div className="bg-white w-full max-w-2xl rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
               <div className="p-5 border-b border-slate-100 flex items-center justify-between shrink-0">
                 <div>
@@ -1306,7 +1306,7 @@ export default function AdminManagementPage() {
       {selectedAdmin &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="modal-backdrop-active super-admins-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
             <div className="bg-white w-full max-w-2xl rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
               <div className="p-5 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/50">
                 <div className="flex items-center gap-3">
@@ -1595,7 +1595,7 @@ export default function AdminManagementPage() {
       {editingAdmin &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="modal-backdrop-active super-admins-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
             <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
@@ -1734,7 +1734,7 @@ export default function AdminManagementPage() {
       {tenantReassignAdmin &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="modal-backdrop-active super-admins-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
             <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
@@ -1867,7 +1867,7 @@ export default function AdminManagementPage() {
       {permissionManageAdmin &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="modal-backdrop-active super-admins-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
             <div className="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
@@ -1999,7 +1999,7 @@ export default function AdminManagementPage() {
       {resetPasswordAdmin &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="modal-backdrop-active super-admins-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
             <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
@@ -2079,7 +2079,7 @@ export default function AdminManagementPage() {
       {confirmationAction &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="modal-backdrop-active super-admins-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
             <div className="bg-white w-full max-w-sm rounded-2xl border border-slate-200 shadow-2xl p-5 text-center">
               <div
                 className={`w-12 h-12 rounded-full mx-auto flex items-center justify-center mb-3 ${

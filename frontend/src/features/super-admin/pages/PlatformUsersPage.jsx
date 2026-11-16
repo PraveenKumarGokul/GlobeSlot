@@ -567,7 +567,7 @@ export default function PlatformUsersPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="super-users space-y-6">
       {toastMessage && (
         <div
           className={`fixed bottom-5 right-5 z-120 flex items-center gap-3 px-4 py-3 rounded-xl text-white shadow-xl text-xs font-semibold animate-in fade-in slide-in-from-bottom-2 ${
@@ -595,7 +595,7 @@ export default function PlatformUsersPage() {
       {isAddModalOpen &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active super-users-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
@@ -782,7 +782,7 @@ export default function PlatformUsersPage() {
       {editingUser &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active super-users-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
@@ -950,7 +950,7 @@ export default function PlatformUsersPage() {
       {selectedUser &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active super-users-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
@@ -1125,7 +1125,7 @@ export default function PlatformUsersPage() {
       {confirmationAction &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="modal-backdrop-active super-users-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
             <div className="bg-white w-full max-w-sm rounded-2xl border border-slate-200 shadow-2xl p-5 text-center">
               <div
                 className={`w-12 h-12 rounded-full mx-auto flex items-center justify-center mb-3 ${

@@ -5,7 +5,6 @@ import {
   Camera,
   Check,
   Clipboard,
-  Clock3,
   Eye,
   EyeOff,
   Globe2,
@@ -23,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
+import CountryCodeSelect from "../../../components/common/CountryCodeSelect.jsx";
 import { useAuth } from "../../../hooks/useAuth.js";
 import authService from "../../../services/authService.js";
 import { auth } from "../../../lib/utils.js";
@@ -399,15 +399,7 @@ export default function ProfilePage() {
             <RotateCw
               className={`w-3.5 h-3.5 text-slate-500 ${isRefreshing ? "animate-spin text-brand-600" : ""}`}
             />
-            <span>{isRefreshing ? "Syncing..." : "Sync Credentials"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsEditing(!isEditing)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 cursor-pointer"
-          >
-            <Sliders className="w-3.5 h-3.5" />
-            <span>{isEditing ? "Cancel Edit" : "Edit Profile"}</span>
+            <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
           </button>
         </div>
       </PageHeader>
@@ -587,14 +579,23 @@ export default function ProfilePage() {
                   <label className="font-semibold text-slate-700">
                     Direct Phone Line
                   </label>
-                  <input
-                    type="text"
-                    value={editForm.phone}
-                    onChange={(e) =>
-                      setEditForm({ ...editForm, phone: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 text-slate-900 text-xs font-medium"
-                  />
+                  <div className="flex items-stretch gap-2">
+                    <CountryCodeSelect
+                      value={editForm.phone}
+                      onChange={(phone) =>
+                        setEditForm({ ...editForm, phone })
+                      }
+                      className="w-24"
+                    />
+                    <input
+                      type="text"
+                      value={editForm.phone}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, phone: e.target.value })
+                      }
+                      className="w-full min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-600 text-slate-900 text-xs font-medium"
+                    />
+                  </div>
                 </div>
                 <div className="space-y-1.5">
                   <label className="font-semibold text-slate-700">
@@ -746,38 +747,6 @@ export default function ProfilePage() {
               <p className="text-[11px] text-slate-400">
                 Full authority to provision, suspend, archive, and migrate
                 organizations platform-wide.
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-xl border border-slate-100 bg-slate-50/70 space-y-2">
-              <div className="flex items-center justify-between font-medium">
-                <span className="text-slate-600 flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-amber-600" />
-                  Active API Authorization
-                </span>
-                <span className="font-bold text-slate-900 font-mono text-[11px]">
-                  Bearer eyJhbGciOi...902a
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400">
-                Session token backed by cryptographically signed Super Admin
-                claim with 24-hour cycle.
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-xl border border-slate-100 bg-slate-50/70 space-y-2">
-              <div className="flex items-center justify-between font-medium">
-                <span className="text-slate-600 flex items-center gap-1.5">
-                  <Clock3 className="w-3.5 h-3.5 text-slate-500" />
-                  Idle Session Lock
-                </span>
-                <span className="font-bold text-slate-800">
-                  {serverProfile?.idleSessionLock || "Managed by policy"}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400">
-                Automated session termination on inactivity to safeguard
-                administrative credentials.
               </p>
             </div>
           </div>
