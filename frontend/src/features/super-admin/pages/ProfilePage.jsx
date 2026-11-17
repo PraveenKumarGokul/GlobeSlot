@@ -23,9 +23,11 @@ import {
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import CountryCodeSelect from "../../../components/common/CountryCodeSelect.jsx";
-import { useAuth } from "../../../hooks/useAuth.js";
+import StoredImage from "../../../components/common/StoredImage.jsx";
+import imageService from "../../../services/imageService.js";
 import authService from "../../../services/authService.js";
 import { auth } from "../../../lib/utils.js";
+import { useAuth } from "../../../hooks/useAuth.js";
 import { updatePassword } from "firebase/auth";
 
 const SUPER_ADMIN_DETAILS_KEY = "globeslot_superadmin_profile_details";
@@ -62,6 +64,7 @@ export default function ProfilePage() {
   const { user, setUser, refreshUser } = useAuth();
   const [localDetails, setLocalDetails] = useState(readLocalDetails);
   const [serverProfile, setServerProfile] = useState(null);
+  const [uploadedAvatarDataUri, setUploadedAvatarDataUri] = useState("");
   const [copiedId, setCopiedId] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -266,52 +269,84 @@ export default function ProfilePage() {
       return;
     }
 
+    const imageEntityId = serverProfile?.id || user?.id || user?.uid || user?.firebaseUuid;
+    if (!imageEntityId) {
+      setErrorMessage("Your profile is still loading. Refresh the page and try again.");
+      setTimeout(() => setErrorMessage(null), 4000);
+      return;
+    }
+
     setIsUploadingPhoto(true);
     setErrorMessage(null);
 
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result;
-      setEditForm((prev) => ({ ...prev, avatar: dataUrl }));
+    try {
+      const uploadRes = await imageService.uploadImage(file, {
+        category: "avatar",
+        entityType: "USER",
+        entityId: imageEntityId,
+        replaceExisting: true,
+      });
 
-      try {
-        const res = await authService.updateProfile({
-          fullName: editForm.fullName,
-          phone: editForm.phone,
-          jobTitle: editForm.jobTitle,
-          location: editForm.location,
-          avatar: dataUrl,
-        });
-
-        const data = res?.data?.profile || res?.data?.data || res?.data;
-        if (data) {
-          syncFormFromProfile(data);
-        }
-
-        setSaveStatus("Profile photo updated successfully.");
-        setTimeout(() => setSaveStatus(null), 3000);
-        if (typeof refreshUser === "function") {
-          refreshUser();
-        }
-      } catch (uploadErr) {
-        setErrorMessage(
-          uploadErr?.response?.data?.message ||
-            uploadErr?.message ||
-            "Failed to update profile photo.",
-        );
-        setTimeout(() => setErrorMessage(null), 4000);
-      } finally {
-        setIsUploadingPhoto(false);
+      if (!uploadRes?.id) {
+        throw new Error("The image was uploaded but no stored image ID was returned.");
       }
-    };
 
-    reader.onerror = () => {
-      setIsUploadingPhoto(false);
-      setErrorMessage("Could not read the selected image file.");
+      const avatarRef = uploadRes?.url || (uploadRes?.id ? `/api/images/${uploadRes.id}/raw` : "");
+      imageService.clearCache(uploadRes.id);
+      const storedImage = await imageService.getImageById(uploadRes.id, {
+        includeBase64: true,
+        forceRefresh: true,
+      });
+      if (!storedImage?.dataUri) {
+        throw new Error("The uploaded profile photo could not be loaded from storage.");
+      }
+
+      const res = await authService.updateProfile({
+        fullName: editForm.fullName,
+        phone: editForm.phone,
+        jobTitle: editForm.jobTitle,
+        location: editForm.location,
+        avatar: avatarRef,
+      });
+
+      const data = res?.data?.profile || res?.data?.data || res?.data;
+      if (data) {
+        syncFormFromProfile(data);
+      } else {
+        setEditForm((prev) => ({ ...prev, avatar: avatarRef }));
+      }
+      setUploadedAvatarDataUri(storedImage.dataUri);
+      if (user) {
+        const updatedUser = {
+          ...user,
+          avatar: avatarRef,
+          avatarUrl: avatarRef,
+          photoURL: avatarRef,
+        };
+        setUser(updatedUser);
+        try {
+          localStorage.setItem("globeslot_user", JSON.stringify(updatedUser));
+        } catch (storageError) {
+          void storageError;
+        }
+      }
+
+      setSaveStatus("Profile photo updated successfully.");
+      setTimeout(() => setSaveStatus(null), 3000);
+      if (typeof refreshUser === "function") {
+        refreshUser();
+      }
+    } catch (uploadErr) {
+      setErrorMessage(
+        uploadErr?.response?.data?.message ||
+          uploadErr?.message ||
+          "Failed to update profile photo.",
+      );
       setTimeout(() => setErrorMessage(null), 4000);
-    };
-
-    reader.readAsDataURL(file);
+    } finally {
+      setIsUploadingPhoto(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
 
   const handlePasswordSubmit = async (e) => {
@@ -378,7 +413,7 @@ export default function ProfilePage() {
     user?.superAdmin?.id ||
     "ID unavailable";
   const displayAvatar =
-    editForm.avatar || serverProfile?.avatar || serverProfile?.photoURL || "";
+    uploadedAvatarDataUri || editForm.avatar || serverProfile?.avatar || serverProfile?.photoURL || "";
   const initials = initialsFor(displayName);
 
   return (
@@ -433,10 +468,16 @@ export default function ProfilePage() {
               />
 
               {displayAvatar ? (
-                <img
-                  src={displayAvatar}
+                <StoredImage
+                  imageRef={displayAvatar}
                   alt={displayName}
+                  preferBase64
                   className="w-20 h-20 rounded-2xl object-cover shadow-md shadow-brand-500/20 ring-4 ring-white"
+                  fallback={
+                    <div className="w-20 h-20 rounded-2xl bg-linear-to-tr from-brand-600 via-brand-500 to-brand-700 flex items-center justify-center text-white text-2xl font-extrabold tracking-tight shadow-md shadow-brand-500/20 ring-4 ring-white">
+                      {initials}
+                    </div>
+                  }
                 />
               ) : (
                 <div className="w-20 h-20 rounded-2xl bg-linear-to-tr from-brand-600 via-brand-500 to-brand-700 flex items-center justify-center text-white text-2xl font-extrabold tracking-tight shadow-md shadow-brand-500/20 ring-4 ring-white">

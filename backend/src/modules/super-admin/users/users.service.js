@@ -3,6 +3,22 @@ const prisma = require("../../../lib/prisma");
 const { getFirebaseAuth } = require("../../../config/firebase");
 const { formatTenantAssociation } = require("./user-formatters");
 
+function superAdminConflict() {
+  const error = new Error("A Super Admin account already exists.");
+  error.statusCode = 409;
+  return error;
+}
+
+async function assertSuperAdminSlotAvailable(excludeUserId = null) {
+  const count = await prisma.user.count({
+    where: {
+      role: "SUPER_ADMIN",
+      ...(excludeUserId ? { id: { not: excludeUserId } } : {}),
+    },
+  });
+  if (count > 0) throw superAdminConflict();
+}
+
 function normalizeRoleToLabel(role) {
   const r = (role || "").toUpperCase();
   if (r === "SUPER_ADMIN") return "Super Admin";
@@ -343,6 +359,10 @@ async function createUser(data = {}, requester) {
     },
   });
 
+  if (requestedRole === "SUPER_ADMIN") {
+    await assertSuperAdminSlotAvailable(existingDbUser?.id || null);
+  }
+
   let user;
   if (existingDbUser) {
     verifyTargetModificationAccess(requester, existingDbUser);
@@ -555,6 +575,10 @@ async function updateUserRole(id, roleStr, requester) {
   }
 
   verifyTargetModificationAccess(requester, existing);
+
+  if (newRole === "SUPER_ADMIN" && existing.role !== "SUPER_ADMIN") {
+    await assertSuperAdminSlotAvailable(existing.id);
+  }
 
   if (newRole === "SUPER_ADMIN" && requesterRole !== "SUPER_ADMIN") {
     const error = new Error("Admins are restricted from promoting users to Super Admin.");

@@ -32,8 +32,9 @@ function validateUpdateProfile(req, res, next) {
     }
     const validImage = /^data:image\/(png|jpeg|webp);base64,/.test(body.avatarUrl);
     const validUrl = /^https?:\/\//i.test(body.avatarUrl);
-    if (!validImage && !validUrl) {
-      const error = new Error("Profile photo must be a PNG, JPG, WebP image, or secure image URL.");
+    const validStoredImage = /^\/api\/images\/[0-9a-f-]{36}\/raw$/i.test(body.avatarUrl);
+    if (!validImage && !validUrl && !validStoredImage) {
+      const error = new Error("Profile photo must be a PNG, JPG, WebP image, secure image URL, or stored image reference.");
       error.statusCode = 400;
       return next(error);
     }

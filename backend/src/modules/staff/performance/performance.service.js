@@ -32,8 +32,8 @@ function getTimeframeDateRange(timeframe) {
 }
 
 async function getStaffPerformance(req, query = {}) {
-  const staffProfile = req.staffProfile;
-  const businessId = req.businessId;
+  const staffProfile = req.tenant?.staffProfile;
+  const businessId = req.tenant?.business?.id;
 
   if (!staffProfile || !businessId) {
     return {
@@ -78,8 +78,9 @@ async function getStaffPerformance(req, query = {}) {
   const cancelled = appointments.filter((a) => a.status === "CANCELLED").length;
   const pending = appointments.filter((a) => a.status === "PENDING" || a.status === "CONFIRMED").length;
 
-  const completionRateNum = total > 0 ? (completed / total) * 100 : 100;
-  const completionRate = `${completionRateNum.toFixed(1)}%`;
+  const resolvedAppointments = completed + cancelled;
+  const completionRateNum = resolvedAppointments > 0 ? (completed / resolvedAppointments) * 100 : null;
+  const completionRate = completionRateNum === null ? "—" : `${completionRateNum.toFixed(1)}%`;
 
   const customerSessionCounts = {};
   appointments.forEach((a) => {
@@ -97,9 +98,9 @@ async function getStaffPerformance(req, query = {}) {
     {
       title: "Service Volume",
       value: String(total),
-      change: "+12.4% vs last period",
+      change: "Current period",
       isPositive: true,
-      caption: "Recorded appointments",
+      caption: `${total} appointments in selected period`,
       iconName: "CalendarCheck",
       iconBg: "bg-blue-50",
       iconColor: "text-blue-600",
@@ -108,9 +109,9 @@ async function getStaffPerformance(req, query = {}) {
     {
       title: "Completion Rate",
       value: completionRate,
-      change: "+1.8% vs benchmark",
+      change: "Completed vs cancelled",
       isPositive: true,
-      caption: `${completed} of ${total} scheduled bookings`,
+      caption: `${completed} completed of ${resolvedAppointments} resolved bookings`,
       iconName: "CheckCircle2",
       iconBg: "bg-emerald-50",
       iconColor: "text-emerald-600",
@@ -118,10 +119,10 @@ async function getStaffPerformance(req, query = {}) {
     },
     {
       title: "Schedule Punctuality",
-      value: "98.2%",
-      change: "+0.5% on-time starts",
+      value: "—",
+      change: "Not tracked",
       isPositive: true,
-      caption: "Schedule adherence score",
+      caption: "Appointment check-in times are not recorded",
       iconName: "Clock",
       iconBg: "bg-amber-50",
       iconColor: "text-amber-600",
@@ -130,7 +131,7 @@ async function getStaffPerformance(req, query = {}) {
     {
       title: "Client Retention",
       value: clientRetention,
-      change: "+4.2% repeat bookings",
+      change: "Repeat clients",
       isPositive: true,
       caption: `${repeatCustomers} repeat clients in period`,
       iconName: "Users",
@@ -186,14 +187,13 @@ async function getStaffPerformance(req, query = {}) {
   });
 
   const monthlyData = Object.values(monthlyBuckets).map((m) => {
-    const rate = m.appointments > 0 ? Math.round((m.completed / m.appointments) * 100) : 100;
+    const rate = m.appointments > 0 ? Math.round((m.completed / m.appointments) * 100) : 0;
     return {
       month: m.month,
       year: m.year,
       appointments: m.appointments,
       completion: rate,
-      onTime: Math.min(100, Math.max(90, rate + 1)),
-      satisfaction: Math.min(100, Math.max(90, rate)),
+      onTime: null,
     };
   });
 
@@ -205,15 +205,10 @@ async function getStaffPerformance(req, query = {}) {
     weeklyCounts[day] += 1;
   });
 
-  const weeklyBreakdown = [
-    { day: "Mon", sessions: weeklyCounts.Mon, efficiency: 98 },
-    { day: "Tue", sessions: weeklyCounts.Tue, efficiency: 96 },
-    { day: "Wed", sessions: weeklyCounts.Wed, efficiency: 97 },
-    { day: "Thu", sessions: weeklyCounts.Thu, efficiency: 99 },
-    { day: "Fri", sessions: weeklyCounts.Fri, efficiency: 95 },
-    { day: "Sat", sessions: weeklyCounts.Sat, efficiency: 94 },
-    { day: "Sun", sessions: weeklyCounts.Sun, efficiency: 0 },
-  ];
+  const weeklyBreakdown = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => ({
+    day,
+    sessions: weeklyCounts[day],
+  }));
 
   const serviceCounts = {};
   appointments.forEach((a) => {

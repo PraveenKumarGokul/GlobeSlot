@@ -13,7 +13,7 @@ function validateUpdatePlatformSettings(req, res, next) {
       error.statusCode = 400;
       return next(error);
     }
-    const { platformName, supportEmail, contactNumber, platformUrl } = body.general;
+    const { platformName, supportEmail, contactNumber } = body.general;
 
     if (platformName !== undefined && (!platformName || typeof platformName !== "string" || !platformName.trim())) {
       const error = new Error("Platform name is required.");
@@ -28,15 +28,52 @@ function validateUpdatePlatformSettings(req, res, next) {
       return next(error);
     }
 
-    const phoneRegex = /^[+]?[(]?[0-9]{1,4}[)]?[-\s./0-9]{6,15}$/;
-    if (contactNumber !== undefined && contactNumber !== "" && (typeof contactNumber !== "string" || !phoneRegex.test(contactNumber.trim()))) {
-      const error = new Error("Please provide a valid telephone number format.");
+    const contactDigits = typeof contactNumber === "string" ? contactNumber.replace(/\D/g, "") : "";
+    const contactCharactersValid = typeof contactNumber === "string" && /^\+?[\d\s()./-]+$/.test(contactNumber.trim());
+    if (contactNumber !== undefined && contactNumber !== "" && (typeof contactNumber !== "string" || !contactCharactersValid || contactDigits.length < 7 || contactDigits.length > 15)) {
+      const error = new Error("Contact number must contain 7 to 15 digits.");
       error.statusCode = 400;
       return next(error);
     }
 
-    if (platformUrl !== undefined && typeof platformUrl !== "string") {
-      const error = new Error("Platform URL must be a valid string.");
+  }
+
+  if (body.branding !== undefined) {
+    if (typeof body.branding !== "object" || body.branding === null || Array.isArray(body.branding)) {
+      const error = new Error("Branding settings must be an object.");
+      error.statusCode = 400;
+      return next(error);
+    }
+
+    const { logoUrl, faviconUrl, themeMode, tagline } = body.branding;
+    for (const [label, value] of [["Logo", logoUrl], ["Favicon", faviconUrl]]) {
+      if (value === undefined) continue;
+      const validReference = typeof value === "string" && value.length <= 2048 && (
+        value === "" ||
+        (value.startsWith("/") && !value.startsWith("//")) ||
+        (() => {
+          try {
+            return ["http:", "https:"].includes(new URL(value).protocol);
+          } catch {
+            return false;
+          }
+        })()
+      );
+      if (!validReference) {
+        const error = new Error(`${label} must be an HTTP(S) URL or a same-site asset path.`);
+        error.statusCode = 400;
+        return next(error);
+      }
+    }
+
+    if (themeMode !== undefined && !["light", "dark", "system"].includes(themeMode)) {
+      const error = new Error("Interface theme must be light, dark, or system.");
+      error.statusCode = 400;
+      return next(error);
+    }
+
+    if (tagline !== undefined && (typeof tagline !== "string" || tagline.length > 180)) {
+      const error = new Error("Platform tagline must be 180 characters or fewer.");
       error.statusCode = 400;
       return next(error);
     }

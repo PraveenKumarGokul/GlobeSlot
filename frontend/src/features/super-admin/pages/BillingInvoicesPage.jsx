@@ -869,7 +869,7 @@ export default function BillingInvoicesPage() {
           <div>
             <span className="text-xs font-medium text-slate-500">Collection Rate</span>
             <div className="text-2xl font-bold text-blue-600 mt-1">
-              {totalBilled > 0 ? Math.round((collectedRevenue / totalBilled) * 100) : 100}%
+              {totalBilled > 0 ? Math.round((collectedRevenue / totalBilled) * 100) : 0}%
             </div>
             <span className="text-xs text-slate-400 mt-0.5 block">Payment conversion</span>
           </div>
@@ -970,7 +970,7 @@ export default function BillingInvoicesPage() {
 
                     <td className="px-4 py-3.5 whitespace-nowrap">
                       <div className="font-semibold text-slate-900">{sub.tenantName}</div>
-                      <div className="text-[11px] text-slate-400 font-mono mt-0.5">{sub.domain}</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">{sub.companyType || "—"}</div>
                     </td>
 
                     <td className="px-4 py-3.5 whitespace-nowrap">

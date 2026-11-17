@@ -123,7 +123,7 @@ export default function StaffDashboardPage() {
       : clockNow.getHours() < 17
         ? "Good Afternoon"
         : "Good Evening";
-  const shiftHours = backendOverview?.staff?.shiftHours || "08:30 AM - 04:30 PM";
+  const shiftHours = backendOverview?.staff?.shiftHours || "—";
 
   const handleCompleteAppointment = async (id) => {
     setAppointments((prev) =>

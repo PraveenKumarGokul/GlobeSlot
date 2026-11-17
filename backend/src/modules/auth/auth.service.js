@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const prisma = require("../../lib/prisma");
 const { getFirebaseAuth } = require("../../config/firebase");
+const { validateAndProcessImage } = require("../../lib/image-storage.utils");
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -54,6 +55,95 @@ function invalidInput(message) {
   return error;
 }
 
+async function fetchGoogleProfileImage(photoUrl) {
+  let targetUrl = photoUrl;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(targetUrl);
+    } catch {
+      return null;
+    }
+    const hostname = parsedUrl.hostname.toLowerCase();
+    if (
+      parsedUrl.protocol !== "https:" ||
+      !(hostname === "googleusercontent.com" || hostname.endsWith(".googleusercontent.com"))
+    ) {
+      return null;
+    }
+
+    const response = await fetch(parsedUrl, { redirect: "manual", signal: AbortSignal.timeout(8000) });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get("location");
+      if (!location) return null;
+      targetUrl = new URL(location, parsedUrl).toString();
+      continue;
+    }
+    if (!response.ok) return null;
+
+    const mimeType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) return null;
+    const contentLength = Number(response.headers.get("content-length") || 0);
+    if (!response.body || contentLength > 5 * 1024 * 1024) return null;
+    const chunks = [];
+    let totalBytes = 0;
+    for await (const chunk of response.body) {
+      const bytes = Buffer.from(chunk);
+      totalBytes += bytes.length;
+      if (totalBytes > 5 * 1024 * 1024) return null;
+      chunks.push(bytes);
+    }
+    const buffer = Buffer.concat(chunks, totalBytes);
+    return validateAndProcessImage({
+      buffer,
+      mimeType,
+      originalFilename: `google-profile.${mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg"}`,
+    });
+  }
+  return null;
+}
+
+async function persistGoogleProfileImage(user, photoUrl) {
+  if (!user || user.role !== "CUSTOMER" || typeof photoUrl !== "string" || !photoUrl.trim()) return user;
+  try {
+    const processed = await fetchGoogleProfileImage(photoUrl.trim());
+    if (!processed) return user;
+    const existing = await prisma.storedImage.findFirst({
+      where: { entityType: "USER", entityId: user.id, category: "avatar" },
+    });
+    const stored = !existing
+      ? await prisma.storedImage.create({
+          data: {
+            originalFilename: processed.originalFilename,
+            mimeType: processed.mimeType,
+            base64Data: processed.base64Data,
+            fileSize: processed.fileSize,
+            category: "avatar",
+            entityType: "USER",
+            entityId: user.id,
+            uploadedUserId: user.id,
+            checksum: processed.checksum,
+          },
+        })
+      : existing.checksum === processed.checksum
+        ? existing
+        : await prisma.storedImage.update({
+          where: { id: existing.id },
+          data: {
+            originalFilename: processed.originalFilename,
+            mimeType: processed.mimeType,
+            base64Data: processed.base64Data,
+            fileSize: processed.fileSize,
+            checksum: processed.checksum,
+            updatedAt: new Date(),
+          },
+        });
+    return { ...user, avatarUrl: `/api/images/${stored.id}/raw` };
+  } catch {
+    return user;
+  }
+}
+
 function validateCredentials(body, registering) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     throw invalidInput("Request body must be a JSON object.");
@@ -83,6 +173,26 @@ function validateCredentials(body, registering) {
 }
 
 const allowedRoles = ["SUPER_ADMIN", "ADMIN", "BUSINESS", "STAFF", "CUSTOMER"];
+
+function superAdminConflict() {
+  const error = new Error("A Super Admin account already exists.");
+  error.statusCode = 409;
+  return error;
+}
+
+async function assertSuperAdminSlotAvailable(excludeUserId = null) {
+  const count = await prisma.user.count({
+    where: {
+      role: "SUPER_ADMIN",
+      ...(excludeUserId ? { id: { not: excludeUserId } } : {}),
+    },
+  });
+  if (count > 0) throw superAdminConflict();
+}
+
+function isUniqueConstraintError(error) {
+  return error?.code === "P2002" || error?.code === "23505" || error?.meta?.code === "23505";
+}
 
 function parseRole(role) {
   if (typeof role === "string") {
@@ -232,6 +342,9 @@ function formatUserProfile(user) {
     updatedAt: user.updatedAt,
     initials,
     phone,
+    avatarUrl: user.avatarUrl || null,
+    avatar: user.avatarUrl || null,
+    photoURL: user.avatarUrl || null,
     designation,
     tenantId: business?.id || null,
     tenantName: business?.name || null,
@@ -246,6 +359,23 @@ function formatUserProfile(user) {
         }
       : null,
   };
+}
+
+async function formatUserProfileWithStoredImage(user) {
+  const profile = formatUserProfile(user);
+  if (!user || profile.avatarUrl) return profile;
+  const image = await prisma.storedImage.findFirst({
+    where: { entityType: "USER", entityId: user.id, category: "avatar" },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true },
+  });
+  if (image) {
+    const avatarUrl = `/api/images/${image.id}/raw`;
+    profile.avatarUrl = avatarUrl;
+    profile.avatar = avatarUrl;
+    profile.photoURL = avatarUrl;
+  }
+  return profile;
 }
 
 async function getRequester(identity) {
@@ -279,8 +409,11 @@ async function register(body) {
   const { name, email, password } = validateCredentials(body, true);
   const requestedRole = parseRole(body && body.role);
   const role = requestedRole;
+  if (role === "SUPER_ADMIN") await assertSuperAdminSlotAvailable();
   const passwordHash = await bcrypt.hash(password, 12);
-  const user = await prisma.user.create({
+  let user;
+  try {
+    user = await prisma.user.create({
     data: {
       fullName: name,
       email,
@@ -321,12 +454,24 @@ async function register(body) {
       staffProfiles: { include: { business: true } },
       customers: { include: { business: true } },
     },
-  });
-  const profile = formatUserProfile(user);
+    });
+  } catch (error) {
+    if (role === "SUPER_ADMIN" && isUniqueConstraintError(error)) {
+      const count = await prisma.user.count({ where: { role: "SUPER_ADMIN" } });
+      if (count > 0) throw superAdminConflict();
+    }
+    throw error;
+  }
+  const profile = await formatUserProfileWithStoredImage(user);
   return {
     ...profile,
     token: user.id,
   };
+}
+
+async function getSignupOptions() {
+  const superAdminCount = await prisma.user.count({ where: { role: "SUPER_ADMIN" } });
+  return { canRegisterSuperAdmin: superAdminCount === 0 };
 }
 
 async function login(body) {
@@ -357,7 +502,7 @@ async function login(body) {
   assertTenantOwnerCanAccess(user);
   user = await activateApprovedOwnerMembership(user);
 
-  const profile = formatUserProfile(user);
+  const profile = await formatUserProfileWithStoredImage(user);
   return {
     ...profile,
     token: user.id,
@@ -383,6 +528,7 @@ async function syncUser(firebaseUser, body = {}) {
     (Array.isArray(firebaseUser.firebase?.identities?.["google.com"]) && firebaseUser.firebase.identities["google.com"].length > 0);
 
   const requestedRole = parseRole(body && body.role);
+  const googlePhotoUrl = body && (body.photoURL || body.photoUrl || firebaseUser.photoUrl || firebaseUser.picture);
 
   if (isGoogleProvider && body && body.role && parseRole(body.role) !== "CUSTOMER") {
     const error = new Error("Google OAuth is only available for customer accounts.");
@@ -436,7 +582,8 @@ async function syncUser(firebaseUser, body = {}) {
       });
     }
     user = await activateApprovedOwnerMembership(user);
-    const profile = formatUserProfile(user);
+    if (googlePhotoUrl) user = await persistGoogleProfileImage(user, googlePhotoUrl);
+    const profile = await formatUserProfileWithStoredImage(user);
     return { ...profile, token: user.id };
   }
 
@@ -478,7 +625,8 @@ async function syncUser(firebaseUser, body = {}) {
       },
     });
     user = await activateApprovedOwnerMembership(user);
-    const profile = formatUserProfile(user);
+    if (googlePhotoUrl) user = await persistGoogleProfileImage(user, googlePhotoUrl);
+    const profile = await formatUserProfileWithStoredImage(user);
     return { ...profile, token: user.id };
   }
 
@@ -495,6 +643,8 @@ async function syncUser(firebaseUser, body = {}) {
     error.statusCode = 403;
     throw error;
   }
+
+  if (role === "SUPER_ADMIN") await assertSuperAdminSlotAvailable();
 
   try {
     user = await prisma.user.create({
@@ -541,6 +691,10 @@ async function syncUser(firebaseUser, body = {}) {
       },
     });
   } catch (error) {
+    if (role === "SUPER_ADMIN" && isUniqueConstraintError(error)) {
+      const count = await prisma.user.count({ where: { role: "SUPER_ADMIN" } });
+      if (count > 0) throw superAdminConflict();
+    }
     if (error.code === "P2002") {
       user = await prisma.user.findFirst({
         where: {
@@ -559,7 +713,8 @@ async function syncUser(firebaseUser, body = {}) {
     }
   }
 
-  const profile = formatUserProfile(user);
+  if (googlePhotoUrl) user = await persistGoogleProfileImage(user, googlePhotoUrl);
+  const profile = await formatUserProfileWithStoredImage(user);
   return { ...profile, token: user.id };
 }
 
@@ -601,7 +756,7 @@ async function getCurrentUser(identity) {
     }
     assertTenantOwnerCanAccess(user);
     user = await activateApprovedOwnerMembership(user);
-    const profile = formatUserProfile(user);
+    const profile = await formatUserProfileWithStoredImage(user);
     return { ...profile, token: user.id };
   }
 
@@ -720,6 +875,10 @@ async function createAdmin(creatorIdentity, body) {
     include: { adminProfile: true },
   });
 
+  if (targetRole === "SUPER_ADMIN") {
+    await assertSuperAdminSlotAvailable(existingDbUser?.id || null);
+  }
+
   const parentSuperAdminId = creator.role === "SUPER_ADMIN" ? creator.id : (creator.adminProfile?.superAdminId || creator.id);
 
   let user;
@@ -792,7 +951,7 @@ async function createAdmin(creatorIdentity, body) {
     });
   }
 
-  const profile = formatUserProfile(user);
+  const profile = await formatUserProfileWithStoredImage(user);
   return {
     ...profile,
     token: user.id,
@@ -988,7 +1147,7 @@ async function updateAdminStatus(creatorIdentity, targetUserId, body) {
     }
   }
 
-  return formatUserProfile(updated);
+  return formatUserProfileWithStoredImage(updated);
 }
 
 async function deleteAdmin(creatorIdentity, targetUserId) {
@@ -1049,6 +1208,7 @@ async function deleteAdmin(creatorIdentity, targetUserId) {
 
 module.exports = {
   register,
+  getSignupOptions,
   login,
   syncUser,
   getCurrentUser,

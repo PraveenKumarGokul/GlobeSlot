@@ -205,11 +205,11 @@ export default function AppointmentMonitoringPage() {
       showToast("No appointment records to export.");
       return;
     }
-    const header = "Booking ID,Tenant Workspace,Customer,Customer Email,Staff,Service,Schedule,Fee,Status\n";
+    const header = "Booking ID,Tenant Workspace,Customer,Customer Email,Staff,Service,Schedule,Status\n";
     const rows = filteredAppointments
       .map(
         (a) =>
-          `"${a.id}","${a.tenantName}","${a.customerName}","${a.customerEmail}","${a.staffName}","${a.serviceName}","${a.time}","₹${a.amount}","${a.status}"`
+          `"${a.id}","${a.tenantName}","${a.customerName}","${a.customerEmail}","${a.staffName}","${a.serviceName}","${a.time}","${a.status}"`
       )
       .join("\n");
     const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
@@ -426,7 +426,6 @@ export default function AppointmentMonitoringPage() {
                           <div className="flex flex-col">
                             <span className="font-medium text-slate-800 whitespace-nowrap">{dayText}</span>
                             {timeText && <span className="text-xs text-slate-500 font-medium whitespace-nowrap">{timeText}</span>}
-                            <span className="text-[11px] text-slate-400 whitespace-nowrap">₹{Number(apt.amount || 0).toLocaleString("en-IN")}</span>
                           </div>
                         );
                       })()}
@@ -517,9 +516,9 @@ export default function AppointmentMonitoringPage() {
                   <span className="font-semibold text-slate-800">{selectedAppointment.time}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Duration &amp; Fee:</span>
+                  <span className="text-slate-400">Duration:</span>
                   <span className="font-semibold text-slate-800">
-                    {selectedAppointment.duration} &bull; ₹{Number(selectedAppointment.amount || 0).toLocaleString("en-IN")}
+                    {selectedAppointment.duration}
                   </span>
                 </div>
                 <div className="flex justify-between">

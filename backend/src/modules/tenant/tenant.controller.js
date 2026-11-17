@@ -79,7 +79,7 @@ async function updateWorkspace(req, res) {
   if (!phone || phone.length > 40 || !timezone || timezone.length > 80) {
     return res.status(400).json({ error: { message: "Enter a phone number and valid time zone." } });
   }
-  const allowedPreferences = ["appointmentLength", "cancellationNotice", "allowOnlineCancellation", "bookingEmails", "scheduleChanges", "weeklySummary"];
+  const allowedPreferences = ["appointmentLength", "cancellationNotice", "allowOnlineCancellation", "bookingEmails", "scheduleChanges", "weeklySummary", "logoUrl", "companyLogoUrl"];
   let settings = {};
   if (preferences !== undefined) {
     if (!(await businessSettingsColumnExists())) {
@@ -91,6 +91,17 @@ async function updateWorkspace(req, res) {
     }
     for (const key of allowedPreferences) {
       if (preferences[key] === undefined) continue;
+      if (["logoUrl", "companyLogoUrl"].includes(key)) {
+        const value = preferences[key];
+        const validStoredImage = typeof value === "string" && (
+          value === "" || /^\/api\/images\/[0-9a-f-]{36}\/raw$/i.test(value)
+        );
+        if (!validStoredImage) {
+          return res.status(400).json({ error: { message: "Workspace logo must reference an image stored in this workspace." } });
+        }
+        settings[key] = value;
+        continue;
+      }
       if (["appointmentLength", "cancellationNotice"].includes(key)) {
         const allowed = key === "appointmentLength" ? ["15", "30", "45", "60"] : ["0", "12", "24", "48"];
         const value = String(preferences[key]);
@@ -321,21 +332,9 @@ async function updateAppointmentStatus(req, res) {
   if (!validNextStatuses[appointment.status]?.includes(status)) {
     return res.status(409).json({ error: { message: `A ${appointment.status.toLowerCase()} booking cannot be changed to ${status.toLowerCase()}.` } });
   }
-  const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
-  if (reason.length > 500) return res.status(400).json({ error: { message: "The status change reason must be 500 characters or fewer." } });
-
-  const updated = await prisma.$transaction(async (transaction) => {
-    const saved = await transaction.appointment.update({ where: { id: appointment.id }, data: { status } });
-    await transaction.appointmentStatusHistory.create({
-      data: {
-        appointmentId: appointment.id,
-        previousStatus: appointment.status,
-        newStatus: status,
-        changedBy: req.tenant.user.id,
-        reason: reason || null,
-      },
-    });
-    return saved;
+  const updated = await prisma.appointment.update({
+    where: { id: appointment.id },
+    data: { status },
   });
 
   try {

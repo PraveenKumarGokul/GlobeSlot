@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import api from '../services/api.js'
 import { useAuth } from '../hooks/useAuth.js'
+import { auth } from '../lib/utils.js'
 
 const NotificationContext = createContext(null)
 
@@ -80,43 +81,79 @@ export function NotificationProvider({ children }) {
       return
     }
 
-    const token = localStorage.getItem('globeslot_token') || ''
-    const streamUrl = `/api/notifications/stream${token ? `?token=${encodeURIComponent(token)}` : ''}`
-
     let es = null
-    try {
-      es = new EventSource(streamUrl)
-      eventSourceRef.current = es
+    let retryTimer = null
+    let active = true
+    let retryCount = 0
 
-      es.onopen = () => {
-        setConnected(true)
-        setError(null)
-      }
-
-      es.onmessage = (event) => {
-        try {
-          const payload = JSON.parse(event.data)
-          if (payload.type === 'CONNECTED') {
-            setConnected(true)
-          } else if (payload.type === 'NOTIFICATION' && payload.data) {
-            addNotification(payload.data)
-          }
-        } catch {
-          void 0
+    const connect = async (forceRefresh = false) => {
+      try {
+        if (typeof auth?.authStateReady === 'function') await auth.authStateReady()
+        const firebaseUser = auth?.currentUser
+        if (!active || !firebaseUser) {
+          setConnected(false)
+          return
         }
-      }
+        const token = await firebaseUser.getIdToken(forceRefresh)
+        if (!active) return
+        const apiBase = import.meta.env.VITE_API_URL || '/api'
+        const streamUrl = `${apiBase}/notifications/stream?token=${encodeURIComponent(token)}`
+        es = new EventSource(streamUrl)
+        eventSourceRef.current = es
 
-      es.onerror = () => {
+        es.onopen = () => {
+          setConnected(true)
+          setError(null)
+        }
+
+        es.onmessage = (event) => {
+          try {
+            const payload = JSON.parse(event.data)
+            if (payload.type === 'CONNECTED') {
+              setConnected(true)
+            } else if (payload.type === 'NOTIFICATION' && payload.data) {
+              addNotification(payload.data)
+            }
+          } catch {
+            void 0
+          }
+        }
+
+        es.onerror = () => {
+          es?.close()
+          if (eventSourceRef.current === es) eventSourceRef.current = null
+          setConnected(false)
+          if (active && retryCount < 3) {
+            retryCount += 1
+            retryTimer = setTimeout(() => connect(true), 3000)
+          }
+        }
+      } catch {
         setConnected(false)
       }
-    } catch {
-      setConnected(false)
     }
 
-    return () => {
-      if (es) {
-        es.close()
+    connect()
+
+    const handleTokenRefreshed = () => {
+      if (active) {
+        retryCount = 0
+        if (retryTimer) clearTimeout(retryTimer)
+        if (es) {
+          es.close()
+          es = null
+        }
+        connect(false)
       }
+    }
+
+    window.addEventListener('auth:token-refreshed', handleTokenRefreshed)
+
+    return () => {
+      active = false
+      if (retryTimer) clearTimeout(retryTimer)
+      window.removeEventListener('auth:token-refreshed', handleTokenRefreshed)
+      es?.close()
       setConnected(false)
     }
   }, [user, addNotification])

@@ -58,6 +58,18 @@ const DEFAULT_PROVIDERS = [];
 const DEFAULT_SERVICES = [];
 
 function deriveCategoryFromBusiness(business) {
+  const storedCategory = business?.settings && typeof business.settings === "object"
+    ? String(business.settings.category || "").trim()
+    : "";
+  if (storedCategory) {
+    const normalized = storedCategory.toLowerCase();
+    if (normalized.includes("hospital")) return "Hospitals";
+    if (normalized.includes("pharm") || normalized.includes("lab")) return "Pharmacies";
+    if (normalized.includes("desk") || normalized.includes("concierge")) return "Service Desks";
+    if (normalized.includes("shop") || normalized.includes("salon") || normalized.includes("design")) return "Shops & Salons";
+    if (normalized.includes("clinic") || normalized.includes("health") || normalized.includes("medical") || normalized.includes("dental")) return "Clinics";
+    return storedCategory;
+  }
   const name = (business?.name || "").toLowerCase();
   if (name.includes("hospital") || name.includes("memorial") || name.includes("medical center") || name.includes("triage")) {
     return "Hospitals";
@@ -171,9 +183,12 @@ async function getProviders(queryParams = {}) {
             ? hours.filter((entry) => entry.isOpen).map((entry) => entry.weekday)
             : [1, 2, 3, 4, 5, 6];
           const address = branch.address && typeof branch.address === "object" ? branch.address : {};
-          const fullAddress = [address.street, address.city, address.state]
+          const branchAddress = [address.street, address.city, address.state, address.postalCode, address.country]
             .filter(Boolean)
-            .join(", ") || (typeof branch.address === "string" ? branch.address : settings.address || "");
+            .join(", ") || (typeof branch.address === "string" ? branch.address : branch.location || "");
+          const fullAddress = branchAddress.trim().toLocaleLowerCase() === String(b.name || "").trim().toLocaleLowerCase()
+            ? "Location unavailable"
+            : branchAddress || "Location unavailable";
 
           return {
             id: branch.id,
@@ -192,6 +207,7 @@ async function getProviders(queryParams = {}) {
             mode: settings.mode || "",
             rating: typeof settings.rating === "number" ? settings.rating : null,
             reviewsCount: typeof settings.reviewsCount === "number" ? settings.reviewsCount : 0,
+            image: settings.logoUrl || settings.companyLogoUrl || null,
             supportedDays,
             description: settings.description || "",
           };
@@ -301,7 +317,7 @@ async function getServices(queryParams = {}) {
           rating: typeof settings.rating === "number" ? settings.rating : null,
           reviewsCount: typeof settings.reviewsCount === "number" ? settings.reviewsCount : 0,
           locationMode: settings.mode || "",
-          image: settings.image || null,
+          image: settings.logoUrl || settings.companyLogoUrl || settings.image || null,
           description: s.description || "",
           specialists: assignedStaff,
           assignedStaff,
@@ -381,7 +397,8 @@ async function getEligibleStaff(queryParams = {}) {
       include: {
         user: true,
         business: true,
-        staffServices: true,
+        details: true,
+        staffServices: { include: { service: { select: { name: true } } } },
         availability: true,
       },
     });
@@ -391,22 +408,28 @@ async function getEligibleStaff(queryParams = {}) {
         const category = deriveCategoryFromBusiness(p.business);
         const name = p.displayName || p.user?.fullName || "Specialist";
         const initials = name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() || "ST";
-        const supportedDays = p.availability?.length > 0
-          ? p.availability.filter((a) => a.isAvailable).map((a) => a.weekday)
-          : [1, 2, 3, 4, 5, 6];
+        const availableHours = (p.availability || []).filter((entry) => entry.isAvailable);
+        const supportedDays = availableHours.map((entry) => entry.weekday);
+        const availabilityGroups = new Map();
+        for (const entry of availableHours) {
+          const shift = entry.startTime && entry.endTime ? `${entry.startTime}–${entry.endTime}` : "Hours not set";
+          availabilityGroups.set(shift, [...(availabilityGroups.get(shift) || []), entry.weekday]);
+        }
 
         return {
           id: p.id,
           name,
           category,
           designation: p.designation || "Senior Specialist",
-          specialty: `${category} Consultation`,
-          experience: "Accredited Specialist • Certified Staff",
+          specialty: p.staffServices?.map(({ service }) => service?.name).filter(Boolean).join(", ") || p.designation || "Specialty not specified",
+          experience: p.designation || "Staff member",
           rating: null,
-          image: null,
+          image: p.details?.avatarUrl || null,
           initials,
           color: "bg-blue-100 text-blue-700",
-          availabilityDays: "Monday - Saturday",
+          availabilityDays: supportedDays.length
+            ? [...availabilityGroups.entries()].map(([shift, days]) => `${days.map((day) => ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][day]).join(" • ")} (${shift})`).join(" · ")
+            : "Availability not set",
           supportedDays,
           isGeneral: false,
           businessId: p.businessId,
@@ -697,6 +720,17 @@ async function getAvailableTimeSlots(queryParams = {}) {
 }
 
 function determineCategoryFromContext(service, business) {
+  const storedCategory = business?.settings && typeof business.settings === "object"
+    ? String(business.settings.category || "").trim()
+    : "";
+  if (storedCategory) {
+    const category = storedCategory.toLowerCase();
+    if (category.includes("desk") || category.includes("concierge")) return "Service Desks";
+    if (category.includes("hosp")) return "Hospitals";
+    if (category.includes("shop") || category.includes("salon") || category.includes("design")) return "Shops";
+    if (category.includes("pharm") || category.includes("lab")) return "Pharmacies";
+    if (category.includes("clinic") || category.includes("health") || category.includes("medical") || category.includes("dental")) return "Clinics";
+  }
   const text = `${service?.name || ""} ${service?.description || ""} ${business?.name || ""} ${business?.type || ""}`.toLowerCase();
   if (text.includes("hosp") || text.includes("cardiac") || text.includes("surgery") || text.includes("inpatient")) return "Hospitals";
   if (text.includes("shop") || text.includes("salon") || text.includes("tailor") || text.includes("spa") || text.includes("beauty")) return "Shops";
@@ -779,6 +813,7 @@ function formatCustomerAppointment(a) {
     businessName: a.business?.name || "Provider",
     businessId: a.businessId,
     specialist: a.staffProfile?.displayName || a.staff?.fullName || "Specialist",
+    specialistImage: a.staffProfile?.details?.avatarUrl || null,
     specialty: a.staffProfile?.designation || "Certified Specialist",
     staffId: a.staffProfileId,
     staffUserId: a.staffId,
@@ -895,7 +930,7 @@ async function getCustomerAppointments(req, query = {}) {
         service: true,
         business: true,
         branch: true,
-        staffProfile: { include: { user: true } },
+        staffProfile: { include: { user: true, details: true } },
         staff: { select: { fullName: true, email: true } },
         customer: true,
         payments: { orderBy: { paidAt: "desc" } },
@@ -990,7 +1025,7 @@ async function getCustomerAppointmentById(req, appointmentId) {
         service: true,
         business: true,
         branch: true,
-        staffProfile: { include: { user: true } },
+        staffProfile: { include: { user: true, details: true } },
         staff: { select: { fullName: true, email: true } },
         customer: true,
         payments: { orderBy: { paidAt: "desc" } },
@@ -1575,7 +1610,7 @@ async function createAppointmentBooking(req, bookingData) {
       include: {
         business: true,
         service: true,
-        staffProfile: { include: { user: true } },
+        staffProfile: { include: { user: true, details: true } },
         customer: true,
         branch: true,
       },

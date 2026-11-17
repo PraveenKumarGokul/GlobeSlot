@@ -57,12 +57,24 @@ apiClient.interceptors.request.use(
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const url = error?.config?.url || ''
     const isAuthRoute =
       url.includes('/auth/login') ||
       url.includes('/auth/register') ||
       url.includes('/auth/sync')
+    if (error?.response?.status === 401 && !isAuthRoute && !error.config?._authRetry && auth?.currentUser) {
+      try {
+        const freshToken = await auth.currentUser.getIdToken(true)
+        localStorage.setItem('globeslot_token', freshToken)
+        error.config._authRetry = true
+        error.config.headers = error.config.headers || {}
+        error.config.headers.Authorization = `Bearer ${freshToken}`
+        return apiClient.request(error.config)
+      } catch {
+        void 0
+      }
+    }
     if (error?.response && error.response.status === 401 && !isAuthRoute) {
       try {
         localStorage.removeItem('globeslot_token')
@@ -298,6 +310,7 @@ export async function loginWithGoogle() {
       {
         name: credential.user.displayName || '',
         email: credential.user.email,
+        photoURL: credential.user.photoURL || '',
         role: 'CUSTOMER',
         allowCreate: false,
         isSignUp: false,
@@ -329,6 +342,7 @@ export async function signupWithGoogle(role = 'CUSTOMER') {
       {
         name: credential.user.displayName || '',
         email: credential.user.email,
+        photoURL: credential.user.photoURL || '',
         role,
         allowCreate: true,
         isSignUp: true,

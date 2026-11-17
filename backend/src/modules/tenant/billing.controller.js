@@ -258,6 +258,30 @@ async function verifyRazorpayCheckout(req, res, next) {
           where: { id: checkout.id },
           data: { status: "PAID" },
         });
+        const billingPeriodEnd = periodEnd(paidAt, checkout.plan.billingInterval);
+        await tx.invoice.upsert({
+          where: { invoiceNumber: `INV-${paymentId}` },
+          create: {
+            invoiceNumber: `INV-${paymentId}`,
+            businessId: req.tenant.business.id,
+            subscriptionId: alreadyRecorded.subscriptionId,
+            planName: checkout.plan.name,
+            billingCycle: checkout.plan.billingInterval === "YEARLY" ? "Annual" : "Monthly",
+            amount: checkout.amountPaise / 100,
+            tax: 0,
+            discount: 0,
+            totalAmount: checkout.amountPaise / 100,
+            currency: checkout.currency,
+            paymentStatus: "PAID",
+            paymentMethod,
+            paidAt,
+            dueDate: billingPeriodEnd,
+            periodStart: paidAt,
+            periodEnd: billingPeriodEnd,
+            notes: `Tenant plan payment ${paymentId}`,
+          },
+          update: {},
+        });
         return;
       }
 
@@ -304,6 +328,30 @@ async function verifyRazorpayCheckout(req, res, next) {
           cardLast4,
           cardNetwork,
         },
+      });
+
+      await tx.invoice.upsert({
+        where: { invoiceNumber: `INV-${paymentId}` },
+        create: {
+          invoiceNumber: `INV-${paymentId}`,
+          businessId: req.tenant.business.id,
+          subscriptionId: subscription.id,
+          planName: checkout.plan.name,
+          billingCycle: checkout.plan.billingInterval === "YEARLY" ? "Annual" : "Monthly",
+          amount: checkout.amountPaise / 100,
+          tax: 0,
+          discount: 0,
+          totalAmount: checkout.amountPaise / 100,
+          currency: checkout.currency,
+          paymentStatus: "PAID",
+          paymentMethod,
+          paidAt,
+          dueDate: periodEndAt,
+          periodStart: paidAt,
+          periodEnd: periodEndAt,
+          notes: `Tenant plan payment ${paymentId}`,
+        },
+        update: {},
       });
 
       await tx.planCheckout.update({

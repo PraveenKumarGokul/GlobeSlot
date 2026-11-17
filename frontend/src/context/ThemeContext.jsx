@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useAuth } from '../hooks/useAuth.js'
 import { api, apiClient } from '../lib/utils.js'
+import authService from '../services/authService.js'
 
 export const ThemeContext = createContext(null)
 
@@ -28,6 +29,29 @@ const getSavedThemeForUser = (targetUser) => {
         return stored
       }
     } catch {}
+  }
+  return 'light'
+}
+
+function hasSavedThemePreference(targetUser) {
+  if (!targetUser) return false
+  if (targetUser.theme === 'dark' || targetUser.theme === 'light') return true
+  if (targetUser.preferences?.theme === 'dark' || targetUser.preferences?.theme === 'light') return true
+  if (typeof targetUser.settings?.darkMode === 'boolean') return true
+  const id = getUserIdentifier(targetUser)
+  if (!id) return false
+  try {
+    const saved = localStorage.getItem(`globeslot_theme_${id}`)
+    return saved === 'dark' || saved === 'light'
+  } catch {
+    return false
+  }
+}
+
+function resolvePlatformTheme(mode) {
+  if (mode === 'dark') return 'dark'
+  if (mode === 'system' && typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    return 'dark'
   }
   return 'light'
 }
@@ -60,7 +84,49 @@ const enableThemeTransition = () => {
 
 export function ThemeProvider({ children }) {
   const { user, setUser } = useAuth()
+  const [platformBranding, setPlatformBranding] = useState({ platformName: '', branding: {} })
   const prevUserIdRef = useRef(getUserIdentifier(user))
+
+  useEffect(() => {
+    let active = true
+    const applyBranding = (payload) => {
+      if (!payload || typeof payload !== 'object') return
+      const branding = payload.branding && typeof payload.branding === 'object'
+        ? payload.branding
+        : payload
+      const platformName = payload.platformName || payload.general?.platformName || ''
+      if (active) setPlatformBranding({ platformName, branding })
+
+      if (typeof document === 'undefined') return
+      const root = document.documentElement
+      const body = document.body
+      root.style.removeProperty('--primary-violet')
+      root.style.removeProperty('--platform-brand-color')
+      body.style.removeProperty('--primary-violet')
+      body.style.removeProperty('--platform-brand-color')
+      if (platformName) document.title = platformName
+      let favicon = document.querySelector('link[rel~="icon"]')
+      if (!favicon) {
+        favicon = document.createElement('link')
+        favicon.rel = 'icon'
+        document.head.appendChild(favicon)
+      }
+      favicon.href = branding.faviconUrl || '/favicon.svg'
+    }
+
+    authService.getPlatformBranding()
+      .then((response) => {
+        if (active) applyBranding(response.data)
+      })
+      .catch(() => {})
+
+    const handleSettingsUpdate = (event) => applyBranding(event.detail)
+    window.addEventListener('platform:settings-updated', handleSettingsUpdate)
+    return () => {
+      active = false
+      window.removeEventListener('platform:settings-updated', handleSettingsUpdate)
+    }
+  }, [])
 
   const [theme, setThemeState] = useState(() => {
     const initialTheme = getSavedThemeForUser(user)
@@ -68,6 +134,25 @@ export function ThemeProvider({ children }) {
     return initialTheme
   })
   const themeRef = useRef(theme)
+
+  useEffect(() => {
+    if (hasSavedThemePreference(user)) return undefined
+
+    const mode = platformBranding.branding.themeMode || 'light'
+    const applyDefaultTheme = () => {
+      const nextTheme = resolvePlatformTheme(mode)
+      themeRef.current = nextTheme
+      setThemeState(nextTheme)
+      applyThemeToDom(nextTheme)
+    }
+    applyDefaultTheme()
+
+    if (mode !== 'system' || typeof window === 'undefined' || !window.matchMedia) return undefined
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+    const handleSystemThemeChange = () => applyDefaultTheme()
+    mediaQuery.addEventListener?.('change', handleSystemThemeChange)
+    return () => mediaQuery.removeEventListener?.('change', handleSystemThemeChange)
+  }, [platformBranding.branding.themeMode, user])
 
   const persistTheme = useCallback((newTheme, targetUser) => {
     const id = getUserIdentifier(targetUser)
@@ -104,12 +189,9 @@ export function ThemeProvider({ children }) {
         })
       }
 
-      const token = localStorage.getItem('globeslot_token') || ''
       const updatePromise = api?.profile?.updateTheme
-        ? api.profile.updateTheme(newTheme, token)
-        : apiClient.put('/profile/theme', { theme: newTheme }, {
-            headers: token ? { Authorization: `Bearer ${token}` } : {}
-          })
+        ? api.profile.updateTheme(newTheme)
+        : apiClient.put('/profile/theme', { theme: newTheme })
       updatePromise.catch(() => {})
 
     }
@@ -129,12 +211,9 @@ export function ThemeProvider({ children }) {
     }
 
     if (newUserId) {
-      const token = localStorage.getItem('globeslot_token') || ''
       const fetchRemote = api?.profile?.getTheme
-        ? api.profile.getTheme(token)
-        : apiClient.get('/profile/theme', {
-            headers: token ? { Authorization: `Bearer ${token}` } : {}
-          })
+        ? api.profile.getTheme()
+        : apiClient.get('/profile/theme')
 
       fetchRemote
         .then((res) => {
@@ -213,8 +292,9 @@ export function ThemeProvider({ children }) {
     theme,
     setTheme,
     toggleTheme,
-    isDark: theme === 'dark'
-  }), [theme, setTheme, toggleTheme])
+    isDark: theme === 'dark',
+    platformBranding
+  }), [theme, setTheme, toggleTheme, platformBranding])
 
   return (
     <ThemeContext.Provider value={value}>

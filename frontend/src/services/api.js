@@ -42,7 +42,7 @@ api.interceptors.response.use(
     if (activity) emitAdminActivityNotification(activity)
     return response
   },
-  (error) => {
+  async (error) => {
     const url = error?.config?.url || ''
     const isAuthRoute =
       url.includes('/auth/login') ||
@@ -51,6 +51,18 @@ api.interceptors.response.use(
     const status = error?.response?.status
     const errMsg = String(error?.response?.data?.message || '').toLowerCase()
     const isInactive = status === 403 && (errMsg.includes('inactive') || errMsg.includes('suspended') || errMsg.includes('deactivated'))
+    if (status === 401 && !isAuthRoute && !error.config?._authRetry && auth?.currentUser) {
+      try {
+        const freshToken = await auth.currentUser.getIdToken(true)
+        localStorage.setItem('globeslot_token', freshToken)
+        error.config._authRetry = true
+        error.config.headers = error.config.headers || {}
+        error.config.headers.Authorization = `Bearer ${freshToken}`
+        return api.request(error.config)
+      } catch {
+        void 0
+      }
+    }
     if (error?.response && (status === 401 || isInactive) && !isAuthRoute) {
       try {
         localStorage.removeItem('globeslot_token')

@@ -83,14 +83,10 @@ function formatAppointment(apt) {
 
   const customerName = cust.fullName || "Valued Client";
   const customerEmail = cust.email || "client@tenant.com";
-  const staffName = staff.fullName || "Assigned Provider";
+  const staffName = apt.staffProfile?.displayName || staff.fullName || "Assigned Provider";
   const serviceName = service.name || "Consultation Service";
   const durationMinutes = service.durationMinutes || 30;
   const duration = `${durationMinutes} mins`;
-
-  const pricePaise = service.pricePaise || apt.price * 100 || 5000;
-  const numericAmount = pricePaise / 100;
-  const amount = `$${numericAmount.toFixed(2)}`;
 
   const payments = Array.isArray(apt.payments) ? apt.payments : [];
   const latestPayment = payments[0] || null;
@@ -116,8 +112,6 @@ function formatAppointment(apt) {
     endTime: apt.endTime,
     duration,
     durationMinutes,
-    amount,
-    rawAmount: numericAmount,
     status: mapStatusToFrontend(apt.status),
     rawStatus: apt.status,
     paymentStatus: paymentStatus === "PAID" ? "Paid" : "Pending",
@@ -127,84 +121,7 @@ function formatAppointment(apt) {
   };
 }
 
-async function ensureSeedAppointments() {
-  const existingCount = await prisma.appointment.count();
-  const completedCount = await prisma.appointment.count({ where: { status: "COMPLETED" } });
-
-  if (existingCount >= 6 && completedCount > 0) return;
-
-  const businesses = await prisma.business.findMany({
-    include: {
-      services: true,
-      customers: true,
-      members: {
-        include: { user: true }
-      },
-      staffProfiles: true
-    }
-  });
-
-  if (!businesses.length) return;
-
-  const bizWithEverything = businesses.find(
-    (b) => b.services.length > 0 && b.customers.length > 0 && b.staffProfiles.length > 0 && b.members.length > 0
-  ) || businesses[0];
-
-  if (!bizWithEverything) return;
-
-  const staffUser = bizWithEverything.members[0]?.user;
-  const staffProfile = bizWithEverything.staffProfiles[0];
-  const service = bizWithEverything.services[0];
-  const customer = bizWithEverything.customers[0];
-
-  if (!staffUser || !staffProfile || !service || !customer) return;
-
-  if (completedCount === 0) {
-    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const yesterdayEnd = new Date(yesterday.getTime() + 45 * 60 * 1000);
-
-    await prisma.appointment.create({
-      data: {
-        businessId: bizWithEverything.id,
-        staffProfileId: staffProfile.id,
-        staffId: staffUser.id,
-        serviceId: service.id,
-        customerId: customer.id,
-        startTime: yesterday,
-        endTime: yesterdayEnd,
-        price: service.pricePaise ? Math.round(service.pricePaise / 100) : 50,
-        status: "COMPLETED"
-      }
-    });
-  }
-
-  for (let i = 1; i < businesses.length; i++) {
-    const biz = businesses[i];
-    const bizServices = await prisma.service.findMany({ where: { businessId: biz.id } });
-    if (!bizServices.length) continue;
-
-    const existingBizApt = await prisma.appointment.findFirst({ where: { businessId: biz.id } });
-    if (!existingBizApt) {
-      await prisma.appointment.create({
-        data: {
-          businessId: biz.id,
-          staffProfileId: staffProfile.id,
-          staffId: staffUser.id,
-          serviceId: bizServices[0].id,
-          customerId: customer.id,
-          startTime: new Date(Date.now() + i * 2 * 60 * 60 * 1000),
-          endTime: new Date(Date.now() + (i * 2 * 60 + 45) * 60 * 1000),
-          price: 75,
-          status: "CONFIRMED"
-        }
-      });
-    }
-  }
-}
-
 async function getAppointments(params = {}) {
-  await ensureSeedAppointments();
-
   const {
     search = "",
     status = "ALL",
@@ -255,6 +172,7 @@ async function getAppointments(params = {}) {
       business: true,
       customer: true,
       staff: true,
+      staffProfile: true,
       service: true,
       branch: true,
       payments: true,
@@ -292,6 +210,7 @@ async function getAppointments(params = {}) {
       business: true,
       customer: true,
       staff: true,
+      staffProfile: true,
       service: true,
       branch: true,
       payments: true,
@@ -336,8 +255,6 @@ async function getAppointments(params = {}) {
 }
 
 async function getAppointmentById(id) {
-  await ensureSeedAppointments();
-
   let appointment = null;
   if (isUuid(id)) {
     appointment = await prisma.appointment.findUnique({
@@ -346,6 +263,7 @@ async function getAppointmentById(id) {
         business: true,
         customer: true,
         staff: true,
+        staffProfile: true,
         service: true,
         branch: true,
         payments: true,
@@ -361,6 +279,7 @@ async function getAppointmentById(id) {
         business: true,
         customer: true,
         staff: true,
+        staffProfile: true,
         service: true,
         branch: true,
         payments: true,
@@ -392,6 +311,7 @@ async function updateAppointmentStatus(id, updateData = {}) {
       business: true,
       customer: true,
       staff: true,
+      staffProfile: true,
       service: true,
       branch: true,
       payments: true,
@@ -435,6 +355,7 @@ async function cancelAppointment(id, cancelData = {}) {
       business: true,
       customer: true,
       staff: true,
+      staffProfile: true,
       service: true,
       branch: true,
       payments: true,

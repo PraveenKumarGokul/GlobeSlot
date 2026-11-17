@@ -563,22 +563,6 @@ export default function AssignedServicesPage() {
                     </p>
                   </div>
 
-                  <div>
-                    <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1.5">
-                      Service Specialization Tags
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(selectedServiceDetail.tags || []).map((tag, i) => (
-                        <span
-                          key={i}
-                          className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-medium border border-slate-200"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
                   <div className="p-3 bg-amber-50/60 border border-amber-200/70 rounded-xl text-amber-900 text-xs flex items-start gap-2">
                     <Info className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
                     <span>

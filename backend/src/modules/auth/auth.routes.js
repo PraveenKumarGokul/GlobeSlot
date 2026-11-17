@@ -5,6 +5,8 @@ const firebaseAuthMiddleware = require("../../middlewares/firebase-auth.middlewa
 const router = Router();
 
 router.get("/config", authController.getConfig);
+router.get("/signup-options", authController.getSignupOptions);
+router.get("/branding", authController.getPlatformBranding);
 router.post("/register", authController.register);
 router.post("/login", authController.login);
 router.post("/sync", firebaseAuthMiddleware, authController.syncUser);

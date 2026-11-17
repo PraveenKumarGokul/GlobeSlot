@@ -19,11 +19,10 @@ function formatInvoice(inv) {
   const sub = inv.subscription || {};
 
   const tenantId = `TEN-${biz.id ? biz.id.slice(0, 4).toUpperCase() : "8841"}`;
-  const tenantName = biz.name || "Tenant Organization";
-  const slug = (biz.name || "tenant").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const domain = settings.domain || `${slug}.globeslot.io`;
-  const contact = settings.contact || biz.name || "Administrative Contact";
-  const email = biz.email || "billing@tenant.com";
+  const tenantName = biz.name || "—";
+  const domain = settings.domain || "—";
+  const contact = settings.contact || "—";
+  const email = biz.email || "—";
   const amount = Number(inv.amount || inv.totalAmount || 0);
 
   return {
@@ -32,6 +31,7 @@ function formatInvoice(inv) {
     invoiceNumber: inv.invoiceNumber,
     tenantId,
     tenantName,
+    companyType: settings.category || biz.type || "—",
     domain,
     contact,
     email,
@@ -48,76 +48,169 @@ function formatInvoice(inv) {
     renewalDate: formatDate(inv.dueDate || inv.periodEnd),
     dueDate: inv.dueDate,
     paidAt: inv.paidAt,
-    paymentMethod: inv.paymentMethod || "Mastercard ending in 4118",
+    paymentMethod: inv.paymentMethod || "Not recorded",
     autoRenew: sub.cancelAtPeriodEnd === false,
     notes: inv.notes || ""
   };
 }
 
-async function ensureSeedInvoices() {
-  const existingCount = await prisma.invoice.count();
-  if (existingCount > 0) return;
+// Invoice numbers that were written by the old, fabricated seed routine.
+// They are not backed by any real subscription/payment record and are removed
+// before rebuilding the ledger from the database tables.
+const FABRICATED_INVOICE_NUMBERS = [
+  "INV-9104", "INV-9088", "INV-9072", "INV-9065",
+  "INV-9051", "INV-9040", "INV-9022", "INV-9008"
+];
 
-  const businesses = await prisma.business.findMany({
+function cycleFromPlan(plan) {
+  return String(plan?.billingInterval || "").toUpperCase() === "YEARLY" ? "Annual" : "Monthly";
+}
+
+function statusFromPayment(payment) {
+  if (!payment) return "PENDING";
+  const status = String(payment.status || "").toUpperCase();
+  if (status === "PAID") return "PAID";
+  if (status === "FAILED") return "FAILED";
+  if (status === "REFUNDED") return "REFUNDED";
+  return "PENDING";
+}
+
+function paymentMethodLabel(payment) {
+  if (!payment) return "Awaiting Payment Method";
+  const method = String(payment.paymentMethod || "").trim();
+  if (!method) return "Not recorded";
+  const network = payment.cardNetwork ? ` ${payment.cardNetwork}` : "";
+  const last4 = payment.cardLast4 ? ` ending in ${payment.cardLast4}` : "";
+  return `${method.charAt(0).toUpperCase()}${method.slice(1)}${network}${last4}`;
+}
+
+/**
+ * Rebuild the invoice ledger strictly from the relational tables:
+ * subscriptions + subscription_payments + plans + businesses.
+ *
+ * - Deletes the fabricated seed invoices.
+ * - Creates one invoice per real subscription payment (or one pending
+ *   invoice for a subscription that has no payments yet).
+ * - Uses the real plan name, price, currency, dates and payment state.
+ * - Is idempotent: re-running upserts instead of duplicating rows.
+ */
+async function syncInvoicesFromDatabase() {
+  const subscriptions = await prisma.subscription.findMany({
+    orderBy: { id: "asc" },
     include: {
-      subscriptions: {
-        include: {
-          plan: true,
-          payments: {
-            orderBy: { paidAt: "desc" }
-          }
-        }
-      }
+      business: true,
+      plan: true,
+      payments: { orderBy: { paidAt: "asc" } }
     }
   });
 
-  if (!businesses.length) return;
+  // Clear fabricated / orphaned rows before rebuilding the ledger.
+  const realSubscriptionIds = subscriptions.map((s) => s.id);
+  await prisma.invoice.deleteMany({
+    where: {
+      OR: [
+        { invoiceNumber: { in: FABRICATED_INVOICE_NUMBERS } },
+        { subscriptionId: null },
+        ...(realSubscriptionIds.length
+          ? [{ subscriptionId: { notIn: realSubscriptionIds } }]
+          : [])
+      ]
+    }
+  });
 
-  const defaultSeedData = [
-    { num: "INV-9104", plan: "Enterprise", cycle: "Monthly", amount: 499, status: "PAID", method: "Mastercard ending in 4118" },
-    { num: "INV-9088", plan: "Pro", cycle: "Annual", amount: 1490, status: "PAID", method: "Visa ending in 8820" },
-    { num: "INV-9072", plan: "Pro", cycle: "Monthly", amount: 149, status: "PENDING", method: "Invoice Due Net 15" },
-    { num: "INV-9065", plan: "Enterprise", cycle: "Monthly", amount: 499, status: "PENDING", method: "Visa ending in 9931 (Failed)" },
-    { num: "INV-9051", plan: "Starter", cycle: "Monthly", amount: 49, status: "PAID", method: "Trial Card Auth" },
-    { num: "INV-9040", plan: "Enterprise", cycle: "Annual", amount: 4990, status: "PAID", method: "Corporate ACH Wire" },
-    { num: "INV-9022", plan: "Enterprise", cycle: "Monthly", amount: 499, status: "PAID", method: "Mastercard ending in 1092" },
-    { num: "INV-9008", plan: "Pro", cycle: "Monthly", amount: 149, status: "PAID", method: "Visa ending in 3341" }
-  ];
+  const year = new Date().getFullYear();
 
-  for (let i = 0; i < defaultSeedData.length; i++) {
-    const seed = defaultSeedData[i];
-    const biz = businesses[i % businesses.length];
-    const sub = biz.subscriptions[0];
+  for (const sub of subscriptions) {
+    if (!sub.business) continue;
 
-    const periodStart = sub?.currentPeriodStart || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const dueDate = sub?.currentPeriodEnd || new Date(Date.now() + 15 * 24 * 60 * 60 * 1000);
+    const plan = sub.plan;
+    const cycle = cycleFromPlan(plan);
+    const payments = sub.payments || [];
+    const entries = payments.length
+      ? payments.map((payment, index) => ({ payment, index }))
+      : [{ payment: null, index: 0 }];
 
-    await prisma.invoice.create({
-      data: {
-        invoiceNumber: seed.num,
-        businessId: biz.id,
-        subscriptionId: sub?.id || null,
-        planName: seed.plan,
-        billingCycle: seed.cycle,
-        amount: seed.amount,
+    // Invoices already tied to this subscription (e.g. generated by the
+    // checkout flow). Reuse them so a single payment is never billed twice.
+    const existingForSub = await prisma.invoice.findMany({
+      where: { subscriptionId: sub.id }
+    });
+
+    for (const { payment, index } of entries) {
+      const planAmount = plan?.pricePaise ? Number(plan.pricePaise) / 100 : 0;
+      const amount = payment
+        ? Number(payment.amountPaise) / 100
+        : (cycle === "Annual" ? (plan?.features?.annualPrice ? Number(plan.features.annualPrice) : planAmount * 12) : planAmount);
+
+      const status = statusFromPayment(payment);
+      const periodStart = sub.currentPeriodStart || payment?.paidAt || new Date();
+      const periodEnd = sub.currentPeriodEnd ||
+        new Date(periodStart.getTime() + (cycle === "Annual" ? 365 : 30) * 24 * 60 * 60 * 1000);
+      const dueDate = periodEnd;
+      const paidAt = status === "PAID" ? (payment?.paidAt || periodStart) : null;
+
+      // Structural fields always come from the relational tables.
+      const invoiceData = {
+        businessId: sub.businessId,
+        subscriptionId: sub.id,
+        planName: plan?.name || "Plan",
+        billingCycle: cycle,
+        amount,
         tax: 0,
         discount: 0,
-        totalAmount: seed.amount,
-        currency: "USD",
-        paymentStatus: seed.status,
-        paymentMethod: seed.method,
-        paidAt: seed.status === "PAID" ? periodStart : null,
+        totalAmount: amount,
+        currency: payment?.currency || "INR",
         dueDate,
         periodStart,
-        periodEnd: dueDate,
-        notes: `Standard ${seed.cycle} billing cycle allocation.`
+        periodEnd
+      };
+
+      // Payment state is seeded from the payment table on creation, but is
+      // preserved on re-sync so Super Admin actions (e.g. Settle) are not lost.
+      const paymentData = {
+        paymentStatus: status,
+        paymentMethod: paymentMethodLabel(payment),
+        paidAt,
+        notes: payment
+          ? "Generated from the recorded subscription payment."
+          : "Generated from the active subscription billing period."
+      };
+
+      const matched = existingForSub.find((inv) => {
+        if (payment) {
+          const samePaidAt = inv.paidAt && payment.paidAt &&
+            new Date(inv.paidAt).getTime() === new Date(payment.paidAt).getTime();
+          const samePeriod = inv.periodStart &&
+            new Date(inv.periodStart).getTime() === periodStart.getTime() &&
+            Number(inv.amount) === amount;
+          return Boolean(samePaidAt || samePeriod);
+        }
+        return !inv.paidAt && Number(inv.amount) === amount;
+      });
+
+      if (matched) {
+        await prisma.invoice.update({
+          where: { id: matched.id },
+          data: invoiceData
+        });
+        continue;
       }
-    });
+
+      const suffix = sub.id.replace(/-/g, "").slice(0, 6).toUpperCase();
+      const invoiceNumber = `INV-${year}-${suffix}${entries.length > 1 ? `-${index + 1}` : ""}`;
+
+      const created = await prisma.invoice.upsert({
+        where: { invoiceNumber },
+        create: { invoiceNumber, ...invoiceData, ...paymentData },
+        update: invoiceData
+      });
+      existingForSub.push(created);
+    }
   }
 }
 
 async function getInvoices(params = {}) {
-  await ensureSeedInvoices();
+  await syncInvoicesFromDatabase();
 
   const { search = "", billingCycle = "ALL", status = "ALL", page = 1, limit = 50 } = params;
 
@@ -224,8 +317,7 @@ async function getInvoices(params = {}) {
 }
 
 async function getInvoiceById(id) {
-  await ensureSeedInvoices();
-
+  await syncInvoicesFromDatabase();
   const whereClause = {};
   if (isUuid(id)) {
     whereClause.OR = [{ id }, { invoiceNumber: id }];
@@ -472,7 +564,7 @@ async function getPaymentHistory(params = {}) {
     paymentMethod: p.paymentMethod,
     cardLast4: p.cardLast4,
     cardNetwork: p.cardNetwork,
-    tenantName: p.subscription?.business?.name || "Tenant Organization",
+        tenantName: p.subscription?.business?.name || "—",
     planName: p.subscription?.plan?.name || "Plan"
   }));
 }
@@ -542,8 +634,7 @@ async function updateInvoiceStatus(id, updateData = {}) {
 }
 
 async function getOutstandingBalances() {
-  await ensureSeedInvoices();
-
+  await syncInvoicesFromDatabase();
   const pending = await prisma.invoice.findMany({
     where: { paymentStatus: { in: ["PENDING", "FAILED"] } },
     include: { business: true }
@@ -560,7 +651,7 @@ async function getOutstandingBalances() {
     if (!tenantMap[bId]) {
       tenantMap[bId] = {
         businessId: bId,
-        tenantName: inv.business?.name || "Tenant Organization",
+        tenantName: inv.business?.name || "—",
         email: inv.business?.email,
         outstandingAmount: 0,
         invoiceCount: 0
@@ -577,8 +668,7 @@ async function getOutstandingBalances() {
 }
 
 async function getOverdueInvoices() {
-  await ensureSeedInvoices();
-
+  await syncInvoicesFromDatabase();
   const now = new Date();
   const overdue = await prisma.invoice.findMany({
     where: {

@@ -1,13 +1,13 @@
 const prisma = require("../../../lib/prisma");
 
 const DAY_MAP = [
-  { weekday: 1, dayKey: "Mon", dayName: "Monday", defaultStart: "09:00", defaultEnd: "17:00", defaultEnabled: true },
-  { weekday: 2, dayKey: "Tue", dayName: "Tuesday", defaultStart: "09:00", defaultEnd: "17:00", defaultEnabled: true },
-  { weekday: 3, dayKey: "Wed", dayName: "Wednesday", defaultStart: "09:00", defaultEnd: "17:00", defaultEnabled: true },
-  { weekday: 4, dayKey: "Thu", dayName: "Thursday", defaultStart: "09:00", defaultEnd: "17:00", defaultEnabled: true },
-  { weekday: 5, dayKey: "Fri", dayName: "Friday", defaultStart: "09:00", defaultEnd: "16:00", defaultEnabled: true },
-  { weekday: 6, dayKey: "Sat", dayName: "Saturday", defaultStart: "09:00", defaultEnd: "14:00", defaultEnabled: false },
-  { weekday: 0, dayKey: "Sun", dayName: "Sunday", defaultStart: "09:00", defaultEnd: "14:00", defaultEnabled: false },
+  { weekday: 1, dayKey: "Mon", dayName: "Monday" },
+  { weekday: 2, dayKey: "Tue", dayName: "Tuesday" },
+  { weekday: 3, dayKey: "Wed", dayName: "Wednesday" },
+  { weekday: 4, dayKey: "Thu", dayName: "Thursday" },
+  { weekday: 5, dayKey: "Fri", dayName: "Friday" },
+  { weekday: 6, dayKey: "Sat", dayName: "Saturday" },
+  { weekday: 0, dayKey: "Sun", dayName: "Sunday" },
 ];
 
 function forbidden(msg) {
@@ -61,10 +61,28 @@ function formatDateOnly(dateObj) {
   return `${y}-${m}-${d}`;
 }
 
+function timeToMinutes(value) {
+  const [hours, minutes] = String(value || "").split(":").map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return null;
+  return hours * 60 + minutes;
+}
+
+function formatDurationLabel(start, end) {
+  const startMinutes = timeToMinutes(start);
+  const endMinutes = timeToMinutes(end);
+  if (startMinutes === null || endMinutes === null || endMinutes <= startMinutes) return null;
+  return `${endMinutes - startMinutes}m`;
+}
+
+function formatShiftRange(start, end) {
+  if (!start || !end) return null;
+  return `${start} - ${end}`;
+}
+
 async function getStaffSchedule(req, query = {}) {
   const { business, staffProfile } = await resolveStaff(req);
 
-  const [dbAvail, timeOffList, appointments] = await Promise.all([
+  const [dbAvail, timeOffList, appointments, dbBreaks, staffDetails] = await Promise.all([
     prisma.staffAvailability.findMany({
       where: {
         staffProfileId: staffProfile.id,
@@ -90,28 +108,42 @@ async function getStaffSchedule(req, query = {}) {
       },
       orderBy: { startTime: "asc" },
     }),
+    prisma.staffBreak.findMany({
+      where: { staffProfileId: staffProfile.id },
+      orderBy: [{ weekday: "asc" }, { startTime: "asc" }],
+    }),
+    prisma.staffProfileDetails.findUnique({
+      where: { staffProfileId: staffProfile.id },
+      select: { primaryStation: true },
+    }),
   ]);
+
+  const station = staffDetails?.primaryStation || null;
 
   const availMap = new Map();
   dbAvail.forEach((a) => availMap.set(a.weekday, a));
+
+  const breakMap = new Map();
+  dbBreaks.forEach((brk) => {
+    if (!breakMap.has(brk.weekday)) breakMap.set(brk.weekday, []);
+    breakMap.get(brk.weekday).push(brk);
+  });
 
   const daysSchedule = DAY_MAP.map((d) => {
     const existing = availMap.get(d.weekday);
     return {
       dayKey: d.dayKey,
       dayName: d.dayName,
-      enabled: existing ? existing.isAvailable : d.defaultEnabled,
-      start: existing?.startTime || d.defaultStart,
-      end: existing?.endTime || d.defaultEnd,
-      breaks: [
-        {
-          id: `b-${d.dayKey.toLowerCase()}-1`,
-          name: "Lunch Break",
-          start: "12:00",
-          end: "13:00",
-        },
-      ],
-      location: existing?.isAvailable ? "Station B-12 • Main Clinic" : "Clinic Closed",
+      enabled: existing?.isAvailable ?? false,
+      start: existing?.startTime || "",
+      end: existing?.endTime || "",
+      breaks: (breakMap.get(d.weekday) || []).map((brk) => ({
+        id: brk.id,
+        name: brk.name,
+        start: brk.startTime,
+        end: brk.endTime,
+      })),
+      location: existing?.isAvailable ? station : null,
     };
   });
 
@@ -134,9 +166,11 @@ async function getStaffSchedule(req, query = {}) {
 
     const matchingSchedule = DAY_MAP.find((m) => m.weekday === dayOfWeek);
     const dayAvail = availMap.get(dayOfWeek);
-    const isEnabled = dayAvail ? dayAvail.isAvailable : (matchingSchedule ? matchingSchedule.defaultEnabled : false);
-    const shiftStart = dayAvail?.startTime || matchingSchedule?.defaultStart || "09:00";
-    const shiftEnd = dayAvail?.endTime || matchingSchedule?.defaultEnd || "17:00";
+    const isEnabled = Boolean(dayAvail?.isAvailable);
+    const shiftStart = dayAvail?.startTime || null;
+    const shiftEnd = dayAvail?.endTime || null;
+    const shiftLabel = formatShiftRange(shiftStart, shiftEnd);
+    const dayBreaks = breakMap.get(dayOfWeek) || [];
 
     const dayTimeOff = timeOffList.find((to) => {
       const s = formatDateOnly(new Date(to.startDate));
@@ -151,22 +185,24 @@ async function getStaffSchedule(req, query = {}) {
         id: `blk-${dayTimeOff.id}`,
         type: "blocked",
         title: dayTimeOff.reason || "Time Off / Leave",
-        time: `${shiftStart} - ${shiftEnd}`,
+        time: shiftLabel || "All Day",
         start: shiftStart,
         end: shiftEnd,
         duration: "Full Day",
         details: dayTimeOff.reason || "Staff blocked day off",
       });
     } else if (isEnabled) {
-      events.push({
-        id: `brk-${dateStr}-lunch`,
-        type: "break",
-        title: "Lunch Break",
-        time: "12:00 - 13:00",
-        start: "12:00",
-        end: "13:00",
-        duration: "60m",
-        details: "Protected daily staff lunch break",
+      dayBreaks.forEach((brk) => {
+        events.push({
+          id: `brk-${dateStr}-${brk.id}`,
+          type: "break",
+          title: brk.name,
+          time: `${brk.startTime} - ${brk.endTime}`,
+          start: brk.startTime,
+          end: brk.endTime,
+          duration: formatDurationLabel(brk.startTime, brk.endTime),
+          details: "",
+        });
       });
 
       const dayAppointments = appointments.filter((app) => {
@@ -196,7 +232,7 @@ async function getStaffSchedule(req, query = {}) {
           duration: `${app.service?.durationMinutes || 30}m`,
           mode: "In-Person",
           status: app.status === "COMPLETED" ? "Completed" : app.status === "CONFIRMED" ? "Confirmed" : "In Progress",
-          location: "Station B-12",
+          location: station || "",
           notes: app.notes || "",
         });
       });
@@ -209,7 +245,7 @@ async function getStaffSchedule(req, query = {}) {
       dayName: matchingSchedule ? matchingSchedule.dayName : "Monday",
       isToday: dateStr === todayStr,
       isOff: !isEnabled || Boolean(dayTimeOff),
-      hours: !isEnabled || Boolean(dayTimeOff) ? "Day Off" : `${shiftStart} - ${shiftEnd}`,
+      hours: !isEnabled || Boolean(dayTimeOff) ? "Day Off" : (shiftLabel || "Not scheduled"),
       events,
     });
   }
@@ -220,6 +256,7 @@ async function getStaffSchedule(req, query = {}) {
       name: staffProfile.displayName,
       designation: staffProfile.designation,
       timezone: business.timezone || "America/New_York",
+      station,
     },
     daysSchedule,
     calendarWeek,
@@ -250,6 +287,9 @@ async function updateStaffSchedule(req, schedules) {
       const weekday = dayKeyToWeekday[item.dayKey];
       if (weekday === undefined) continue;
 
+      const startTime = item.start || null;
+      const endTime = item.end || null;
+
       await tx.staffAvailability.upsert({
         where: {
           staffProfileId_weekday: {
@@ -262,16 +302,37 @@ async function updateStaffSchedule(req, schedules) {
           staffProfileId: staffProfile.id,
           weekday,
           isAvailable: Boolean(item.enabled),
-          startTime: item.start || "09:00",
-          endTime: item.end || "17:00",
+          startTime,
+          endTime,
         },
         update: {
           isAvailable: Boolean(item.enabled),
-          startTime: item.start || "09:00",
-          endTime: item.end || "17:00",
+          startTime,
+          endTime,
           updatedAt: new Date(),
         },
       });
+
+      await tx.staffBreak.deleteMany({
+        where: { staffProfileId: staffProfile.id, weekday },
+      });
+
+      const breaks = Array.isArray(item.breaks)
+        ? item.breaks.filter((brk) => brk?.start && brk?.end)
+        : [];
+
+      if (item.enabled && breaks.length > 0) {
+        await tx.staffBreak.createMany({
+          data: breaks.map((brk) => ({
+            businessId: business.id,
+            staffProfileId: staffProfile.id,
+            weekday,
+            name: brk.name || "Break",
+            startTime: brk.start,
+            endTime: brk.end,
+          })),
+        });
+      }
     }
   });
 

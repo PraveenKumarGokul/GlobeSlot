@@ -2,24 +2,45 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Globe, Loader2, AlertCircle, ChevronDown, Check } from 'lucide-react'
 import { signupWithEmailPassword, signupWithGoogle, getErrorMessage } from '../../../lib/utils.js'
+import authService from '../../../services/authService.js'
+import { useThemeContext } from '../../../context/ThemeContext.jsx'
 
 const ROLES = [
   { value: 'SUPER_ADMIN', label: 'Super Admin' },
-  { value: 'ADMIN', label: 'Admin' },
   { value: 'TENANT_ADMIN', label: 'Tenant Admin' },
-  { value: 'STAFF', label: 'Staff' },
   { value: 'CUSTOMER', label: 'Customer' },
 ]
 
 export default function SignupForm() {
   const navigate = useNavigate()
+  const { platformBranding } = useThemeContext()
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'CUSTOMER' })
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [roleOpen, setRoleOpen] = useState(false)
+  const [canRegisterSuperAdmin, setCanRegisterSuperAdmin] = useState(false)
   const roleDropdownRef = useRef(null)
+  const signupRoles = canRegisterSuperAdmin
+    ? ROLES
+    : ROLES.filter((role) => role.value !== 'SUPER_ADMIN')
+
+  useEffect(() => {
+    let isMounted = true
+    authService.getSignupOptions()
+      .then((response) => {
+        if (isMounted) {
+          setCanRegisterSuperAdmin(response.data?.canRegisterSuperAdmin === true)
+        }
+      })
+      .catch(() => {
+        if (isMounted) setCanRegisterSuperAdmin(false)
+      })
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -52,7 +73,7 @@ export default function SignupForm() {
     setErrorMsg('')
     setSuccessMsg('')
     try {
-      const result = await signupWithEmailPassword(
+      await signupWithEmailPassword(
         form.name.trim(),
         form.email.trim().toLowerCase(),
         form.password,
@@ -90,7 +111,7 @@ export default function SignupForm() {
           <div className="w-7 h-7 rounded-lg bg-[#472337] flex items-center justify-center text-[#FBCFE8]">
             <Globe className="w-4 h-4" />
           </div>
-          <span className="text-base font-bold text-slate-900 dark:text-[#FCE7F0]">Globeslot</span>
+          <span className="text-base font-bold text-slate-900 dark:text-[#FCE7F0]">{platformBranding.platformName || 'Globeslot'}</span>
         </Link>
       </div>
 
@@ -99,7 +120,7 @@ export default function SignupForm() {
           <div className="w-9 h-9 rounded-xl bg-[#472337] border border-[#E879A5]/50 flex items-center justify-center mb-2 text-[#FBCFE8] shadow-md shadow-[#472337]/20">
             <Globe className="w-4.5 h-4.5" />
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#FCE7F0]">Globeslot</h2>
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#FCE7F0]">{platformBranding.platformName || 'Globeslot'}</h2>
           <p className="text-xs text-slate-500 dark:text-[#D2AFC1] mt-0.5">Create your scheduling workspace</p>
         </div>
 
@@ -183,11 +204,11 @@ export default function SignupForm() {
               tabIndex={-1}
               aria-hidden="true"
             >
-              <option value="SUPER_ADMIN">Super Admin</option>
-              <option value="ADMIN">Admin</option>
-              <option value="TENANT_ADMIN">Tenant Admin</option>
-              <option value="STAFF">Staff</option>
-              <option value="CUSTOMER">Customer</option>
+              {signupRoles.map((role) => (
+                <option key={role.value} value={role.value}>
+                  {role.label}
+                </option>
+              ))}
             </select>
             <button
               type="button"
@@ -203,7 +224,7 @@ export default function SignupForm() {
               }`}
             >
               <span className="font-medium text-slate-900 dark:text-[#FCE7F0]">
-                {ROLES.find((r) => r.value === form.role)?.label || 'Customer'}
+                {signupRoles.find((r) => r.value === form.role)?.label || 'Customer'}
               </span>
               <ChevronDown
                 className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
@@ -218,7 +239,7 @@ export default function SignupForm() {
                 aria-labelledby="role-label"
                 className="absolute z-50 left-0 right-0 mt-1.5 bg-white dark:bg-[#1F1219] rounded-2xl border border-slate-100 dark:border-[#472B39] shadow-xl shadow-slate-200/80 dark:shadow-black/30 p-1.5 transition-all animate-in fade-in zoom-in-95 duration-100"
               >
-                {ROLES.map((item) => {
+                {signupRoles.map((item) => {
                   const isSelected = form.role === item.value
                   return (
                     <button

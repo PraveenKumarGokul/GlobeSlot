@@ -44,6 +44,24 @@ function formatTime(dateObj) {
   });
 }
 
+function formatShiftTime(value) {
+  if (!value || typeof value !== "string") return null;
+  const match = value.match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  const hours24 = Number(match[1]);
+  if (Number.isNaN(hours24)) return null;
+  const suffix = hours24 >= 12 ? "PM" : "AM";
+  const hours12 = hours24 % 12 || 12;
+  return `${String(hours12).padStart(2, "0")}:${match[2]} ${suffix}`;
+}
+
+function formatShiftRange(startTime, endTime) {
+  const start = formatShiftTime(startTime);
+  const end = formatShiftTime(endTime);
+  if (!start || !end) return null;
+  return `${start} - ${end}`;
+}
+
 function formatAppointmentForDashboard(app) {
   const start = new Date(app.startTime);
   const end = new Date(app.endTime);
@@ -276,6 +294,41 @@ async function getDashboardOverview(req, query = {}) {
     avails.forEach((a) => availMap.set(a.weekday, a));
   }
 
+  const todayAvailability = staffProfile ? availMap.get(now.getDay()) : null;
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  let shiftHours = null;
+  let station = null;
+  if (staffProfile) {
+    const [todayTimeOff, staffDetails] = await Promise.all([
+      prisma.staffTimeOff.findFirst({
+        where: {
+          businessId: business.id,
+          staffProfileId: staffProfile.id,
+          isCancelled: false,
+          startDate: { lte: todayEnd },
+          endDate: { gte: todayStart },
+        },
+      }),
+      prisma.staffProfileDetails.findUnique({
+        where: { staffProfileId: staffProfile.id },
+        select: { primaryStation: true },
+      }),
+    ]);
+
+    station = staffDetails?.primaryStation || null;
+
+    if (todayTimeOff || (todayAvailability && !todayAvailability.isAvailable)) {
+      shiftHours = "Day Off";
+    } else if (todayAvailability?.isAvailable) {
+      shiftHours =
+        formatShiftRange(todayAvailability.startTime, todayAvailability.endTime) ||
+        "Not scheduled";
+    } else {
+      shiftHours = "Not scheduled";
+    }
+  }
+
   for (let i = 0; i < 7; i++) {
     const curDay = new Date(scheduleWeekMonday);
     curDay.setDate(curDay.getDate() + i);
@@ -296,11 +349,9 @@ async function getDashboardOverview(req, query = {}) {
     const dayAvail = availMap.get(dayWeekdayPrisma);
     const isOff = dayAvail ? !dayAvail.isAvailable : (dayWeekdayPrisma === 0 || dayWeekdayPrisma === 6);
 
-    let hours = "Off";
+    let hours = "Day Off";
     if (!isOff) {
-      hours = dayAvail && dayAvail.startTime && dayAvail.endTime
-        ? `${dayAvail.startTime} - ${dayAvail.endTime}`
-        : "08:30 - 16:30";
+      hours = formatShiftRange(dayAvail?.startTime, dayAvail?.endTime) || "Not scheduled";
     }
 
     let status = isOff ? "Day Off" : bookingCount >= 6 ? "Fully Booked" : `${Math.max(0, 6 - bookingCount)} Slots Open`;
@@ -325,8 +376,8 @@ async function getDashboardOverview(req, query = {}) {
       name: staffProfile?.displayName || user.fullName || "Staff",
       email: user.email,
       designation: staffProfile?.designation || "Staff Specialist",
-      shiftHours: "08:30 AM - 04:30 PM",
-      station: "Station B-12",
+      shiftHours,
+      station,
     },
     statCards,
     appointments: formattedAppointments,

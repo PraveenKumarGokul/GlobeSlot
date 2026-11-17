@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Globe, Loader2, AlertCircle } from 'lucide-react'
 import { loginWithEmailPassword, loginWithGoogle, getErrorMessage } from '../../../lib/utils.js'
+import { useThemeContext } from '../../../context/ThemeContext.jsx'
 
 export default function LoginForm() {
+  const { platformBranding } = useThemeContext()
   const navigate = useNavigate()
   const [form, setForm] = useState({ email: '', password: '' })
   const [loading, setLoading] = useState(false)
@@ -53,7 +55,7 @@ export default function LoginForm() {
           <div className="w-7 h-7 rounded-lg bg-[#472337] flex items-center justify-center text-[#FBCFE8]">
             <Globe className="w-4 h-4" />
           </div>
-          <span className="text-base font-bold text-slate-900 dark:text-[#FCE7F0]">Globeslot</span>
+          <span className="text-base font-bold text-slate-900 dark:text-[#FCE7F0]">{platformBranding.platformName || 'Globeslot'}</span>
         </Link>
       </div>
 
@@ -62,7 +64,7 @@ export default function LoginForm() {
           <div className="w-11 h-11 rounded-xl bg-[#472337] border border-[#E879A5]/50 flex items-center justify-center mb-3 text-[#FBCFE8] shadow-md shadow-[#472337]/20">
             <Globe className="w-5 h-5" />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[#FCE7F0]">Globeslot</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[#FCE7F0]">{platformBranding.platformName || 'Globeslot'}</h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-[#D2AFC1] mt-1">Sign in to your scheduling workspace</p>
         </div>
 

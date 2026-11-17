@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Building2, Check, RotateCw, Save } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
+import ImageUploadWidget from "../../../components/common/ImageUploadWidget.jsx";
 import tenantService from "../../../services/tenantService.js";
 
 const EMPTY_PROFILE = { name: "", email: "", phone: "", timezone: "Asia/Kolkata" };
@@ -19,6 +20,7 @@ function responseError(error, fallback) {
 }
 
 export default function SettingsPage() {
+  const [businessId, setBusinessId] = useState("");
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
@@ -34,6 +36,7 @@ export default function SettingsPage() {
       const response = await tenantService.getCurrent();
       const business = getBusiness(response.data);
       if (!business) throw new Error("The workspace service returned an unexpected response.");
+      setBusinessId(business.id || "");
       setProfile({
         name: business.name || "",
         email: business.email || "",
@@ -71,6 +74,7 @@ export default function SettingsPage() {
       const response = await tenantService.updateCurrent({ ...profile, settings });
       const business = getBusiness(response.data);
       if (!business) throw new Error("The workspace service did not confirm the saved details.");
+      setBusinessId(business.id || businessId);
       setProfile({
         name: business.name || "",
         email: business.email || "",
@@ -81,6 +85,26 @@ export default function SettingsPage() {
       setMessage("Organization details saved.");
     } catch (saveError) {
       setError(responseError(saveError, "Could not save organization settings."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveWorkspaceLogo(logoUrl) {
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const nextSettings = { ...settings, logoUrl, companyLogoUrl: logoUrl };
+      const response = await tenantService.updateCurrent({ ...profile, settings: nextSettings });
+      const business = getBusiness(response.data);
+      if (!business) throw new Error("The workspace service did not confirm the saved logo.");
+      setBusinessId(business.id || businessId);
+      setSettings({ ...DEFAULT_SETTINGS, ...(business.settings || {}) });
+      setMessage(logoUrl ? "Workspace logo uploaded and saved." : "Workspace logo removed.");
+    } catch (saveError) {
+      setError(responseError(saveError, "Could not save the workspace logo."));
+      throw saveError;
     } finally {
       setSaving(false);
     }
@@ -104,34 +128,55 @@ export default function SettingsPage() {
         </div>
 
         {loading ? <p className="py-8 text-sm text-slate-500">Loading organization details…</p> : (
-          <div className="mt-5 grid gap-5 md:grid-cols-2">
-            <label className="space-y-1.5 text-sm font-medium text-slate-700">Business name<input required maxLength={120} name="name" autoComplete="organization" className={inputClassName} value={profile.name} onChange={updateField} /></label>
-            <label className="space-y-1.5 text-sm font-medium text-slate-700">Contact email<input required type="email" name="email" autoComplete="email" className={inputClassName} value={profile.email} onChange={updateField} /></label>
-            <label className="space-y-1.5 text-sm font-medium text-slate-700">Phone number<input required type="tel" name="phone" autoComplete="tel" className={inputClassName} value={profile.phone} onChange={updateField} /></label>
-            <div className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-700">
-              <span>Business time zone</span>
-              <ThemedSelect
-                value={profile.timezone}
-                onChange={(value) => {
-                  setProfile((current) => ({ ...current, timezone: value }));
-                  setMessage("");
+          <div className="mt-5 space-y-6">
+            <div className="rounded-2xl border border-slate-100 bg-slate-50/50 p-4">
+              <ImageUploadWidget
+                label="Workspace Logo"
+                description="Upload your organization's logo (PNG, JPG, SVG, WebP up to 5MB)"
+                currentImage={settings.logoUrl || settings.companyLogoUrl || ""}
+                category="branding"
+                entityType="TENANT"
+                entityId={businessId}
+                tenantId={businessId}
+                replaceExisting={true}
+                disabled={loading || saving}
+                onImageUploaded={(result) => {
+                  const finalUrl = result?.url || (result?.id ? `/api/images/${result.id}/raw` : "");
+                  return saveWorkspaceLogo(finalUrl);
                 }}
-                ariaLabel="Business time zone"
-                options={[
-                  ...(!TIME_ZONES.includes(profile.timezone)
-                    ? [{ value: profile.timezone, label: profile.timezone }]
-                    : []),
-                  { value: "Asia/Kolkata", label: "India Standard Time" },
-                  { value: "America/New_York", label: "Eastern Time" },
-                  { value: "America/Chicago", label: "Central Time" },
-                  { value: "America/Denver", label: "Mountain Time" },
-                  { value: "America/Los_Angeles", label: "Pacific Time" },
-                  { value: "UTC", label: "UTC" },
-                ]}
-                className="w-full"
-                buttonClassName="h-11 w-full justify-between rounded-xl px-3.5 text-sm"
-                menuClassName="w-full"
+                onImageRemoved={() => saveWorkspaceLogo("")}
               />
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-2">
+              <label className="space-y-1.5 text-sm font-medium text-slate-700">Business name<input required maxLength={120} name="name" autoComplete="organization" className={inputClassName} value={profile.name} onChange={updateField} /></label>
+              <label className="space-y-1.5 text-sm font-medium text-slate-700">Contact email<input required type="email" name="email" autoComplete="email" className={inputClassName} value={profile.email} onChange={updateField} /></label>
+              <label className="space-y-1.5 text-sm font-medium text-slate-700">Phone number<input required type="tel" name="phone" autoComplete="tel" className={inputClassName} value={profile.phone} onChange={updateField} /></label>
+              <div className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-700">
+                <span>Business time zone</span>
+                <ThemedSelect
+                  value={profile.timezone}
+                  onChange={(value) => {
+                    setProfile((current) => ({ ...current, timezone: value }));
+                    setMessage("");
+                  }}
+                  ariaLabel="Business time zone"
+                  options={[
+                    ...(!TIME_ZONES.includes(profile.timezone)
+                      ? [{ value: profile.timezone, label: profile.timezone }]
+                      : []),
+                    { value: "Asia/Kolkata", label: "India Standard Time" },
+                    { value: "America/New_York", label: "Eastern Time" },
+                    { value: "America/Chicago", label: "Central Time" },
+                    { value: "America/Denver", label: "Mountain Time" },
+                    { value: "America/Los_Angeles", label: "Pacific Time" },
+                    { value: "UTC", label: "UTC" },
+                  ]}
+                  className="w-full"
+                  buttonClassName="h-11 w-full justify-between rounded-xl px-3.5 text-sm"
+                  menuClassName="w-full"
+                />
+              </div>
             </div>
           </div>
         )}

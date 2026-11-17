@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
-import { api } from '../lib/utils.js'
+import { onIdTokenChanged } from 'firebase/auth'
+import { api, auth } from '../lib/utils.js'
 
 const AuthContext = createContext(null)
 
@@ -15,19 +16,42 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(false)
 
   const refreshUser = useCallback(async () => {
-    const token = (() => {
+    const hasStoredToken = (() => {
       try {
-        return localStorage.getItem('globeslot_token') || ''
+        return Boolean(localStorage.getItem('globeslot_token'))
       } catch {
-        return ''
+        return false
       }
     })()
 
-    if (!token) return null
-
     try {
+      if (typeof auth?.authStateReady === 'function') await auth.authStateReady()
+      if (!auth?.currentUser && !hasStoredToken) return null
       setLoading(true)
-      const res = await api.auth.me(token)
+      let res
+      const firebaseUser = auth?.currentUser
+      const isGoogleCustomer = firebaseUser?.providerData?.some((provider) => provider.providerId === 'google.com')
+      let savedProfile = null
+      try {
+        savedProfile = JSON.parse(localStorage.getItem('globeslot_user') || 'null')
+      } catch {}
+      if (isGoogleCustomer && firebaseUser.photoURL && !savedProfile?.avatarUrl) {
+        try {
+          const token = await firebaseUser.getIdToken()
+          res = await api.auth.sync({
+            name: firebaseUser.displayName || '',
+            email: firebaseUser.email || '',
+            photoURL: firebaseUser.photoURL,
+            role: 'CUSTOMER',
+            allowCreate: false,
+            isSignUp: false,
+          }, token)
+        } catch {
+          res = await api.auth.me()
+        }
+      } else {
+        res = await api.auth.me()
+      }
       const raw = res.data?.user || res.data
       const userData = raw?.user && typeof raw.user === 'object' ? { ...raw, ...raw.user } : raw
       if (userData && typeof userData === 'object') {
@@ -65,10 +89,29 @@ export function AuthProvider({ children }) {
     window.addEventListener('auth:refresh', handleAuthChange)
     window.addEventListener('auth:unauthorized', handleUnauthorized)
 
+    let unsubscribeToken = null
+    if (auth && typeof onIdTokenChanged === 'function') {
+      unsubscribeToken = onIdTokenChanged(auth, async (firebaseUser) => {
+        if (firebaseUser) {
+          try {
+            const freshToken = await firebaseUser.getIdToken()
+            const prevToken = localStorage.getItem('globeslot_token')
+            if (freshToken && freshToken !== prevToken) {
+              localStorage.setItem('globeslot_token', freshToken)
+              window.dispatchEvent(new CustomEvent('auth:token-refreshed', { detail: { token: freshToken } }))
+            }
+          } catch {}
+        }
+      })
+    }
+
     return () => {
       window.removeEventListener('auth:login', handleAuthChange)
       window.removeEventListener('auth:refresh', handleAuthChange)
       window.removeEventListener('auth:unauthorized', handleUnauthorized)
+      if (typeof unsubscribeToken === 'function') {
+        unsubscribeToken()
+      }
     }
   }, [refreshUser])
 

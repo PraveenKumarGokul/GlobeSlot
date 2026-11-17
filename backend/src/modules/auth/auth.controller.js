@@ -1,5 +1,6 @@
 const authService = require("./auth.service");
 const { firebaseClientConfig } = require("../../config/firebase");
+const platformSettingsService = require("../super-admin/platform-settings/platform-settings.service");
 
 async function register(req, res) {
   const result = await authService.register(req.body);
@@ -30,6 +31,16 @@ function getConfig(req, res) {
   res.json(firebaseClientConfig);
 }
 
+async function getSignupOptions(req, res) {
+  const result = await authService.getSignupOptions();
+  res.json(result);
+}
+
+async function getPlatformBranding(req, res) {
+  const branding = await platformSettingsService.getPublicPlatformBranding();
+  res.json(branding);
+}
+
 async function getAdmins(req, res) {
   const result = await authService.getAdmins(req.user);
   res.json({ users: result, data: result });
@@ -57,6 +68,8 @@ module.exports = {
   me,
   updateProfile,
   getConfig,
+  getSignupOptions,
+  getPlatformBranding,
   getAdmins,
   createAdmin,
   updateAdminStatus,

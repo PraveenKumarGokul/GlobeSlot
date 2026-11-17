@@ -270,7 +270,7 @@ async function getServices(queryParams = {}) {
           reviewsCount: typeof bSettings.reviewsCount === "number" ? bSettings.reviewsCount : 0,
           locationMode: "In-Person & Telehealth",
           availabilityStatus: "Available",
-          image: bSettings.image || null,
+          image: bSettings.logoUrl || bSettings.companyLogoUrl || bSettings.image || null,
           description: s.description || `${s.name} service provided by certified practitioners.`,
         };
       });
@@ -335,7 +335,8 @@ async function getEligibleStaff(queryParams = {}) {
       include: {
         user: true,
         business: true,
-        staffServices: true,
+        details: true,
+        staffServices: { include: { service: { select: { name: true } } } },
         availability: true,
       },
     });
@@ -345,22 +346,28 @@ async function getEligibleStaff(queryParams = {}) {
         const category = deriveCategoryFromBusiness(p.business);
         const name = p.displayName || p.user?.fullName || "Specialist";
         const initials = name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() || "ST";
-        const supportedDays = p.availability?.length > 0
-          ? p.availability.filter((a) => a.isAvailable).map((a) => a.weekday)
-          : [1, 2, 3, 4, 5, 6];
+        const availableHours = (p.availability || []).filter((entry) => entry.isAvailable);
+        const supportedDays = availableHours.map((entry) => entry.weekday);
+        const availabilityGroups = new Map();
+        for (const entry of availableHours) {
+          const shift = entry.startTime && entry.endTime ? `${entry.startTime}–${entry.endTime}` : "Hours not set";
+          availabilityGroups.set(shift, [...(availabilityGroups.get(shift) || []), entry.weekday]);
+        }
 
         return {
           id: p.id,
           name,
           category,
           designation: p.designation || "Senior Specialist",
-          specialty: `${category} Consultation`,
-          experience: "Accredited Specialist • Certified Staff",
+          specialty: p.staffServices?.map(({ service }) => service?.name).filter(Boolean).join(", ") || p.designation || "Specialty not specified",
+          experience: p.designation || "Staff member",
           rating: null,
-          image: null,
+          image: p.details?.avatarUrl || null,
           initials,
           color: "bg-blue-100 text-blue-700",
-          availabilityDays: "Monday - Saturday",
+          availabilityDays: supportedDays.length
+            ? [...availabilityGroups.entries()].map(([shift, days]) => `${days.map((day) => ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][day]).join(" • ")} (${shift})`).join(" · ")
+            : "Availability not set",
           supportedDays,
           isGeneral: false,
           businessId: p.businessId,
@@ -617,7 +624,7 @@ async function getCustomerAppointments(req) {
         include: {
           service: true,
           business: true,
-          staffProfile: true,
+          staffProfile: { include: { details: true } },
           staff: { select: { fullName: true, email: true } },
           payments: true,
         },
@@ -642,6 +649,7 @@ async function getCustomerAppointments(req) {
           businessName: a.business?.name || "Provider",
           businessId: a.businessId,
           specialist: a.staffProfile?.displayName || a.staff?.fullName || "Specialist",
+          specialistImage: a.staffProfile?.details?.avatarUrl || null,
           staffId: a.staffProfileId,
           date: dateStr,
           time: timeStr,
@@ -689,7 +697,7 @@ async function getCustomerAppointmentById(req, appointmentId) {
       include: {
         service: true,
         business: true,
-        staffProfile: true,
+        staffProfile: { include: { details: true } },
         staff: { select: { fullName: true, email: true } },
         payments: true,
       },
@@ -717,6 +725,7 @@ async function getCustomerAppointmentById(req, appointmentId) {
       businessName: a.business?.name || "Provider",
       businessId: a.businessId,
       specialist: a.staffProfile?.displayName || a.staff?.fullName || "Specialist",
+      specialistImage: a.staffProfile?.details?.avatarUrl || null,
       staffId: a.staffProfileId,
       date: dateStr,
       time: timeStr,

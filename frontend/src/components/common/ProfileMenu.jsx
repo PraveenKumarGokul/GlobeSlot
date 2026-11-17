@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, User, LogOut, Settings } from 'lucide-react'
+import StoredImage from './StoredImage.jsx'
 
 export default function ProfileMenu({ user, onLogout, profilePath = '/customer/profile' }) {
   const [isOpen, setIsOpen] = useState(false)
 
   const displayName = user?.name || 'Alex Morgan'
   const accountLabel = user?.accountLabel || user?.roleLabel || 'Customer Account'
+  const avatarRef = user?.avatarUrl || user?.avatar || user?.photoURL || ''
   const initials = displayName
     .split(' ')
     .map((n) => n[0])
@@ -25,8 +27,18 @@ export default function ProfileMenu({ user, onLogout, profilePath = '/customer/p
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-3 p-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer text-left focus:outline-none"
       >
-        <div className="w-9 h-9 rounded-full bg-blue-100 dark:bg-violet-950/80 text-blue-600 dark:text-violet-300 border border-blue-200 dark:border-violet-800/50 flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
-          {initials || <User className="w-4 h-4" />}
+        <div className="w-9 h-9 rounded-full bg-blue-100 dark:bg-violet-950/80 text-blue-600 dark:text-violet-300 border border-blue-200 dark:border-violet-800/50 flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs overflow-hidden">
+          {avatarRef ? (
+            <StoredImage
+              imageRef={avatarRef}
+              alt={displayName}
+              preferBase64
+              className="w-full h-full object-cover"
+              fallback={<span>{initials || <User className="w-4 h-4" />}</span>}
+            />
+          ) : (
+            initials || <User className="w-4 h-4" />
+          )}
         </div>
         <div className="hidden sm:block text-left">
           <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-tight">{displayName}</p>

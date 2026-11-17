@@ -309,6 +309,15 @@ async function createUser(data = {}, requester) {
 
   const requestedRole = parseLabelToRole(data.role);
 
+  if (requestedRole === "SUPER_ADMIN") {
+    const superAdminCount = await prisma.user.count({ where: { role: "SUPER_ADMIN" } });
+    if (superAdminCount > 0) {
+      const error = new Error("A Super Admin account already exists.");
+      error.statusCode = 409;
+      throw error;
+    }
+  }
+
   if (requestedRole === "SUPER_ADMIN" || requestedRole === "ADMIN") {
     if (requesterRole !== "SUPER_ADMIN") {
       const err = new Error("Admins are restricted from creating Super Admin or Admin accounts.");

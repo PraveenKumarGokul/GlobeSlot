@@ -2,6 +2,9 @@ import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
 import CountryCodeSelect from "../../../components/common/CountryCodeSelect.jsx";
 import { useState, useEffect, useRef } from "react";
 import api from "../../../services/api.js";
+import StoredImage from "../../../components/common/StoredImage.jsx";
+import imageService from "../../../services/imageService.js";
+import { useAuth } from "../../../hooks/useAuth.js";
 import {
   User,
   Mail,
@@ -55,6 +58,7 @@ const emptyProfileData = {
 
 export default function ProfilePage() {
   const fileInputRef = useRef(null);
+  const { user: authUser, setUser } = useAuth();
   const [profile, setProfile] = useState(emptyProfileData);
   const [editFormData, setEditFormData] = useState({ ...emptyProfileData });
   const [isEditing, setIsEditing] = useState(false);
@@ -65,6 +69,25 @@ export default function ProfilePage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [errors, setErrors] = useState({});
+
+  const syncHeaderAvatar = (avatarUrl) => {
+    let currentUser = authUser;
+    try {
+      const savedUser = localStorage.getItem("globeslot_user");
+      if (savedUser) currentUser = JSON.parse(savedUser);
+    } catch {
+      currentUser = authUser;
+    }
+    if (!currentUser || typeof setUser !== "function") return;
+    const nextUser = { ...currentUser, avatar: avatarUrl, avatarUrl, photoURL: avatarUrl };
+    if (currentUser.avatar === avatarUrl && currentUser.avatarUrl === avatarUrl && currentUser.photoURL === avatarUrl) return;
+    setUser(nextUser);
+    try {
+      localStorage.setItem("globeslot_user", JSON.stringify(nextUser));
+    } catch {
+      void 0;
+    }
+  };
 
   const applyRemoteUser = (remoteUser) => {
     if (!remoteUser || typeof remoteUser !== "object") return;
@@ -77,6 +100,7 @@ export default function ProfilePage() {
     };
     setProfile(normalized);
     setEditFormData(normalized);
+    syncHeaderAvatar(normalized.avatarUrl);
   };
 
   const fetchProfile = async (silent = false) => {
@@ -125,25 +149,48 @@ export default function ProfilePage() {
     setIsEditing(false);
   };
 
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      setFeedback({ type: "error", message: "Please select a valid image file (PNG, JPG, WebP)." });
+      setFeedback({ type: "error", message: "Please select a valid image file (PNG, JPG, WebP, SVG)." });
       return;
     }
-    if (file.size > 700 * 1024) {
-      setFeedback({ type: "error", message: "Profile images must be smaller than 700 KB." });
+    if (file.size > 5 * 1024 * 1024) {
+      setFeedback({ type: "error", message: "Profile images must be smaller than 5 MB." });
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setEditFormData((prev) => ({ ...prev, avatarUrl: String(reader.result) }));
-      setIsEditing(true);
-      setFeedback({ type: "success", message: "Photo selected. Save changes to update your profile." });
-    };
-    reader.onerror = () => setFeedback({ type: "error", message: "Unable to read this image. Please choose another file." });
-    reader.readAsDataURL(file);
+    try {
+      setFeedback({ type: "info", message: "Uploading image..." });
+      const uploadRes = await imageService.uploadImage(file, {
+        category: "avatar",
+        entityType: "STAFF_PROFILE",
+        entityId: profile?.staffProfileId || null,
+        tenantId: profile?.businessId || null,
+        replaceExisting: true,
+      });
+      if (!uploadRes?.id) throw new Error("The image service did not return a stored image ID.");
+
+      const imageRecord = await imageService.getImageById(uploadRes.id, {
+        includeBase64: true,
+        forceRefresh: true,
+      });
+      if (!imageRecord?.dataUri) throw new Error("The uploaded photo could not be loaded from image storage.");
+
+      const avatarRef = uploadRes.url || `/api/images/${uploadRes.id}/raw`;
+      const profileRes = await api.put("/staff/profile", { avatarUrl: avatarRef });
+      const updatedProfile = profileRes.data?.data || profileRes.data;
+      const savedAvatar = updatedProfile?.avatarUrl || avatarRef;
+      setProfile((current) => ({ ...current, avatarUrl: savedAvatar }));
+      setEditFormData((current) => ({ ...current, avatarUrl: savedAvatar }));
+      syncHeaderAvatar(savedAvatar);
+      setFeedback({ type: "success", message: "Photo uploaded and saved to your profile." });
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || "Failed to upload image.";
+      setFeedback({ type: "error", message: msg });
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
 
   const handleRemovePhoto = () => {
@@ -387,10 +434,12 @@ export default function ProfilePage() {
             <div className="relative group shrink-0">
               <div className="staff-profile-avatar w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-blue-600 via-blue-500 to-indigo-600 text-white font-bold text-2xl sm:text-3xl flex items-center justify-center shadow-md ring-4 ring-blue-50 overflow-hidden">
                 {(isEditing ? editFormData.avatarUrl : profile.avatarUrl) ? (
-                  <img
-                    src={isEditing ? editFormData.avatarUrl : profile.avatarUrl}
+                  <StoredImage
+                    imageRef={isEditing ? editFormData.avatarUrl : profile.avatarUrl}
                     alt={profile.fullName}
+                    preferBase64
                     className="w-full h-full object-cover"
+                    fallback={<span>{avatarInitials || "?"}</span>}
                   />
                 ) : (
                   <span>{avatarInitials || "?"}</span>

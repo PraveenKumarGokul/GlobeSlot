@@ -706,7 +706,6 @@ export default function HistoryPage() {
                       <th className="py-3 px-4">Payment Method</th>
                       <th className="py-3 px-4">Amount</th>
                       <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -715,7 +714,20 @@ export default function HistoryPage() {
                       const stBadge = getStatusBadge(tx.status)
                       const StIcon = stBadge.icon
                       return (
-                        <tr key={tx.id} className="hover:bg-slate-50/70 transition-colors">
+                        <tr
+                          key={tx.id}
+                          onClick={() => setSelectedDetails(tx)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              setSelectedDetails(tx);
+                            }
+                          }}
+                          tabIndex={0}
+                          role="button"
+                          aria-label={`View transaction ${tx.id} details`}
+                          className="cursor-pointer hover:bg-slate-50/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 transition-colors"
+                        >
                           <td className="py-3.5 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
                             #{String(tx.id)}
                           </td>
@@ -729,8 +741,13 @@ export default function HistoryPage() {
                               <span>{tx.serviceCategory}</span>
                             </span>
                           </td>
-                          <td className="py-3.5 px-4 font-mono text-[11px] font-semibold text-slate-600 whitespace-nowrap">
-                            #{String(tx.appointmentId)}
+                          <td className="py-3.5 px-4 font-mono text-[11px] font-semibold text-slate-600">
+                            <span
+                              className="block max-w-40 truncate whitespace-nowrap"
+                              title={String(tx.appointmentId)}
+                            >
+                              #{String(tx.appointmentId)}
+                            </span>
                           </td>
                           <td className="py-3.5 px-4 text-slate-600 whitespace-nowrap">
                             {tx.paymentDate}
@@ -746,16 +763,6 @@ export default function HistoryPage() {
                               <StIcon className="w-3 h-3" />
                               <span>{stBadge.label}</span>
                             </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedDetails(tx)}
-                              className="px-3 py-1.5 rounded-lg text-slate-700 bg-slate-100 hover:bg-slate-200 font-semibold text-xs transition cursor-pointer"
-                              title="View Transaction Details"
-                            >
-                              Details
-                            </button>
                           </td>
                         </tr>
                       )

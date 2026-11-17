@@ -45,15 +45,15 @@ function formatServiceRecord(service, appointmentCount = 0) {
     isActive: service.isActive,
     description: service.description || "Authorized clinical service offering for consultation and treatment.",
     totalAppointments: appointmentCount,
-    rating: 4.9,
+    rating: null,
     tags,
     businessId: service.businessId,
   };
 }
 
 async function getAssignedServices(req, query = {}) {
-  const staffProfile = req.staffProfile;
-  const businessId = req.businessId;
+  const staffProfile = req.tenant?.staffProfile;
+  const businessId = req.tenant?.business?.id;
 
   if (!staffProfile || !businessId) {
     return {
@@ -157,8 +157,8 @@ async function getAssignedServices(req, query = {}) {
 }
 
 async function getAssignedServiceById(req, id) {
-  const staffProfile = req.staffProfile;
-  const businessId = req.businessId;
+  const staffProfile = req.tenant?.staffProfile;
+  const businessId = req.tenant?.business?.id;
 
   if (!staffProfile || !businessId) {
     const error = new Error("Staff profile not found.");

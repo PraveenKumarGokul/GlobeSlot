@@ -143,8 +143,8 @@ function toBooking(appointment) {
     mode: appointment.mode || (appointment.meetingLink ? 'Video Call' : 'In-Person'),
     location: appointment.location || appointment.locationName || (appointment.mode === 'Video Call' ? 'Virtual Telehealth Suite' : 'Main Facility'),
     meetingLink: appointment.meetingLink || (appointment.mode === 'Video Call' ? 'https://meet.google.com/gs-982-call' : null),
-    price: appointment.price ? (typeof appointment.price === 'number' ? `₹${appointment.price.toLocaleString('en-IN')}` : appointment.price) : '₹50',
-    priceNumber: typeof appointment.priceNumber === 'number' ? appointment.priceNumber : (Number(String(appointment.price || '').replace(/[^0-9.]/g, '')) || 50),
+    price: appointment.price ? (typeof appointment.price === 'number' ? `₹${appointment.price.toLocaleString('en-IN')}` : appointment.price) : null,
+    priceNumber: typeof appointment.priceNumber === 'number' ? appointment.priceNumber : (Number(String(appointment.price || '').replace(/[^0-9.]/g, '')) || null),
     status,
     rawStatus: status.toLowerCase(),
     paymentStatus: appointment.paymentStatus || (status === 'Cancelled' ? 'Refunded' : status === 'Pending' ? 'Awaiting Payment on Arrival' : 'Paid Online'),
@@ -943,11 +943,7 @@ export default function BookingsPage() {
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between pt-1 text-xs">
-                        <div>
-                          <span className="text-slate-400 block text-[10px]">Price:</span>
-                          <span className="font-bold text-slate-900 text-sm">{app.price}</span>
-                        </div>
+                      <div className="flex items-center justify-end pt-1 text-xs">
                         <div className="text-right">
                           <span className="text-slate-400 block text-[10px]">Payment:</span>
                           <span className="font-semibold text-slate-700 text-xs">{app.paymentStatus}</span>

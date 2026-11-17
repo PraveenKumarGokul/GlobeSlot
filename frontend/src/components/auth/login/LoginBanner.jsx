@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { Globe, Check } from 'lucide-react'
+import { useThemeContext } from '../../../context/ThemeContext.jsx'
 
 export default function LoginBanner() {
+  const { platformBranding } = useThemeContext()
   return (
     <div className="relative hidden lg:flex lg:w-1/2 bg-[#472337] p-8 sm:p-12 xl:p-16 flex-col justify-between overflow-hidden text-white select-none">
       <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/10 blur-xl pointer-events-none" />
@@ -10,10 +12,11 @@ export default function LoginBanner() {
 
       <div className="relative z-10">
         <Link to="/" className="inline-flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-white/20 border border-white/30 backdrop-blur-sm flex items-center justify-center text-white">
+          <div className="relative w-8 h-8 rounded-lg bg-white/20 border border-white/30 backdrop-blur-sm flex items-center justify-center text-white overflow-hidden">
             <Globe className="w-4.5 h-4.5" />
+            {platformBranding.branding.logoUrl && <img src={platformBranding.branding.logoUrl} alt="" className="absolute inset-0 w-full h-full object-contain bg-white p-0.5" onError={(event) => { event.currentTarget.style.display = 'none' }} />}
           </div>
-          <span className="text-lg font-bold tracking-tight text-white">Globeslot</span>
+          <span className="text-lg font-bold tracking-tight text-white">{platformBranding.platformName || 'Globeslot'}</span>
         </Link>
       </div>
 
@@ -22,7 +25,7 @@ export default function LoginBanner() {
           Sell tickets and book slots across every timezone.
         </h1>
         <p className="mt-5 text-base text-[#EDE9FE]/90 leading-relaxed font-normal">
-          Publish customizable ticket pages and slot reservation links in minutes. Empower global attendees to book with instant calendar sync and zero scheduling friction.
+          {platformBranding.branding.tagline || 'Publish customizable ticket pages and slot reservation links in minutes. Empower global attendees to book with instant calendar sync and zero scheduling friction.'}
         </p>
       </div>
 

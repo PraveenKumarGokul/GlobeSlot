@@ -46,7 +46,7 @@ export default function PerformancePage() {
     },
     {
       title: "Completion Rate",
-      value: "100%",
+      value: "—",
       change: "+0% vs benchmark",
       isPositive: true,
       caption: "0 of 0 scheduled bookings",
@@ -57,7 +57,7 @@ export default function PerformancePage() {
     },
     {
       title: "Schedule Punctuality",
-      value: "98.2%",
+      value: "—",
       change: "+0.5% on-time starts",
       isPositive: true,
       caption: "Schedule adherence score",
@@ -286,11 +286,15 @@ export default function PerformancePage() {
             </div>
             <div>
               <span className="text-slate-400 block">Quarterly Growth</span>
-              <span className="text-sm font-bold text-blue-600 mt-0.5 block">+18.5%</span>
+                  <span className="text-sm font-bold text-blue-600 mt-0.5 block">
+                    {monthlyData.length > 1 && monthlyData.at(-2).appointments > 0
+                      ? `${(((monthlyData.at(-1).appointments - monthlyData.at(-2).appointments) / monthlyData.at(-2).appointments) * 100).toFixed(1)}%`
+                      : "—"}
+                  </span>
             </div>
             <div>
               <span className="text-slate-400 block">Capacity Target</span>
-              <span className="text-sm font-bold text-slate-900 mt-0.5 block">50+ / month</span>
+              <span className="text-sm font-bold text-slate-900 mt-0.5 block">Not configured</span>
             </div>
           </div>
         </div>
@@ -340,13 +344,13 @@ export default function PerformancePage() {
             <div className="flex items-center justify-between">
               <span className="font-semibold text-slate-700">Primary Offering:</span>
               <span className="font-bold text-blue-700">
-                {serviceDistribution[0]?.name || "General Service"}
+                {serviceDistribution[0]?.name || "—"}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="font-semibold text-slate-700">Service Coverage:</span>
               <span className="font-bold text-emerald-700">
-                {serviceDistribution.length} Active Categories
+                {serviceDistribution.length} Assigned Services
               </span>
             </div>
           </div>
@@ -366,7 +370,7 @@ export default function PerformancePage() {
               </p>
             </div>
             <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              {kpiCards[1]?.value || "100%"} Completion
+              {kpiCards[1]?.value || "—"} Completion
             </span>
           </div>
 
@@ -386,7 +390,7 @@ export default function PerformancePage() {
                     <span className="text-slate-900">{item.month} {item.year || 2026}</span>
                     <div className="flex items-center gap-4 text-slate-600">
                       <span className="text-blue-700">{item.completion}% Completion</span>
-                      <span className="text-emerald-700">{item.onTime}% On-Time</span>
+                      <span className="text-emerald-700">{item.onTime == null ? "—" : `${item.onTime}% On-Time`}</span>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -394,7 +398,7 @@ export default function PerformancePage() {
                       <div className="bg-blue-600 h-1.5 rounded-full" style={{ width: `${item.completion}%` }} />
                     </div>
                     <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                      <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${item.onTime}%` }} />
+                      <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${item.onTime || 0}%` }} />
                     </div>
                   </div>
                 </div>

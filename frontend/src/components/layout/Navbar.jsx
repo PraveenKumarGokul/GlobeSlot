@@ -16,7 +16,7 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
-  const { theme, toggleTheme } = useThemeContext()
+  const { theme, toggleTheme, platformBranding } = useThemeContext()
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = localStorage.getItem('globeslot_user')
@@ -116,11 +116,19 @@ export default function Navbar() {
               onClick={(e) => handleNavClick(e, '/', 'hero')}
               className="flex items-center space-x-3 cursor-pointer group"
             >
-              <div className="w-9 h-9 shrink-0 rounded-xl bg-[#472337] flex items-center justify-center text-[#FBCFE8] shadow-md shadow-[#472337]/20 group-hover:scale-105 transition-transform">
+              <div className="relative w-9 h-9 shrink-0 rounded-xl bg-[#472337] flex items-center justify-center text-[#FBCFE8] shadow-md shadow-[#472337]/20 group-hover:scale-105 transition-transform overflow-hidden">
                 <Globe className="w-5 h-5 stroke-[2.25]" />
+                {platformBranding.branding.logoUrl && (
+                  <img
+                    src={platformBranding.branding.logoUrl}
+                    alt=""
+                    className="absolute inset-0 w-full h-full object-contain bg-white p-1"
+                    onError={(event) => { event.currentTarget.style.display = 'none' }}
+                  />
+                )}
               </div>
               <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-[#FCE7F0] leading-none">
-                Globeslot
+                {platformBranding.platformName || 'Globeslot'}
               </span>
             </Link>
 

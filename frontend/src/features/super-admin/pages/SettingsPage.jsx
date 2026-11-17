@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import ThemedSelect from "../components/ThemedSelect.jsx";
 import authService from "../../../services/authService.js";
+import CountryCodeSelect from "../../../components/common/CountryCodeSelect.jsx";
+import ImageUploadWidget from "../../../components/common/ImageUploadWidget.jsx";
 import {
   AlertCircle,
   AlertTriangle,
@@ -10,7 +12,6 @@ import {
   CheckCircle2,
   Clock,
   Coins,
-  ExternalLink,
   Globe,
   Image,
   Info,
@@ -36,15 +37,12 @@ const INITIAL_SETTINGS = {
     supportEmail: "support@globeslot.com",
     contactNumber: "+1 (555) 019-2834",
     organizationName: "GlobeSlot Technologies Inc.",
-    platformUrl: "https://app.globeslot.io",
   },
   branding: {
-    logoUrl: "https://globeslot.io/brand/logo.svg",
-    faviconUrl: "https://globeslot.io/favicon.ico",
-    brandColor: "#2563eb",
+    logoUrl: "",
+    faviconUrl: "/favicon.svg",
     themeMode: "light",
     tagline: "Enterprise Multi-Tenant Scheduling Cloud",
-    showTenantWatermark: true,
   },
   localization: {
     defaultLanguage: "en-US",
@@ -98,34 +96,11 @@ const INITIAL_SETTINGS = {
   },
 };
 
-const withRupeeCurrency = (value) => ({
-  ...value,
-  localization: { ...value.localization, currency: "INR" },
-});
+const getPhoneCountryCode = (value) =>
+  String(value || "").match(/^\s*(\+\d{1,3})/)?.[1] || "";
 
-const BRAND_COLOR_PRESETS = [
-  { name: "Default Blue", hex: "#2563eb" },
-  { name: "Indigo Pulse", hex: "#4f46e5" },
-  { name: "Emerald Wave", hex: "#059669" },
-  { name: "Royal Violet", hex: "#7c3aed" },
-  { name: "Sky Cyan", hex: "#0284c7" },
-  { name: "Rose Red", hex: "#e11d48" },
-];
-
-const LOGO_PRESETS = [
-  { label: "Default Vector", url: "https://globeslot.io/brand/logo.svg" },
-  {
-    label: "Modern Minimal",
-    url: "https://globeslot.io/brand/logo-minimal.svg",
-  },
-  { label: "Shield Emblem", url: "https://globeslot.io/brand/logo-shield.svg" },
-];
-
-const FAVICON_PRESETS = [
-  { label: "Standard Globe", url: "https://globeslot.io/favicon.ico" },
-  { label: "Blue Dot", url: "https://globeslot.io/favicon-dot.png" },
-  { label: "Monochrome", url: "https://globeslot.io/favicon-mono.png" },
-];
+const getNationalPhoneNumber = (value) =>
+  String(value || "").replace(/^\s*\+\d{1,3}\s*/, "");
 
 const LANGUAGE_OPTIONS = [
   { value: "en-US", label: "English (United States)" },
@@ -157,7 +132,12 @@ const DATE_FORMAT_OPTIONS = [
   { value: "MMM D, YYYY", label: "MMM D, YYYY (e.g. Oct 29, 2026)" },
 ];
 
-const CURRENCY_OPTIONS = [{ value: "INR", label: "INR (₹) - Indian Rupee" }];
+const CURRENCY_OPTIONS = [
+  { value: "INR", label: "INR (₹) - Indian Rupee" },
+  { value: "USD", label: "USD ($) - US Dollar" },
+  { value: "EUR", label: "EUR (€) - Euro" },
+  { value: "GBP", label: "GBP (£) - British Pound" },
+];
 
 const NUMBER_FORMAT_OPTIONS = [
   { value: "comma-period", label: "1,250.00 (Standard US/UK)" },
@@ -232,6 +212,16 @@ const AUDIT_RETENTION_OPTIONS = [
   { value: "2555", label: "7 Years (HIPAA & Financial Compliance)" },
 ];
 
+function publishPlatformBranding(settings) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("platform:settings-updated", {
+    detail: {
+      platformName: settings.general.platformName,
+      branding: settings.branding,
+    },
+  }));
+}
+
 export default function SettingsPage() {
   const [settings, setSettings] = useState(() =>
     JSON.parse(JSON.stringify(INITIAL_SETTINGS)),
@@ -256,9 +246,8 @@ export default function SettingsPage() {
       if (!fetched || typeof fetched !== "object" || !fetched.general) {
         throw new Error("The settings service returned an incomplete configuration.");
       }
-      const normalized = withRupeeCurrency(fetched);
-      setSettings(normalized);
-      setLastSavedState(JSON.parse(JSON.stringify(normalized)));
+      setSettings(fetched);
+      setLastSavedState(JSON.parse(JSON.stringify(fetched)));
     } catch (err) {
       const responseError = err?.response?.data?.error;
       const message =
@@ -295,12 +284,18 @@ export default function SettingsPage() {
       errors.adminNotificationEmail =
         "Please provide a valid notification recipient email.";
     }
-    const phoneRegex = /^[+]?[(]?[0-9]{1,4}[)]?[-\s./0-9]{6,15}$/;
+    const phoneDigits = settings.general.contactNumber.replace(/\D/g, "");
+    const phoneCharactersValid = /^\+?[\d\s()./-]+$/.test(
+      settings.general.contactNumber.trim(),
+    );
     if (
       settings.general.contactNumber.trim() &&
-      !phoneRegex.test(settings.general.contactNumber.trim())
+      (!phoneCharactersValid || phoneDigits.length < 7 || phoneDigits.length > 15)
     ) {
-      errors.contactNumber = "Please provide a valid telephone number format.";
+      errors.contactNumber = "Enter a phone number containing 7 to 15 digits.";
+    }
+    if (settings.branding.tagline.length > 180) {
+      errors.tagline = "Platform tagline must be 180 characters or fewer.";
     }
     return errors;
   }, [settings]);
@@ -333,9 +328,9 @@ export default function SettingsPage() {
       if (!savedSettings || typeof savedSettings !== "object" || !savedSettings.general) {
         throw new Error("The server did not return the saved platform settings.");
       }
-      const updated = withRupeeCurrency(savedSettings);
-      setSettings(updated);
-      setLastSavedState(JSON.parse(JSON.stringify(updated)));
+      setSettings(savedSettings);
+      setLastSavedState(JSON.parse(JSON.stringify(savedSettings)));
+      publishPlatformBranding(savedSettings);
       setToastMessage("Global platform settings updated successfully!");
     } catch (err) {
       setToastMessage(err?.response?.data?.message || err?.response?.data?.error || err?.message || "Failed to update platform settings.");
@@ -373,9 +368,10 @@ export default function SettingsPage() {
         setConfirmDialog(null);
         try {
           const res = await authService.updatePlatformSettings(nextSettings);
-          const savedSettings = withRupeeCurrency(res.data?.settings || res.data?.data || nextSettings);
+          const savedSettings = res.data?.settings || res.data?.data || nextSettings;
           setSettings(savedSettings);
           setLastSavedState(JSON.parse(JSON.stringify(savedSettings)));
+          publishPlatformBranding(savedSettings);
           setToastMessage(
             targetMode
               ? "Maintenance mode enabled."
@@ -426,9 +422,10 @@ export default function SettingsPage() {
         setConfirmDialog(null);
         try {
           const res = await authService.resetPlatformSettings();
-          const reverted = withRupeeCurrency(res.data?.settings || res.data?.data || INITIAL_SETTINGS);
+          const reverted = res.data?.settings || res.data?.data || INITIAL_SETTINGS;
           setSettings(reverted);
           setLastSavedState(JSON.parse(JSON.stringify(reverted)));
+          publishPlatformBranding(reverted);
           setToastMessage("Platform settings reverted to factory defaults.");
         } catch (err) {
           setToastMessage(err?.response?.data?.message || "Failed to reset platform settings.");
@@ -579,6 +576,7 @@ export default function SettingsPage() {
         </div>
       )}
 
+      <div className={isLoading || loadError ? "hidden" : ""}>
       {settings.maintenance.maintenanceMode && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-900 shadow-2xs">
           <div className="flex items-start gap-3">
@@ -734,16 +732,30 @@ export default function SettingsPage() {
               <label className="font-semibold text-slate-700 block">
                 Contact Phone Number
               </label>
-              <div className="relative">
-                <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
+              <div className="relative flex gap-2">
+                <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+                <CountryCodeSelect
                   value={settings.general.contactNumber}
-                  onChange={(e) =>
-                    updateField("general", "contactNumber", e.target.value)
-                  }
-                  placeholder="+1 (555) 019-2834"
-                  className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-slate-900 font-medium transition-all focus:outline-hidden ${
+                  onChange={(value) => updateField("general", "contactNumber", value)}
+                  className="w-32 pl-8"
+                  buttonClassName="py-2 text-slate-900 bg-slate-50/50 dark:bg-[#2B1922] dark:text-[#FCE7F0] dark:border-[#603149]"
+                  ariaLabel="Contact phone country code"
+                />
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  value={getNationalPhoneNumber(settings.general.contactNumber)}
+                  onChange={(e) => {
+                    const countryCode = getPhoneCountryCode(settings.general.contactNumber);
+                    const nationalNumber = e.target.value.replace(/^\s*\+\d{1,3}\s*/, "");
+                    updateField(
+                      "general",
+                      "contactNumber",
+                      countryCode ? `${countryCode} ${nationalNumber}`.trim() : nationalNumber,
+                    );
+                  }}
+                  placeholder="Phone number"
+                  className={`flex-1 min-w-0 px-3.5 py-2 rounded-xl border text-slate-900 font-medium transition-all focus:outline-hidden ${
                     validationErrors.contactNumber
                       ? "border-rose-400 bg-rose-50/30 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
                       : "border-slate-200 bg-slate-50/50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
@@ -761,27 +773,6 @@ export default function SettingsPage() {
                   outages
                 </span>
               )}
-            </div>
-
-            <div className="md:col-span-2 space-y-1.5">
-              <label className="font-semibold text-slate-700 block">
-                Platform Public Base URL
-              </label>
-              <div className="relative">
-                <ExternalLink className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="url"
-                  value={settings.general.platformUrl}
-                  onChange={(e) =>
-                    updateField("general", "platformUrl", e.target.value)
-                  }
-                  className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 font-mono text-[11px] focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium"
-                />
-              </div>
-              <span className="text-[11px] text-slate-400">
-                Canonical base URI referenced in tenant webhook signatures and
-                auth tokens
-              </span>
             </div>
 
             <div className="md:col-span-2 space-y-1.5">
@@ -818,8 +809,7 @@ export default function SettingsPage() {
                   Branding and Visual Assets
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Platform logo, browser favicon, accent brand palettes, and
-                  portal watermarks
+                  Platform logo, browser favicon, and accent brand palettes
                 </p>
               </div>
             </div>
@@ -840,36 +830,25 @@ export default function SettingsPage() {
                 </span>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-xl border border-slate-200 bg-white flex items-center justify-center p-2 shrink-0 shadow-2xs">
-                  <div className="w-full h-full rounded bg-blue-50 text-blue-600 font-bold flex items-center justify-center text-xs border border-blue-100">
-                    GS
-                  </div>
-                </div>
-                <div className="flex-1 space-y-1.5 min-w-0">
-                  <input
-                    type="text"
-                    value={settings.branding.logoUrl}
-                    onChange={(e) =>
-                      updateField("branding", "logoUrl", e.target.value)
-                    }
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 font-mono text-[11px] focus:outline-hidden focus:border-blue-500"
-                  />
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[10px] text-slate-400">Presets:</span>
-                    {LOGO_PRESETS.map((p) => (
-                      <button
-                        key={p.url}
-                        type="button"
-                        onClick={() =>
-                          updateField("branding", "logoUrl", p.url)
-                        }
-                        className="text-[10px] font-medium text-blue-600 hover:underline cursor-pointer"
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <ImageUploadWidget
+                  key={settings.branding.logoUrl || "platform-logo-empty"}
+                  currentImage={settings.branding.logoUrl}
+                  label=""
+                  description="Upload a PNG, JPG, WebP, or SVG logo (up to 5MB)."
+                  category="platform-logo"
+                  entityType="PLATFORM"
+                  entityId="global"
+                  replaceExisting
+                  previewClassName="w-14 h-14 rounded-xl object-contain"
+                  onImageUploaded={(image) => {
+                    updateField("branding", "logoUrl", image.url || `/api/images/${image.id}/raw`);
+                    setToastMessage("Logo uploaded. Save changes to apply it.");
+                  }}
+                  onImageRemoved={() => {
+                    updateField("branding", "logoUrl", "");
+                    setToastMessage("Logo removed. Save changes to apply it.");
+                  }}
+                />
               </div>
             </div>
 
@@ -880,93 +859,29 @@ export default function SettingsPage() {
                   <span>Browser Favicon Asset</span>
                 </label>
                 <span className="text-[10px] text-slate-400 font-mono">
-                  32x32 ICO / PNG
+                  PNG / WebP / SVG
                 </span>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-xl border border-slate-200 bg-white flex items-center justify-center p-2 shrink-0 shadow-2xs">
-                  <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white font-bold flex items-center justify-center text-xs shadow-xs">
-                    G
-                  </div>
-                </div>
-                <div className="flex-1 space-y-1.5 min-w-0">
-                  <input
-                    type="text"
-                    value={settings.branding.faviconUrl}
-                    onChange={(e) =>
-                      updateField("branding", "faviconUrl", e.target.value)
-                    }
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 font-mono text-[11px] focus:outline-hidden focus:border-blue-500"
-                  />
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[10px] text-slate-400">Presets:</span>
-                    {FAVICON_PRESETS.map((p) => (
-                      <button
-                        key={p.url}
-                        type="button"
-                        onClick={() =>
-                          updateField("branding", "faviconUrl", p.url)
-                        }
-                        className="text-[10px] font-medium text-indigo-600 hover:underline cursor-pointer"
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <label className="font-semibold text-slate-700 block">
-                Brand Accent Theme Color
-              </label>
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  value={settings.branding.brandColor}
-                  onChange={(e) =>
-                    updateField("branding", "brandColor", e.target.value)
-                  }
-                  className="w-10 h-10 rounded-xl border border-slate-200 cursor-pointer p-0.5 bg-white shadow-2xs"
+                <ImageUploadWidget
+                  key={settings.branding.faviconUrl || "platform-favicon-empty"}
+                  currentImage={settings.branding.faviconUrl}
+                  label=""
+                  description="Upload a PNG, WebP, or SVG favicon (up to 5MB)."
+                  category="platform-favicon"
+                  entityType="PLATFORM"
+                  entityId="global"
+                  replaceExisting
+                  previewClassName="w-10 h-10 rounded-lg object-contain"
+                  onImageUploaded={(image) => {
+                    updateField("branding", "faviconUrl", image.url || `/api/images/${image.id}/raw`);
+                    setToastMessage("Favicon uploaded. Save changes to apply it.");
+                  }}
+                  onImageRemoved={() => {
+                    updateField("branding", "faviconUrl", "");
+                    setToastMessage("Favicon removed. Save changes to apply it.");
+                  }}
                 />
-                <input
-                  type="text"
-                  value={settings.branding.brandColor}
-                  onChange={(e) =>
-                    updateField("branding", "brandColor", e.target.value)
-                  }
-                  className="w-28 px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs font-bold text-slate-800 uppercase focus:outline-hidden focus:border-blue-500"
-                />
-                <span className="text-[11px] text-slate-400">
-                  Applied to buttons, badges, and active states
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                <span className="text-[11px] text-slate-400 mr-1">
-                  Palette Presets:
-                </span>
-                {BRAND_COLOR_PRESETS.map((preset) => (
-                  <button
-                    key={preset.hex}
-                    type="button"
-                    onClick={() =>
-                      updateField("branding", "brandColor", preset.hex)
-                    }
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-all cursor-pointer ${
-                      settings.branding.brandColor.toLowerCase() ===
-                      preset.hex.toLowerCase()
-                        ? "border-blue-600 bg-blue-50 text-blue-700 font-semibold"
-                        : "border-slate-200 hover:bg-slate-50 text-slate-600"
-                    }`}
-                  >
-                    <span
-                      style={{ backgroundColor: preset.hex }}
-                      className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
-                    />
-                    <span>{preset.name}</span>
-                  </button>
-                ))}
               </div>
             </div>
 
@@ -983,6 +898,7 @@ export default function SettingsPage() {
                   <button
                     key={mode.id}
                     type="button"
+                    aria-pressed={settings.branding.themeMode === mode.id}
                     onClick={() =>
                       updateField("branding", "themeMode", mode.id)
                     }
@@ -1009,45 +925,23 @@ export default function SettingsPage() {
               </label>
               <input
                 type="text"
+                maxLength={180}
                 value={settings.branding.tagline}
                 onChange={(e) =>
                   updateField("branding", "tagline", e.target.value)
                 }
-                placeholder="Enterprise Multi-Tenant Scheduling Cloud"
+                placeholder="Platform tagline"
                 className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 font-medium focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
               />
               <span className="text-[11px] text-slate-400">
                 Displayed on tenant login panels, customer booking headers, and
                 system emails
               </span>
+              {validationErrors.tagline && (
+                <span className="text-[11px] text-rose-600">{validationErrors.tagline}</span>
+              )}
             </div>
 
-            <div className="md:col-span-2 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <strong className="text-slate-800 font-bold block">
-                  Display "Powered by GlobeSlot" Watermark Attribution
-                </strong>
-                <p className="text-slate-400 text-[11px] mt-0.5">
-                  Render platform badge in the footer of customer-facing
-                  appointment portals
-                </p>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                <input
-                  type="checkbox"
-                  checked={settings.branding.showTenantWatermark}
-                  onChange={(e) =>
-                    updateField(
-                      "branding",
-                      "showTenantWatermark",
-                      e.target.checked,
-                    )
-                  }
-                  className="sr-only peer"
-                />
-                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600" />
-              </label>
-            </div>
           </div>
         </div>
       )}
@@ -1728,6 +1622,7 @@ export default function SettingsPage() {
         </div>
       )}
 
+      </div>
     </div>
   );
 }

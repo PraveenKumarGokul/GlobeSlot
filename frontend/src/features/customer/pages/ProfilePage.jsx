@@ -38,6 +38,7 @@ import {
   FileText
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
+import StoredImage from '../../../components/common/StoredImage.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import CountryCodeSelect from '../../../components/common/CountryCodeSelect.jsx'
 import authService, { addressService, settingsService, ticketService } from '../../../services/authService.js'
@@ -2190,8 +2191,16 @@ export default function ProfilePage() {
           <section className="profile-hero relative overflow-hidden rounded-2xl p-6 shadow-md sm:p-8">
             <div aria-hidden="true" className="absolute -right-12 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-              <div className="profile-avatar flex h-20 w-20 items-center justify-center rounded-2xl border text-2xl font-bold shadow-inner">
-                {initials(user)}
+              <div className="profile-avatar flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl border text-2xl font-bold shadow-inner">
+                {user?.avatarUrl || user?.avatar || user?.photoURL ? (
+                  <StoredImage
+                    imageRef={user.avatarUrl || user.avatar || user.photoURL}
+                    alt={`${name || 'Customer'} profile photo`}
+                    preferBase64
+                    className="h-full w-full object-cover"
+                    fallback={<span>{initials(user)}</span>}
+                  />
+                ) : initials(user)}
               </div>
               <div className="min-w-0">
                 <p className="profile-hero-label text-sm font-semibold">Account Profile</p>

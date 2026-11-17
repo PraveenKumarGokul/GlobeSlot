@@ -106,10 +106,27 @@ export default function ServicePicker({
                       <span>{svc.category}</span>
                     </span>
                     {(svc.availabilityStatus || svc.availability) && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        <span>{svc.availabilityStatus || svc.availability}</span>
-                      </span>
+                      (() => {
+                        const availability = svc.availabilityStatus || svc.availability;
+                        const isOpen = /open/i.test(availability);
+                        const isUnknown = /unavailable/i.test(availability);
+                        const colorClass = isOpen
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : isUnknown
+                            ? "bg-slate-100 text-slate-600 border-slate-200"
+                            : "bg-rose-50 text-rose-700 border-rose-200";
+                        const dotClass = isOpen
+                          ? "bg-emerald-500"
+                          : isUnknown
+                            ? "bg-slate-400"
+                            : "bg-rose-500";
+                        return (
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${colorClass}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${dotClass}`} />
+                            <span>{availability}</span>
+                          </span>
+                        );
+                      })()
                     )}
                   </div>
 

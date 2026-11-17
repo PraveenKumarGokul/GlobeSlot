@@ -111,7 +111,7 @@ function formatBranchOperatingHours(operatingHours = []) {
 }
 
 function computeBranchAvailability(operatingHours = []) {
-  if (!operatingHours || operatingHours.length === 0) return "Open Today";
+  if (!operatingHours || operatingHours.length === 0) return "Hours Unavailable";
   const now = new Date();
   const weekday = now.getDay();
   const todayHour = operatingHours.find((h) => h.weekday === weekday);
@@ -129,7 +129,7 @@ function computeBranchAvailability(operatingHours = []) {
       return "Open Now";
     }
   }
-  return "Open Today";
+  return "Closed Now";
 }
 
 async function getBrowseServices(params = {}) {
@@ -179,6 +179,11 @@ async function getBrowseServices(params = {}) {
                 displayName: true,
                 designation: true,
                 isActive: true,
+                details: {
+                  select: {
+                    avatarUrl: true,
+                  },
+                },
               },
             },
           },
@@ -199,10 +204,14 @@ async function getBrowseServices(params = {}) {
     const priceNum = typeof svc.pricePaise === "number" ? Math.round(svc.pricePaise / 100) : 0;
     const priceRange = getPriceTier(priceNum);
 
-    const fullLocation = branch?.address?.street
-      ? `${branch.address.street}${branch.address.city ? `, ${branch.address.city}` : ""}`
-      : (settings.address || branch?.address?.city || business?.name || "Registered Facility");
-    const city = branch?.address?.city || (fullLocation.includes("Bengaluru") ? "Bengaluru" : "");
+    const address = branch?.address || {};
+    const addressLine = [address.street, address.addressLine1, address.addressLine2, address.area, address.locality]
+      .filter(Boolean)
+      .join(", ");
+    const city = address.city || address.town || "";
+    const fullLocation = [addressLine, city, address.state, address.postalCode || address.zipCode]
+      .filter(Boolean)
+      .join(", ") || settings.address || "Location unavailable";
 
     const assignedStaff = (svc.staffServices || [])
       .filter(({ staffProfile }) => staffProfile && staffProfile.isActive)
@@ -211,7 +220,7 @@ async function getBrowseServices(params = {}) {
     const hours = formatBranchOperatingHours(branch?.operatingHours) || settings.hours || "09:00 AM - 06:00 PM";
     const timing = hours;
     const contact = branch?.phone && branch.phone !== "Not provided" ? branch.phone : (business?.phone || "Not provided");
-    const image = settings.image || CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Clinics;
+    const image = settings.logoUrl || settings.companyLogoUrl || settings.image || CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Clinics;
 
     let reviewsCount = typeof settings.reviewsCount === "number" ? settings.reviewsCount : 0;
     let rating = typeof settings.rating === "number" ? settings.rating : null;
@@ -359,6 +368,11 @@ async function getBrowseServiceById(id) {
               displayName: true,
               designation: true,
               isActive: true,
+              details: {
+                select: {
+                  avatarUrl: true,
+                },
+              },
               user: {
                 select: {
                   fullName: true,
@@ -383,10 +397,14 @@ async function getBrowseServiceById(id) {
   const branch = (business?.branches || [])[0];
   const settings = (business?.settings && typeof business.settings === "object") ? business.settings : {};
   const priceNum = typeof service.pricePaise === "number" ? Math.round(service.pricePaise / 100) : 0;
-  const fullLocation = branch?.address?.street
-    ? `${branch.address.street}${branch.address.city ? `, ${branch.address.city}` : ""}`
-    : (settings.address || branch?.address?.city || business?.name || "Registered Facility");
-  const city = branch?.address?.city || (fullLocation.includes("Bengaluru") ? "Bengaluru" : "");
+  const address = branch?.address || {};
+  const addressLine = [address.street, address.addressLine1, address.addressLine2, address.area, address.locality]
+    .filter(Boolean)
+    .join(", ");
+  const city = address.city || address.town || "";
+  const fullLocation = [addressLine, city, address.state, address.postalCode || address.zipCode]
+    .filter(Boolean)
+    .join(", ") || settings.address || "Location unavailable";
 
   const assignedStaff = (service.staffServices || [])
     .filter(({ staffProfile }) => staffProfile && staffProfile.isActive)
@@ -394,6 +412,8 @@ async function getBrowseServiceById(id) {
       id: staffProfile.id,
       name: staffProfile.displayName || staffProfile.user?.fullName || "Specialist",
       designation: staffProfile.designation || "Specialist",
+      image: staffProfile.details?.avatarUrl || null,
+      avatarUrl: staffProfile.details?.avatarUrl || null,
     }));
 
   const hours = formatBranchOperatingHours(branch?.operatingHours) || settings.hours || "09:00 AM - 06:00 PM";
@@ -475,15 +495,27 @@ async function getBrowseBranches(params = {}) {
     const business = br.business;
     const category = deriveCategoryFromBusiness(business);
     const settings = (business?.settings && typeof business.settings === "object") ? business.settings : {};
-    const fullAddr = br.address?.street
-      ? `${br.address.street}${br.address.city ? `, ${br.address.city}` : ""}`
-      : (settings.address || br.address?.city || business?.name || "Registered Facility");
+    const address = br.address && typeof br.address === "object" ? br.address : {};
+    const branchAddress = [
+      address.street,
+      address.addressLine1,
+      address.addressLine2,
+      address.area,
+      address.locality,
+      address.city || address.town,
+      address.state,
+      address.postalCode || address.zipCode,
+      address.country,
+    ].filter(Boolean).join(", ") || (typeof br.address === "string" ? br.address : "");
+    const fullAddr = branchAddress.trim().toLocaleLowerCase() === String(business?.name || "").trim().toLocaleLowerCase()
+      ? "Location unavailable"
+      : branchAddress || "Location unavailable";
     const city = br.address?.city || (fullAddr.includes("Bengaluru") ? "Bengaluru" : "");
 
     const hours = formatBranchOperatingHours(br.operatingHours) || settings.hours || "09:00 AM - 06:00 PM";
     const availableServices = (business?.services || []).map((s) => s.name);
     const contact = br.phone && br.phone !== "Not provided" ? br.phone : (business?.phone || "Not provided");
-    const image = settings.image || CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Clinics;
+    const image = settings.logoUrl || settings.companyLogoUrl || settings.image || CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Clinics;
 
     return {
       id: br.id,
@@ -626,15 +658,19 @@ async function getBrowseBranchById(id) {
   const business = br.business;
   const category = deriveCategoryFromBusiness(business);
   const settings = (business?.settings && typeof business.settings === "object") ? business.settings : {};
-  const fullAddr = br.address?.street
-    ? `${br.address.street}${br.address.city ? `, ${br.address.city}` : ""}`
-    : (settings.address || br.address?.city || business?.name || "Registered Facility");
-  const city = br.address?.city || (fullAddr.includes("Bengaluru") ? "Bengaluru" : "");
+  const address = br.address || {};
+  const addressLine = [address.street, address.addressLine1, address.addressLine2, address.area, address.locality]
+    .filter(Boolean)
+    .join(", ");
+  const city = address.city || address.town || "";
+  const fullAddr = [addressLine, city, address.state, address.postalCode || address.zipCode]
+    .filter(Boolean)
+    .join(", ") || settings.address || "Location unavailable";
 
   const hours = formatBranchOperatingHours(br.operatingHours) || settings.hours || "09:00 AM - 06:00 PM";
   const availableServices = (business?.services || []).map((s) => s.name);
   const contact = br.phone && br.phone !== "Not provided" ? br.phone : (business?.phone || "Not provided");
-  const image = settings.image || CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Clinics;
+  const image = settings.logoUrl || settings.companyLogoUrl || settings.image || CATEGORY_IMAGES[category] || CATEGORY_IMAGES.Clinics;
 
   const branchData = {
     id: br.id,

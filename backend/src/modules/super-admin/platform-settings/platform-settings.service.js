@@ -8,15 +8,12 @@ const DEFAULT_PLATFORM_SETTINGS = {
     supportEmail: "support@globeslot.com",
     contactNumber: "+1 (555) 019-2834",
     organizationName: "GlobeSlot Technologies Inc.",
-    platformUrl: "https://app.globeslot.io",
   },
   branding: {
-    logoUrl: "https://globeslot.io/brand/logo.svg",
-    faviconUrl: "https://globeslot.io/favicon.ico",
-    brandColor: "#2563eb",
+    logoUrl: "",
+    faviconUrl: "/favicon.svg",
     themeMode: "light",
     tagline: "Enterprise Multi-Tenant Scheduling Cloud",
-    showTenantWatermark: true,
   },
   localization: {
     defaultLanguage: "en-US",
@@ -97,7 +94,36 @@ function sanitizeSettings(settings) {
         : {}),
     };
   }
-  clean.localization.currency = "INR";
+  delete clean.general.platformUrl;
+  delete clean.branding.showTenantWatermark;
+  delete clean.branding.brandColor;
+  if (clean.branding.logoUrl === "https://globeslot.io/brand/logo.svg") {
+    clean.branding.logoUrl = "";
+  }
+  if (clean.branding.faviconUrl === "https://globeslot.io/favicon.ico") {
+    clean.branding.faviconUrl = "/favicon.svg";
+  }
+  for (const field of ["logoUrl", "faviconUrl"]) {
+    const value = clean.branding[field];
+    const validReference = typeof value === "string" && (
+      value === "" ||
+      (value.startsWith("/") && !value.startsWith("//")) ||
+      (() => {
+        try {
+          return ["http:", "https:"].includes(new URL(value).protocol);
+        } catch {
+          return false;
+        }
+      })()
+    );
+    if (!validReference) clean.branding[field] = defaults.branding[field];
+  }
+  if (!["light", "dark", "system"].includes(clean.branding.themeMode)) {
+    clean.branding.themeMode = defaults.branding.themeMode;
+  }
+  if (typeof clean.branding.tagline !== "string" || clean.branding.tagline.length > 180) {
+    clean.branding.tagline = defaults.branding.tagline;
+  }
   for (const key of SENSITIVE_SECURITY_KEYS) {
     if (clean[key] !== undefined) delete clean[key];
     if (clean.security && clean.security[key] !== undefined) delete clean.security[key];
@@ -146,6 +172,14 @@ async function getPlatformSettings() {
   return sanitized;
 }
 
+async function getPublicPlatformBranding() {
+  const settings = await getPlatformSettings();
+  return {
+    platformName: settings.general.platformName,
+    branding: settings.branding,
+  };
+}
+
 async function updatePlatformSettings(incomingSettings) {
   const currentSettings = await getPlatformSettings();
   const sanitizedIncoming = sanitizeSettings(incomingSettings);
@@ -185,6 +219,7 @@ async function purgePlatformCache() {
 module.exports = {
   DEFAULT_PLATFORM_SETTINGS,
   getPlatformSettings,
+  getPublicPlatformBranding,
   updatePlatformSettings,
   resetPlatformSettings,
   purgePlatformCache,

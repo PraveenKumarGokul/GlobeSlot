@@ -432,7 +432,6 @@ export default function AccountSettingsPage() {
             { id: 'Security', label: 'Login & Security', icon: ShieldCheck },
             { id: 'Password', label: 'Password Management', icon: KeyRound },
             { id: 'Communication', label: 'Communication Preferences', icon: Bell },
-            { id: 'Privacy', label: 'Privacy Settings', icon: Lock },
             { id: 'Account', label: 'Account Lifecycle', icon: AlertTriangle }
           ].map((tab) => {
             const Icon = tab.icon
@@ -886,94 +885,6 @@ export default function AccountSettingsPage() {
                   ]}
                 />
               </div>
-            </div>
-          </div>
-        )}
-
-        {(activeSettingsTab === 'All' || activeSettingsTab === 'Privacy') && (
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
-            <div className="pb-4 border-b border-slate-100 flex items-start justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
-                    <Lock className="w-4 h-4" />
-                  </span>
-                  <h3 className="text-base font-bold text-slate-900">Privacy Settings & Data Controls</h3>
-                </div>
-                <p className="text-xs text-slate-500 mt-1">Control health history visibility, provider data sharing, and export your personal information.</p>
-              </div>
-            </div>
-
-            <div className="divide-y divide-slate-100">
-              <div className="py-4 flex items-center justify-between gap-4">
-                <div>
-                  <h4 className="font-semibold text-slate-900 text-xs sm:text-sm">Share Consultation Notes with Attending Specialist</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">Permit verified doctors or therapists to review consultation notes prior to your appointment.</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleToggleSetting('shareHealthNotes')}
-                  className={`w-11 h-6 flex items-center rounded-full p-1 transition cursor-pointer shrink-0 ${
-                    settings.shareHealthNotes ? 'bg-blue-600' : 'bg-slate-300'
-                  }`}
-                >
-                  <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition ${
-                    settings.shareHealthNotes ? 'translate-x-5' : ''
-                  }`} />
-                </button>
-              </div>
-
-              <div className="py-4 flex items-center justify-between gap-4">
-                <div>
-                  <h4 className="font-semibold text-slate-900 text-xs sm:text-sm">Provider Loyalty & Booking Frequency Sharing</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">Share visit frequency with favorite businesses to qualify for loyalty discounts and priority booking.</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleToggleSetting('loyaltySharing')}
-                  className={`w-11 h-6 flex items-center rounded-full p-1 transition cursor-pointer shrink-0 ${
-                    settings.loyaltySharing ? 'bg-blue-600' : 'bg-slate-300'
-                  }`}
-                >
-                  <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition ${
-                    settings.loyaltySharing ? 'translate-x-5' : ''
-                  }`} />
-                </button>
-              </div>
-
-              <div className="py-4 flex items-center justify-between gap-4">
-                <div>
-                  <h4 className="font-semibold text-slate-900 text-xs sm:text-sm">Anonymize Public Customer Reviews</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">Render your name as initials (e.g., A. M.) on public business review listings.</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleToggleSetting('publicReviews')}
-                  className={`w-11 h-6 flex items-center rounded-full p-1 transition cursor-pointer shrink-0 ${
-                    settings.publicReviews ? 'bg-blue-600' : 'bg-slate-300'
-                  }`}
-                >
-                  <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition ${
-                    settings.publicReviews ? 'translate-x-5' : ''
-                  }`} />
-                </button>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-xl border border-slate-100 bg-slate-50/70">
-              <div>
-                <h4 className="font-bold text-slate-900 text-xs sm:text-sm">Download My Data (Portability Export)</h4>
-                <p className="text-xs text-slate-500 mt-0.5">Obtain a machine-readable JSON copy of your profile, saved addresses, and active settings.</p>
-              </div>
-              <button
-                type="button"
-                onClick={handleExportPersonalData}
-                disabled={isExportingData}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-xs transition cursor-pointer shrink-0 disabled:opacity-60"
-              >
-                <Download className="w-3.5 h-3.5 text-blue-600" />
-                <span>{isExportingData ? 'Generating…' : 'Export JSON Data'}</span>
-              </button>
             </div>
           </div>
         )}

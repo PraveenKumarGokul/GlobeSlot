@@ -794,6 +794,43 @@
   color: #F0DCE6 !important;
 }
 
+[data-theme="dark"] .staff-services .modal-backdrop-active > * {
+  background-color: #1F1219 !important;
+  border-color: #472B39 !important;
+  color: #F0DCE6 !important;
+}
+
+[data-theme="dark"] .staff-services .modal-backdrop-active :is([class~="bg-slate-50"], [class~="bg-slate-50/70"]) {
+  background-color: #2B1922 !important;
+}
+
+[data-theme="dark"] .staff-services .modal-backdrop-active :is([class~="text-slate-900"], [class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: #F0DCE6 !important;
+}
+
+[data-theme="dark"] .staff-services .modal-backdrop-active :is([class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: #D2AFC1 !important;
+}
+
+[data-theme="dark"] .staff-services .modal-backdrop-active :is([class~="border-slate-100"], [class~="border-slate-200"]) {
+  border-color: #472B39 !important;
+}
+
+[data-theme="dark"] .staff-services .modal-backdrop-active [class~="bg-amber-50/60"] {
+  background-color: rgba(120, 72, 25, 0.24) !important;
+  border-color: rgba(245, 158, 11, 0.42) !important;
+  color: #FCD9A0 !important;
+}
+
+[data-theme="dark"] .staff-services .modal-backdrop-active [class~="text-amber-900"] {
+  color: #FCD9A0 !important;
+}
+
+[data-theme="dark"] .staff-services .modal-backdrop-active [class~="bg-slate-900"] {
+  background-color: #472337 !important;
+  color: #FFF7FA !important;
+}
+
 @layer base {
   *,
   ::before,
@@ -1663,6 +1700,32 @@ body:has(.modal-backdrop-active) main {
   color: var(--secondary-text) !important;
 }
 
+:is(.dark, [data-theme="dark"]) .tenant-admin-services .service-catalog-hero :is([class~="text-white"], [class~="text-violet-100"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services .service-catalog-hero > [aria-hidden="true"] {
+  background-color: color-mix(in srgb, #f2a9c7 10%, transparent) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services [aria-labelledby="suggested-services-heading"] {
+  border-color: var(--border-std) !important;
+  background-color: var(--surface-raised) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services [aria-labelledby="suggested-services-heading"] article {
+  border-color: var(--border-std) !important;
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services [aria-labelledby="suggested-services-heading"] [class~="text-violet-700"] {
+  color: #f2a9c7 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services [aria-labelledby="suggested-services-heading"] [class~="text-violet-800"] {
+  color: #f2a9c7 !important;
+}
+
 :is(.dark, [data-theme="dark"]) :is(.tenant-admin-services, .tenant-admin-services-modal) [class~="bg-violet-700"] {
   background-color: var(--primary-violet) !important;
   color: #190D14 !important;
@@ -1896,7 +1959,7 @@ body:has(.modal-backdrop-active) main {
   background-color: var(--white-surface) !important;
 }
 
-:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="bg-slate-50"] {
+:is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings :is([class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"]) {
   background-color: var(--soft-bg) !important;
 }
 
@@ -3219,6 +3282,20 @@ body:has(.modal-backdrop-active) main {
    date pill gets dark ink on the pink accent (matches the time slots). */
 :is(.dark, [data-theme="dark"]) .customer-book-appointment [class~="bg-slate-100/50"] {
   background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.customer-book-appointment .customer-calendar-unavailable,
+.customer-book-appointment .customer-calendar-unavailable-legend {
+  border-color: #FDA4AF !important;
+  background-color: #FFF1F2 !important;
+  color: #BE123C !important;
+}
+
+:is(.dark, [data-theme="dark"]) .customer-book-appointment .customer-calendar-unavailable,
+:is(.dark, [data-theme="dark"]) .customer-book-appointment .customer-calendar-unavailable-legend {
+  border-color: #9F526B !important;
+  background-color: #3A202B !important;
+  color: #FFC1D1 !important;
 }
 
 :is(.dark, [data-theme="dark"]) .customer-book-appointment [class~="bg-blue-600"][class~="ring-4"] {

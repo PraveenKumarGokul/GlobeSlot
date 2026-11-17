@@ -1,4 +1,5 @@
 import { Globe } from 'lucide-react'
+import { useThemeContext } from '../../context/ThemeContext.jsx'
 
 
 const productLinks = [
@@ -24,6 +25,7 @@ const supportLinks = [
 ]
 
 export default function Footer() {
+  const { platformBranding } = useThemeContext()
   return (
     <footer className="w-full bg-white text-slate-900 border-t border-slate-200">
       <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 lg:pt-20 pb-4 sm:pb-6">
@@ -37,16 +39,24 @@ export default function Footer() {
               }}
               className="flex items-center space-x-3 cursor-pointer group"
             >
-              <div className="w-9 h-9 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
+              <div className="relative w-9 h-9 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform overflow-hidden">
                 <Globe className="w-5 h-5" />
+                {platformBranding.branding.logoUrl && (
+                  <img
+                    src={platformBranding.branding.logoUrl}
+                    alt=""
+                    className="absolute inset-0 w-full h-full object-contain bg-white p-1"
+                    onError={(event) => { event.currentTarget.style.display = 'none' }}
+                  />
+                )}
               </div>
               <span className="text-xl font-bold tracking-tight text-slate-900">
-                Globeslot
+                {platformBranding.platformName || 'Globeslot'}
               </span>
             </a>
 
             <p className="text-slate-600 text-sm leading-relaxed mt-4 font-normal">
-              Global appointment ticketing. <span className="whitespace-nowrap">UTC-based.</span> Locally understood.
+              {platformBranding.branding.tagline || 'Global appointment ticketing. UTC-based. Locally understood.'}
             </p>
 
           </div>
@@ -109,7 +119,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-8 sm:mt-10 pt-5 sm:pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs sm:text-sm text-slate-500">
-          <p>© 2026 Globeslot. Global appointment ticketing.</p>
+          <p>© {new Date().getFullYear()} {platformBranding.platformName || 'Globeslot'}. {platformBranding.branding.tagline || 'Global appointment ticketing.'}</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
             <a
               href="#privacy"

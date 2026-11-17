@@ -150,7 +150,7 @@ export default function SchedulePage() {
 
   let totalWeeklyHours = 0
   daysSchedule.forEach((d) => {
-    if (d.enabled) {
+    if (d.enabled && d.start && d.end) {
       const [sH, sM] = d.start.split(':').map(Number)
       const [eH, eM] = d.end.split(':').map(Number)
       const shiftHrs = (eH + eM / 60) - (sH + sM / 60)
@@ -462,7 +462,7 @@ export default function SchedulePage() {
   const currentSelectedDay = calendarWeek[selectedDayIndex] || calendarWeek[0]
   const selectedScheduleDay = daysSchedule.find((day) => day.dayKey === (currentSelectedDay?.dayKey || currentSelectedDay?.day))
   const selectedBreaks = selectedScheduleDay?.breaks || []
-  const weeklyShift = daysSchedule.find((day) => day.enabled)
+  const weeklyShift = daysSchedule.find((day) => day.enabled && day.start && day.end)
   const selectedMonthDate = new Date(`${selectedDate.slice(0, 7)}-01T12:00:00`)
   const selectedMonthLabel = selectedMonthDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
   const monthStartOffset = (selectedMonthDate.getDay() + 6) % 7
@@ -1298,7 +1298,7 @@ export default function SchedulePage() {
             <div className="flex items-center gap-2 text-slate-600">
               <Info className="w-4 h-4 text-blue-600 shrink-0" />
               <span>
-                Standard baseline shifts default to <strong>09:00 - 17:00</strong> with a daily <strong>12:00 - 13:00</strong> lunch break.
+                Shift hours and break periods are saved to your staff profile and applied to online booking availability.
               </span>
             </div>
             <button

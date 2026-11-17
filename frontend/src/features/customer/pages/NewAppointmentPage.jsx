@@ -5,6 +5,7 @@ import paymentService from "../../../services/paymentService.js";
 import authService, { addressService } from "../../../services/authService.js";
 import ServicePicker from "../components/ServicePicker.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
+import { useThemeContext } from "../../../context/ThemeContext.jsx";
 
 let razorpayScriptPromise = null;
 
@@ -54,6 +55,25 @@ import {
   Sun,
   Sunset,
 } from "lucide-react";
+
+function WorkspaceLogo({ src, name }) {
+  const [hasError, setHasError] = useState(false);
+  if (src && !hasError) {
+    return (
+      <img
+        src={src}
+        alt={`${name} logo`}
+        onError={() => setHasError(true)}
+        className="h-16 w-16 shrink-0 rounded-2xl border border-slate-200 bg-white object-contain p-2 dark:border-[#472B39] dark:bg-[#25161E]"
+      />
+    );
+  }
+  return (
+    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-400 dark:border-[#472B39] dark:bg-[#25161E] dark:text-[#A98296]">
+      <Building2 className="h-7 w-7" aria-hidden="true" />
+    </div>
+  );
+}
 
 const serviceCategories = [
   {
@@ -207,6 +227,7 @@ const StepNavigation = ({ onPrevious, onContinue, nextLabel }) => (
 );
 
 export default function NewAppointmentPage() {
+  const { platformBranding } = useThemeContext();
   const [searchParams] = useSearchParams();
   const preselectedServiceId = searchParams.get("service") || null;
   const preselectedCategory = searchParams.get("category") || null;
@@ -279,6 +300,7 @@ export default function NewAppointmentPage() {
       mode: br.mode || "In-Person",
       rating: typeof br.rating === "number" ? br.rating : null,
       reviewsCount: typeof br.reviewsCount === "number" ? br.reviewsCount : null,
+      image: br.image || br.logoUrl || br.business?.settings?.logoUrl || br.business?.settings?.companyLogoUrl || "",
       supportedDays: Array.isArray(br.supportedDays) ? br.supportedDays : [],
       description: br.description || "",
     }));
@@ -1669,6 +1691,9 @@ export default function NewAppointmentPage() {
               service desks, and pharmacies. Explore offerings, choose your
               branch and specialist, and pick an time slot.
             </p>
+            {platformBranding.branding.tagline && (
+              <p className="text-xs text-slate-400">{platformBranding.branding.tagline}</p>
+            )}
           </div>
         </div>
       </div>
@@ -2031,8 +2056,9 @@ export default function NewAppointmentPage() {
                     }`}
                   >
                     <div className="space-y-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
+                      <div className="flex items-start gap-4">
+                        <WorkspaceLogo src={branch.image} name={branch.organization} />
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-[#2B1922] text-slate-600 dark:text-[#D2AFC1]">
                               {branch.organization}
@@ -2041,16 +2067,16 @@ export default function NewAppointmentPage() {
                               {branch.category}
                             </span>
                           </div>
-                          <h3 className="text-base font-bold text-slate-900 dark:text-[#F8EAF0] mt-1">
+                          <h3 className="mt-1 text-base font-bold text-slate-900 dark:text-[#F8EAF0]">
                             {branch.name}
                           </h3>
                         </div>
                         {isSelected ? (
-                          <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                          <span className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-2xs">
                             <Check className="w-3.5 h-3.5" />
                           </span>
                         ) : (
-                          <span className="w-5 h-5 rounded-full border border-slate-300 dark:border-[#684052] shrink-0" />
+                          <span className="mt-1 h-6 w-6 shrink-0 rounded-full border border-slate-300 dark:border-[#684052]" />
                         )}
                       </div>
 
@@ -2088,13 +2114,6 @@ export default function NewAppointmentPage() {
               })}
             </div>
           )}
-          <div className={`rounded-xl border px-4 py-3 text-sm ${selectedBusiness ? "border-violet-200 bg-violet-50 text-violet-900 dark:border-[#603149] dark:bg-[#2B1922] dark:text-[#F0A4C2]" : "border-slate-200 bg-slate-50 text-slate-600 dark:border-[#472B39] dark:bg-[#1F1219] dark:text-[#D2AFC1]"}`}>
-            {selectedBusiness ? (
-              <span><strong>Selected branch:</strong> {selectedBusiness.name} · {selectedBusiness.organization} — {selectedBusiness.address}</span>
-            ) : (
-              <span>Select a branch location to continue. Your appointment will be booked at this exact location.</span>
-            )}
-          </div>
         </div>
       )}
 
@@ -2357,7 +2376,7 @@ export default function NewAppointmentPage() {
                               ? "bg-blue-600 text-white font-bold ring-4 ring-blue-500/20 shadow-xs"
                               : item.isAvailable
                                 ? "bg-white hover:bg-blue-50 text-slate-800 border border-slate-200/60 cursor-pointer shadow-2xs"
-                                : "text-slate-300 bg-slate-100/50 cursor-not-allowed line-through"
+                                : "customer-calendar-unavailable border border-rose-300 bg-rose-50 text-rose-700 cursor-not-allowed line-through"
                           }`}
                         >
                           <span>{item.dayNumber}</span>
@@ -2372,17 +2391,24 @@ export default function NewAppointmentPage() {
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200/60 text-[11px] text-slate-500">
                     <div className="flex items-center gap-1.5">
                       <span className="w-3 h-3 rounded-md bg-blue-600" />
-                      <span>Selected Date</span>
+                      <span>Selected date</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span className="w-3 h-3 rounded-md bg-white border border-slate-200" />
-                      <span>Available</span>
+                      <span>Available to book</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="w-3 h-3 rounded-md bg-slate-100 line-through" />
-                      <span>Unavailable / Day Off</span>
+                      <span className="customer-calendar-unavailable-legend inline-flex h-4 w-4 items-center justify-center rounded border border-rose-300 bg-rose-50 text-[10px] font-bold text-rose-700">×</span>
+                      <span>Unavailable / day off</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                      <span>Today</span>
                     </div>
                   </div>
+                  <p className="text-[11px] leading-relaxed text-slate-500">
+                    Select a date marked available to view this specialist’s open time slots.
+                  </p>
                 </div>
               </div>
 

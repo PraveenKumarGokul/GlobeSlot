@@ -1,4 +1,6 @@
 export { default as api } from './api.js'
+export { default as imageService } from './imageService.js'
+export * from './imageService.js'
 export * from './authService.js'
 export * from './appointmentService.js'
 export * from './serviceService.js'

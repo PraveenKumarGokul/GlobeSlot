@@ -17,126 +17,6 @@ function formatRelativeTime(date) {
   return past.toLocaleDateString("en-US", { month: "short", day: "2-digit" });
 }
 
-async function ensureSeedTickets() {
-  const count = await prisma.supportTicket.count();
-  if (count > 0) return;
-
-  const businesses = await prisma.business.findMany({ take: 5 });
-  const defaultBizId = businesses[0]?.id || null;
-
-  const seeds = [
-    {
-      ticketCode: "TICK-4091",
-      subject: "Custom domain SSL certificate renewal delay",
-      tenantName: "Atlas Consulting",
-      priority: "High",
-      status: "Open",
-      requesterName: "Julian Drake",
-      requesterEmail: "j.drake@atlasconsulting.com",
-      category: "Technical",
-      assignedAgent: "Dharun Kumar S H (Global Platform Operations)",
-      message: "Our apex domain certificates are reporting pending DNS verification.",
-      businessId: businesses[0]?.id || defaultBizId,
-      responses: [
-        {
-          sender: "Julian Drake",
-          role: "Tenant Admin",
-          message: "Our apex domain certificates are reporting pending DNS verification.",
-          isInternal: false,
-          timestamp: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
-        },
-      ],
-    },
-    {
-      ticketCode: "TICK-4088",
-      subject: "Assistance with bulk staff CSV roster import",
-      tenantName: "Wellness Health Clinic",
-      priority: "Medium",
-      status: "In Progress",
-      requesterName: "Dr. Evelyn Reed",
-      requesterEmail: "evelyn@wellnesshealth.com",
-      category: "Onboarding",
-      assignedAgent: "Sarah Connor (Platform Operations)",
-      message: "Need confirmation on required column formats for 40+ practitioner schedules.",
-      businessId: businesses[1]?.id || defaultBizId,
-      responses: [
-        {
-          sender: "Dr. Evelyn Reed",
-          role: "Staff Lead",
-          message: "Need confirmation on required column formats for 40+ practitioner schedules.",
-          isInternal: false,
-          timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-        },
-        {
-          sender: "Sarah Connor",
-          role: "Platform Operations",
-          message: "Reviewing practitioner schema requirements against system column map.",
-          isInternal: true,
-          timestamp: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
-        },
-      ],
-    },
-    {
-      ticketCode: "TICK-4082",
-      subject: "Webhook delivery failure investigation",
-      tenantName: "Studio North",
-      priority: "High",
-      status: "Open",
-      requesterName: "Marcus Vance",
-      requesterEmail: "m.vance@studionorth.io",
-      category: "Billing",
-      assignedAgent: "David Chen (Technical Lead)",
-      message: "Stripe invoice event delivery endpoint returned 502 gateway error.",
-      businessId: businesses[2]?.id || defaultBizId,
-      responses: [
-        {
-          sender: "Marcus Vance",
-          role: "Tenant Admin",
-          message: "Stripe invoice event delivery endpoint returned 502 gateway error.",
-          isInternal: false,
-          timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
-        },
-      ],
-    },
-    {
-      ticketCode: "TICK-4075",
-      subject: "Upgrade tier inquiry for additional branches",
-      tenantName: "Horizon Dental",
-      priority: "Low",
-      status: "Resolved",
-      requesterName: "Dr. Clara Thorne",
-      requesterEmail: "clara@horizondental.org",
-      category: "Billing",
-      assignedAgent: "Elena Rostova (Billing Operations)",
-      message: "Inquiry on volume discounts when adding a third regional clinic.",
-      businessId: businesses[3]?.id || defaultBizId,
-      resolvedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-      responses: [
-        {
-          sender: "Dr. Clara Thorne",
-          role: "Practice Lead",
-          message: "Inquiry on volume discounts when adding a third regional clinic.",
-          isInternal: false,
-          timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-        },
-        {
-          sender: "Elena Rostova",
-          role: "Billing Operations",
-          message: "Shared Enterprise expansion tier pricing with multi-location discount applied.",
-          isInternal: false,
-          timestamp: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString(),
-        },
-      ],
-    },
-  ];
-
-  for (const s of seeds) {
-    await prisma.supportTicket.create({
-      data: s,
-    }).catch(() => null);
-  }
-}
-
 async function getAdminOperators() {
   const admins = await prisma.user.findMany({
     where: {
@@ -175,8 +55,6 @@ async function getAdminOperators() {
 }
 
 async function getSupportTickets(query = {}) {
-  await ensureSeedTickets();
-
   const {
     priority = "ALL",
     status = "ALL",
@@ -260,7 +138,11 @@ async function getSupportTickets(query = {}) {
   const p = Math.max(1, Number(page) || 1);
   const ps = Math.max(1, Number(pageSize) || 10);
 
-  const [rawTickets, total, openCount, inProgressCount, resolvedCount, allBusinesses, operatorOptions] = await Promise.all([
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const tomorrowStart = new Date(todayStart);
+  tomorrowStart.setDate(tomorrowStart.getDate() + 1);
+  const [rawTickets, total, openCount, inProgressCount, resolvedCount, resolvedTodayCount, resolutionRecords, allBusinesses, operatorOptions] = await Promise.all([
     prisma.supportTicket.findMany({
       where,
       orderBy,
@@ -269,9 +151,24 @@ async function getSupportTickets(query = {}) {
       include: { business: true },
     }),
     prisma.supportTicket.count({ where }),
-    prisma.supportTicket.count({ where: { status: { in: ["Open", "OPEN", "open"] } } }),
-    prisma.supportTicket.count({ where: { status: { in: ["In Progress", "IN PROGRESS", "in progress"] } } }),
-    prisma.supportTicket.count({ where: { status: { in: ["Resolved", "RESOLVED", "resolved"] } } }),
+    prisma.supportTicket.count({ where: { status: { equals: "Open", mode: "insensitive" } } }),
+    prisma.supportTicket.count({ where: { status: { equals: "In Progress", mode: "insensitive" } } }),
+    prisma.supportTicket.count({
+      where: { status: { in: ["Resolved", "Closed", "RESOLVED", "CLOSED"] } },
+    }),
+    prisma.supportTicket.count({
+      where: {
+        status: { in: ["Resolved", "Closed", "RESOLVED", "CLOSED"] },
+        resolvedAt: { gte: todayStart, lt: tomorrowStart },
+      },
+    }),
+    prisma.supportTicket.findMany({
+      where: {
+        status: { in: ["Resolved", "Closed", "RESOLVED", "CLOSED"] },
+        resolvedAt: { not: null },
+      },
+      select: { createdAt: true, resolvedAt: true },
+    }),
     prisma.business.findMany({
       select: { id: true, name: true },
       orderBy: { name: "asc" },
@@ -300,11 +197,24 @@ async function getSupportTickets(query = {}) {
     resolvedAt: t.resolvedAt,
   }));
 
+  const resolutionDurations = resolutionRecords
+    .map((ticket) => new Date(ticket.resolvedAt) - new Date(ticket.createdAt))
+    .filter((duration) => Number.isFinite(duration) && duration >= 0);
+  const averageResolutionMs = resolutionDurations.length
+    ? resolutionDurations.reduce((sum, duration) => sum + duration, 0) / resolutionDurations.length
+    : null;
+  const avgResolutionTime = averageResolutionMs === null
+    ? "—"
+    : averageResolutionMs >= 60 * 60 * 1000
+      ? `${(averageResolutionMs / (60 * 60 * 1000)).toFixed(1)} hrs`
+      : `${Math.max(1, Math.round(averageResolutionMs / (60 * 1000)))} mins`;
+
   const stats = {
     openCount,
     inProgressCount,
-    resolvedCount,
-    avgResolutionTime: "1.8 hrs",
+    resolvedCount: resolvedTodayCount,
+    totalResolvedCount: resolvedCount,
+    avgResolutionTime,
   };
 
   const tenantOptions = [
@@ -504,8 +414,8 @@ async function updateTicketDetails(id, data, user) {
 
   if (data.status && data.status !== existing.status) {
     updates.status = data.status;
-    const isResolved = data.status === "Resolved" || data.status === "Closed";
-    updates.resolvedAt = isResolved ? new Date() : (data.status === "Open" ? null : existing.resolvedAt);
+    const isResolved = ["Resolved", "Closed"].includes(data.status);
+    updates.resolvedAt = isResolved ? new Date() : null;
     logEvents.push(`Status changed from ${existing.status} to ${data.status}`);
   }
 

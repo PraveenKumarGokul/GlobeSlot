@@ -25,72 +25,6 @@ import {
 } from "lucide-react";
 import tenantService from "../../../services/tenantService.js";
 
-const INITIAL_TICKETS = [
-  {
-    id: "TICK-4091",
-    realId: "TICK-4091",
-    subject: "Custom domain SSL certificate renewal delay",
-    tenant: "Atlas Consulting",
-    priority: "High",
-    status: "Open",
-    time: "25m ago",
-    requester: "Julian Drake",
-    requesterEmail: "j.drake@atlasconsulting.com",
-    category: "Technical",
-    assignedAgent: "David Chen (Technical Lead)",
-    message:
-      "Our apex domain certificates are reporting pending DNS verification.",
-    responses: [],
-  },
-  {
-    id: "TICK-4088",
-    realId: "TICK-4088",
-    subject: "Assistance with bulk staff CSV roster import",
-    tenant: "Wellness Health Clinic",
-    priority: "Medium",
-    status: "In Progress",
-    time: "2h ago",
-    requester: "Dr. Evelyn Reed",
-    requesterEmail: "evelyn@wellnesshealth.com",
-    category: "Onboarding",
-    assignedAgent: "Sarah Connor (Platform Ops)",
-    message:
-      "Need confirmation on required column formats for 40+ practitioner schedules.",
-    responses: [],
-  },
-  {
-    id: "TICK-4082",
-    realId: "TICK-4082",
-    subject: "Webhook delivery failure investigation",
-    tenant: "Studio North",
-    priority: "High",
-    status: "Open",
-    time: "4h ago",
-    requester: "Marcus Vance",
-    requesterEmail: "m.vance@studionorth.io",
-    category: "Billing",
-    assignedAgent: "David Chen (Tech Lead)",
-    message:
-      "Stripe invoice event delivery endpoint returned 502 gateway error.",
-    responses: [],
-  },
-  {
-    id: "TICK-4075",
-    realId: "TICK-4075",
-    subject: "Upgrade tier inquiry for additional branches",
-    tenant: "Horizon Dental",
-    priority: "Low",
-    status: "Resolved",
-    time: "1d ago",
-    requester: "Dr. Clara Thorne",
-    requesterEmail: "clara@horizondental.org",
-    category: "Billing",
-    assignedAgent: "Elena Rostova (Billing Ops)",
-    message: "Inquiry on volume discounts when adding a third regional clinic.",
-    responses: [],
-  },
-];
-
 const INITIAL_NOTIFICATIONS = [
   {
     id: "NOTIF-101",
@@ -217,26 +151,6 @@ const SORT_OPTIONS = [
   { value: "subject-asc", label: "Subject (A-Z)" },
 ];
 
-const DEFAULT_OPERATOR_OPTIONS = [
-  { value: "Unassigned", label: "Unassigned" },
-  {
-    value: "Dharun Kumar S H (Global Platform Operations)",
-    label: "Dharun Kumar S H (Global Platform Operations)",
-  },
-  {
-    value: "Sarah Connor (Platform Operations)",
-    label: "Sarah Connor (Platform Operations)",
-  },
-  {
-    value: "David Chen (Technical Lead)",
-    label: "David Chen (Technical Lead)",
-  },
-  {
-    value: "Elena Rostova (Billing Operations)",
-    label: "Elena Rostova (Billing Operations)",
-  },
-];
-
 export default function HelpSupportPage() {
   const location = useLocation();
   const activeTab = location.pathname.includes("/notifications")
@@ -245,14 +159,14 @@ export default function HelpSupportPage() {
       ? "announcements"
       : "support";
 
-  const [tickets, setTickets] = useState(INITIAL_TICKETS);
-  const [totalTickets, setTotalTickets] = useState(INITIAL_TICKETS.length);
+  const [tickets, setTickets] = useState([]);
+  const [totalTickets, setTotalTickets] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [ticketStats, setTicketStats] = useState(null);
-  const [operatorOptions, setOperatorOptions] = useState(
-    DEFAULT_OPERATOR_OPTIONS,
-  );
+  const [operatorOptions, setOperatorOptions] = useState([
+    { value: "Unassigned", label: "Unassigned", role: "NONE" },
+  ]);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [announcements, setAnnouncements] = useState(INITIAL_ANNOUNCEMENTS);
   const [selectedTicket, setSelectedTicket] = useState(null);
@@ -279,7 +193,7 @@ export default function HelpSupportPage() {
     requesterEmail: "",
     priority: "Medium",
     category: "Technical",
-    assignedAgent: "Dharun Kumar S H (Global Platform Operations)",
+    assignedAgent: "Unassigned",
     message: "",
   });
 
@@ -319,7 +233,7 @@ export default function HelpSupportPage() {
         setOperatorOptions(res.data.operatorOptions);
       }
     } catch {
-      showToast("Unable to load latest tickets. Showing cached view.", "error");
+      showToast("Unable to load support tickets from the database.", "error");
     } finally {
       setIsLoadingTickets(false);
     }
@@ -1328,8 +1242,7 @@ export default function HelpSupportPage() {
                 Open Tickets
               </span>
               <div className="text-2xl font-bold text-slate-900 mt-1">
-                {ticketStats?.openCount ??
-                  tickets.filter((t) => t.status === "Open").length}
+                {ticketStats?.openCount ?? 0}
               </div>
               <span className="text-xs text-slate-400 mt-1 inline-block">
                 Requires active response
@@ -1340,8 +1253,7 @@ export default function HelpSupportPage() {
                 In Progress
               </span>
               <div className="text-2xl font-bold text-amber-600 mt-1">
-                {ticketStats?.inProgressCount ??
-                  tickets.filter((t) => t.status === "In Progress").length}
+                {ticketStats?.inProgressCount ?? 0}
               </div>
               <span className="text-xs text-slate-400 mt-1 inline-block">
                 Investigating issue
@@ -1352,8 +1264,7 @@ export default function HelpSupportPage() {
                 Resolved Today
               </span>
               <div className="text-2xl font-bold text-emerald-600 mt-1">
-                {ticketStats?.resolvedCount ??
-                  tickets.filter((t) => t.status === "Resolved").length}
+                {ticketStats?.resolvedCount ?? 0}
               </div>
               <span className="text-xs text-slate-400 mt-1 inline-block">
                 Closed tickets
@@ -1364,10 +1275,12 @@ export default function HelpSupportPage() {
                 Avg Resolution Time
               </span>
               <div className="text-2xl font-bold text-blue-600 mt-1">
-                {ticketStats?.avgResolutionTime ?? "1.8 hrs"}
+                {ticketStats?.avgResolutionTime ?? "—"}
               </div>
-              <span className="text-xs text-emerald-600 font-semibold mt-1 inline-block">
-                Within SLA limit
+              <span className="text-xs text-slate-400 font-semibold mt-1 inline-block">
+                {ticketStats?.totalResolvedCount
+                  ? `Based on ${ticketStats.totalResolvedCount} resolved tickets`
+                  : "No resolved tickets yet"}
               </span>
             </div>
           </div>

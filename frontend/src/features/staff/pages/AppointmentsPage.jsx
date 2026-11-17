@@ -169,7 +169,6 @@ export default function AppointmentsPage() {
 
   const handleRefresh = () => {
     fetchAppointments(true)
-    setFeedback({ type: 'info', message: 'Appointment queue synchronized with backend.' })
   }
 
   const handleViewAppointmentDetails = async (app) => {

@@ -13,6 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
+import StoredImage from "../../../components/common/StoredImage.jsx";
 import { useAuth } from "../../../hooks/useAuth.js";
 import authService from "../../../services/authService.js";
 import tenantService from "../../../services/tenantService.js";
@@ -169,10 +170,17 @@ export default function TenantAdminProfilePage() {
           <div className="flex min-w-0 items-center gap-4 sm:gap-5">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white/15 text-white shadow-lg backdrop-blur-xs sm:h-24 sm:w-24">
               {workspaceLogo ? (
-                <img
-                  src={workspaceLogo}
+                <StoredImage
+                  imageRef={workspaceLogo}
                   alt={`${workspaceName} logo`}
                   className="h-full w-full object-contain p-2"
+                  fallback={
+                    <span className="text-2xl font-bold">
+                      {initialsFor(workspaceName) || (
+                        <Building2 className="h-8 w-8" aria-hidden="true" />
+                      )}
+                    </span>
+                  }
                 />
               ) : (
                 <span className="text-2xl font-bold">
