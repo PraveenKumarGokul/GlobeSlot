@@ -11,8 +11,8 @@ export default function StoredImage({
   ...rest
 }) {
   const [asyncSrc, setAsyncSrc] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [hasError, setHasError] = useState(false)
+  const [failedImageRef, setFailedImageRef] = useState(null)
+  const hasError = failedImageRef === imageRef
 
   const directSrc = useMemo(() => {
     if (!imageRef) return ''
@@ -45,21 +45,15 @@ export default function StoredImage({
       : strRef
 
     let active = true
-    Promise.resolve().then(() => {
-      if (active) setLoading(true)
-    })
-
     imageService
       .getImageById(cleanId, { includeBase64: true })
       .then((record) => {
         if (!active) return
         setAsyncSrc(record?.dataUri || `/api/images/${cleanId}/raw`)
-        setLoading(false)
       })
       .catch(() => {
         if (!active) return
         setAsyncSrc(`/api/images/${cleanId}/raw`)
-        setLoading(false)
       })
 
     return () => {
@@ -69,7 +63,7 @@ export default function StoredImage({
 
   const src = directSrc || asyncSrc
 
-  if (hasError || (!src && !loading)) {
+  if (hasError || !src) {
     if (fallback) return fallback
     return (
       <div
@@ -86,7 +80,7 @@ export default function StoredImage({
       src={src}
       alt={alt}
       className={className}
-      onError={() => setHasError(true)}
+      onError={() => setFailedImageRef(imageRef)}
       onClick={onClick}
       {...rest}
     />

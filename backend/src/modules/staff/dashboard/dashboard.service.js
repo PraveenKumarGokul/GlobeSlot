@@ -62,6 +62,40 @@ function formatShiftRange(startTime, endTime) {
   return `${start} - ${end}`;
 }
 
+function getBusinessDateParts(date, timezone) {
+  let parts;
+  try {
+    parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone || "UTC",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(date);
+  } catch {
+    parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(date);
+  }
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return {
+    year: Number(values.year),
+    month: Number(values.month),
+    day: Number(values.day),
+    weekday: { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[values.weekday],
+  };
+}
+
 function formatAppointmentForDashboard(app) {
   const start = new Date(app.startTime);
   const end = new Date(app.endTime);
@@ -294,13 +328,31 @@ async function getDashboardOverview(req, query = {}) {
     avails.forEach((a) => availMap.set(a.weekday, a));
   }
 
-  const todayAvailability = staffProfile ? availMap.get(now.getDay()) : null;
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-  const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  const [activeBranches, staffDetails] = await Promise.all([
+    prisma.branch.findMany({
+      where: { businessId: business.id, status: "ACTIVE" },
+      include: { operatingHours: true },
+      orderBy: { createdAt: "asc" },
+    }),
+    staffProfile
+      ? prisma.staffProfileDetails.findUnique({
+          where: { staffProfileId: staffProfile.id },
+          select: { primaryStation: true },
+        })
+      : null,
+  ]);
+  const primaryStation = String(staffDetails?.primaryStation || "").trim().toLowerCase();
+  const shiftBranch = activeBranches.find((branch) =>
+    primaryStation && (branch.id.toLowerCase() === primaryStation || branch.name.trim().toLowerCase() === primaryStation)
+  ) || activeBranches[0] || null;
+  const businessDate = getBusinessDateParts(now, shiftBranch?.timezone || business.timezone);
+  const companyHours = shiftBranch?.operatingHours.find((entry) => entry.weekday === businessDate.weekday) || null;
+  const todayStart = new Date(Date.UTC(businessDate.year, businessDate.month - 1, businessDate.day));
+  const todayEnd = new Date(Date.UTC(businessDate.year, businessDate.month - 1, businessDate.day + 1) - 1);
   let shiftHours = null;
   let station = null;
   if (staffProfile) {
-    const [todayTimeOff, staffDetails] = await Promise.all([
+    const [todayTimeOff, branchClosure] = await Promise.all([
       prisma.staffTimeOff.findFirst({
         where: {
           businessId: business.id,
@@ -310,19 +362,26 @@ async function getDashboardOverview(req, query = {}) {
           endDate: { gte: todayStart },
         },
       }),
-      prisma.staffProfileDetails.findUnique({
-        where: { staffProfileId: staffProfile.id },
-        select: { primaryStation: true },
-      }),
+      shiftBranch
+        ? prisma.branchClosure.findUnique({
+            where: {
+              branchId_closureDate: {
+                branchId: shiftBranch.id,
+                closureDate: todayStart,
+              },
+            },
+            select: { id: true },
+          })
+        : null,
     ]);
 
     station = staffDetails?.primaryStation || null;
 
-    if (todayTimeOff || (todayAvailability && !todayAvailability.isAvailable)) {
+    if (todayTimeOff || branchClosure || companyHours?.isOpen === false) {
       shiftHours = "Day Off";
-    } else if (todayAvailability?.isAvailable) {
+    } else if (companyHours?.isOpen) {
       shiftHours =
-        formatShiftRange(todayAvailability.startTime, todayAvailability.endTime) ||
+        formatShiftRange(companyHours.opensAt, companyHours.closesAt) ||
         "Not scheduled";
     } else {
       shiftHours = "Not scheduled";
