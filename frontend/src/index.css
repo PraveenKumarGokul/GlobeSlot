@@ -164,7 +164,7 @@
   --deep-purple: #190D14;
   --primary-hover: #2B1421;
   --secondary-violet: #6B3450;
-  --accent-violet: #E879A5;
+  --accent-violet: #A63863;
   --light-violet: #F2A9C7;
   --lavender: #FBCFE8;
   --pale-lavender: #FFF1F7;
@@ -3791,6 +3791,55 @@ body:has(.modal-backdrop-active) main {
 
 :is(.dark, [data-theme="dark"]) .customer-profile a.text-blue-600:hover {
   color: #F5B4CC !important;
+}
+
+:root:not(.dark):not([data-theme="dark"]) {
+  --light-pink-accent: #A63863;
+  --light-pink-accent-hover: #84284F;
+}
+
+:root:not(.dark):not([data-theme="dark"]) :is(
+  [class~="text-pink-300"], [class~="text-pink-400"], [class~="text-pink-500"], [class~="text-pink-600"], [class~="text-pink-700"], [class~="text-pink-800"],
+  [class~="text-[#E879A5]"], [class~="text-[#F08DB4]"], [class~="text-[#F7B5D1]"], [class~="text-[#FBCFE8]"]
+) {
+  color: var(--light-pink-accent);
+}
+
+:root:not(.dark):not([data-theme="dark"]) :is(
+  [class~="border-pink-100"], [class~="border-pink-200"], [class~="border-pink-200/50"], [class~="border-pink-200/60"], [class~="border-pink-200/80"], [class~="border-pink-300"], [class~="border-pink-400"], [class~="border-pink-500"],
+  [class~="border-[#E879A5]"], [class~="border-[#E879A5]/40"], [class~="border-[#E879A5]/50"], [class~="border-[#E879A5]/60"], [class~="border-[#E879A5]/80"]
+) {
+  border-color: var(--light-pink-accent);
+}
+
+:root:not(.dark):not([data-theme="dark"]) :is(
+  [class~="bg-pink-400"], [class~="bg-pink-500"], [class~="bg-pink-600"],
+  [class~="bg-[#E879A5]"], [class~="bg-[#F08DB4]"]
+) {
+  background-color: var(--light-pink-accent);
+}
+
+:root:not(.dark):not([data-theme="dark"]) :is(
+  [class~="hover:text-pink-500"], [class~="hover:text-pink-600"], [class~="hover:text-pink-700"],
+  [class~="hover:text-[#C85E89]"]
+):hover {
+  color: var(--light-pink-accent-hover);
+}
+
+:root:not(.dark):not([data-theme="dark"]) :is(
+  [class~="hover:bg-pink-500"], [class~="hover:bg-pink-600"],
+  [class~="hover:bg-[#E879A5]"]
+):hover {
+  background-color: var(--light-pink-accent-hover);
+}
+
+:root:not(.dark):not([data-theme="dark"]) :is(
+  [class~="ring-pink-500"], [class~="ring-[#E879A5]"],
+  [class~="outline-[#E879A5]"], [class~="fill-[#E879A5]"]
+) {
+  --tw-ring-color: var(--light-pink-accent);
+  outline-color: var(--light-pink-accent);
+  fill: var(--light-pink-accent);
 }
 
 

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import {
-  Globe,
   LogOut,
   Building2,
   Users,
@@ -15,6 +14,7 @@ import {
   RefreshCw
 } from 'lucide-react'
 import { logoutUser } from '../../lib/utils.js'
+import { BrandLogo } from '../common/index.js'
 
 export default function DashboardPage({ defaultRole }) {
   const navigate = useNavigate()
@@ -84,8 +84,8 @@ export default function DashboardPage({ defaultRole }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link to="/" className="inline-flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-linear-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-xs">
-                <Globe className="w-4.5 h-4.5" />
+              <div className="w-8 h-8 rounded-lg shadow-xs">
+                <BrandLogo alt="" />
               </div>
               <span className="text-lg font-bold text-slate-900 tracking-tight">Globeslot</span>
             </Link>

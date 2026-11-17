@@ -53,7 +53,7 @@ export default function CalendarPicker({ selectedDate, onSelectDate }) {
   return (
     <div className="py-2.5">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-bold text-neutral-900 dark:text-[#FCE7F0] tracking-tight">
+        <span className="text-xs font-bold text-[#190D14] dark:text-[#FCE7F0] tracking-tight">
           October 2026
         </span>
         <div className="flex items-center gap-0.5">
@@ -61,7 +61,7 @@ export default function CalendarPicker({ selectedDate, onSelectDate }) {
             type="button"
             variant="ghost"
             size="icon"
-            className="h-7 w-7 p-1 rounded-md text-neutral-400 dark:text-[#D2AFC1] hover:text-neutral-700 dark:hover:text-[#FCE7F0] hover:bg-neutral-100 dark:hover:bg-[#36202C] transition-colors"
+            className="h-7 w-7 p-1 rounded-md text-[#684C5A] dark:text-[#D2AFC1] hover:text-[#472337] dark:hover:text-[#FCE7F0] hover:bg-neutral-100 dark:hover:bg-[#36202C] transition-colors"
             aria-label="Previous month"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -70,7 +70,7 @@ export default function CalendarPicker({ selectedDate, onSelectDate }) {
             type="button"
             variant="ghost"
             size="icon"
-            className="h-7 w-7 p-1 rounded-md text-neutral-400 dark:text-[#D2AFC1] hover:text-neutral-700 dark:hover:text-[#FCE7F0] hover:bg-neutral-100 dark:hover:bg-[#36202C] transition-colors"
+            className="h-7 w-7 p-1 rounded-md text-[#684C5A] dark:text-[#D2AFC1] hover:text-[#472337] dark:hover:text-[#FCE7F0] hover:bg-neutral-100 dark:hover:bg-[#36202C] transition-colors"
             aria-label="Next month"
           >
             <ChevronRight className="w-4 h-4" />
@@ -78,7 +78,7 @@ export default function CalendarPicker({ selectedDate, onSelectDate }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-neutral-400 dark:text-[#B894A5] mb-1">
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#684C5A] dark:text-[#B894A5] mb-1">
         {weekDays.map((day) => (
           <span key={day}>{day}</span>
         ))}
@@ -97,7 +97,7 @@ export default function CalendarPicker({ selectedDate, onSelectDate }) {
                 isSelected
                   ? 'bg-blue-600 text-white font-bold shadow-sm shadow-blue-500/30'
                   : item.current && item.available
-                  ? 'text-neutral-700 dark:text-[#F0DCE6] hover:bg-blue-50 dark:hover:bg-[#36202C] hover:text-blue-600 dark:hover:text-[#E879A5] font-medium'
+                  ? 'text-[#472337] dark:text-[#F0DCE6] hover:bg-blue-50 dark:hover:bg-[#36202C] hover:text-blue-600 dark:hover:text-[#E879A5] font-medium'
                   : item.current
                   ? 'text-neutral-300 dark:text-[#806575] cursor-not-allowed'
                   : 'text-neutral-200 dark:text-[#634A57] cursor-not-allowed opacity-40'

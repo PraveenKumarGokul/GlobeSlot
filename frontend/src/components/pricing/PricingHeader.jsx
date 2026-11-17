@@ -4,7 +4,7 @@ export default function PricingHeader({ isYearly, setIsYearly }) {
       <p className="text-xs sm:text-sm font-bold tracking-widest text-[#472337] dark:text-[#E879A5] uppercase mb-3">
         PLANS FOR YOUR OPERATIONS
       </p>
-      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#142B4D] dark:text-[#FCE7F0] leading-tight mb-4">
+      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-primary-text dark:text-[#FCE7F0] leading-tight mb-4">
         Start small. Coordinate more.
       </h2>
       <p className="text-slate-600 dark:text-[#D2AFC1] text-base sm:text-lg leading-relaxed max-w-2xl mx-auto">
@@ -15,7 +15,7 @@ export default function PricingHeader({ isYearly, setIsYearly }) {
         <div
           role="group"
           aria-label="Billing frequency"
-          className="inline-flex items-center p-1 sm:p-1.5 rounded-full bg-[#e8f2fe] dark:bg-[#2B1922] border border-blue-200/80 dark:border-[#472B39] shadow-sm"
+          className="inline-flex items-center p-1 sm:p-1.5 rounded-full bg-soft-bg dark:bg-[#2B1922] border border-border-std dark:border-[#472B39] shadow-sm"
         >
           <button
             type="button"
@@ -23,7 +23,7 @@ export default function PricingHeader({ isYearly, setIsYearly }) {
             onClick={() => setIsYearly(false)}
             className={`cursor-pointer px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
               !isYearly
-                ? 'bg-white dark:bg-[#472337] text-blue-700 dark:text-white shadow-sm'
+                ? 'bg-white dark:bg-[#472337] text-primary-violet dark:text-white shadow-sm'
                 : 'text-slate-600 dark:text-[#D2AFC1] hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -35,12 +35,12 @@ export default function PricingHeader({ isYearly, setIsYearly }) {
             onClick={() => setIsYearly(true)}
             className={`cursor-pointer inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
               isYearly
-                ? 'bg-white dark:bg-[#472337] text-blue-700 dark:text-white shadow-sm'
+                ? 'bg-white dark:bg-[#472337] text-primary-violet dark:text-white shadow-sm'
                 : 'text-slate-600 dark:text-[#D2AFC1] hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <span>Yearly</span>
-            <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200/80">
+            <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-pale-lavender text-primary-violet border border-border-std">
               SAVE 20%
             </span>
           </button>

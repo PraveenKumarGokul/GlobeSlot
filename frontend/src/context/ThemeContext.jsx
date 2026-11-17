@@ -111,7 +111,7 @@ export function ThemeProvider({ children }) {
         favicon.rel = 'icon'
         document.head.appendChild(favicon)
       }
-      favicon.href = branding.faviconUrl || '/favicon.svg'
+      favicon.href = '/favicon.svg'
     }
 
     authService.getPlatformBranding()

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Globe, Menu, X, User, LogOut, Sun, Moon } from 'lucide-react'
+import { Menu, X, User, LogOut, Sun, Moon } from 'lucide-react'
 import { Button } from '../ui/button.jsx'
+import { BrandLogo } from '../common/index.js'
 import { logoutUser } from '../../lib/utils.js'
 import { useThemeContext } from '../../context/ThemeContext.jsx'
 
@@ -116,16 +117,8 @@ export default function Navbar() {
               onClick={(e) => handleNavClick(e, '/', 'hero')}
               className="flex items-center space-x-3 cursor-pointer group"
             >
-              <div className="relative w-9 h-9 shrink-0 rounded-xl bg-[#472337] flex items-center justify-center text-[#FBCFE8] shadow-md shadow-[#472337]/20 group-hover:scale-105 transition-transform overflow-hidden">
-                <Globe className="w-5 h-5 stroke-[2.25]" />
-                {platformBranding.branding.logoUrl && (
-                  <img
-                    src={platformBranding.branding.logoUrl}
-                    alt=""
-                    className="absolute inset-0 w-full h-full object-contain bg-white p-1"
-                    onError={(event) => { event.currentTarget.style.display = 'none' }}
-                  />
-                )}
+              <div className="w-9 h-9 shrink-0 rounded-xl shadow-md shadow-[#472337]/20 group-hover:scale-105 transition-transform">
+                <BrandLogo alt="" />
               </div>
               <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-[#FCE7F0] leading-none">
                 {platformBranding.platformName || 'Globeslot'}

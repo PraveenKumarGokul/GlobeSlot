@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Globe, Settings, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Settings, ChevronLeft, ChevronRight } from 'lucide-react'
+import { BrandLogo } from '../common/index.js'
 
 export default function Sidebar({
   items = [],
@@ -84,8 +85,8 @@ export default function Sidebar({
     <aside className={`${isCollapsed ? 'w-20' : 'w-64'} bg-white dark:bg-[#1F1219] border-r border-slate-200 dark:border-[#472B39] flex flex-col h-full shrink-0 select-none transition-all duration-300`}>
       <div className={`h-18 ${isCollapsed ? 'px-0 justify-center' : 'px-6 justify-between'} bg-[#F8EEF3] dark:bg-[#1F1219] border-b border-slate-200 dark:border-[#472B39] flex items-center shrink-0 relative transition-all duration-300 ease-in-out`}>
         <Link to="/" className={`flex items-center cursor-pointer overflow-hidden ${isCollapsed ? "justify-center w-full" : "justify-start"}`}>
-          <div className="w-10 h-10 rounded-xl bg-[#472337] flex items-center justify-center text-[#FBCFE8] shadow-xs shrink-0 transition-transform duration-300">
-            <Globe className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl shadow-xs shrink-0 transition-transform duration-300">
+            <BrandLogo alt="" />
           </div>
           {!isCollapsed && (
             <div className="flex flex-col ml-3 transition-all duration-300 ease-in-out max-w-35 opacity-100">

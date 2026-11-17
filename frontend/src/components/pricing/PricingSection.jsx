@@ -8,8 +8,8 @@ export default function PricingSection() {
   const [isYearly, setIsYearly] = useState(true)
 
   return (
-    <section id="pricing" className="relative w-full bg-[#f8fafd] dark:bg-[#140C11] text-[#142B4D] dark:text-[#FCE7F0] py-14 sm:py-16 lg:py-18 overflow-hidden border-t border-slate-200/60 dark:border-[#472B39] scroll-mt-16 sm:scroll-mt-20">
-      <div className="absolute inset-0 bg-[radial-gradient(#2563eb0d_1px,transparent_1px)] dark:bg-[radial-gradient(#E879A510_1px,transparent_1px)] bg-size-[24px_24px] pointer-events-none" />
+    <section id="pricing" className="relative w-full bg-main-bg dark:bg-[#140C11] text-primary-text dark:text-[#FCE7F0] py-14 sm:py-16 lg:py-18 overflow-hidden border-t border-border-std dark:border-[#472B39] scroll-mt-16 sm:scroll-mt-20">
+      <div className="absolute inset-0 bg-[radial-gradient(#4723370d_1px,transparent_1px)] dark:bg-[radial-gradient(#E879A510_1px,transparent_1px)] bg-size-[24px_24px] pointer-events-none" />
       <div className="relative z-10 w-full px-4 sm:px-6 lg:px-8">
         <PricingHeader isYearly={isYearly} setIsYearly={setIsYearly} />
 

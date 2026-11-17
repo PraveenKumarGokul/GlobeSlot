@@ -1,4 +1,4 @@
-import { Globe } from 'lucide-react'
+import { BrandLogo } from '../common/index.js'
 import { useThemeContext } from '../../context/ThemeContext.jsx'
 
 
@@ -39,16 +39,8 @@ export default function Footer() {
               }}
               className="flex items-center space-x-3 cursor-pointer group"
             >
-              <div className="relative w-9 h-9 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform overflow-hidden">
-                <Globe className="w-5 h-5" />
-                {platformBranding.branding.logoUrl && (
-                  <img
-                    src={platformBranding.branding.logoUrl}
-                    alt=""
-                    className="absolute inset-0 w-full h-full object-contain bg-white p-1"
-                    onError={(event) => { event.currentTarget.style.display = 'none' }}
-                  />
-                )}
+              <div className="w-9 h-9 rounded-xl shadow-md shadow-[#472337]/20 group-hover:scale-105 transition-transform">
+                <BrandLogo alt="" />
               </div>
               <span className="text-xl font-bold tracking-tight text-slate-900">
                 {platformBranding.platformName || 'Globeslot'}

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Globe, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { BrandLogo } from '../../common/index.js'
 import { useThemeContext } from '../../../context/ThemeContext.jsx'
 
 export default function SignupBanner() {
@@ -12,9 +13,8 @@ export default function SignupBanner() {
 
       <div className="relative z-10">
         <Link to="/" className="inline-flex items-center gap-2.5">
-          <div className="relative w-8 h-8 rounded-lg bg-white/20 border border-white/30 backdrop-blur-sm flex items-center justify-center text-white overflow-hidden">
-            <Globe className="w-4.5 h-4.5" />
-            {platformBranding.branding.logoUrl && <img src={platformBranding.branding.logoUrl} alt="" className="absolute inset-0 w-full h-full object-contain bg-white p-0.5" onError={(event) => { event.currentTarget.style.display = 'none' }} />}
+          <div className="w-8 h-8 shrink-0">
+            <BrandLogo alt="" />
           </div>
           <span className="text-lg font-bold tracking-tight text-white">{platformBranding.platformName || 'Globeslot'}</span>
         </Link>

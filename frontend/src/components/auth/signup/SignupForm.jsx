@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { Globe, Loader2, AlertCircle, ChevronDown, Check } from 'lucide-react'
+import { Loader2, AlertCircle, ChevronDown, Check } from 'lucide-react'
+import { BrandLogo } from '../../common/index.js'
 import { signupWithEmailPassword, signupWithGoogle, getErrorMessage } from '../../../lib/utils.js'
 import authService from '../../../services/authService.js'
 import { useThemeContext } from '../../../context/ThemeContext.jsx'
@@ -108,8 +109,8 @@ export default function SignupForm() {
     <div className="relative flex-1 bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 h-full overflow-hidden">
       <div className="lg:hidden w-full max-w-105 mb-2.5 flex items-center justify-between">
         <Link to="/" className="inline-flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-[#472337] flex items-center justify-center text-[#FBCFE8]">
-            <Globe className="w-4 h-4" />
+          <div className="w-7 h-7 shrink-0">
+            <BrandLogo alt="" />
           </div>
           <span className="text-base font-bold text-slate-900 dark:text-[#FCE7F0]">{platformBranding.platformName || 'Globeslot'}</span>
         </Link>
@@ -117,8 +118,8 @@ export default function SignupForm() {
 
       <div className="w-full max-w-105 bg-white dark:bg-[#1F1219] rounded-3xl shadow-xl shadow-slate-200/70 dark:shadow-black/30 border border-slate-100 dark:border-[#472B39] p-6 sm:p-7 relative z-10">
         <div className="flex flex-col items-center mb-4">
-          <div className="w-9 h-9 rounded-xl bg-[#472337] border border-[#E879A5]/50 flex items-center justify-center mb-2 text-[#FBCFE8] shadow-md shadow-[#472337]/20">
-            <Globe className="w-4.5 h-4.5" />
+          <div className="w-9 h-9 rounded-xl mb-2 shadow-md shadow-[#472337]/20">
+            <BrandLogo alt="" />
           </div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#FCE7F0]">{platformBranding.platformName || 'Globeslot'}</h2>
           <p className="text-xs text-slate-500 dark:text-[#D2AFC1] mt-0.5">Create your scheduling workspace</p>
