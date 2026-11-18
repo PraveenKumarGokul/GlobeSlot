@@ -764,8 +764,8 @@ export default function AppointmentsPage() {
           </div>
         ) : viewMode === 'list' ? (
           <div>
-            <div className="overflow-x-visible min-h-[380px]">
-              <table className="w-full text-left text-xs sm:text-sm border-collapse min-w-[920px]">
+            <div className="overflow-x-visible min-h-95">
+              <table className="w-full text-left text-xs sm:text-sm border-collapse min-w-230">
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">
                     <th className="py-3 px-4 sm:px-6">Customer</th>
@@ -848,9 +848,9 @@ export default function AppointmentsPage() {
                               )}
                               <span className="text-xs font-semibold text-slate-800">{app.duration}</span>
                               <span className="text-slate-300">&bull;</span>
-                              <span className="text-xs text-slate-600 truncate max-w-[170px]">{app.mode}</span>
+                              <span className="text-xs text-slate-600 truncate max-w-42.5">{app.mode}</span>
                             </div>
-                            <p className="text-[11px] text-slate-400 truncate max-w-[220px] mt-0.5">
+                            <p className="text-[11px] text-slate-400 truncate max-w-55 mt-0.5">
                               {app.location}
                             </p>
                           </div>
@@ -1100,7 +1100,7 @@ export default function AppointmentsPage() {
               {calendarDays.map((d, i) => (
                 <div
                   key={i}
-                  className={`p-3 rounded-xl border flex flex-col min-h-[160px] ${
+                  className={`p-3 rounded-xl border flex flex-col min-h-40 ${
                     d.isToday
                       ? 'bg-blue-50/40 border-blue-200 ring-1 ring-blue-200'
                       : d.isOff
@@ -1149,7 +1149,7 @@ export default function AppointmentsPage() {
       </div>
 
       {selectedAppointment && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-xl w-full overflow-hidden animate-in fade-in zoom-in-95">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -1308,7 +1308,7 @@ export default function AppointmentsPage() {
       )}
 
       {selectedCustomer && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div>
@@ -1375,7 +1375,7 @@ export default function AppointmentsPage() {
       )}
 
       {rescheduleModalApp && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div>
@@ -1445,7 +1445,7 @@ export default function AppointmentsPage() {
       )}
 
       {cancelModalApp && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div>

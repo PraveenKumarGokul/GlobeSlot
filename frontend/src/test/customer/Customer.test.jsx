@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ServicesPage from '../../pages/customer/pages/ServicesPage.jsx'
 import BookingsPage from '../../pages/customer/pages/BookingsPage.jsx'
-import CustomerDashboardPage from '../../pages/customer/pages/CustomerDashboardPage.jsx'
+import DashboardPage from '../../pages/customer/pages/DashboardPage.jsx'
 import appointmentService from '../../services/appointmentService.js'
 import serviceService from '../../services/serviceService.js'
 import branchService from '../../services/branchService.js'
@@ -138,7 +138,7 @@ describe('Customer Module', () => {
     })
   })
 
-  describe('CustomerDashboardPage', () => {
+  describe('DashboardPage', () => {
     beforeEach(() => {
       vi.spyOn(appointmentService, 'getCustomerDashboard').mockResolvedValue({
         data: {
@@ -154,7 +154,7 @@ describe('Customer Module', () => {
     it('renders customer dashboard with user greeting', async () => {
       render(
         <MemoryRouter>
-          <CustomerDashboardPage />
+          <DashboardPage />
         </MemoryRouter>
       )
 

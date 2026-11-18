@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect, useCallback } from 'react'
 import {
   LifeBuoy,
   Search,
@@ -12,23 +11,10 @@ import {
   RotateCw,
   Paperclip,
   Send,
-  Calendar,
-  CreditCard,
-  Settings,
-  Building2,
-  AlertTriangle
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import { ticketService } from '../../../services/authService.js'
-
-const HELP_CATEGORIES = [
-  { id: 'all', label: 'All Topics', icon: HelpCircle, count: 8 },
-  { id: 'bookings', label: 'Bookings & Rescheduling', icon: Calendar, count: 2 },
-  { id: 'payments', label: 'Payments & Refunds', icon: CreditCard, count: 2 },
-  { id: 'services', label: 'Services & Providers', icon: Building2, count: 2 },
-  { id: 'account', label: 'Account & Security', icon: Settings, count: 2 }
-]
 
 const DEFAULT_FAQS = [
   {
@@ -143,7 +129,7 @@ export default function SupportPage() {
   ])
   const [liveChatInput, setLiveChatInput] = useState('')
 
-  const loadTickets = async () => {
+  const loadTickets = useCallback(async () => {
     setIsTicketsLoading(true)
     try {
       const res = await ticketService.getTickets()
@@ -175,11 +161,11 @@ export default function SupportPage() {
     } finally {
       setIsTicketsLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
-    loadTickets()
-  }, [])
+    void Promise.resolve().then(loadTickets)
+  }, [loadTickets])
 
   const handleCreateTicket = async (e) => {
     e.preventDefault()
@@ -389,7 +375,7 @@ export default function SupportPage() {
         subtitle="Find answers to common questions or reach out to our support team."
       />
 
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border border-primary/20 p-6 md:p-8">
+      <div className="relative overflow-hidden rounded-2xl bg-linear-to-r from-primary/10 via-primary/5 to-transparent border border-primary/20 p-6 md:p-8">
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary/20 text-primary border border-primary/30 mb-3">
             <LifeBuoy className="w-3.5 h-3.5" /> 24/7 Dedicated Support

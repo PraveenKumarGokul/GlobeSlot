@@ -55,7 +55,7 @@ function ProfileDetail({ icon: Icon, label, value }) {
   );
 }
 
-export default function TenantAdminProfilePage() {
+export default function ProfilePage() {
   const { user, setUser } = useAuth();
   const [loading, setLoading] = useState(false);
   const [workspace, setWorkspace] = useState(null);
@@ -161,7 +161,7 @@ export default function TenantAdminProfilePage() {
         </div>
       )}
 
-      <section className="tenant-admin-hero tenant-admin-profile-hero relative overflow-hidden rounded-3xl bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15 sm:p-8">
+      <section className="tenant-admin-hero tenant-admin-profile-hero relative overflow-hidden rounded-3xl border border-[#5A2E46] bg-[#472337] bg-[linear-gradient(135deg,#472337_0%,#361a29_60%,#24111b_100%)] p-6 text-white shadow-xl shadow-violet-950/15 sm:p-8 dark:border-[var(--border-std)] dark:bg-[linear-gradient(120deg,#36202c_0%,#25161e_60%,#1f1219_100%)] dark:text-[var(--primary-text)] [&_h2]:text-white [&_[class~='text-violet-100']]:text-[#F8E2ED] [&_[class~='bg-white/10']]:border-white/20 [&_[class~='bg-white/15']]:border-white/20">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl"

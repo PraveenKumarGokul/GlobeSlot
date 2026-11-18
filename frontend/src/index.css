@@ -1214,6 +1214,21 @@ body:has(.modal-backdrop-active) main {
   border-color: var(--border-std) !important;
 }
 
+/* These selected states use text-violet-100 in dark mode, but the app's
+   violet-100 token is a dark surface shade. Pin foreground and background
+   explicitly so the active date range and status filter remain readable. */
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [aria-label="Select date range"] [aria-pressed="true"],
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [aria-label="Filter appointments by status"] [aria-pressed="true"] {
+  background-color: var(--primary-violet) !important;
+  color: #190D14 !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-violet) 65%, white), 0 1px 3px rgb(0 0 0 / 28%) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [aria-label="Select date range"] [aria-pressed="false"]:hover,
+:is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [aria-label="Filter appointments by status"] [aria-pressed="false"]:hover {
+  color: var(--primary-text) !important;
+}
+
 /* Tenant admin appointments: slate surfaces/typography plus emerald/amber/rose
    status tints, scoped to the page. Violet and blue tokens remap via the theme
    palette; solid buttons keep the app-wide pattern. */
@@ -1401,6 +1416,16 @@ body:has(.modal-backdrop-active) main {
 
 :is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="bg-white"] {
   background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-staff .tenant-admin-staff-card {
+  background-color: var(--surface-raised) !important;
+  border-color: color-mix(in srgb, var(--primary-violet) 24%, var(--border-std)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-staff .tenant-admin-staff-card:hover {
+  background-color: color-mix(in srgb, var(--primary-violet) 7%, var(--surface-raised)) !important;
+  border-color: color-mix(in srgb, var(--primary-violet) 46%, var(--border-std)) !important;
 }
 
 :is(.dark, [data-theme="dark"]) .tenant-admin-staff .staff-directory-hero {
@@ -2032,6 +2057,104 @@ body:has(.modal-backdrop-active) main {
 .tenant-admin-organization-settings .themed-select-menu [role="option"][aria-selected="false"]:hover {
   background-color: var(--soft-bg) !important;
   color: var(--primary-text) !important;
+}
+
+/* Billing uses blue utilities in the light palette. Keep the same semantic
+   blue accent in dark mode while remapping its pale surfaces and slate
+   structure to the app's raised surfaces for consistent contrast. */
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing :is(
+  [class~="bg-slate-50"], [class~="bg-slate-100"], [class~="bg-slate-200"],
+  [class~="bg-blue-50"], [class~="bg-blue-100"]
+) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing [class~="bg-emerald-50"] {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing [class~="bg-amber-50"] {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing [class~="bg-rose-50"] {
+  background-color: color-mix(in srgb, #f43f5e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing [class~="bg-blue-50"] {
+  background-color: color-mix(in srgb, #0ea5e9 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing :is([class~="text-slate-900"], [class~="text-slate-800"]) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing :is([class~="text-slate-700"], [class~="text-slate-600"]) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing :is([class~="text-slate-500"], [class~="text-slate-400"], [class~="text-slate-300"]) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing :is(
+  [class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-300"],
+  [class~="border-blue-200"], [class~="border-amber-200"], [class~="border-rose-200"],
+  [class~="border-emerald-200"]
+) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing [class~="divide-slate-100"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing :is(input:not([type="checkbox"]), select, textarea) {
+  border-color: var(--border-std);
+  background-color: var(--white-surface);
+  color: var(--primary-text);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing :is(input, textarea)::placeholder {
+  color: var(--muted-text);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing :is([class~="hover:bg-slate-50/70"], [class~="hover:bg-blue-50"]):hover {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing [class~="bg-blue-600"] {
+  background-color: var(--primary-violet) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing [class~="hover:bg-blue-700"]:hover {
+  background-color: var(--primary-hover) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing :is([class~="text-blue-600"], [class~="text-blue-700"], [class~="text-blue-800"]) {
+  color: #F2A9C7 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing [class~="text-emerald-700"] {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing :is([class~="text-amber-700"], [class~="text-amber-900"]) {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing :is([class~="text-rose-700"], [class~="text-rose-800"]) {
+  color: #fda4af !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-billing [class~="focus:bg-white"]:focus {
+  background-color: var(--white-surface) !important;
 }
 
 /* Tenant Admin profile surfaces, metadata cards, and status accents. */

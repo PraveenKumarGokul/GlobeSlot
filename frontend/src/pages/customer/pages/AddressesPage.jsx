@@ -91,7 +91,7 @@ export default function AddressesPage() {
   }, [])
 
   useEffect(() => {
-    loadAddresses()
+    void Promise.resolve().then(loadAddresses)
   }, [loadAddresses])
 
   useEffect(() => {

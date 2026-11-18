@@ -1,6 +1,6 @@
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import CountryCodeSelect from "../../../components/common/CountryCodeSelect.jsx";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import api from "../../../services/api.js";
 import StoredImage from "../../../components/common/StoredImage.jsx";
 import imageService from "../../../services/imageService.js";
@@ -63,14 +63,13 @@ export default function ProfilePage() {
   const [editFormData, setEditFormData] = useState({ ...emptyProfileData });
   const [isEditing, setIsEditing] = useState(false);
   const isEditingRef = useRef(false);
-  isEditingRef.current = isEditing;
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [errors, setErrors] = useState({});
 
-  const syncHeaderAvatar = (avatarUrl) => {
+  const syncHeaderAvatar = useCallback((avatarUrl) => {
     let currentUser = authUser;
     try {
       const savedUser = localStorage.getItem("globeslot_user");
@@ -87,9 +86,9 @@ export default function ProfilePage() {
     } catch {
       void 0;
     }
-  };
+  }, [authUser, setUser]);
 
-  const applyRemoteUser = (remoteUser) => {
+  const applyRemoteUser = useCallback((remoteUser) => {
     if (!remoteUser || typeof remoteUser !== "object") return;
     const normalized = {
       ...emptyProfileData,
@@ -101,9 +100,9 @@ export default function ProfilePage() {
     setProfile(normalized);
     setEditFormData(normalized);
     syncHeaderAvatar(normalized.avatarUrl);
-  };
+  }, [syncHeaderAvatar]);
 
-  const fetchProfile = async (silent = false) => {
+  const fetchProfile = useCallback(async (silent = false) => {
     if (!silent) {
       setIsLoading(true);
       setIsRefreshing(true);
@@ -123,10 +122,14 @@ export default function ProfilePage() {
       setIsLoading(false);
       if (!silent) setIsRefreshing(false);
     }
-  };
+  }, [applyRemoteUser]);
 
   useEffect(() => {
-    fetchProfile(false);
+    isEditingRef.current = isEditing;
+  }, [isEditing]);
+
+  useEffect(() => {
+    void Promise.resolve().then(() => fetchProfile(false));
     const refreshProfile = () => {
       if (document.visibilityState === "visible" && !isEditingRef.current) fetchProfile(true);
     };
@@ -136,7 +139,7 @@ export default function ProfilePage() {
       window.clearInterval(timer);
       window.removeEventListener("focus", refreshProfile);
     };
-  }, []);
+  }, [fetchProfile]);
   const handleStartEdit = () => {
     setEditFormData({ ...profile });
     setErrors({});
@@ -432,7 +435,7 @@ export default function ProfilePage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
             <div className="relative group shrink-0">
-              <div className="staff-profile-avatar w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-blue-600 via-blue-500 to-indigo-600 text-white font-bold text-2xl sm:text-3xl flex items-center justify-center shadow-md ring-4 ring-blue-50 overflow-hidden">
+              <div className="staff-profile-avatar w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-linear-to-tr from-blue-600 via-blue-500 to-indigo-600 text-white font-bold text-2xl sm:text-3xl flex items-center justify-center shadow-md ring-4 ring-blue-50 overflow-hidden">
                 {(isEditing ? editFormData.avatarUrl : profile.avatarUrl) ? (
                   <StoredImage
                     imageRef={isEditing ? editFormData.avatarUrl : profile.avatarUrl}

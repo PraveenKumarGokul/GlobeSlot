@@ -52,7 +52,6 @@ const DATE_FILTER_OPTIONS = [
 ];
 
 const formatCurrency = (value) => new Intl.NumberFormat(undefined, { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value || 0);
-const formatSubmittedAt = (value) => value ? new Date(value).toLocaleDateString() : "—";
 
 const MODAL_STATUS_OPTIONS = [
   { value: "Active", label: "Active" },
@@ -104,7 +103,15 @@ export default function TenantsPage() {
     : "tenants";
 
   const [requests, setRequests] = useState([]);
-  const [services, setServices] = useState([]);
+  const services = useMemo(() => tenants.flatMap((tenant) => (tenant.services || []).map((service) => ({
+    id: service.id,
+    name: service.name,
+    category: tenant.category || "Other",
+    tenant: tenant.name,
+    duration: service.duration || "—",
+    price: Number.isFinite(Number(service.price)) ? Number(service.price) : null,
+    status: service.status || "Inactive",
+  }))), [tenants]);
   const [plans, setPlans] = useState([]);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [requestFilter, setRequestFilter] = useState("ALL");
@@ -157,18 +164,6 @@ export default function TenantsPage() {
     });
     return () => { cancelled = true; };
   }, []);
-
-  useEffect(() => {
-    setServices(tenants.flatMap((tenant) => (tenant.services || []).map((service) => ({
-      id: service.id,
-      name: service.name,
-      category: tenant.category || "Other",
-      tenant: tenant.name,
-      duration: service.duration || "—",
-      price: Number.isFinite(Number(service.price)) ? Number(service.price) : null,
-      status: service.status || "Inactive",
-    }))));
-  }, [tenants]);
 
   const handleCreateTenant = async (e) => {
     e.preventDefault();

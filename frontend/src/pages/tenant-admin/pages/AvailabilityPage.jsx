@@ -233,7 +233,7 @@ export default function AvailabilityPage() {
         </p>
       ) : (
         <>
-          <section className="tenant-admin-hero relative z-20 grid gap-6 rounded-3xl bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15 lg:grid-cols-[1fr_auto] lg:items-end sm:p-8">
+          <section className="tenant-admin-hero relative z-20 grid gap-6 rounded-3xl bg-[var(--primary-violet)] bg-none p-6 text-white shadow-xl shadow-violet-950/15 lg:grid-cols-[1fr_auto] lg:items-end sm:p-8 [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-10 -top-20 h-60 w-60 rounded-full bg-white/10 blur-2xl"

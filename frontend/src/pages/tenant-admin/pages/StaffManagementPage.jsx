@@ -318,7 +318,7 @@ export default function StaffManagementPage() {
               <legend className="px-1 text-sm font-bold text-slate-900">Services they can provide</legend>
               <p className="mt-1 text-xs text-slate-500">Choose the services this person is qualified to take bookings for.</p>
               {services.filter(serviceIsActive).length > 0 ? (
-                <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                <div className={`mt-3 grid gap-2.5 ${services.filter(serviceIsActive).length === 1 ? "grid-cols-1" : "sm:grid-cols-2"}`}>
                   {services.filter(serviceIsActive).map((service) => (
                     <label key={service.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 text-sm transition ${newStaff.serviceIds.includes(service.id) ? 'border-violet-300 bg-violet-50 text-violet-900 ring-1 ring-violet-100' : 'border-slate-200 bg-white text-slate-700 hover:border-violet-200'}`}>
                       <input type="checkbox" checked={newStaff.serviceIds.includes(service.id)} onChange={(event) => setNewStaff((current) => ({ ...current, serviceIds: event.target.checked ? [...current.serviceIds, service.id] : current.serviceIds.filter((id) => id !== service.id) }))} className="h-4 w-4 cursor-pointer accent-violet-700" />
@@ -365,7 +365,7 @@ export default function StaffManagementPage() {
 
       <div className={selected ? "grid gap-6 2xl:grid-cols-[minmax(0,1.35fr)_minmax(390px,.9fr)]" : "grid gap-6"}>
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="tenant-admin-hero staff-directory-hero relative overflow-hidden bg-violet-700 px-6 py-7 text-white sm:px-8 sm:py-8">
+        <div className="tenant-admin-hero staff-directory-hero relative overflow-hidden bg-[var(--primary-violet)] bg-none px-6 py-7 text-white sm:px-8 sm:py-8 [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white">
           <div aria-hidden="true" className="absolute -right-10 -top-20 h-60 w-60 rounded-full bg-white/10 blur-2xl" />
           <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
             <div className="max-w-2xl">
@@ -373,7 +373,7 @@ export default function StaffManagementPage() {
               <h2 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">A great team makes every visit count.</h2>
               <p className="mt-2 max-w-xl text-sm leading-6 text-violet-100 sm:text-base">Manage your people, service qualifications, and active access from one place.</p>
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:w-[390px] xl:shrink-0">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:w-97.5 xl:shrink-0">
               {[
                 ['Team members', staff.length, Users],
                 ['Active', activeCount, Check],
@@ -490,14 +490,14 @@ export default function StaffManagementPage() {
               return (
                 <article
                   key={member.id || member.userId || index}
-                  className={`group min-w-0 rounded-3xl border bg-white p-5 transition duration-200 hover:-translate-y-0.5 ${
+                  className={`tenant-admin-staff-card group min-w-0 rounded-3xl border bg-white p-5 transition duration-200 hover:-translate-y-0.5 ${
                     selectedMember
                       ? "border-violet-300 ring-4 ring-violet-50 shadow-md shadow-violet-900/5"
                       : "border-slate-200 shadow-sm hover:border-violet-200 hover:shadow-lg hover:shadow-violet-900/5"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-100 to-indigo-50 text-sm font-bold text-violet-800 ring-1 ring-violet-100">
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-linear-to-br from-violet-100 to-indigo-50 text-sm font-bold text-violet-800 ring-1 ring-violet-100">
                       {initials(fullName)}
                     </span>
                     <span
@@ -524,7 +524,7 @@ export default function StaffManagementPage() {
                     </span>
                   </p>
 
-                  <div className="mt-4 min-h-[3.25rem] border-t border-slate-100 pt-3">
+                  <div className="mt-4 min-h-13 border-t border-slate-100 pt-3">
                     {assignments.length ? (
                       <div className="flex flex-wrap gap-1.5">
                         {assignments.slice(0, 2).map((assignment) => (
@@ -570,7 +570,7 @@ export default function StaffManagementPage() {
 
       {selected && (
         <section
-          className="self-start rounded-3xl border border-violet-200 bg-gradient-to-br from-violet-50/80 to-white p-5 shadow-sm sm:p-6"
+          className="self-start rounded-3xl border border-violet-200 bg-linear-to-br from-violet-50/80 to-white p-5 shadow-sm sm:p-6"
           aria-label="Selected staff details"
         >
           <div className="flex items-center justify-between gap-4">
@@ -607,7 +607,7 @@ export default function StaffManagementPage() {
               <span className="block text-[11px] font-medium text-slate-500">
                 Role
               </span>
-              <strong className="mt-1 block text-sm font-semibold text-slate-900 break-words">
+              <strong className="mt-1 block text-sm font-semibold text-slate-900 wrap-break-word">
                 {roleOf(selected)}
               </strong>
             </div>
@@ -615,7 +615,7 @@ export default function StaffManagementPage() {
               <span className="block text-[11px] font-medium text-slate-500">
                 Email
               </span>
-              <strong className="mt-1 block text-sm font-semibold text-slate-900 break-words">
+              <strong className="mt-1 block text-sm font-semibold text-slate-900 wrap-break-word">
                 {emailOf(selected) || "Not provided"}
               </strong>
             </div>
@@ -623,7 +623,7 @@ export default function StaffManagementPage() {
               <span className="block text-[11px] font-medium text-slate-500">
                 Status
               </span>
-              <strong className="mt-1 block text-sm font-semibold text-slate-900 break-words">
+              <strong className="mt-1 block text-sm font-semibold text-slate-900 wrap-break-word">
                 {active(selected) ? "Active" : "Inactive"}
               </strong>
             </div>
@@ -631,7 +631,7 @@ export default function StaffManagementPage() {
               <span className="block text-[11px] font-medium text-slate-500">
                 Services
               </span>
-              <strong className="mt-1 block text-sm font-semibold text-slate-900 break-words">
+              <strong className="mt-1 block text-sm font-semibold text-slate-900 wrap-break-word">
                 {listOfServices(selected).join(", ") || "Not assigned yet"}
               </strong>
             </div>

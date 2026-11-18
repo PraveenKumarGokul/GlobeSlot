@@ -82,7 +82,7 @@ const PLAN_FILTER_OPTIONS = [
   { value: "STARTER", label: "Starter" },
 ];
 
-export default function SuperAdminDashboardPage() {
+export default function DashboardPage() {
   const { user: authUser } = useAuth();
   const adminRoleLabel = authUser?.roleLabel || "Super Admin";
 
@@ -1001,7 +1001,7 @@ export default function SuperAdminDashboardPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <div className="min-w-[760px]">
+            <div className="min-w-190">
               <div className="grid grid-cols-[minmax(105px,0.8fr)_minmax(190px,1.6fr)_minmax(110px,0.8fr)_minmax(150px,1.2fr)_minmax(90px,0.6fr)] gap-3 py-2.5 border-b border-slate-100 text-[10px] uppercase tracking-wide font-semibold text-slate-400">
                 <span>User ID</span>
                 <span>User</span>

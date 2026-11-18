@@ -1,19 +1,13 @@
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import { useState, useEffect, useCallback } from "react";
 import {
-  TrendingUp,
   CheckCircle2,
   Clock,
   CalendarCheck,
   Users,
-  Award,
-  ArrowUpRight,
-  Sparkles,
   BarChart3,
-  ShieldCheck,
   Info,
   X,
-  Target,
   Activity,
   Layers,
   Loader2,
@@ -113,7 +107,7 @@ export default function PerformancePage() {
   }, [timeframe]);
 
   useEffect(() => {
-    fetchPerformance();
+    void Promise.resolve().then(fetchPerformance);
   }, [fetchPerformance]);
 
   const maxMonthlyAppointments = Math.max(
@@ -250,7 +244,7 @@ export default function PerformancePage() {
                     <span className="text-[11px] font-bold text-slate-800 opacity-0 group-hover:opacity-100 transition-opacity">
                       {item.appointments}
                     </span>
-                    <div className="w-full max-w-[42px] bg-slate-100 rounded-t-xl overflow-hidden flex flex-col justify-end h-full">
+                    <div className="w-full max-w-10.5 bg-slate-100 rounded-t-xl overflow-hidden flex flex-col justify-end h-full">
                       <div
                         className="bg-blue-600 group-hover:bg-blue-700 transition-all rounded-t-xl w-full"
                         style={{ height: `${Math.max(4, heightPercent)}%` }}
@@ -438,7 +432,7 @@ export default function PerformancePage() {
                     <span className="text-[11px] font-bold text-slate-800 opacity-0 group-hover:opacity-100 transition-opacity">
                       {dayItem.sessions}
                     </span>
-                    <div className="w-full max-w-[34px] bg-slate-100 rounded-t-lg overflow-hidden flex flex-col justify-end h-full">
+                    <div className="w-full max-w-8.5 bg-slate-100 rounded-t-lg overflow-hidden flex flex-col justify-end h-full">
                       <div
                         className={`transition-all rounded-t-lg w-full ${
                           dayItem.sessions > 0

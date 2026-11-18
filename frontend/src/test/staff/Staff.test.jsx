@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import StaffDashboardPage from '../../pages/staff/pages/StaffDashboardPage.jsx'
+import DashboardPage from '../../pages/staff/pages/DashboardPage.jsx'
 import AppointmentsPage from '../../pages/staff/pages/AppointmentsPage.jsx'
 import appointmentService from '../../services/appointmentService.js'
 import * as useAuthHook from '../../hooks/useAuth.js'
@@ -24,11 +24,11 @@ describe('Staff Module', () => {
     })
   })
 
-  describe('StaffDashboardPage', () => {
+  describe('DashboardPage', () => {
     it('renders staff welcome banner and appointments agenda', () => {
       render(
         <MemoryRouter>
-          <StaffDashboardPage />
+          <DashboardPage />
         </MemoryRouter>
       )
 
@@ -39,7 +39,7 @@ describe('Staff Module', () => {
     it('filters agenda when switching appointment filter tabs', () => {
       render(
         <MemoryRouter>
-          <StaffDashboardPage />
+          <DashboardPage />
         </MemoryRouter>
       )
 

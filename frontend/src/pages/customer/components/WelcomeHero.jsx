@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { CalendarDays, CheckCircle2 } from 'lucide-react'
 
-export default function CustomerWelcomeHero({
+export default function WelcomeHero({
   greeting,
   loading,
   error,

@@ -1,49 +1,31 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   CreditCard,
   RotateCw,
   Search,
   ReceiptText,
   Download,
-  Trash2,
-  Check,
   X,
-  FileText,
   Building2,
   Stethoscope,
   Store,
   Layers,
   Pill,
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Calendar,
-  Filter,
-  Info,
   CheckCircle2,
   XCircle,
   AlertCircle,
   Clock,
-  ArrowUpDown,
   RefreshCw,
-  ShieldCheck,
-  Lock,
-  Sparkles,
-  AlertTriangle,
-  Loader2
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import paymentService from '../../../services/paymentService.js'
-import { useAuth } from '../../../hooks/useAuth.js'
 
 const STATUS_TABS = ['All Transactions', 'Successful', 'Pending', 'Failed', 'Refunded']
 const CATEGORY_OPTIONS = ['All Categories', 'Shops', 'Hospitals', 'Clinics', 'Service Desks', 'Pharmacies']
 const PAYMENT_METHOD_OPTIONS = ['All Methods', 'UPI', 'Credit Card', 'Debit Card', 'Net Banking', 'Cash on Arrival']
-const PAGE_SIZE_OPTIONS = [5, 10, 20]
 
 function getPaymentList(payload) {
   if (Array.isArray(payload)) return payload
@@ -182,9 +164,6 @@ function downloadInvoiceFile(tx) {
 }
 
 export default function HistoryPage() {
-  const location = useLocation()
-  const { user } = useAuth()
-
   const [transactions, setTransactions] = useState([])
   const [activeStatusTab, setActiveStatusTab] = useState('All Transactions')
   const [searchTerm, setSearchTerm] = useState('')
@@ -194,17 +173,11 @@ export default function HistoryPage() {
   const [endDateFilter, setEndDateFilter] = useState('')
   const [sortBy, setSortBy] = useState('date-desc')
 
-  const [currentPage, setCurrentPage] = useState(1)
-  const [pageSize, setPageSize] = useState(10)
-
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [actionNotice, setActionNotice] = useState('')
   const [noticeType, setNoticeType] = useState('success')
 
   const [selectedDetails, setSelectedDetails] = useState(null)
-  const [retryItem, setRetryItem] = useState(null)
-  const [retryMethod, setRetryMethod] = useState('Credit Card (Visa •••• 4242)')
   const [isProcessingRetry, setIsProcessingRetry] = useState(false)
 
 
@@ -216,7 +189,6 @@ export default function HistoryPage() {
 
   const loadTransactions = useCallback(async () => {
     setLoading(true)
-    setError('')
 
     try {
       const response = await paymentService.getPaymentHistory()
@@ -248,7 +220,7 @@ export default function HistoryPage() {
         setTransactions([])
       }
     } catch (err) {
-      setError(err?.response?.data?.message || 'Failed to load verified payment history. Please try again.')
+      showNotice(err?.response?.data?.message || 'Failed to load verified payment history. Please try again.', 'error')
       setTransactions([])
     } finally {
       setLoading(false)
@@ -256,7 +228,7 @@ export default function HistoryPage() {
   }, [])
 
   useEffect(() => {
-    loadTransactions()
+    void Promise.resolve().then(loadTransactions)
   }, [loadTransactions])
 
   useEffect(() => {
@@ -364,24 +336,7 @@ export default function HistoryPage() {
     sortBy
   ])
 
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [
-    activeStatusTab,
-    categoryFilter,
-    paymentMethodFilter,
-    startDateFilter,
-    endDateFilter,
-    searchTerm,
-    sortBy,
-    pageSize
-  ])
-
-  const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / pageSize))
-  const paginatedTransactions = useMemo(() => {
-    const startIdx = (currentPage - 1) * pageSize
-    return filteredTransactions.slice(startIdx, startIdx + pageSize)
-  }, [filteredTransactions, currentPage, pageSize])
+  const paginatedTransactions = filteredTransactions
 
   const hasActiveFilters =
     searchTerm ||
@@ -400,17 +355,16 @@ export default function HistoryPage() {
     setSortBy('date-desc')
   }
 
-  const handleConfirmRetryPayment = async () => {
-    if (!retryItem) return
+  const handleConfirmRetryPayment = async (retryItem) => {
     setIsProcessingRetry(true)
 
     try {
       const retryPayload = {
         appointmentId: retryItem.appointmentId,
         paymentId: retryItem.id,
-        paymentMethod: retryMethod.toUpperCase().includes('UPI')
+        paymentMethod: retryItem.paymentMethod.toUpperCase().includes('UPI')
           ? 'UPI'
-          : retryMethod.toUpperCase().includes('CASH')
+          : retryItem.paymentMethod.toUpperCase().includes('CASH')
           ? 'CASH'
           : 'CARD'
       }
@@ -423,7 +377,6 @@ export default function HistoryPage() {
       showNotice(errMsg, 'error')
     } finally {
       setIsProcessingRetry(false)
-      setRetryItem(null)
     }
   }
 
@@ -726,7 +679,7 @@ export default function HistoryPage() {
                           tabIndex={0}
                           role="button"
                           aria-label={`View transaction ${tx.id} details`}
-                          className="cursor-pointer hover:bg-slate-50/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 transition-colors"
+                          className="cursor-pointer hover:bg-slate-50/70 focus-visible:outline focus-visible:outline-blue-600 transition-colors"
                         >
                           <td className="py-3.5 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
                             #{String(tx.id)}
@@ -775,7 +728,7 @@ export default function HistoryPage() {
 
 
       {selectedDetails && (
-        <div className="modal-backdrop-active customer-history-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-history-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -868,14 +821,13 @@ export default function HistoryPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      const item = selectedDetails
-                      setSelectedDetails(null)
-                      setRetryItem(item)
+                      void handleConfirmRetryPayment(selectedDetails)
                     }}
+                    disabled={isProcessingRetry}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition cursor-pointer"
                   >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Pay Now</span>
+                    <RefreshCw className={`w-3.5 h-3.5 ${isProcessingRetry ? 'animate-spin' : ''}`} />
+                    <span>{isProcessingRetry ? 'Processing…' : 'Pay Now'}</span>
                   </button>
                 )}
               </div>

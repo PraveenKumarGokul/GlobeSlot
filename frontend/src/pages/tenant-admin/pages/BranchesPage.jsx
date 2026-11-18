@@ -556,7 +556,7 @@ export default function BranchesPage() {
         </p>
       )}
 
-      <section aria-label="Branch overview" className="tenant-admin-hero branch-overview-hero relative grid items-center gap-7 overflow-hidden rounded-3xl bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
+      <section aria-label="Branch overview" className="tenant-admin-hero branch-overview-hero relative grid items-center gap-7 overflow-hidden rounded-3xl bg-[var(--primary-violet)] bg-none p-6 text-white shadow-xl shadow-violet-950/15 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10 [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white">
         <div aria-hidden="true" className="absolute -right-10 -top-20 h-60 w-60 rounded-full bg-white/10 blur-2xl pointer-events-none" />
         <div className="relative min-w-0">
           <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-violet-100">

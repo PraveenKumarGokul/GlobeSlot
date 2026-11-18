@@ -78,60 +78,62 @@ export function AdminPermissionGuard({ requiredPermission }) {
   return <Outlet />;
 }
 
-export const adminRoutes = (
-  <Route path="/admin" element={<AdminGuard />}>
-    <Route element={<AdminLayout />}>
-      <Route index element={<AdminDashboardPage />} />
-      <Route path="dashboard" element={<AdminDashboardPage />} />
-      <Route
-        element={<AdminPermissionGuard requiredPermission="Manage Tenants" />}
-      >
-        <Route path="tenants" element={<AdminTenantsPage />} />
-        <Route path="services" element={<AdminServicesPage />} />
+export function AdminRoutes() {
+  return (
+    <Route path="/admin" element={<AdminGuard />}>
+      <Route element={<AdminLayout />}>
+        <Route index element={<AdminDashboardPage />} />
+        <Route path="dashboard" element={<AdminDashboardPage />} />
+        <Route
+          element={<AdminPermissionGuard requiredPermission="Manage Tenants" />}
+        >
+          <Route path="tenants" element={<AdminTenantsPage />} />
+          <Route path="services" element={<AdminServicesPage />} />
+        </Route>
+        <Route
+          element={
+            <AdminPermissionGuard requiredPermission="Manage Platform Users" />
+          }
+        >
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="roles-permissions" element={<AdminRolesPermissionsPage />} />
+        </Route>
+        <Route
+          element={
+            <AdminPermissionGuard requiredPermission="Billing & Subscriptions" />
+          }
+        >
+          <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
+        </Route>
+        <Route
+          element={
+            <AdminPermissionGuard requiredPermission="Platform Analytics" />
+          }
+        >
+          <Route path="analytics" element={<AdminReportsPage />} />
+        </Route>
+        <Route
+          element={
+            <AdminPermissionGuard requiredPermission="System Monitoring" />
+          }
+        >
+          <Route path="monitoring" element={<AdminMonitoringPage />} />
+          <Route path="appointments" element={<AdminMonitoringPage />} />
+        </Route>
+        <Route
+          element={
+            <AdminPermissionGuard requiredPermission="Customer Support" />
+          }
+        >
+          <Route path="support" element={<AdminSupportPage />} />
+          <Route path="notifications" element={<AdminSupportPage />} />
+        </Route>
+        <Route path="announcements" element={<AdminAnnouncementsPage />} />
+        <Route path="profile" element={<AdminProfilePage />} />
+        <Route path="settings" element={<Navigate to="/admin" replace />} />
       </Route>
-      <Route
-        element={
-          <AdminPermissionGuard requiredPermission="Manage Platform Users" />
-        }
-      >
-        <Route path="users" element={<AdminUsersPage />} />
-        <Route path="roles-permissions" element={<AdminRolesPermissionsPage />} />
-      </Route>
-      <Route
-        element={
-          <AdminPermissionGuard requiredPermission="Billing & Subscriptions" />
-        }
-      >
-        <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
-      </Route>
-      <Route
-        element={
-          <AdminPermissionGuard requiredPermission="Platform Analytics" />
-        }
-      >
-        <Route path="analytics" element={<AdminReportsPage />} />
-      </Route>
-      <Route
-        element={
-          <AdminPermissionGuard requiredPermission="System Monitoring" />
-        }
-      >
-        <Route path="monitoring" element={<AdminMonitoringPage />} />
-        <Route path="appointments" element={<AdminMonitoringPage />} />
-      </Route>
-      <Route
-        element={
-          <AdminPermissionGuard requiredPermission="Customer Support" />
-        }
-      >
-        <Route path="support" element={<AdminSupportPage />} />
-        <Route path="notifications" element={<AdminSupportPage />} />
-      </Route>
-      <Route path="announcements" element={<AdminAnnouncementsPage />} />
-      <Route path="profile" element={<AdminProfilePage />} />
-      <Route path="settings" element={<Navigate to="/admin" replace />} />
     </Route>
-  </Route>
-);
+  );
+}
 
-export default adminRoutes;
+export default AdminRoutes;

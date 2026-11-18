@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
-import { BrandLogo } from '../../common/index.js'
+import { BrandLogo } from '../../../components/common/index.js'
 import { useThemeContext } from '../../../context/ThemeContext.jsx'
 
 export default function LoginBanner() {

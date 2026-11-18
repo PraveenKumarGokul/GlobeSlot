@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { CalendarDays, Clock3, UserRound, MapPin, ArrowRight, CalendarPlus } from 'lucide-react'
 
-export default function CustomerUpcomingAppointments({ upcoming = [], loading, error }) {
+export default function UpcomingAppointments({ upcoming = [], loading, error }) {
   return (
     <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs">
       <div className="flex items-center justify-between pb-4 border-b border-slate-100">

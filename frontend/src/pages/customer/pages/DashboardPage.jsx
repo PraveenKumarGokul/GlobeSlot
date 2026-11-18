@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, CheckCircle2, ClipboardList, XCircle } from 'lucide-react'
-import CustomerWelcomeHero from '../components/CustomerWelcomeHero.jsx'
-import CustomerStatsOverview from '../components/CustomerStatsOverview.jsx'
-import CustomerUpcomingAppointments from '../components/CustomerUpcomingAppointments.jsx'
-import CustomerQuickActions from '../components/CustomerQuickActions.jsx'
+import WelcomeHero from '../components/WelcomeHero.jsx'
+import StatsOverview from '../components/StatsOverview.jsx'
+import UpcomingAppointments from '../components/UpcomingAppointments.jsx'
+import QuickActions from '../components/QuickActions.jsx'
 import appointmentService from '../../../services/appointmentService.js'
 import { useAuth } from '../../../hooks/useAuth.js'
 
@@ -40,7 +40,7 @@ function toBooking(appointment) {
   }
 }
 
-export default function CustomerDashboardPage() {
+export default function DashboardPage() {
   const [appointments, setAppointments] = useState([])
   const [dashboardStats, setDashboardStats] = useState(null)
   const [customerProfile, setCustomerProfile] = useState(null)
@@ -148,7 +148,7 @@ export default function CustomerDashboardPage() {
 
   return (
     <div className="customer-dashboard mx-auto max-w-7xl space-y-7 pb-10">
-      <CustomerWelcomeHero
+      <WelcomeHero
         greeting={greeting}
         loading={loading}
         error={error}
@@ -164,11 +164,11 @@ export default function CustomerDashboardPage() {
         </div>
       )}
 
-      <CustomerStatsOverview stats={stats} loading={loading} error={error} />
+      <StatsOverview stats={stats} loading={loading} error={error} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <CustomerUpcomingAppointments upcoming={upcoming.map(toBooking)} loading={loading} error={error} />
-        <CustomerQuickActions />
+        <UpcomingAppointments upcoming={upcoming.map(toBooking)} loading={loading} error={error} />
+        <QuickActions />
       </div>
     </div>
   )

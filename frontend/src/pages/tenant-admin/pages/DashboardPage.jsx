@@ -251,7 +251,7 @@ function groupForChart(appointments, period) {
   });
 }
 
-export default function TenantAdminDashboardPage() {
+export default function DashboardPage() {
   const [appointments, setAppointments] = useState([]);
   const [branches, setBranches] = useState([]);
   const [workspace, setWorkspace] = useState(null);
@@ -437,7 +437,7 @@ export default function TenantAdminDashboardPage() {
 
   return (
     <div className="tenant-admin-dashboard mx-auto max-w-[1600px] space-y-6 pb-8">
-      <section aria-label="Tenant dashboard overview" className="dashboard-welcome-banner tenant-admin-hero grid items-center gap-7 overflow-hidden rounded-3xl bg-violet-700 p-6 text-white shadow-xl sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10">
+      <section aria-label="Tenant dashboard overview" className="tenant-admin-hero grid items-center gap-7 overflow-hidden rounded-3xl bg-[var(--primary-violet)] bg-none p-6 text-white shadow-xl sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:p-10 [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white/90">

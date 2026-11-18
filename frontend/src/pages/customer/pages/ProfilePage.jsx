@@ -313,7 +313,7 @@ function Detail({ icon: Icon, label, value }) {
   return (
     <div className="profile-detail flex min-w-0 items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
       <span className="profile-detail-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><Icon className="h-4 w-4" /></span>
-      <div className="min-w-0"><p className="profile-detail-label text-xs font-medium text-slate-400">{label}</p><p className="profile-detail-value mt-1 break-words text-sm font-semibold text-slate-800">{value || 'Not provided'}</p></div>
+      <div className="min-w-0"><p className="profile-detail-label text-xs font-medium text-slate-400">{label}</p><p className="profile-detail-value mt-1 wrap-break-word text-sm font-semibold text-slate-800">{value || 'Not provided'}</p></div>
     </div>
   )
 }
@@ -1152,7 +1152,7 @@ export default function ProfilePage() {
             <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-slate-500">Default Address</p>
-                <p className="text-sm font-bold text-slate-900 mt-1 truncate max-w-[140px]">
+                <p className="text-sm font-bold text-slate-900 mt-1 truncate max-w-35">
                   {defaultAddress ? `${defaultAddress.addressType || defaultAddress.label} • ${defaultAddress.city}` : 'Not Set'}
                 </p>
                 <p className="text-[11px] text-emerald-600 font-medium mt-0.5">Auto-selected for bookings</p>
@@ -2146,7 +2146,7 @@ export default function ProfilePage() {
                             {tk.attachmentName && (
                               <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 font-medium mt-1">
                                 <Paperclip className="w-3 h-3 text-blue-500" />
-                                <span className="truncate max-w-[140px]">{tk.attachmentName}</span>
+                                <span className="truncate max-w-35">{tk.attachmentName}</span>
                               </span>
                             )}
                           </td>
@@ -2253,7 +2253,7 @@ export default function ProfilePage() {
       )}
 
       {isAddressModalOpen && (
-        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <form onSubmit={handleSaveAddress} className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
@@ -2453,7 +2453,7 @@ export default function ProfilePage() {
       )}
 
       {addressToDelete && (
-        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
@@ -2506,7 +2506,7 @@ export default function ProfilePage() {
       )}
 
       {isEditProfileOpen && (
-        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <form onSubmit={handleSaveProfileChanges} className="profile-edit-modal bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-bold text-slate-900 text-base">Edit Account Information</h3>
@@ -2565,7 +2565,7 @@ export default function ProfilePage() {
       )}
 
       {isTicketModalOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <form onSubmit={handleCreateTicket} className="support-center-modal bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -2661,7 +2661,7 @@ export default function ProfilePage() {
                   </label>
                   {ticketAttachmentName ? (
                     <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-800 text-xs font-medium border border-blue-200">
-                      <span className="truncate max-w-[200px]">{ticketAttachmentName}</span>
+                      <span className="truncate max-w-50">{ticketAttachmentName}</span>
                       <button
                         type="button"
                         onClick={() => setTicketAttachmentName('')}
@@ -2703,7 +2703,7 @@ export default function ProfilePage() {
       )}
 
       {selectedTicketForView && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="support-center-modal bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -2824,8 +2824,8 @@ export default function ProfilePage() {
       )}
 
       {isLiveChatOpen && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="support-center-modal bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 flex flex-col h-[520px]">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="support-center-modal bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 flex flex-col h-130">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-blue-600 text-white rounded-t-2xl">
               <div className="flex items-center gap-2.5">
                 <div className="relative">
@@ -2885,7 +2885,7 @@ export default function ProfilePage() {
       )}
 
       {isDeactivateModalOpen && (
-        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
@@ -2939,7 +2939,7 @@ export default function ProfilePage() {
       )}
 
       {isDeleteAccountModalOpen && (
-        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-profile-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">

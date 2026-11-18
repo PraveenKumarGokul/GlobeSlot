@@ -15,7 +15,6 @@ import PageHeader from "../../../components/common/PageHeader.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import appointmentService from "../../../services/appointmentService.js";
 import staffService from "../../../services/staffService.js";
-import serviceService from "../../../services/serviceService.js";
 import branchService from "../../../services/branchService.js";
 
 const filters = ["All", "Upcoming", "Completed", "Cancelled"];
@@ -32,11 +31,6 @@ function getList(p) {
 function getStaffList(payload) {
   if (Array.isArray(payload?.staff)) return payload.staff;
   if (Array.isArray(payload?.data?.staff)) return payload.data.staff;
-  return [];
-}
-function getServiceList(payload) {
-  if (Array.isArray(payload?.services)) return payload.services;
-  if (Array.isArray(payload?.data?.services)) return payload.data.services;
   return [];
 }
 function getBranchList(payload) {
@@ -141,7 +135,6 @@ export default function AppointmentsPage() {
   const requestedAppointmentId = searchParams.get("appointmentId") || "";
   const [items, setItems] = useState([]);
   const [availableStaff, setAvailableStaff] = useState([]);
-  const [availableServices, setAvailableServices] = useState([]);
   const [availableBranches, setAvailableBranches] = useState([]);
   const [selected, setSelected] = useState(
     () => dateFromQuery(searchParams.get("date")) || new Date(),
@@ -159,10 +152,9 @@ export default function AppointmentsPage() {
     setLoading(true);
     setError("");
     try {
-      const [appointmentsResult, staffResult, servicesResult, branchesResult] = await Promise.allSettled([
+      const [appointmentsResult, staffResult, branchesResult] = await Promise.allSettled([
         appointmentService.getAll(),
         staffService.getAll(),
-        serviceService.getAll(),
         branchService.getAll(),
       ]);
       if (appointmentsResult.status === "rejected") throw appointmentsResult.reason;
@@ -182,17 +174,13 @@ export default function AppointmentsPage() {
           ? getStaffList(staffResult.value.data)
           : [],
       );
-      setAvailableServices(servicesResult.status === "fulfilled" ? getServiceList(servicesResult.value.data) : []);
       setAvailableBranches(branchesResult.status === "fulfilled" ? getBranchList(branchesResult.value.data) : []);
       if (staffResult.status === "rejected") {
         setActionMessage("Staff options could not be loaded. Refresh to try again.");
-      } else if (servicesResult.status === "rejected") {
-        setActionMessage("Service options could not be loaded. Refresh to try again.");
       }
     } catch (loadError) {
       setItems([]);
       setAvailableStaff([]);
-      setAvailableServices([]);
       setAvailableBranches([]);
       setError(
         loadError.response?.data?.error?.message ||
@@ -206,8 +194,10 @@ export default function AppointmentsPage() {
 
   useEffect(() => {
     const notificationDate = dateFromQuery(searchParams.get("date"));
-    if (notificationDate) setSelected(notificationDate);
-    Promise.resolve().then(load);
+    void Promise.resolve().then(() => {
+      if (notificationDate) setSelected(notificationDate);
+      return load();
+    });
   }, [load, searchParams]);
 
   const changeAppointmentStaff = async (appointment, staffProfileId) => {
@@ -430,14 +420,14 @@ export default function AppointmentsPage() {
             </b>
           </div>
         </div>
-        <aside className="tenant-admin-hero flex min-h-[20rem] flex-col rounded-3xl border border-violet-800 bg-violet-700 p-6 text-white shadow-xl shadow-violet-950/15">
+        <aside className="tenant-admin-hero flex min-h-80 flex-col rounded-3xl border border-violet-800 bg-[var(--primary-violet)] bg-none p-6 text-white shadow-xl shadow-violet-950/15 [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white">
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-inset ring-white/20">
             <CalendarDays className="h-6 w-6" />
           </span>
           <p className="mt-6 text-xs font-bold uppercase tracking-widest text-violet-200">
             Selected day
           </p>
-          <h2 className="mt-2 text-2xl font-bold !text-white">
+          <h2 className="mt-2 text-2xl font-bold text-white!">
             {selected.toLocaleDateString(undefined, { weekday: "long" })}
           </h2>
           <p className="mt-1 text-sm text-violet-100">

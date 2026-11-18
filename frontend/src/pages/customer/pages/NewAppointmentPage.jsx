@@ -447,10 +447,12 @@ export default function NewAppointmentPage() {
 
   useEffect(() => {
     if (!preselectedBusiness || selectedBusinessId) return;
-    const requestedBranch = businessesList.find(
-      (branch) => branch.id === preselectedBusiness,
-    );
-    if (requestedBranch) setSelectedBusinessId(requestedBranch.id);
+    void Promise.resolve().then(() => {
+      const requestedBranch = businessesList.find(
+        (branch) => branch.id === preselectedBusiness,
+      );
+      if (requestedBranch) setSelectedBusinessId(requestedBranch.id);
+    });
   }, [businessesList, preselectedBusiness, selectedBusinessId]);
 
   useEffect(() => {
@@ -674,7 +676,7 @@ export default function NewAppointmentPage() {
     return () => {
       isMounted = false;
     };
-  }, [calendarMonth, selectedServiceId, selectedStaffId, selectedBusinessId]);
+  }, [calendarMonth, selectedServiceId, selectedStaffId, selectedBusinessId, businessesList]);
 
   useEffect(() => {
     let isMounted = true;
@@ -715,7 +717,7 @@ export default function NewAppointmentPage() {
     return () => {
       isMounted = false;
     };
-  }, [selectedDate, selectedStaffId, selectedBusinessId, selectedServiceId]);
+  }, [selectedDate, selectedStaffId, selectedBusinessId, selectedServiceId, businessesList]);
 
   useEffect(() => {
     const handleDefaultChange = () => {
@@ -2512,7 +2514,7 @@ export default function NewAppointmentPage() {
                                 </span>
                                 {isSlotSelected && (
                                   <span className="w-4 h-4 rounded-full bg-white/20 dark:bg-black/20 flex items-center justify-center shrink-0">
-                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                    <Check className="w-2.5 h-2.5 stroke-3" />
                                   </span>
                                 )}
                               </div>
@@ -2577,7 +2579,7 @@ export default function NewAppointmentPage() {
                                 </span>
                                 {isSlotSelected && (
                                   <span className="w-4 h-4 rounded-full bg-white/20 dark:bg-black/20 flex items-center justify-center shrink-0">
-                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                    <Check className="w-2.5 h-2.5 stroke-3" />
                                   </span>
                                 )}
                               </div>

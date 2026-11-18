@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Settings,
   ShieldCheck,
   KeyRound,
   Bell,
-  Lock,
   AlertTriangle,
   Mail,
   Check,
@@ -14,7 +13,6 @@ import {
   LogOut,
   Eye,
   EyeOff,
-  Download,
   RotateCw,
   X
 } from 'lucide-react'
@@ -38,10 +36,6 @@ function readSavedUser() {
   } catch {
     return null
   }
-}
-
-function displayName(user) {
-  return user?.name || user?.fullName || user?.displayName || ''
 }
 
 function getStoredSettings() {
@@ -83,21 +77,8 @@ function saveStoredSettings(data) {
   }
 }
 
-function getStoredAddresses() {
-  try {
-    const raw = localStorage.getItem('globeslot_customer_addresses')
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed)) return parsed
-    }
-  } catch {
-    return []
-  }
-  return []
-}
-
 export default function AccountSettingsPage() {
-  const [user, setUser] = useState(readSavedUser)
+  const [user] = useState(readSavedUser)
   const [notice, setNotice] = useState('')
   const [settings, setSettings] = useState(getStoredSettings)
   const [activeSettingsTab, setActiveSettingsTab] = useState('All')
@@ -120,7 +101,6 @@ export default function AccountSettingsPage() {
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
   const [isDeletingAccount, setIsDeletingAccount] = useState(false)
 
-  const [isExportingData, setIsExportingData] = useState(false)
   const [isLinkingGoogle, setIsLinkingGoogle] = useState(false)
 
   const [noticeType, setNoticeType] = useState('success')
@@ -131,25 +111,24 @@ export default function AccountSettingsPage() {
     setTimeout(() => setNotice(''), 4500)
   }
 
-  const loadSettings = useCallback(async () => {
-    try {
-      const response = await settingsService.getSettings()
-      const fetched = response.data?.settings
-      if (fetched && typeof fetched === 'object') {
-        setSettings((prev) => ({ ...prev, ...fetched }))
-        saveStoredSettings({ ...getStoredSettings(), ...fetched })
-      }
-    } catch {
-      const cached = getStoredSettings()
-      setSettings(cached)
+  useEffect(() => {
+    let isMounted = true
+    settingsService.getSettings()
+      .then((response) => {
+        if (!isMounted) return
+        const fetched = response.data?.settings
+        if (fetched && typeof fetched === 'object') {
+          setSettings((prev) => ({ ...prev, ...fetched }))
+          saveStoredSettings({ ...getStoredSettings(), ...fetched })
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      isMounted = false
     }
   }, [])
 
-  useEffect(() => {
-    loadSettings()
-  }, [loadSettings])
-
-  const name = displayName(user)
   const role = user?.role ? String(user.role).replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()) : 'Customer'
   const accountId = user?.id || user?.uid || user?.firebaseUid
 
@@ -260,13 +239,13 @@ export default function AccountSettingsPage() {
           await updatePassword(fbUser, newPassword)
         } catch (fbErr) {
           if (fbErr.code === 'auth/wrong-password' || fbErr.code === 'auth/invalid-credential') {
-            throw new Error('Current password is incorrect. Please check and try again.')
+            throw new Error('Current password is incorrect. Please check and try again.', { cause: fbErr })
           }
           if (fbErr.code === 'auth/weak-password') {
-            throw new Error('New password is too weak. Please use letters and numbers.')
+            throw new Error('New password is too weak. Please use letters and numbers.', { cause: fbErr })
           }
           if (fbErr.code === 'auth/requires-recent-login') {
-            throw new Error('For security, please sign in again before changing your password.')
+            throw new Error('For security, please sign in again before changing your password.', { cause: fbErr })
           }
         }
       }
@@ -301,37 +280,6 @@ export default function AccountSettingsPage() {
     } catch (err) {
       const msg = err?.message || 'Failed to dispatch password reset email.'
       showNotice(msg)
-    }
-  }
-
-  const handleExportPersonalData = () => {
-    setIsExportingData(true)
-    try {
-      const exportData = {
-        profile: {
-          name: name,
-          email: user?.email || '',
-          phone: user?.phone || '',
-          role: role,
-          id: accountId
-        },
-        settings: settings,
-        savedAddresses: getStoredAddresses(),
-        exportedAt: new Date().toISOString(),
-        serviceProvider: 'GlobeSlot Customer Platform'
-      }
-      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportData, null, 2))
-      const anchor = document.createElement('a')
-      anchor.setAttribute('href', dataStr)
-      anchor.setAttribute('download', `globeslot-personal-data-${new Date().toISOString().slice(0, 10)}.json`)
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
-      showNotice('Personal data export downloaded successfully.')
-    } catch {
-      showNotice('Could not generate data export file.')
-    } finally {
-      setIsExportingData(false)
     }
   }
 
@@ -952,7 +900,7 @@ export default function AccountSettingsPage() {
       </section>
 
       {isDeactivateModalOpen && (
-        <div className="modal-backdrop-active customer-settings-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-settings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
@@ -1006,7 +954,7 @@ export default function AccountSettingsPage() {
       )}
 
       {isDeleteAccountModalOpen && (
-        <div className="modal-backdrop-active customer-settings-modal fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active customer-settings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-200 animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">

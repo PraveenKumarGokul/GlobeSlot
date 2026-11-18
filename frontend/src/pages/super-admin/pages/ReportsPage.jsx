@@ -73,17 +73,19 @@ export default function ReportsPage() {
 
   useEffect(() => {
     let isMounted = true;
-    setIsAnalyticsLoading(true);
-    setAnalyticsLoadError("");
-    setBackendTenants([]);
-    setBackendMonths([]);
-    setBackendTenantOptions([{ value: "ALL", label: "All Tenants" }]);
-    setBackendCategoryOptions([{ value: "ALL", label: "All Categories" }]);
-    setBackendMetrics(null);
-
-    tenantService.getSuperAdminAnalytics({ period: analyticsPeriod })
+    void Promise.resolve().then(() => {
+      if (!isMounted) return null;
+      setIsAnalyticsLoading(true);
+      setAnalyticsLoadError("");
+      setBackendTenants([]);
+      setBackendMonths([]);
+      setBackendTenantOptions([{ value: "ALL", label: "All Tenants" }]);
+      setBackendCategoryOptions([{ value: "ALL", label: "All Categories" }]);
+      setBackendMetrics(null);
+      return tenantService.getSuperAdminAnalytics({ period: analyticsPeriod });
+    })
       .then((res) => {
-        if (!isMounted) return;
+        if (!res || !isMounted) return;
         const data = res?.data?.data || res?.data;
         if (!data || !Array.isArray(data.tenants) || !Array.isArray(data.months)) {
           throw new Error("The analytics service returned an incomplete report.");

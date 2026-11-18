@@ -9,7 +9,6 @@ import {
   Check,
   Sparkles,
 } from "lucide-react";
-import { Link } from "react-router-dom";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import serviceService from "../../../services/serviceService.js";
 import tenantService from "../../../services/tenantService.js";
@@ -160,7 +159,7 @@ export default function ServicesPage() {
   const suggestions = (SERVICE_SUGGESTIONS[businessType] || SERVICE_SUGGESTIONS.OTHERS)
     .filter((suggestion) => !existingServiceNames.has(suggestion.name.toLowerCase()));
 
-  function useSuggestion(suggestion) {
+  function handleUseSuggestion(suggestion) {
     setCreateForm({
       name: suggestion.name,
       description: suggestion.description,
@@ -216,7 +215,7 @@ export default function ServicesPage() {
       </PageHeader>
 
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="tenant-admin-hero service-catalog-hero relative overflow-hidden bg-violet-700 px-6 py-7 text-white sm:px-8 sm:py-8">
+        <div className="tenant-admin-hero service-catalog-hero relative overflow-hidden bg-[var(--primary-violet)] bg-none px-6 py-7 text-white sm:px-8 sm:py-8 [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white">
         <div aria-hidden="true" className="absolute -right-10 -top-20 h-60 w-60 rounded-full bg-white/10 blur-2xl" />
         <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
           <div className="max-w-2xl">
@@ -224,7 +223,7 @@ export default function ServicesPage() {
             <h2 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">Make every service easy to choose.</h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-violet-100 sm:text-base">Keep your offerings, timing, and prices clear for both your team and your customers.</p>
           </div>
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:w-[390px] xl:shrink-0">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 xl:w-97.5 xl:shrink-0">
             {[
               ["Total services", services.length, BriefcaseBusiness],
               ["Available", activeCount, Check],
@@ -256,7 +255,7 @@ export default function ServicesPage() {
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700"><Clock3 className="h-3.5 w-3.5" />{suggestion.durationMinutes} min</span>
                 </div>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{suggestion.description}</p>
-                <button type="button" onClick={() => useSuggestion(suggestion)} className="mt-4 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-violet-200 px-3 py-2.5 text-sm font-semibold text-violet-800 transition hover:bg-violet-50"><Plus className="h-4 w-4" />Customize service</button>
+                <button type="button" onClick={() => handleUseSuggestion(suggestion)} className="mt-4 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-violet-200 px-3 py-2.5 text-sm font-semibold text-violet-800 transition hover:bg-violet-50"><Plus className="h-4 w-4" />Customize service</button>
               </article>
             ))}
           </div>

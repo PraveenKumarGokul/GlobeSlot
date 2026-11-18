@@ -24,19 +24,13 @@ import {
   Info,
   Calendar,
   Download,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import appointmentService from '../../../services/appointmentService.js'
-import { useAuth } from '../../../hooks/useAuth.js'
 
 const STATUS_FILTERS = ['All', 'Upcoming', 'Completed', 'Cancelled', 'Pending', 'Rejected']
 const CATEGORY_FILTERS = ['All Categories', 'Shops', 'Hospitals', 'Clinics', 'Service Desks', 'Pharmacies']
-const PAGE_SIZE_OPTIONS = [5, 10, 20]
 
 function getAppointmentList(payload) {
   if (Array.isArray(payload)) return payload
@@ -116,12 +110,15 @@ function getStart(appointment) {
 function toBooking(appointment) {
   const start = getStart(appointment)
   const rawSt = String(appointment.status || appointment.state || 'Upcoming').toLowerCase()
-  let status = appointment.status || 'Upcoming'
-  if (rawSt.includes('cancel') || rawSt.includes('no-show')) status = 'Cancelled'
-  else if (rawSt.includes('reject')) status = 'Rejected'
-  else if (rawSt.includes('complete') || rawSt.includes('done')) status = 'Completed'
-  else if (rawSt.includes('pending')) status = 'Pending'
-  else status = 'Upcoming'
+  const status = rawSt.includes('cancel') || rawSt.includes('no-show')
+    ? 'Cancelled'
+    : rawSt.includes('reject')
+      ? 'Rejected'
+      : rawSt.includes('complete') || rawSt.includes('done')
+        ? 'Completed'
+        : rawSt.includes('pending')
+          ? 'Pending'
+          : 'Upcoming'
 
   const category = normalizeCategory(appointment.serviceCategory || appointment.category || appointment.service?.category)
 
@@ -230,8 +227,8 @@ export default function BookingsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [dateFilter, setDateFilter] = useState('')
   const [sortBy, setSortBy] = useState('date-desc')
-  const [currentPage, setCurrentPage] = useState(1)
-  const [pageSize, setPageSize] = useState(10)
+  const currentPage = 1
+  const pageSize = 10
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -293,7 +290,7 @@ export default function BookingsPage() {
   }, [])
 
   useEffect(() => {
-    loadAppointments()
+    void Promise.resolve().then(loadAppointments)
   }, [loadAppointments])
 
   useEffect(() => {

@@ -12,10 +12,10 @@ import FAQSection from "../components/faq/FAQSection.jsx";
 
 import { authRoutes } from "../pages/auth/routes.jsx";
 import { SuperAdminRoutes } from "../pages/super-admin/routes.jsx";
-import { adminRoutes } from "../pages/admin/routes.jsx";
+import AdminRoutes from "../pages/admin/routes.jsx";
 import { tenantAdminRoutes } from "../pages/tenant-admin/routes.jsx";
-import { staffRoutes } from "../pages/staff/routes.jsx";
-import { customerRoutes } from "../pages/customer/routes.jsx";
+import StaffRoutes from "../pages/staff/routes.jsx";
+import CustomerRoutes from "../pages/customer/routes.jsx";
 
 function HomePage() {
   const location = useLocation();
@@ -98,10 +98,10 @@ export function AppRouter() {
 
       {authRoutes}
       {SuperAdminRoutes()}
-      {adminRoutes}
+      {AdminRoutes()}
       {tenantAdminRoutes}
-      {staffRoutes}
-      {customerRoutes}
+      {StaffRoutes()}
+      {CustomerRoutes()}
 
       <Route path="/dashboard" element={<RoleDashboardRedirect />} />
       <Route

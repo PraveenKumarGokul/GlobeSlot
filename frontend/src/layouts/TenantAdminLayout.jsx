@@ -2,7 +2,6 @@ import { Outlet, useLocation } from 'react-router-dom'
 import DashboardLayout from '../components/layout/DashboardLayout.jsx'
 import tenantAdminNavigation from '../pages/tenant-admin/navigation.js'
 import { useAuth } from '../hooks/useAuth.js'
-import '../pages/tenant-admin/tenant-admin-theme.css'
 
 export default function TenantAdminLayout({ user, onLogout, items = tenantAdminNavigation }) {
   const location = useLocation()
@@ -40,7 +39,7 @@ export default function TenantAdminLayout({ user, onLogout, items = tenantAdminN
       onLogout={onLogout}
       collapsible={true}
     >
-      <div className="tenant-admin-pages">
+      <div className="tenant-admin-pages w-full min-w-0 [&>*]:w-full [&>*]:min-w-0 [&_main]:min-w-0 [&_section]:min-w-0 [&_article]:min-w-0 [&_form]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full [&_textarea]:max-w-full [&_*:focus-visible]:outline-[3px] [&_*:focus-visible]:outline-[color-mix(in_srgb,var(--primary-violet)_42%,transparent)] [&_*:focus-visible]:outline-offset-2 [&_button:disabled]:cursor-not-allowed">
         <Outlet />
       </div>
     </DashboardLayout>

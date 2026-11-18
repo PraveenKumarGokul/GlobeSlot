@@ -20,7 +20,7 @@ export function SuperAdminGuard() {
   return <Outlet />
 }
 
-import SuperAdminDashboardPage from './pages/SuperAdminDashboardPage.jsx'
+import DashboardPage from './pages/DashboardPage.jsx'
 import TenantsPage from './pages/TenantsPage.jsx'
 import AdminManagementPage from './pages/AdminManagementPage.jsx'
 import RolesPermissionsPage from './pages/RolesPermissionsPage.jsx'
@@ -38,8 +38,8 @@ export function SuperAdminRoutes() {
   return (
     <Route path="/super-admin" element={<SuperAdminGuard />}>
       <Route element={<SuperAdminLayout />}>
-        <Route index element={<SuperAdminDashboardPage />} />
-        <Route path="dashboard" element={<SuperAdminDashboardPage />} />
+        <Route index element={<DashboardPage />} />
+        <Route path="dashboard" element={<DashboardPage />} />
         <Route path="tenants" element={<TenantsPage />} />
         <Route path="admins" element={<AdminManagementPage />} />
         <Route path="admin-management" element={<AdminManagementPage />} />

@@ -15,11 +15,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Globe,
-  Coffee,
-  Lock,
-  AlertCircle,
   X,
-  CalendarCheck,
   Mail,
   Search,
   XCircle,
@@ -29,22 +25,16 @@ import {
   RotateCcw,
 } from "lucide-react";
 
-export default function StaffDashboardPage() {
+export default function DashboardPage() {
   const location = useLocation();
   const isLeaveRequests = location.pathname.includes("leave-requests");
   const { user } = useAuth();
   const staffName = user?.name || user?.fullName || "Staff";
-  const staffEmail = user?.email || "";
-  const staffRoleLabel = user?.roleLabel || "Staff";
-  const designation = user?.designation || "Clinical Staff";
 
   const [activeFilter, setActiveFilter] = useState("All Appointments");
   const [currentNextIndex, setCurrentNextIndex] = useState(0);
   const [selectedDateOffset, setSelectedDateOffset] = useState(0);
   const [clockNow, setClockNow] = useState(() => new Date());
-  const [weekOffset, setWeekOffset] = useState(0);
-  const [selectedDayIndex, setSelectedDayIndex] = useState(0);
-  const [showBlockModal, setShowBlockModal] = useState(false);
   const [selectedDetailApp, setSelectedDetailApp] = useState(null);
   const [backendOverview, setBackendOverview] = useState(null);
   const [isDashboardLoading, setIsDashboardLoading] = useState(true);
@@ -57,7 +47,7 @@ export default function StaffDashboardPage() {
     try {
       const res = await staffService.getDashboardOverview({
         offset: selectedDateOffset,
-        weekOffset: weekOffset,
+        weekOffset: 0,
       });
       if (res?.data?.success) {
         setBackendOverview(res.data);
@@ -74,10 +64,10 @@ export default function StaffDashboardPage() {
     } finally {
       setIsDashboardLoading(false);
     }
-  }, [selectedDateOffset, weekOffset]);
+  }, [selectedDateOffset]);
 
   useEffect(() => {
-    fetchDashboardData();
+    void Promise.resolve().then(fetchDashboardData);
   }, [fetchDashboardData]);
 
   useEffect(() => {
@@ -215,86 +205,6 @@ export default function StaffDashboardPage() {
             : null;
     return dayLabel ? `${dayLabel}, ${formattedDate}` : formattedDate;
   }, [clockNow, selectedDateOffset]);
-
-  const weekLabel =
-    weekOffset === 0
-      ? "Oct 26 - Nov 01, 2026"
-      : weekOffset === -1
-        ? "Oct 19 - Oct 25, 2026"
-        : weekOffset === 1
-          ? "Nov 02 - Nov 08, 2026"
-          : `Week ${44 + weekOffset}`;
-
-  const daysOfWeek = useMemo(() => {
-    if (backendOverview?.daysOfWeek && Array.isArray(backendOverview.daysOfWeek)) {
-      return backendOverview.daysOfWeek;
-    }
-    return [
-      {
-        day: "Mon",
-        date: "Oct 26",
-        hours: "08:30 - 16:30",
-        bookings: "6 Bookings",
-        status: "Fully Booked",
-        isCurrent: true,
-        isOff: false,
-      },
-      {
-        day: "Tue",
-        date: "Oct 27",
-        hours: "08:30 - 16:30",
-        bookings: "4 Bookings",
-        status: "2 Slots Open",
-        isCurrent: false,
-        isOff: false,
-      },
-      {
-        day: "Wed",
-        date: "Oct 28",
-        hours: "08:30 - 16:30",
-        bookings: "5 Bookings",
-        status: "1 Slot Open",
-        isCurrent: false,
-        isOff: false,
-      },
-      {
-        day: "Thu",
-        date: "Oct 29",
-        hours: "08:30 - 16:30",
-        bookings: "6 Bookings",
-        status: "Fully Booked",
-        isCurrent: false,
-        isOff: false,
-      },
-      {
-        day: "Fri",
-        date: "Oct 30",
-        hours: "08:30 - 14:30",
-        bookings: "3 Bookings",
-        status: "3 Slots Open",
-        isCurrent: false,
-        isOff: false,
-      },
-      {
-        day: "Sat",
-        date: "Oct 31",
-        hours: "Off",
-        bookings: "0 Bookings",
-        status: "Day Off",
-        isCurrent: false,
-        isOff: true,
-      },
-      {
-        day: "Sun",
-        date: "Nov 01",
-        hours: "Off",
-        bookings: "0 Bookings",
-        status: "Day Off",
-        isCurrent: false,
-        isOff: true,
-      },
-    ];
-  }, [backendOverview]);
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -1010,7 +920,7 @@ export default function StaffDashboardPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm border-collapse min-w-[760px]">
+            <table className="w-full text-left text-xs sm:text-sm border-collapse min-w-190">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">
                   <th className="py-3 px-4 sm:px-6">Request ID</th>
@@ -1195,7 +1105,7 @@ export default function StaffDashboardPage() {
         </div>
 
         {showApplyModal && (
-          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95">
               <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <div>
@@ -1335,7 +1245,7 @@ export default function StaffDashboardPage() {
         )}
 
         {selectedLeaveDetail && (
-          <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95">
               <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -1803,7 +1713,7 @@ export default function StaffDashboardPage() {
       </div>
 
       {selectedDetailApp && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>

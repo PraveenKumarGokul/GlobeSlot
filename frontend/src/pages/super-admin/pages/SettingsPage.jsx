@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   Bell,
   Calendar,
-  Check,
   CheckCircle2,
   Clock,
   Coins,
@@ -168,35 +167,6 @@ const REMINDER_WINDOW_OPTIONS = [
   { value: "6h", label: "6 Hours Prior to Booking" },
   { value: "24h", label: "24 Hours Prior to Booking (Standard)" },
   { value: "48h", label: "48 Hours Prior to Booking" },
-];
-
-const PASSWORD_EXPIRATION_OPTIONS = [
-  { value: "30", label: "Every 30 Days" },
-  { value: "60", label: "Every 60 Days" },
-  { value: "90", label: "Every 90 Days (Recommended)" },
-  { value: "180", label: "Every 180 Days" },
-  { value: "never", label: "Never Expire" },
-];
-
-const SESSION_TIMEOUT_OPTIONS = [
-  { value: "15", label: "15 Minutes Inactivity" },
-  { value: "30", label: "30 Minutes (Recommended)" },
-  { value: "60", label: "1 Hour Maximum" },
-  { value: "240", label: "4 Hours Extended" },
-  { value: "480", label: "8 Hours (Full Working Shift)" },
-];
-
-const MAX_LOGIN_ATTEMPTS_OPTIONS = [
-  { value: "3", label: "3 Attempts (High Paranoia)" },
-  { value: "5", label: "5 Attempts (Standard)" },
-  { value: "10", label: "10 Attempts (Relaxed)" },
-];
-
-const LOCKOUT_DURATION_OPTIONS = [
-  { value: "15", label: "15m Cooldown" },
-  { value: "30", label: "30m Cooldown" },
-  { value: "60", label: "1h Cooldown" },
-  { value: "admin", label: "Admin Unlock Only" },
 ];
 
 const AUTO_BACKUP_SCHEDULE_OPTIONS = [

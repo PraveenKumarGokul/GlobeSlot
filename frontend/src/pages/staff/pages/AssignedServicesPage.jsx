@@ -1,16 +1,13 @@
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Briefcase,
   Clock,
-  DollarSign,
   Search,
   CheckCircle2,
   XCircle,
   Eye,
   RotateCcw,
-  Sparkles,
-  Layers,
   ChevronLeft,
   ChevronRight,
   Info,
@@ -84,7 +81,7 @@ export default function AssignedServicesPage() {
   }, [servicePage, serviceSearch, categoryFilter, statusFilter]);
 
   useEffect(() => {
-    fetchAssignedServices();
+    void Promise.resolve().then(fetchAssignedServices);
   }, [fetchAssignedServices]);
 
   const handleOpenDetail = async (srv) => {
@@ -268,7 +265,7 @@ export default function AssignedServicesPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="relative min-w-[220px]">
+              <div className="relative min-w-55">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
@@ -491,7 +488,7 @@ export default function AssignedServicesPage() {
       </div>
 
       {selectedServiceDetail && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">

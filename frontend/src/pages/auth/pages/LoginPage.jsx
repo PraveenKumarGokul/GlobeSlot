@@ -1,3 +1,13 @@
-import LoginPage from '../../../components/auth/login/LoginPage.jsx'
+import LoginBanner from '../components/LoginBanner.jsx'
+import LoginForm from '../components/LoginForm.jsx'
 
-export default LoginPage
+export default function LoginPage() {
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] flex">
+      <div className="flex flex-col lg:flex-row w-full min-h-screen">
+        <LoginBanner />
+        <LoginForm />
+      </div>
+    </div>
+  )
+}

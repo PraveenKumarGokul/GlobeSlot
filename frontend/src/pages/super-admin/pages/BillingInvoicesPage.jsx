@@ -105,7 +105,7 @@ export default function BillingInvoicesPage() {
   }, []);
 
   useEffect(() => {
-    fetchInvoicesData();
+    void Promise.resolve().then(fetchInvoicesData);
   }, [fetchInvoicesData]);
 
   const fetchPaymentHistory = async () => {
@@ -298,8 +298,7 @@ export default function BillingInvoicesPage() {
     window.print();
   };
 
-  const filteredInvoices = useMemo(() => {
-    return subscriptions.filter((sub) => {
+  const filteredInvoices = subscriptions.filter((sub) => {
       if (billingCycleFilter !== "ALL" && sub.billingCycle !== billingCycleFilter) return false;
       if (billingStatusFilter !== "ALL" && sub.paymentStatus !== billingStatusFilter) return false;
       if (billingSearch.trim()) {
@@ -316,7 +315,6 @@ export default function BillingInvoicesPage() {
       }
       return true;
     });
-  }, [subscriptions, billingCycleFilter, billingStatusFilter, billingSearch]);
 
   const totalBilled = useMemo(() => {
     if (summaryData?.totalBilled !== undefined && !billingSearch && billingCycleFilter === "ALL" && billingStatusFilter === "ALL") {

@@ -1,5 +1,5 @@
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import staffService from '../../../services/staffService.js'
 import {
@@ -53,7 +53,7 @@ function formatTimeInput(minutes) {
 
 export default function SchedulePage() {
   const navigate = useNavigate()
-  const [activeTab, setActiveTab] = useState('calendar')
+  const [activeTab] = useState('calendar')
   const [calendarView, setCalendarView] = useState('week')
   const [daysSchedule, setDaysSchedule] = useState([])
   const [calendarWeek, setCalendarWeek] = useState([])
@@ -182,7 +182,7 @@ export default function SchedulePage() {
     0
   )
 
-  const nextAvailableSlot = useMemo(() => {
+  const nextAvailableSlot = (() => {
     if (!hasLoadedSchedule) return null
     const today = getLocalDateKey()
     const now = new Date()
@@ -224,7 +224,7 @@ export default function SchedulePage() {
       }
     }
     return null
-  }, [availabilityWindow, daysSchedule, hasLoadedSchedule, schedulePreferences.slotDuration, staffProfile])
+  })()
 
   const showFeedbackMessage = (msg, type = 'success') => {
     setFeedback({ msg, type })
@@ -567,7 +567,7 @@ export default function SchedulePage() {
         </div>
       </div>
 
-      <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50/90 via-indigo-50/60 to-slate-50 border border-blue-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+      <div className="p-4 rounded-2xl bg-linear-to-r from-blue-50/90 via-indigo-50/60 to-slate-50 border border-blue-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
             <Sparkles className="w-4 h-4" />
@@ -812,13 +812,13 @@ export default function SchedulePage() {
                 </div>
               )}
               {isScheduleLoading && calendarWeek.length === 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 min-w-[760px] lg:min-w-0">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 min-w-190 lg:min-w-0">
                   {Array.from({ length: 7 }, (_, index) => <div key={index} className="min-h-95 animate-pulse rounded-2xl border border-slate-200 bg-slate-50" />)}
                 </div>
               ) : calendarWeek.length === 0 ? (
                 <div className="py-12 text-center text-sm text-slate-500">No schedule data is available for this date.</div>
               ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 min-w-[760px] lg:min-w-0">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 min-w-190 lg:min-w-0">
                 {calendarWeek.map((day, idx) => (
                   <div
                     key={idx}
@@ -1086,7 +1086,7 @@ export default function SchedulePage() {
                   return (
                     <div
                       key={dateKey}
-                      className={`schedule-month-day p-3 rounded-xl border text-left min-h-[85px] flex flex-col justify-between transition-all ${isCurrent ? 'schedule-month-day-today' : ''} ${isOffDay ? 'schedule-month-day-off' : ''} ${
+                      className={`schedule-month-day p-3 rounded-xl border text-left min-h-21.25 flex flex-col justify-between transition-all ${isCurrent ? 'schedule-month-day-today' : ''} ${isOffDay ? 'schedule-month-day-off' : ''} ${
                         isCurrent
                           ? 'bg-blue-50/80 border-blue-300 ring-2 ring-blue-500/20'
                           : isOffDay
@@ -1173,7 +1173,7 @@ export default function SchedulePage() {
                 }`}
               >
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 text-xs">
-                  <div className="flex items-center gap-3 min-w-[170px] pt-1">
+                  <div className="flex items-center gap-3 min-w-42.5 pt-1">
                     <button
                       type="button"
                       onClick={() => handleToggleDay(idx)}
@@ -1244,7 +1244,7 @@ export default function SchedulePage() {
                               value={b.name}
                               onChange={(e) => handleBreakChange(idx, b.id, 'name', e.target.value)}
                               placeholder="Break Name"
-                              className="px-2.5 py-1 rounded-lg border border-slate-200 text-[11px] font-medium text-slate-800 bg-white min-w-[120px] focus:ring-2 focus:ring-blue-600 outline-none"
+                              className="px-2.5 py-1 rounded-lg border border-slate-200 text-[11px] font-medium text-slate-800 bg-white min-w-30 focus:ring-2 focus:ring-blue-600 outline-none"
                             />
                             <div className="flex items-center gap-1.5">
                               <input
@@ -1279,7 +1279,7 @@ export default function SchedulePage() {
                     </div>
                   )}
 
-                  <div className="text-right min-w-[120px] pt-1">
+                  <div className="text-right min-w-30 pt-1">
                     <span className="text-xs font-bold text-slate-800 block">
                       {dayItem.enabled ? `${dayItem.start} - ${dayItem.end}` : 'Day Off'}
                     </span>
@@ -1406,7 +1406,7 @@ export default function SchedulePage() {
       )}
 
       {showBlockModal && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -1511,7 +1511,7 @@ export default function SchedulePage() {
       )}
 
       {showAddSlotModal && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -1611,7 +1611,7 @@ export default function SchedulePage() {
       )}
 
       {pendingDayOffToggle && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
@@ -1650,7 +1650,7 @@ export default function SchedulePage() {
       )}
 
       {selectedEvent && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>

@@ -5,7 +5,6 @@ import {
   Building2,
   CalendarDays,
   CircleHelp,
-  CreditCard,
   Download,
   FileText,
   HardDrive,
@@ -36,26 +35,6 @@ function loadRazorpayCheckout() {
   });
 
   return razorpayScriptPromise;
-}
-
-function describePaymentMethod(payment) {
-  if (!payment) return "No payment recorded";
-
-  const method = String(payment.paymentMethod || "").toLowerCase();
-  if (method === "card") {
-    const cardName = payment.cardNetwork || "Card";
-    return payment.cardLast4
-      ? `${cardName} ending in ${payment.cardLast4}`
-      : cardName;
-  }
-
-  const labels = {
-    upi: "UPI",
-    netbanking: "Net banking",
-    wallet: "Wallet",
-    emi: "EMI",
-  };
-  return labels[method] || (method ? statusLabel(method) : "Payment method recorded");
 }
 
 function billingErrorMessage(error, fallback) {
@@ -301,15 +280,6 @@ export default function BillingPage() {
   }, [loadBilling]);
 
   const subscription = billing?.subscription;
-  const plan = subscription?.plan;
-  const planName = plan?.name || "No active plan";
-  const planPrice = Number(plan?.pricePaise || 0) / 100;
-  const planCurrency = subscription?.payments?.[0]?.currency || "INR";
-  const billingInterval = plan?.billingInterval || "MONTHLY";
-  const nextPaymentDate = subscription?.currentPeriodEnd;
-  const latestPaidPayment = (subscription?.payments || []).find(
-    (payment) => String(payment.status).toUpperCase() === "PAID",
-  );
   const paymentRecords = useMemo(() => {
     return (subscription?.payments || []).map((payment) => ({
       id: payment.providerPaymentId || payment.id,
@@ -567,7 +537,7 @@ export default function BillingPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-160 text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-6 py-3 font-semibold">Payment reference</th>
