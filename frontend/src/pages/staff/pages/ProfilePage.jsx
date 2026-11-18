@@ -1,4 +1,4 @@
-import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import CountryCodeSelect from "../../../components/common/CountryCodeSelect.jsx";
 import { useState, useEffect, useRef } from "react";
 import api from "../../../services/api.js";

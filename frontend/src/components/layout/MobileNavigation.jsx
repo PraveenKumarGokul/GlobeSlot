@@ -27,7 +27,7 @@ export default function MobileNavigation({ items = [], activePath }) {
             }`}
           >
             {Icon && <Icon className="w-5 h-5" />}
-            <span className="truncate max-w-[60px]">{item.label}</span>
+            <span className="truncate max-w-15">{item.label}</span>
           </Link>
         )
       })}

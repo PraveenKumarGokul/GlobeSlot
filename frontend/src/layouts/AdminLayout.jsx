@@ -1,6 +1,6 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import DashboardLayout from '../components/layout/DashboardLayout.jsx'
-import adminNavigation from '../features/admin/navigation.js'
+import adminNavigation from '../pages/admin/navigation.js'
 import { useAuth } from '../hooks/useAuth.js'
 
 export default function AdminLayout({ user, onLogout, items }) {
@@ -54,7 +54,8 @@ export default function AdminLayout({ user, onLogout, items }) {
     if (p.includes('/support')) return permissions.some((x) => x.toLowerCase().includes('support'))
     return true
   }).map((item) => {
-    const { badge, ...rest } = item
+    const rest = { ...item }
+    delete rest.badge
     return rest
   })
 

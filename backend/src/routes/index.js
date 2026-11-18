@@ -114,7 +114,55 @@ router.get("/profile/theme", firebaseAuthMiddleware, async (req, res) => {
   const email = user?.email ? String(user.email).trim().toLowerCase() : null;
   const uid = user?.uid ? String(user.uid).trim() : null;
   const key = String(id).trim();
-  const theme = userThemeVault.get(key) || (email && userThemeVault.get(email)) || (uid && userThemeVault.get(uid)) || "light";
+
+  let theme = userThemeVault.get(key) || (email && userThemeVault.get(email)) || (uid && userThemeVault.get(uid));
+
+  if (!theme) {
+    try {
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const validUserId = user?.id && uuidRegex.test(String(user.id)) ? String(user.id) : null;
+      let dbUser = null;
+
+      if (validUserId) {
+        dbUser = await prisma.user.findUnique({
+          where: { id: validUserId },
+          include: { customerSettings: true },
+        });
+      }
+      if (!dbUser && uid) {
+        dbUser = await prisma.user.findFirst({
+          where: {
+            OR: [
+              { firebaseUuid: uid },
+              ...(uuidRegex.test(uid) ? [{ id: uid }] : []),
+            ],
+          },
+          include: { customerSettings: true },
+        });
+      }
+      if (!dbUser && email) {
+        dbUser = await prisma.user.findUnique({
+          where: { email },
+          include: { customerSettings: true },
+        });
+      }
+
+      if (dbUser?.customerSettings && typeof dbUser.customerSettings.darkMode === "boolean") {
+        theme = dbUser.customerSettings.darkMode ? "dark" : "light";
+      }
+    } catch {
+      // Ignore db lookup error and fallback
+    }
+  }
+
+  if (!theme) {
+    theme = "light";
+  }
+
+  userThemeVault.set(key, theme);
+  if (email) userThemeVault.set(email, theme);
+  if (uid) userThemeVault.set(uid, theme);
+
   res.json({ theme });
 });
 
@@ -134,6 +182,56 @@ router.put("/profile/theme", firebaseAuthMiddleware, async (req, res) => {
   if (email) userThemeVault.set(email, theme);
   const uid = user?.uid ? String(user.uid).trim() : null;
   if (uid) userThemeVault.set(uid, theme);
+
+  const isDark = theme === "dark";
+
+  // Persist to database in customerSettings
+  try {
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const validUserId = user?.id && uuidRegex.test(String(user.id)) ? String(user.id) : null;
+    let targetUserId = validUserId;
+
+    if (!targetUserId) {
+      let dbUser = null;
+      if (uid) {
+        dbUser = await prisma.user.findFirst({
+          where: {
+            OR: [
+              { firebaseUuid: uid },
+              ...(uuidRegex.test(uid) ? [{ id: uid }] : []),
+            ],
+          },
+          select: { id: true },
+        });
+      }
+      if (!dbUser && email) {
+        dbUser = await prisma.user.findUnique({
+          where: { email },
+          select: { id: true },
+        });
+      }
+      if (dbUser?.id) {
+        targetUserId = dbUser.id;
+      }
+    }
+
+    if (targetUserId) {
+      await prisma.customerSettings.upsert({
+        where: { userId: targetUserId },
+        create: {
+          userId: targetUserId,
+          darkMode: isDark,
+        },
+        update: {
+          darkMode: isDark,
+          updatedAt: new Date(),
+        },
+      });
+    }
+  } catch {
+    // Database write fallback gracefully caught
+  }
+
   res.json({ success: true, theme, message: "Theme preference updated successfully." });
 });
 router.get("/users", firebaseAuthMiddleware, adminUsersController.getUsers);

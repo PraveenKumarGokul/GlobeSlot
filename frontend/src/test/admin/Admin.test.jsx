@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import AdminDashboardPage from '../../features/admin/pages/AdminDashboardPage.jsx'
-import AdminUsersPage from '../../features/admin/pages/AdminUsersPage.jsx'
+import AdminDashboardPage from '../../pages/admin/pages/AdminDashboardPage.jsx'
+import AdminUsersPage from '../../pages/admin/pages/AdminUsersPage.jsx'
 import api from '../../services/api.js'
 import * as useAuthHook from '../../hooks/useAuth.js'
 

@@ -4,7 +4,6 @@ import { useAuth } from "../../../hooks/useAuth.js";
 import api from "../../../services/api.js";
 import { emitAdminActivityNotification } from "../../../utils/adminActivityNotifications.js";
 import {
-  AlertCircle,
   Building2,
   CheckCircle2,
   ChevronLeft,
@@ -21,7 +20,7 @@ import {
   RefreshCw,
   AlertTriangle,
 } from "lucide-react";
-import ThemedSelect from "../components/ThemedSelect.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 
 const STATUS_FILTER_OPTIONS = [
   { value: "ALL", label: "All Statuses" },

@@ -1,2 +1,5 @@
-export { default } from '../../super-admin/components/TenantCard.jsx'
-export { default as TenantCard } from '../../super-admin/components/TenantCard.jsx'
+import SuperAdminTenantCard from '../../super-admin/components/TenantCard.jsx'
+
+export default function TenantCard(props) {
+  return <SuperAdminTenantCard {...props} />
+}

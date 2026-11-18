@@ -7,7 +7,7 @@ export { default as AdminMonitoringPage } from './AdminMonitoringPage.jsx'
 export { default as AdminSupportPage } from './AdminSupportPage.jsx'
 export { default as AdminAnnouncementsPage } from './AdminAnnouncementsPage.jsx'
 export { default as AnnouncementsPage } from './AnnouncementsPage.jsx'
-export { default as AdminProfilePage } from '../../super-admin/pages/ProfilePage.jsx'
+export { default as AdminProfilePage } from './AdminProfilePage.jsx'
 export { default as AdminRolesPermissionsPage } from './AdminRolesPermissionsPage.jsx'
 export { default as AdminServicesPage } from './AdminServicesPage.jsx'
 

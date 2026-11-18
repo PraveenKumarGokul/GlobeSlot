@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import ThemedSelect from "../components/ThemedSelect.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import authService from "../../../services/authService.js";
 import {
   ShieldCheck,
@@ -490,9 +490,8 @@ export default function AdminRolesPermissionsPage() {
   const [permissionsModules, setPermissionsModules] = useState(PERMISSIONS_MODULES);
   const [summaryData, setSummaryData] = useState(SUMMARY_CARDS);
   const [loading, setLoading] = useState(false);
-  const [roleDetailsLoading, setRoleDetailsLoading] = useState(false);
 
-  const fetchOverview = async (params = {}) => {
+  const fetchOverview = useCallback(async (params = {}) => {
     try {
       setLoading(true);
       const res = await authService.getAdminRolesPermissions(params);
@@ -524,16 +523,23 @@ export default function AdminRolesPermissionsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchOverview();
-  }, []);
+    let ignore = false;
+    Promise.resolve().then(() => {
+      if (!ignore) {
+        fetchOverview();
+      }
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [fetchOverview]);
 
   const handleOpenRoleDetails = async (role) => {
     try {
       setSelectedRoleDetails(role);
-      setRoleDetailsLoading(true);
       const res = await authService.getAdminRoleDetails(role.id);
       if (res?.data?.role) {
         setSelectedRoleDetails((prev) => ({
@@ -544,8 +550,6 @@ export default function AdminRolesPermissionsPage() {
       }
     } catch {
       // Keep existing role details
-    } finally {
-      setRoleDetailsLoading(false);
     }
   };
 

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
+import { createContext, useState, useEffect, useCallback, useRef } from 'react'
 import api from '../services/api.js'
 import { useAuth } from '../hooks/useAuth.js'
 import { auth } from '../lib/utils.js'
@@ -249,10 +249,6 @@ export function NotificationProvider({ children }) {
       {children}
     </NotificationContext.Provider>
   )
-}
-
-export function useNotificationContext() {
-  return useContext(NotificationContext)
 }
 
 export default NotificationContext

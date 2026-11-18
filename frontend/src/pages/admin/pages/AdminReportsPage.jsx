@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import ThemedSelect from "../components/ThemedSelect.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import {
   Download,
   Search,
@@ -491,7 +491,7 @@ export default function AdminReportsPage() {
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[280px]">
+          <div className="relative flex-1 min-w-7w0">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"

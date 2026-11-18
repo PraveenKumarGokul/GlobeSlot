@@ -1,4 +1,4 @@
-import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import staffService from '../../../services/staffService.js'

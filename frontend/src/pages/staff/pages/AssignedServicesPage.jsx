@@ -1,4 +1,4 @@
-import ThemedSelect from "../../super-admin/components/ThemedSelect.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import {
   Briefcase,

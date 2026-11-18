@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { tenantService } from "../../../services/tenantService.js";
 import { emitAdminActivityNotification } from "../../../utils/adminActivityNotifications.js";
-import ThemedSelect from "../components/ThemedSelect.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import {
   Search,
   CheckCircle2,

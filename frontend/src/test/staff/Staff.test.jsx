@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import StaffDashboardPage from '../../features/staff/pages/StaffDashboardPage.jsx'
-import AppointmentsPage from '../../features/staff/pages/AppointmentsPage.jsx'
+import StaffDashboardPage from '../../pages/staff/pages/StaffDashboardPage.jsx'
+import AppointmentsPage from '../../pages/staff/pages/AppointmentsPage.jsx'
 import appointmentService from '../../services/appointmentService.js'
 import * as useAuthHook from '../../hooks/useAuth.js'
 

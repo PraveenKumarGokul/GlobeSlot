@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import subscriptionService from "../../../services/subscriptionService.js";
 import tenantService from "../../../services/tenantService.js";
 import { emitAdminActivityNotification } from "../../../utils/adminActivityNotifications.js";
-import ThemedSelect from "../components/ThemedSelect.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import {
   CreditCard,
   Search,
@@ -191,11 +191,27 @@ export default function AdminSubscriptionsPage() {
   }, []);
 
   useEffect(() => {
-    fetchSubscriptions();
+    let ignore = false;
+    Promise.resolve().then(() => {
+      if (!ignore) {
+        fetchSubscriptions();
+      }
+    });
+    return () => {
+      ignore = true;
+    };
   }, [fetchSubscriptions]);
 
   useEffect(() => {
-    fetchAvailablePlans();
+    let ignore = false;
+    Promise.resolve().then(() => {
+      if (!ignore) {
+        fetchAvailablePlans();
+      }
+    });
+    return () => {
+      ignore = true;
+    };
   }, [fetchAvailablePlans]);
 
   const handleRefresh = async () => {

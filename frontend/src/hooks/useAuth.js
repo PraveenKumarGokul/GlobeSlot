@@ -30,4 +30,5 @@ export function useAuth() {
   }
 }
 
+export const useAuthContext = useAuth
 export default useAuth

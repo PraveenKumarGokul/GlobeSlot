@@ -1,10 +1,9 @@
-/* eslint-disable react-refresh/only-export-components */
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Check } from "lucide-react";
 
 const DIAL_RE = /^\s*(\+\d{1,3})/;
 
-export const COUNTRY_CODES = [
+const COUNTRY_CODES = [
   { iso: "AU", name: "Australia", dial: "+61" },
   { iso: "BD", name: "Bangladesh", dial: "+880" },
   { iso: "BR", name: "Brazil", dial: "+55" },
@@ -49,11 +48,6 @@ function flagFor(iso) {
   );
 }
 
-/**
- * Country dial-code dropdown bound to a phone-number string.
- * Reads the leading "+<code>" from `value` and rewrites it via `onChange`,
- * so the parent keeps a single phone-string state.
- */
 export default function CountryCodeSelect({
   value,
   onChange,

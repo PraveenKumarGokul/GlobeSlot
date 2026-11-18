@@ -10,7 +10,7 @@ export { default as AnnouncementsPage } from './pages/AnnouncementsPage.jsx'
 export { default as AdminProfilePage } from './pages/AdminProfilePage.jsx'
 export { default as TenantCard } from './components/TenantCard.jsx'
 export { default as PlatformStats } from './components/PlatformStats.jsx'
-export { default as ThemedSelect } from './components/ThemedSelect.jsx'
+export { default as ThemedSelect } from '../../components/common/ThemedSelect.jsx'
 export * from './navigation.js'
 export * from './routes.jsx'
 

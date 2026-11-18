@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import PlatformStats from "../components/PlatformStats.jsx";
-import ThemedSelect from "../components/ThemedSelect.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 
 function normalizeGrowthPoints(points) {
   if (!points || points.length === 0) return [];

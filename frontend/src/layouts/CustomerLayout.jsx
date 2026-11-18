@@ -1,6 +1,6 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import DashboardLayout from '../components/layout/DashboardLayout.jsx'
-import { customerNavigation, customerBottomNavigation } from '../features/customer/navigation.js'
+import { customerNavigation, customerBottomNavigation } from '../pages/customer/navigation.js'
 import { useAuth } from '../hooks/useAuth.js'
 
 export default function CustomerLayout({

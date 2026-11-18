@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import { SuperAdminGuard } from '../../features/super-admin/routes.jsx'
-import { AdminGuard, AdminPermissionGuard } from '../../features/admin/routes.jsx'
-import { TenantAdminGuard } from '../../features/tenant-admin/routes.jsx'
-import { StaffGuard } from '../../features/staff/routes.jsx'
-import { CustomerGuard } from '../../features/customer/routes.jsx'
+import { SuperAdminGuard } from '../../pages/super-admin/routes.jsx'
+import { AdminGuard, AdminPermissionGuard } from '../../pages/admin/routes.jsx'
+import { TenantAdminGuard } from '../../pages/tenant-admin/routes.jsx'
+import { StaffGuard } from '../../pages/staff/routes.jsx'
+import { CustomerGuard } from '../../pages/customer/routes.jsx'
 import * as useAuthHook from '../../hooks/useAuth.js'
 
 describe('Role-Based Route Guards', () => {

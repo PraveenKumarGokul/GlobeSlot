@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import HelpSupportPage from '../../features/super-admin/pages/HelpSupportPage.jsx'
+import HelpSupportPage from '../../pages/super-admin/pages/HelpSupportPage.jsx'
 import tenantService from '../../services/tenantService.js'
 
 describe('Super Admin Module', () => {

@@ -12,7 +12,7 @@ import {
   Building2,
   Trash2
 } from 'lucide-react'
-import { useNotificationContext } from '../../context/NotificationContext.jsx'
+import { useNotificationContext } from '../../hooks/useNotifications.js'
 import { useAuth } from '../../hooks/useAuth.js'
 
 function normalizeActionUrl(actionUrl, role) {
@@ -129,7 +129,7 @@ export default function NotificationBell({ count, tenantMode = false }) {
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState('ALL')
 
-  const notifications = context?.notifications || []
+  const notifications = useMemo(() => context?.notifications || [], [context?.notifications])
   const unreadCount = typeof count === 'number' && !context ? count : (context?.unreadCount ?? 0)
   const loading = context?.loading || false
 

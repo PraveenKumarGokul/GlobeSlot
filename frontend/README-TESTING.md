@@ -2,6 +2,28 @@
 
 Comprehensive unit testing documentation for the GlobeSlot React application, covering all five system roles (Super Admin, Admin, Tenant Admin, Staff, Customer), authentication guards, and shared UI components.
 
+---
+
+## Service Endpoints & Mock Architecture
+
+### Frontend Navigation Routes Tested
+- **Public & Authentication**: `/`, `/login`, `/signup`, `/forgot-password`, `/reset-password`
+- **Customer Pages**: `/customer/dashboard`, `/customer/services`, `/customer/bookings`, `/customer/history`, `/customer/profile`, `/customer/settings`
+- **Staff Pages**: `/staff/dashboard`, `/staff/appointments`, `/staff/schedule`, `/staff/leave-requests`, `/staff/profile`
+- **Tenant Admin Pages**: `/tenant-admin/dashboard`, `/tenant-admin/appointments`, `/tenant-admin/staff`, `/tenant-admin/services`, `/tenant-admin/billing`, `/tenant-admin/branches`
+- **Admin Pages**: `/admin/dashboard`, `/admin/users`, `/admin/tenants`, `/admin/services`, `/admin/subscriptions`, `/admin/roles-permissions`
+- **Super Admin Pages**: `/super-admin/dashboard`, `/super-admin/users`, `/super-admin/tenants`, `/super-admin/help-support`, `/super-admin/appointment-monitoring`, `/super-admin/settings`
+
+### Backend API Contract Endpoints Covered Under Mocks
+- **Authentication & User Profile**: `GET /api/auth/me`, `POST /api/auth/sync`, `GET /api/profile/theme`, `PUT /api/profile/theme`
+- **Customer Operations**: `GET /api/customer/appointments`, `POST /api/customer/appointments`, `GET /api/customer/browse-services`, `GET /api/customer/saved-providers`
+- **Staff Operations**: `GET /api/staff/dashboard`, `GET /api/staff/appointments`, `GET /api/staff/schedule`, `GET /api/staff/profile`
+- **Tenant Operations**: `GET /api/tenant/appointments`, `GET /api/tenant/staff`, `GET /api/tenant/services`, `GET /api/tenant/availability`
+- **Admin Operations**: `GET /api/admin/users`, `POST /api/admin/users`, `GET /api/admin/tenants`, `GET /api/admin/dashboard-overview`, `GET /api/admin/roles-permissions/overview`
+- **Super Admin Operations**: `GET /api/super-admin/dashboard/stats`, `GET /api/super-admin/tenants`, `GET /api/super-admin/users`, `GET /api/super-admin/support`, `GET /api/super-admin/platform-settings`
+
+---
+
 ## Testing Stack
 
 - **Test Runner**: Vitest 3.2.7

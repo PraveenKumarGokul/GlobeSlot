@@ -1,6 +1,6 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import DashboardLayout from '../components/layout/DashboardLayout.jsx'
-import superAdminNavigation, { adminDashboardNavigation } from '../features/super-admin/navigation.js'
+import superAdminNavigation, { adminDashboardNavigation } from '../pages/super-admin/navigation.js'
 import { useAuth } from '../hooks/useAuth.js'
 
 export default function SuperAdminLayout({ user, onLogout, items }) {
@@ -56,11 +56,13 @@ export default function SuperAdminLayout({ user, onLogout, items }) {
         if (p.includes('/support')) return permissions.some((x) => x.toLowerCase().includes('support'))
         return true
       }).map((item) => {
-        const { badge, ...rest } = item
+        const rest = { ...item }
+        delete rest.badge
         return rest
       })
     : (items || superAdminNavigation).map((item) => {
-        const { badge, ...rest } = item
+        const rest = { ...item }
+        delete rest.badge
         return rest
       })
 

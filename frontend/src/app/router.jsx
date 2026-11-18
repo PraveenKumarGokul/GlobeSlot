@@ -10,12 +10,12 @@ import BenefitsSection from "../components/benefits/BenefitsSection.jsx";
 import PricingSection from "../components/pricing/PricingSection.jsx";
 import FAQSection from "../components/faq/FAQSection.jsx";
 
-import { authRoutes } from "../features/auth/routes.jsx";
-import { SuperAdminRoutes } from "../features/super-admin/routes.jsx";
-import { adminRoutes } from "../features/admin/routes.jsx";
-import { tenantAdminRoutes } from "../features/tenant-admin/routes.jsx";
-import { staffRoutes } from "../features/staff/routes.jsx";
-import { customerRoutes } from "../features/customer/routes.jsx";
+import { authRoutes } from "../pages/auth/routes.jsx";
+import { SuperAdminRoutes } from "../pages/super-admin/routes.jsx";
+import { adminRoutes } from "../pages/admin/routes.jsx";
+import { tenantAdminRoutes } from "../pages/tenant-admin/routes.jsx";
+import { staffRoutes } from "../pages/staff/routes.jsx";
+import { customerRoutes } from "../pages/customer/routes.jsx";
 
 function HomePage() {
   const location = useLocation();

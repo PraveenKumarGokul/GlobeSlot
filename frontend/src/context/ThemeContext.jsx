@@ -28,7 +28,9 @@ const getSavedThemeForUser = (targetUser) => {
       if (stored === 'dark' || stored === 'light') {
         return stored
       }
-    } catch {}
+    } catch {
+      /* ignore storage read error */
+    }
   }
   return 'light'
 }
@@ -159,7 +161,9 @@ export function ThemeProvider({ children }) {
     if (id) {
       try {
         localStorage.setItem(`globeslot_theme_${id}`, newTheme)
-      } catch {}
+      } catch {
+        /* ignore storage write error */
+      }
 
       try {
         const raw = localStorage.getItem('globeslot_user')
@@ -173,7 +177,9 @@ export function ThemeProvider({ children }) {
           }
           localStorage.setItem('globeslot_user', JSON.stringify(parsed))
         }
-      } catch {}
+      } catch {
+        /* ignore storage sync error */
+      }
 
       if (setUser && typeof setUser === 'function') {
         setUser((prev) => {
@@ -227,7 +233,9 @@ export function ThemeProvider({ children }) {
             }
             try {
               localStorage.setItem(`globeslot_theme_${newUserId}`, remoteTheme)
-            } catch {}
+            } catch {
+              /* ignore storage write error */
+            }
           }
         })
         .catch(() => {})
@@ -251,7 +259,9 @@ export function ThemeProvider({ children }) {
         if (applyThemeToDom(nextTheme)) {
           enableThemeTransition()
         }
-      } catch {}
+      } catch {
+        /* ignore storage read error */
+      }
     }
 
     const handleUnauthorizedEvent = () => {

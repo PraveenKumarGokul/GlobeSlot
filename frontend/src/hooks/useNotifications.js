@@ -1,9 +1,17 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import NotificationContext from '../context/NotificationContext.jsx'
+
+export function useNotificationContext() {
+  return useContext(NotificationContext)
+}
 
 export function useNotifications() {
-  const [notifications, setNotifications] = useState([])
+  const context = useContext(NotificationContext)
+  const [fallbackNotifications, setFallbackNotifications] = useState([])
 
-  return { notifications, setNotifications }
+  if (context) return context
+
+  return { notifications: fallbackNotifications, setNotifications: setFallbackNotifications }
 }
 
 export default useNotifications

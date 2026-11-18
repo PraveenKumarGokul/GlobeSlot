@@ -43,7 +43,7 @@ export default function HowItWorksSection() {
   return (
     <section
       id="how-it-works"
-      className="bg-white dark:bg-[#140C11] text-neutral-900 dark:text-[#FCE7F0] dark:text-[#FCE7F0] py-16 sm:py-24 border-t border-slate-100 dark:border-[#472B39] scroll-mt-16 sm:scroll-mt-20"
+      className="bg-white dark:bg-[#140C11] text-neutral-900 dark:text-[#FCE7F0] py-16 sm:py-24 border-t border-slate-100 dark:border-[#472B39] scroll-mt-16 sm:scroll-mt-20"
     >
       <div className="w-full px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
@@ -54,7 +54,7 @@ export default function HowItWorksSection() {
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#0f172a] dark:text-[#FCE7F0] leading-tight mb-4">
               Tickets, on your schedule.
             </h2>
-            <p className="text-neutral-600 dark:text-[#D2AFC1] dark:text-[#D2AFC1] text-base sm:text-lg leading-relaxed mb-8 sm:mb-10">
+            <p className="text-neutral-600 dark:text-[#D2AFC1] text-base sm:text-lg leading-relaxed mb-8 sm:mb-10">
               A few simple steps. A much smoother ticket flow across every
               location.
             </p>
@@ -112,7 +112,7 @@ export default function HowItWorksSection() {
                   </div>
                   <button
                     type="button"
-                    className="p-2 text-neutral-400 dark:text-[#B894A5] hover:text-neutral-700 dark:text-[#F0DCE6] hover:bg-neutral-100 rounded-xl transition-colors hidden md:flex"
+                    className="p-2 text-neutral-400 dark:text-[#B894A5] hover:text-neutral-700 hover:bg-neutral-100 rounded-xl transition-colors hidden md:flex"
                     aria-label="Settings"
                   >
                     <Settings className="w-4 h-4" />

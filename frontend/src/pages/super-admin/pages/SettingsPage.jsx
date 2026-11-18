@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
-import ThemedSelect from "../components/ThemedSelect.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import authService from "../../../services/authService.js";
 import CountryCodeSelect from "../../../components/common/CountryCodeSelect.jsx";
 import ImageUploadWidget from "../../../components/common/ImageUploadWidget.jsx";

@@ -20,8 +20,8 @@ Comprehensive performance, load, stress, and saturation evaluation for the compl
 | :--- | :--- | :--- |
 | **Operating System** | Windows 10/11 Pro (build 10.0.26300), 4 Cores (Intel Core i3-1005G1 @ 1.20GHz), 7.75 GB RAM | Local Host Testbed |
 | **Runtime Environments** | Node.js `v24.22.0`, npm `11.3.0` | Local Runtime |
-| **Frontend Framework** | React `19.3.1`, Vite `8.3.4`, Tailwind CSS `4.3.3`, React Router DOM `7.18.4` | Preview Server (`http://127.0.0.1:4173`) |
-| **Backend Framework** | Node.js Express `5.3.0`, Helmet `8.3.0`, CORS `2.8.6` | Express Server (`http://127.0.0.1:3000`) |
+| **Frontend Framework** | React `19.3.1`, Vite `8.3.4`, Tailwind CSS `4.3.3`, React Router DOM `7.18.4` | Dev/Preview Host (`http://127.0.0.1:5173` / `http://127.0.0.1:4173`) |
+| **Backend Framework** | Node.js Express `5.3.0`, Helmet `8.3.0`, CORS `2.8.6` | API Server (`http://127.0.0.1:3000/api`) |
 | **Data Access Layer** | Prisma ORM `7.10.1` (`@prisma/adapter-pg` `7.10.1`, `pg` `8.23.1`) | Client Pool (max: 20, idleTimeout: 30s) |
 | **Database Engine** | Neon Serverless PostgreSQL (`ep-divine-shape-azco6omd-pooler.c-3.ap-southeast-1.aws.neon.tech`) | Remote Managed Cloud (AWS Singapore) |
 | **Authentication** | Firebase Admin SDK `14.5.0` & Google Identity Toolkit API | In-memory token cache (15,000 ms TTL) |
@@ -33,13 +33,13 @@ Comprehensive performance, load, stress, and saturation evaluation for the compl
 
 The test workload models realistic real-world usage across the 5 primary platform personas, scaled up to 100 concurrent users:
 
-| Role | Share | 50 VU Dist. | 100 VU Dist. | Key Simulated Operations & APIs |
+| Role | Share | 50 VU Dist. | 100 VU Dist. | Frontend Routes & Key Simulated Backend API Endpoints |
 | :--- | :---: | :---: | :---: | :--- |
-| **Super Admin** | 4% | 2 | 4 | Platform telemetry overview, tenant registration review, global platform settings (`/api/super-admin/tenants`, `/api/super-admin/users`, `/api/super-admin/dashboard/stats`) |
-| **Admin** | 10% | 5 | 10 | Platform governance, user search, tenant directory inspection, branding checks (`/api/auth/branding`, `/api/auth/me`, `/api/admin/tenants`) |
-| **Tenant Admin** | 20% | 10 | 20 | Operations management, staff roster loading, appointments calendar, branch settings (`/api/tenant/appointments`, `/api/tenant/staff`, `/api/tenant/management`) |
-| **Staff** | 26% | 13 | 26 | Daily schedule retrieval, booking roster inspection, appointment status toggles (`/api/staff/appointments`, `/api/staff/profile`) |
-| **Customer** | 40% | 20 | 40 | Landing visit, pricing tier browsing, service catalog search, booking history access (`/api/browse/services`, `/api/customer/appointments`, `/api/auth/me`) |
+| **Super Admin** | 4% | 2 | 4 | Frontend: `/super-admin/dashboard`, `/super-admin/tenants`, `/super-admin/users`, `/super-admin/settings`<br/>Backend: `/api/super-admin/tenants`, `/api/super-admin/users`, `/api/super-admin/dashboard/stats`, `/api/super-admin/platform-settings` |
+| **Admin** | 10% | 5 | 10 | Frontend: `/admin/dashboard`, `/admin/tenants`, `/admin/users`, `/admin/roles-permissions`<br/>Backend: `/api/auth/branding`, `/api/auth/me`, `/api/admin/tenants`, `/api/admin/users`, `/api/admin/dashboard-overview` |
+| **Tenant Admin** | 20% | 10 | 20 | Frontend: `/tenant-admin/dashboard`, `/tenant-admin/appointments`, `/tenant-admin/staff`, `/tenant-admin/branches`<br/>Backend: `/api/tenant/appointments`, `/api/tenant/staff`, `/api/tenant/branches`, `/api/tenant/services`, `/api/tenant/availability` |
+| **Staff** | 26% | 13 | 26 | Frontend: `/staff/dashboard`, `/staff/appointments`, `/staff/schedule`, `/staff/profile`<br/>Backend: `/api/staff/dashboard`, `/api/staff/appointments`, `/api/staff/schedule`, `/api/staff/profile` |
+| **Customer** | 40% | 20 | 40 | Frontend: `/`, `/customer/dashboard`, `/customer/services`, `/customer/bookings`, `/customer/history`<br/>Backend: `/api/customer/browse-services`, `/api/customer/appointments`, `/api/customer/saved-providers`, `/api/auth/me` |
 
 ---
 

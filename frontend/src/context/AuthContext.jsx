@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { createContext, useState, useEffect, useCallback } from 'react'
 import { onIdTokenChanged } from 'firebase/auth'
 import { api, auth } from '../lib/utils.js'
 
@@ -34,7 +34,9 @@ export function AuthProvider({ children }) {
       let savedProfile = null
       try {
         savedProfile = JSON.parse(localStorage.getItem('globeslot_user') || 'null')
-      } catch {}
+      } catch {
+        /* ignore invalid local storage */
+      }
       if (isGoogleCustomer && firebaseUser.photoURL && !savedProfile?.avatarUrl) {
         try {
           const token = await firebaseUser.getIdToken()
@@ -58,10 +60,13 @@ export function AuthProvider({ children }) {
         setUser(userData)
         try {
           localStorage.setItem('globeslot_user', JSON.stringify(userData))
-        } catch {}
+        } catch {
+          /* ignore storage write failures */
+        }
         return userData
       }
     } catch {
+      /* ignore auth refresh errors */
     } finally {
       setLoading(false)
     }
@@ -69,7 +74,9 @@ export function AuthProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    refreshUser()
+    void Promise.resolve().then(() => {
+      refreshUser()
+    })
 
     const handleAuthChange = () => {
       try {
@@ -77,7 +84,9 @@ export function AuthProvider({ children }) {
         if (saved) {
           setUser(JSON.parse(saved))
         }
-      } catch {}
+      } catch {
+        /* ignore storage read error */
+      }
       refreshUser()
     }
 
@@ -100,7 +109,9 @@ export function AuthProvider({ children }) {
               localStorage.setItem('globeslot_token', freshToken)
               window.dispatchEvent(new CustomEvent('auth:token-refreshed', { detail: { token: freshToken } }))
             }
-          } catch {}
+          } catch {
+            /* ignore token refresh error */
+          }
         }
       })
     }
@@ -129,10 +140,6 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuthContext() {
-  return useContext(AuthContext)
 }
 
 export default AuthContext

@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
-import ThemedSelect from "../components/ThemedSelect.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import appointmentService from "../../../services/appointmentService.js";
 import {
   CalendarDays,
@@ -411,7 +411,7 @@ export default function AdminMonitoringPage() {
                   <span className="text-[10px] font-bold text-slate-600 mb-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     {bar.count}
                   </span>
-                  <div className="w-full max-w-[42px] bg-slate-100 rounded-t-lg h-full flex items-end overflow-hidden">
+                  <div className="w-full max-w-10.5 bg-slate-100 rounded-t-lg h-full flex items-end overflow-hidden">
                     <div
                       style={{ height: bar.height }}
                       className={"w-full rounded-t-lg transition-all duration-500 " + (
@@ -481,7 +481,7 @@ export default function AdminMonitoringPage() {
         <div>
           <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
             <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
-              <div className="relative flex-1 min-w-[280px]">
+              <div className="relative flex-1 min-w-70">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -491,7 +491,7 @@ export default function AdminMonitoringPage() {
                     setSearchQuery(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="h-[34px] w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
+                  className="h-8.5 w-full pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 text-slate-900 placeholder:text-slate-400"
                 />
               </div>
 
@@ -536,7 +536,7 @@ export default function AdminMonitoringPage() {
               <button
                 type="button"
                 onClick={handleExportCSV}
-                className="h-[34px] inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
+                className="h-8.5 inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Download className="w-3.5 h-3.5 text-slate-500" />
                 <span>Export CSV</span>
@@ -544,7 +544,7 @@ export default function AdminMonitoringPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-[300px]">
+          <div className="overflow-x-auto no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-75">
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
                 <tr>
@@ -605,11 +605,11 @@ export default function AdminMonitoringPage() {
                         <td className="px-4 py-3.5 text-slate-800 font-medium whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
                             <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            <span className="truncate max-w-[160px]">{apt.businessName}</span>
+                            <span className="truncate max-w-40">{apt.businessName}</span>
                           </div>
                         </td>
                         <td className="px-4 py-3.5 font-medium text-slate-800 whitespace-nowrap">
-                          <div className="truncate max-w-[180px]">{apt.serviceName}</div>
+                          <div className="truncate max-w-45">{apt.serviceName}</div>
                           <div className="text-[11px] text-slate-400 font-normal">{apt.duration} &bull; {apt.price}</div>
                         </td>
                         <td className="px-4 py-3.5 text-slate-700 font-medium whitespace-nowrap">
@@ -709,8 +709,8 @@ export default function AdminMonitoringPage() {
       </div>
 
       {selectedAppointment && (
-        <div className="modal-backdrop-active fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none]">
+        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar scrollbar-none">
             <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
               <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
                 <CalendarDays className="w-6 h-6" />

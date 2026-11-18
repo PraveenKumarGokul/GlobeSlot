@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import ThemedSelect from "../components/ThemedSelect.jsx";
+import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import { tenantService } from "../../../services/tenantService.js";
 import { useAuth } from "../../../hooks/useAuth.js";
 import {
