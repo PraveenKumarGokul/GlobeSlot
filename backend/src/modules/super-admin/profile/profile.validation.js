@@ -39,8 +39,10 @@ function validateUpdateProfile(req, res, next) {
   }
 
   if (avatar !== undefined && avatar !== null && avatar !== "") {
-    if (typeof avatar !== "string" || avatar.length > 2000000) {
-      const error = new Error("Avatar photo data is too large. Please select an image under 1.5MB.");
+    const validUrl = typeof avatar === "string" && avatar.length <= 4096 && /^https:\/\//i.test(avatar);
+    const validStoredImage = typeof avatar === "string" && /^\/api\/images\/[0-9a-f-]{36}\/raw$/i.test(avatar);
+    if (!validUrl && !validStoredImage) {
+      const error = new Error("Avatar must be a secure image URL or stored image reference.");
       error.statusCode = 400;
       return next(error);
     }

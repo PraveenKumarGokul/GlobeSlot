@@ -25,16 +25,15 @@ function validateUpdateProfile(req, res, next) {
   }
 
   if (body.avatarUrl !== undefined && body.avatarUrl !== null) {
-    if (typeof body.avatarUrl !== "string" || body.avatarUrl.length > 1_000_000) {
-      const error = new Error("Profile photo must be 700 KB or smaller.");
+    if (typeof body.avatarUrl !== "string" || body.avatarUrl.length > 4096) {
+      const error = new Error("Profile photo reference is invalid or too long.");
       error.statusCode = 400;
       return next(error);
     }
-    const validImage = /^data:image\/(png|jpeg|webp);base64,/.test(body.avatarUrl);
     const validUrl = /^https?:\/\//i.test(body.avatarUrl);
     const validStoredImage = /^\/api\/images\/[0-9a-f-]{36}\/raw$/i.test(body.avatarUrl);
-    if (!validImage && !validUrl && !validStoredImage) {
-      const error = new Error("Profile photo must be a PNG, JPG, WebP image, secure image URL, or stored image reference.");
+    if (!validUrl && !validStoredImage) {
+      const error = new Error("Profile photo must use a secure image URL or stored image reference.");
       error.statusCode = 400;
       return next(error);
     }

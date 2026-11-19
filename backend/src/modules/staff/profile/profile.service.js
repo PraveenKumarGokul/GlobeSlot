@@ -62,7 +62,11 @@ async function loadStaffProfile(req) {
     prisma.user.findUnique({ where: { id: userId } }),
     prisma.staffProfile.findUnique({
       where: { id: staffProfileId },
-      include: { details: true, availability: { orderBy: { weekday: "asc" } } },
+      include: {
+        details: true,
+        profileImage: true,
+        availability: { orderBy: { weekday: "asc" } },
+      },
     }),
     prisma.appointment.count({ where: { staffProfileId, status: "COMPLETED" } }),
     prisma.appointment.count({ where: { staffProfileId } }),
@@ -85,6 +89,11 @@ function formatStaffProfileResponse({ user, staffProfile, completedAppointments,
   const joiningDate = user.createdAt;
   const employeeSuffix = String(staffProfile.id).replace(/-/g, "").slice(-8).toUpperCase();
 
+  const profileImage = staffProfile.profileImage || null;
+  const imageUrl = profileImage
+    ? `/api/staff/profile/${staffProfile.id}/image/stream`
+    : details.avatarUrl || null;
+
   return {
     id: user.id,
     staffProfileId: staffProfile.id,
@@ -94,8 +103,22 @@ function formatStaffProfileResponse({ user, staffProfile, completedAppointments,
     name: staffProfile.displayName || user.fullName || "",
     email: user.email || "",
     phone: details.phone || "",
-    avatarUrl: details.avatarUrl || null,
-    avatar: details.avatarUrl || null,
+    avatarUrl: imageUrl,
+    avatar: imageUrl,
+    image: imageUrl,
+    profileImage: profileImage
+      ? {
+          id: profileImage.id,
+          url: imageUrl,
+          mimeType: profileImage.mimeType,
+          sizeBytes: profileImage.sizeBytes,
+          sha256: profileImage.sha256,
+          width: profileImage.width,
+          height: profileImage.height,
+          createdAt: profileImage.createdAt,
+          updatedAt: profileImage.updatedAt,
+        }
+      : null,
     dateOfBirth: birthDate,
     dateOfBirthFormatted: birthDate ? `${formatDate(details.dateOfBirth)}${age === null ? "" : ` (${age} yrs)`}` : "",
     gender: details.gender || "",

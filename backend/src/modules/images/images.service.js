@@ -1,12 +1,14 @@
 const prisma = require("../../lib/prisma");
+const { randomUUID } = require("node:crypto");
+const { deleteObject, getObject, getSignedObjectUrl, getPublicObjectUrl, putObject } = require("../../lib/object-storage");
 const { validateAndProcessImage } = require("../../lib/image-storage.utils");
 
-function sanitizeImageRecord(image, options = {}) {
+function sanitizeImageRecord(image) {
   if (!image) return null;
-  const includeBase64 = options.includeBase64 !== false;
 
-  const dataUri = `data:${image.mimeType};base64,${image.base64Data}`;
-  const response = {
+  const publicUrl = image.storageKey ? getPublicObjectUrl(image.storageKey) : `/api/images/${image.id}/raw`;
+
+  return {
     id: image.id,
     originalFilename: image.originalFilename,
     mimeType: image.mimeType,
@@ -18,15 +20,23 @@ function sanitizeImageRecord(image, options = {}) {
     tenantId: image.tenantId,
     createdAt: image.createdAt,
     updatedAt: image.updatedAt,
-    url: `/api/images/${image.id}/raw`,
+    url: publicUrl,
+    rawUrl: `/api/images/${image.id}/raw`,
+    publicUrl,
   };
+}
 
-  if (includeBase64) {
-    response.base64Data = image.base64Data;
-    response.dataUri = dataUri;
+function createStorageKey(id, filename) {
+  return `uploads/${id}/${randomUUID()}-${filename}`;
+}
+
+async function removeObjectQuietly(key) {
+  if (!key) return;
+  try {
+    await deleteObject(key);
+  } catch (error) {
+    console.error("Could not remove image object from Neon Storage:", error.message);
   }
-
-  return response;
 }
 
 function resolveUserRole(user) {
@@ -175,7 +185,6 @@ function assertImageModification(image, user) {
 
 async function uploadImage({ user, payload }) {
   const {
-    image,
     buffer,
     originalFilename,
     mimeType,
@@ -187,7 +196,6 @@ async function uploadImage({ user, payload }) {
   } = payload;
 
   const processed = validateAndProcessImage({
-    image,
     buffer,
     originalFilename,
     mimeType,
@@ -209,30 +217,40 @@ async function uploadImage({ user, payload }) {
     throw error;
   }
 
+  const normalizedCategory = String(category || "general").toLowerCase();
+
   if (replaceExisting && entityType && entityId) {
     const existing = await prisma.storedImage.findFirst({
       where: {
-        entityType,
+        entityType: String(entityType).toUpperCase(),
         entityId: String(entityId),
-        category,
+        category: normalizedCategory,
         ...(effectiveTenantId ? { tenantId: effectiveTenantId } : {}),
       },
     });
 
     if (existing) {
       assertImageModification(existing, user);
-      const updated = await prisma.storedImage.update({
-        where: { id: existing.id },
-        data: {
-          originalFilename: processed.originalFilename,
-          mimeType: processed.mimeType,
-          base64Data: processed.base64Data,
-          fileSize: processed.fileSize,
-          checksum: processed.checksum,
-          updatedAt: new Date(),
-        },
-      });
-      return sanitizeImageRecord(updated);
+      const storageKey = createStorageKey(existing.id, processed.originalFilename);
+      await putObject(storageKey, processed.buffer, processed.mimeType);
+      try {
+        const updated = await prisma.storedImage.update({
+          where: { id: existing.id },
+          data: {
+            originalFilename: processed.originalFilename,
+            mimeType: processed.mimeType,
+            storageKey,
+            fileSize: processed.fileSize,
+            checksum: processed.checksum,
+            updatedAt: new Date(),
+          },
+        });
+        await removeObjectQuietly(existing.storageKey);
+        return sanitizeImageRecord(updated);
+      } catch (error) {
+        await removeObjectQuietly(storageKey);
+        throw error;
+      }
     }
   }
 
@@ -249,25 +267,35 @@ async function uploadImage({ user, payload }) {
     }
   }
 
-  const created = await prisma.storedImage.create({
-    data: {
-      originalFilename: processed.originalFilename,
-      mimeType: processed.mimeType,
-      base64Data: processed.base64Data,
-      fileSize: processed.fileSize,
-      category: String(category).toLowerCase(),
-      entityType: entityType ? String(entityType).toUpperCase() : null,
-      entityId: entityId ? String(entityId) : null,
-      uploadedUserId: user.id,
-      tenantId: effectiveTenantId,
-      checksum: processed.checksum,
-    },
-  });
+  const id = randomUUID();
+  const storageKey = createStorageKey(id, processed.originalFilename);
+  await putObject(storageKey, processed.buffer, processed.mimeType);
+  let created;
+  try {
+    created = await prisma.storedImage.create({
+      data: {
+        id,
+        originalFilename: processed.originalFilename,
+        mimeType: processed.mimeType,
+        storageKey,
+        fileSize: processed.fileSize,
+        category: String(category).toLowerCase(),
+        entityType: entityType ? String(entityType).toUpperCase() : null,
+        entityId: entityId ? String(entityId) : null,
+        uploadedUserId: user.id,
+        tenantId: effectiveTenantId,
+        checksum: processed.checksum,
+      },
+    });
+  } catch (error) {
+    await removeObjectQuietly(storageKey);
+    throw error;
+  }
 
   return sanitizeImageRecord(created);
 }
 
-async function getImageById(id, user, options = {}) {
+async function getImageById(id, user) {
   const image = await prisma.storedImage.findUnique({
     where: { id },
   });
@@ -279,7 +307,30 @@ async function getImageById(id, user, options = {}) {
   }
 
   assertImageAccess(image, user);
-  return sanitizeImageRecord(image, options);
+  return sanitizeImageRecord(image);
+}
+
+async function getImageUrl(id, user) {
+  const image = await prisma.storedImage.findUnique({ where: { id } });
+  if (!image) {
+    const error = new Error("Image not found.");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  assertImageAccess(image, user);
+  if (!image.storageKey) {
+    const error = new Error("Image file is missing from storage.");
+    error.statusCode = 404;
+    throw error;
+  }
+  const publicUrl = getPublicObjectUrl(image.storageKey);
+  const signedUrl = await getSignedObjectUrl(image.storageKey);
+  return {
+    url: publicUrl,
+    publicUrl,
+    signedUrl,
+  };
 }
 
 async function getRawImageById(id, user) {
@@ -304,7 +355,12 @@ async function getRawImageById(id, user) {
     assertImageAccess(image, null);
   }
 
-  const buffer = Buffer.from(image.base64Data, "base64");
+  const buffer = image.storageKey ? await getObject(image.storageKey) : null;
+  if (!buffer) {
+    const error = new Error("Image file is missing from storage.");
+    error.statusCode = 404;
+    throw error;
+  }
   return {
     buffer,
     mimeType: image.mimeType,
@@ -312,7 +368,7 @@ async function getRawImageById(id, user) {
   };
 }
 
-async function getImagesByEntity({ entityType, entityId, category, user, options = {} }) {
+async function getImagesByEntity({ entityType, entityId, category, user }) {
   if (!entityType || !entityId) {
     const error = new Error("Both entityType and entityId are required to query entity images.");
     error.statusCode = 400;
@@ -360,13 +416,13 @@ async function getImagesByEntity({ entityType, entityId, category, user, options
         return false;
       }
     })
-    .map((img) => sanitizeImageRecord(img, options));
+    .map((img) => sanitizeImageRecord(img));
 }
 
 async function listImages({ user, query = {}, options = {} }) {
   const role = resolveUserRole(user);
   const userTenantId = resolveUserTenantId(user);
-  const { category, entityType, tenantId, page = 1, limit = 20, includeBase64 = false } = query;
+  const { category, entityType, tenantId, page = 1, limit = 20 } = query;
 
   const take = Math.min(Math.max(parseInt(limit, 10) || 20, 1), 100);
   const skip = (Math.max(parseInt(page, 10) || 1, 1) - 1) * take;
@@ -405,7 +461,7 @@ async function listImages({ user, query = {}, options = {} }) {
     total,
     page: Math.max(parseInt(page, 10) || 1, 1),
     limit: take,
-    images: items.map((img) => sanitizeImageRecord(img, { includeBase64 })),
+    images: items.map((img) => sanitizeImageRecord(img)),
   };
 }
 
@@ -423,16 +479,18 @@ async function updateImage(id, { user, payload }) {
   assertImageModification(existing, user);
 
   const updateData = {};
-  if (payload.image || payload.buffer) {
+  let newStorageKey = null;
+  if (payload.buffer) {
     const processed = validateAndProcessImage({
-      image: payload.image,
       buffer: payload.buffer,
       originalFilename: payload.originalFilename || existing.originalFilename,
       mimeType: payload.mimeType || null,
     });
+    newStorageKey = createStorageKey(existing.id, processed.originalFilename);
+    await putObject(newStorageKey, processed.buffer, processed.mimeType);
     updateData.originalFilename = processed.originalFilename;
     updateData.mimeType = processed.mimeType;
-    updateData.base64Data = processed.base64Data;
+    updateData.storageKey = newStorageKey;
     updateData.fileSize = processed.fileSize;
     updateData.checksum = processed.checksum;
   } else if (payload.originalFilename) {
@@ -449,10 +507,18 @@ async function updateImage(id, { user, payload }) {
     updateData.entityId = payload.entityId ? String(payload.entityId) : null;
   }
 
-  const updated = await prisma.storedImage.update({
-    where: { id },
-    data: updateData,
-  });
+  let updated;
+  try {
+    updated = await prisma.storedImage.update({
+      where: { id },
+      data: updateData,
+    });
+  } catch (error) {
+    await removeObjectQuietly(newStorageKey);
+    throw error;
+  }
+
+  if (newStorageKey) await removeObjectQuietly(existing.storageKey);
 
   return sanitizeImageRecord(updated);
 }
@@ -473,6 +539,7 @@ async function deleteImage(id, user) {
   await prisma.storedImage.delete({
     where: { id },
   });
+  await removeObjectQuietly(existing.storageKey);
 
   return {
     success: true,
@@ -485,6 +552,7 @@ module.exports = {
   sanitizeImageRecord,
   uploadImage,
   getImageById,
+  getImageUrl,
   getRawImageById,
   getImagesByEntity,
   listImages,

@@ -426,6 +426,7 @@ model StaffProfile {
   timeOff       StaffTimeOff[]
   breaks        StaffBreak[]
   details       StaffProfileDetails?
+  profileImage  ProfileImage?
 
   @@unique([businessId, userId])
   @@map("staff_profiles")
@@ -770,7 +771,7 @@ model StoredImage {
   id               String   @id @default(uuid()) @db.Uuid
   originalFilename String   @map("original_filename") @db.VarChar(255)
   mimeType         String   @map("mime_type") @db.VarChar(100)
-  base64Data       String   @map("base64_data") @db.Text
+  storageKey       String?  @map("storage_key") @db.Text
   fileSize         Int      @map("file_size")
   category         String   @default("general") @map("image_category") @db.VarChar(50)
   entityType       String?  @map("associated_entity_type") @db.VarChar(50)
@@ -787,4 +788,22 @@ model StoredImage {
   @@index([category])
   @@index([checksum])
   @@map("stored_images")
+}
+
+model ProfileImage {
+  id         String   @id @default(uuid()) @db.Uuid
+  profileId  String   @unique @map("profile_id") @db.Uuid
+  objectKey  String   @unique @map("object_key") @db.Text
+  mimeType   String   @map("mime_type") @db.VarChar(100)
+  sizeBytes  Int      @map("size_bytes")
+  sha256     String   @db.VarChar(64)
+  width      Int?
+  height     Int?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  profile StaffProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([sha256])
+  @@map("profile_images")
 }

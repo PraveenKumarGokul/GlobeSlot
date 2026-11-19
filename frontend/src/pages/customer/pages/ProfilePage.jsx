@@ -2196,7 +2196,6 @@ export default function ProfilePage() {
                   <StoredImage
                     imageRef={user.avatarUrl || user.avatar || user.photoURL}
                     alt={`${name || 'Customer'} profile photo`}
-                    preferBase64
                     className="h-full w-full object-cover"
                     fallback={<span>{initials(user)}</span>}
                   />

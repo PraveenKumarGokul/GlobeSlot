@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { Upload, X, Loader2, AlertCircle, CheckCircle } from 'lucide-react'
 import imageService from '../../services/imageService.js'
+import StoredImage from './StoredImage.jsx'
 
 export default function ImageUploadWidget({
   currentImage = '',
@@ -11,9 +12,9 @@ export default function ImageUploadWidget({
   entityId = null,
   tenantId = null,
   replaceExisting = false,
-  maxSizeBytes = 5 * 1024 * 1024,
+  maxSizeBytes = 2 * 1024 * 1024,
   label = 'Upload Image',
-  description = 'Supports JPEG, PNG, WebP, SVG (up to 5MB)',
+  description = 'Supports JPEG, PNG, WebP, SVG (up to 2 MB)',
   className = '',
   previewClassName = 'w-24 h-24 rounded-2xl object-cover',
   disabled = false,
@@ -40,7 +41,7 @@ export default function ImageUploadWidget({
     }
 
     if (file.size > maxSizeBytes) {
-      setErrorMessage(`The file is too large. Maximum size is ${Math.round(maxSizeBytes / (1024 * 1024))}MB.`)
+      setErrorMessage(`The file is too large. Maximum size is ${Math.round(maxSizeBytes / (1024 * 1024))} MB.`)
       if (fileInputRef.current) fileInputRef.current.value = ''
       return
     }
@@ -103,7 +104,7 @@ export default function ImageUploadWidget({
       <div className="flex items-center gap-4">
         {preview ? (
           <div className="relative group shrink-0">
-            <img src={preview} alt="Preview" className={`border border-slate-200 shadow-xs ${previewClassName}`} />
+            <StoredImage imageRef={preview} alt="Preview" className={`border border-slate-200 shadow-xs ${previewClassName}`} />
             {!disabled && !uploading && (
               <button
                 type="button"

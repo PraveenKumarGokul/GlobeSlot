@@ -62,7 +62,7 @@ export default function AdminProfilePage() {
   const { user, setUser, refreshUser } = useAuth();
   const [localDetails, setLocalDetails] = useState(readLocalDetails);
   const [serverProfile, setServerProfile] = useState(null);
-  const [uploadedAvatarDataUri, setUploadedAvatarDataUri] = useState("");
+  const [uploadedAvatarUrl, setUploadedAvatarUrl] = useState("");
   const [copiedId, setCopiedId] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -255,23 +255,17 @@ export default function AdminProfilePage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setErrorMessage("Please select a valid image file (PNG, JPG, or WEBP).");
+    if (!["image/jpeg", "image/png", "image/webp", "image/svg+xml"].includes(file.type)) {
+      setErrorMessage("Please select a JPEG, PNG, WebP, or SVG image.");
       setTimeout(() => setErrorMessage(null), 4000);
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMessage("Photo exceeds the 5MB size limit.");
+    if (file.size > 2 * 1024 * 1024) {
+      setErrorMessage("Photo must be 2 MB or smaller.");
       setTimeout(() => setErrorMessage(null), 4000);
       return;
     }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setUploadedAvatarDataUri(reader.result);
-    };
-    reader.readAsDataURL(file);
 
     setIsUploadingPhoto(true);
     setErrorMessage(null);
@@ -288,6 +282,7 @@ export default function AdminProfilePage() {
         throw new Error("Unable to obtain secure photo URL from server.");
       }
 
+      setUploadedAvatarUrl(photoURL);
       setEditForm((prev) => ({ ...prev, avatar: photoURL }));
       setLocalDetails((prev) => {
         const next = { ...prev, avatar: photoURL };
@@ -385,7 +380,7 @@ export default function AdminProfilePage() {
   const displayLocation =
     serverProfile?.location || editForm.location || localDetails.location || "Austin, TX (UTC-6)";
   const avatarUrl =
-    uploadedAvatarDataUri ||
+    uploadedAvatarUrl ||
     serverProfile?.avatar ||
     serverProfile?.photoURL ||
     user?.avatar ||
@@ -478,7 +473,7 @@ export default function AdminProfilePage() {
             <div className="w-24 h-24 rounded-2xl overflow-hidden bg-linear-to-tr from-blue-600 to-indigo-600 dark:from-(--primary-violet) dark:to-(--secondary-violet) flex items-center justify-center text-white font-bold text-2xl shadow-md border-2 border-white dark:border-border-std">
               {avatarUrl ? (
                 <StoredImage
-                  src={avatarUrl}
+                  imageRef={avatarUrl}
                   alt={displayName}
                   className="w-full h-full object-cover"
                   fallback={

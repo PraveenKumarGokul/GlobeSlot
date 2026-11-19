@@ -1,5 +1,7 @@
 const bcrypt = require("bcryptjs");
+const { randomUUID } = require("node:crypto");
 const prisma = require("../../lib/prisma");
+const { deleteObject, putObject } = require("../../lib/object-storage");
 const { getFirebaseAuth } = require("../../config/firebase");
 const { validateAndProcessImage } = require("../../lib/image-storage.utils");
 
@@ -84,13 +86,13 @@ async function fetchGoogleProfileImage(photoUrl) {
     const mimeType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) return null;
     const contentLength = Number(response.headers.get("content-length") || 0);
-    if (!response.body || contentLength > 5 * 1024 * 1024) return null;
+    if (!response.body || contentLength > 2 * 1024 * 1024) return null;
     const chunks = [];
     let totalBytes = 0;
     for await (const chunk of response.body) {
       const bytes = Buffer.from(chunk);
       totalBytes += bytes.length;
-      if (totalBytes > 5 * 1024 * 1024) return null;
+      if (totalBytes > 2 * 1024 * 1024) return null;
       chunks.push(bytes);
     }
     const buffer = Buffer.concat(chunks, totalBytes);
@@ -111,33 +113,46 @@ async function persistGoogleProfileImage(user, photoUrl) {
     const existing = await prisma.storedImage.findFirst({
       where: { entityType: "USER", entityId: user.id, category: "avatar" },
     });
-    const stored = !existing
-      ? await prisma.storedImage.create({
-          data: {
-            originalFilename: processed.originalFilename,
-            mimeType: processed.mimeType,
-            base64Data: processed.base64Data,
-            fileSize: processed.fileSize,
-            category: "avatar",
-            entityType: "USER",
-            entityId: user.id,
-            uploadedUserId: user.id,
-            checksum: processed.checksum,
-          },
-        })
-      : existing.checksum === processed.checksum
-        ? existing
-        : await prisma.storedImage.update({
-          where: { id: existing.id },
-          data: {
-            originalFilename: processed.originalFilename,
-            mimeType: processed.mimeType,
-            base64Data: processed.base64Data,
-            fileSize: processed.fileSize,
-            checksum: processed.checksum,
-            updatedAt: new Date(),
-          },
-        });
+    if (existing?.checksum === processed.checksum && existing.storageKey) {
+      return { ...user, avatarUrl: `/api/images/${existing.id}/raw` };
+    }
+
+    const imageId = existing?.id || randomUUID();
+    const storageKey = `uploads/${imageId}/${randomUUID()}-${processed.originalFilename}`;
+    await putObject(storageKey, processed.buffer, processed.mimeType);
+    let stored;
+    try {
+      stored = existing
+        ? await prisma.storedImage.update({
+            where: { id: existing.id },
+            data: {
+              originalFilename: processed.originalFilename,
+              mimeType: processed.mimeType,
+              storageKey,
+              fileSize: processed.fileSize,
+              checksum: processed.checksum,
+              updatedAt: new Date(),
+            },
+          })
+        : await prisma.storedImage.create({
+            data: {
+              id: imageId,
+              originalFilename: processed.originalFilename,
+              mimeType: processed.mimeType,
+              storageKey,
+              fileSize: processed.fileSize,
+              category: "avatar",
+              entityType: "USER",
+              entityId: user.id,
+              uploadedUserId: user.id,
+              checksum: processed.checksum,
+            },
+          });
+    } catch (error) {
+      await deleteObject(storageKey).catch(() => {});
+      throw error;
+    }
+    if (existing?.storageKey) await deleteObject(existing.storageKey).catch(() => {});
     return { ...user, avatarUrl: `/api/images/${stored.id}/raw` };
   } catch {
     return user;

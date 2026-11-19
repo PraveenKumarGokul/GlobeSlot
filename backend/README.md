@@ -20,6 +20,17 @@ An Express backend with Prisma, Neon PostgreSQL, legacy email/password authentic
 
 The API runs on port `3000` by default.
 
+### Neon Object Storage for images
+
+Image bytes are uploaded directly as multipart files to a private Neon Object Storage bucket. PostgreSQL stores image metadata and object keys; new uploads are limited to 2 MB.
+
+1. Create the `assets` bucket on the Neon branch used by the backend (`neon buckets create assets`), or set `NEON_STORAGE_BUCKET` to the name of an existing bucket.
+2. Configure `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION` from that branch's Neon Object Storage credentials in `.env`.
+3. Apply the schema change with `npx prisma migrate deploy` (or `npm run prisma:push` for a local development database).
+4. Run `npx prisma migrate deploy`. Apply pending migrations with prisma migrate deploy. Image payloads are stored directly in object storage.
+
+The API continues to serve images through its authenticated `/api/images/:id/raw` endpoint, so bucket credentials stay on the server and existing image references remain valid.
+
 ### Create the first tenant workspace
 
 The initial tenant administrator must be linked to an existing Firebase account by email. Set these values in `.env` before running the setup command:

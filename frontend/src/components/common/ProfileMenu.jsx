@@ -32,8 +32,7 @@ export default function ProfileMenu({ user, onLogout, profilePath = '/customer/p
             <StoredImage
               imageRef={avatarRef}
               alt={displayName}
-              preferBase64
-              className="w-full h-full object-cover"
+                    className="w-full h-full object-cover"
               fallback={<span>{initials || <User className="w-4 h-4" />}</span>}
             />
           ) : (

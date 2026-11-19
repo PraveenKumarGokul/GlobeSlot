@@ -64,7 +64,7 @@ export default function ProfilePage() {
   const { user, setUser, refreshUser } = useAuth();
   const [localDetails, setLocalDetails] = useState(readLocalDetails);
   const [serverProfile, setServerProfile] = useState(null);
-  const [uploadedAvatarDataUri, setUploadedAvatarDataUri] = useState("");
+  const [uploadedAvatarUrl, setUploadedAvatarUrl] = useState("");
   const [copiedId, setCopiedId] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -257,8 +257,8 @@ export default function ProfilePage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setErrorMessage("Please select a valid image file (PNG, JPG, WEBP).");
+    if (!["image/jpeg", "image/png", "image/webp", "image/svg+xml"].includes(file.type)) {
+      setErrorMessage("Please select a JPEG, PNG, WebP, or SVG image.");
       setTimeout(() => setErrorMessage(null), 4000);
       return;
     }
@@ -292,15 +292,6 @@ export default function ProfilePage() {
       }
 
       const avatarRef = uploadRes?.url || (uploadRes?.id ? `/api/images/${uploadRes.id}/raw` : "");
-      imageService.clearCache(uploadRes.id);
-      const storedImage = await imageService.getImageById(uploadRes.id, {
-        includeBase64: true,
-        forceRefresh: true,
-      });
-      if (!storedImage?.dataUri) {
-        throw new Error("The uploaded profile photo could not be loaded from storage.");
-      }
-
       const res = await authService.updateProfile({
         fullName: editForm.fullName,
         phone: editForm.phone,
@@ -315,7 +306,7 @@ export default function ProfilePage() {
       } else {
         setEditForm((prev) => ({ ...prev, avatar: avatarRef }));
       }
-      setUploadedAvatarDataUri(storedImage.dataUri);
+      setUploadedAvatarUrl(avatarRef);
       if (user) {
         const updatedUser = {
           ...user,
@@ -413,7 +404,7 @@ export default function ProfilePage() {
     user?.superAdmin?.id ||
     "ID unavailable";
   const displayAvatar =
-    uploadedAvatarDataUri || editForm.avatar || serverProfile?.avatar || serverProfile?.photoURL || "";
+    uploadedAvatarUrl || editForm.avatar || serverProfile?.avatar || serverProfile?.photoURL || "";
   const initials = initialsFor(displayName);
 
   return (
@@ -471,8 +462,7 @@ export default function ProfilePage() {
                 <StoredImage
                   imageRef={displayAvatar}
                   alt={displayName}
-                  preferBase64
-                  className="w-20 h-20 rounded-2xl object-cover shadow-md shadow-brand-500/20 ring-4 ring-white"
+                    className="w-20 h-20 rounded-2xl object-cover shadow-md shadow-brand-500/20 ring-4 ring-white"
                   fallback={
                     <div className="w-20 h-20 rounded-2xl bg-linear-to-tr from-brand-600 via-brand-500 to-brand-700 flex items-center justify-center text-white text-2xl font-extrabold tracking-tight shadow-md shadow-brand-500/20 ring-4 ring-white">
                       {initials}

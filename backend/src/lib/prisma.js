@@ -7,11 +7,15 @@ const globalForPrisma = globalThis;
 
 let pool = globalForPrisma.pgPool;
 if (!pool) {
+  const isNeonServerless = databaseUrl.includes("neon.tech") || databaseUrl.includes("-pooler.");
   pool = new Pool({
     connectionString: databaseUrl,
-    max: 20,
+    max: isNeonServerless ? 10 : 20,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
+    ssl: isNeonServerless || databaseUrl.includes("sslmode=require") || databaseUrl.includes("sslmode=verify-full")
+      ? { rejectUnauthorized: false }
+      : undefined,
   });
   pool.on("error", (err) => {
     console.error("Unexpected error on idle database client:", err.message);

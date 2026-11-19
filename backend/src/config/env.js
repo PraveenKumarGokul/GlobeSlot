@@ -57,9 +57,33 @@ function getFirebaseConfig() {
   };
 }
 
+const storageConfig = {
+  endpoint: process.env.AWS_ENDPOINT_URL_S3,
+  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  region: process.env.AWS_REGION || "ap-southeast-1",
+  bucket: process.env.NEON_STORAGE_BUCKET || process.env.AWS_S3_BUCKET || "stored-images",
+};
+
+function getStorageConfig() {
+  const { endpoint, accessKeyId, secretAccessKey, region, bucket } = storageConfig;
+
+  if (!endpoint || !accessKeyId || !secretAccessKey || !region) {
+    const error = new Error(
+      "S3-compatible Object Storage is not configured. Set AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and AWS_REGION.",
+    );
+    error.statusCode = 503;
+    throw error;
+  }
+
+  return { endpoint, accessKeyId, secretAccessKey, region, bucket };
+}
+
 module.exports = {
   databaseUrl,
   port,
   getFirebaseConfig,
   firebaseClientConfig,
+  storageConfig,
+  getStorageConfig,
 };

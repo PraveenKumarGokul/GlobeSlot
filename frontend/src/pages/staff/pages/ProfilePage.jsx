@@ -155,12 +155,12 @@ export default function ProfilePage() {
   const handleImageChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
+    if (!["image/jpeg", "image/png", "image/webp", "image/svg+xml"].includes(file.type)) {
       setFeedback({ type: "error", message: "Please select a valid image file (PNG, JPG, WebP, SVG)." });
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setFeedback({ type: "error", message: "Profile images must be smaller than 5 MB." });
+    if (file.size > 2 * 1024 * 1024) {
+      setFeedback({ type: "error", message: "Profile images must be 2 MB or smaller." });
       return;
     }
     try {
@@ -173,12 +173,6 @@ export default function ProfilePage() {
         replaceExisting: true,
       });
       if (!uploadRes?.id) throw new Error("The image service did not return a stored image ID.");
-
-      const imageRecord = await imageService.getImageById(uploadRes.id, {
-        includeBase64: true,
-        forceRefresh: true,
-      });
-      if (!imageRecord?.dataUri) throw new Error("The uploaded photo could not be loaded from image storage.");
 
       const avatarRef = uploadRes.url || `/api/images/${uploadRes.id}/raw`;
       const profileRes = await api.put("/staff/profile", { avatarUrl: avatarRef });
@@ -440,7 +434,6 @@ export default function ProfilePage() {
                   <StoredImage
                     imageRef={isEditing ? editFormData.avatarUrl : profile.avatarUrl}
                     alt={profile.fullName}
-                    preferBase64
                     className="w-full h-full object-cover"
                     fallback={<span>{avatarInitials || "?"}</span>}
                   />

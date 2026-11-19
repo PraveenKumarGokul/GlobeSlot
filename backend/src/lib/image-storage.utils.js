@@ -1,10 +1,18 @@
 const crypto = require("crypto");
+const sizeOf = require("image-size");
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
   "image/svg+xml",
+]);
+
+// Strict formats for profile images: only JPEG, PNG, and WebP
+const ALLOWED_PROFILE_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
 ]);
 
 const MAGIC_SIGNATURES = [
@@ -45,59 +53,17 @@ const DISALLOWED_SVG_PATTERNS = [
   /onfocus\s*=/i,
   /onblur\s*=/i,
   /<iframe[\s>]/i,
-  /<embed[\s>]/i,
-  /<object[\s>]/i,
   /xlink:href\s*=\s*["']\s*javascript:/i,
   /href\s*=\s*["']\s*javascript:/i,
   /<!ENTITY/i,
   /SYSTEM\s+["']/i,
 ];
 
-const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
-
-function parseBase64Payload(input) {
-  if (typeof input !== "string" || !input.trim()) {
-    const error = new Error("Image content must be a non-empty Base64 string.");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const trimmed = input.trim();
-  const dataUriMatch = trimmed.match(/^data:([^;]+);base64,(.+)$/s);
-
-  let declaredMime = null;
-  let rawBase64 = trimmed;
-
-  if (dataUriMatch) {
-    declaredMime = dataUriMatch[1].toLowerCase().trim();
-    rawBase64 = dataUriMatch[2].replace(/\s+/g, "");
-  } else {
-    rawBase64 = trimmed.replace(/\s+/g, "");
-  }
-
-  const base64Regex = /^[A-Za-z0-9+/=]+$/;
-  if (!base64Regex.test(rawBase64) || rawBase64.length % 4 !== 0) {
-    const error = new Error("Invalid Base64 image encoding.");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const buffer = Buffer.from(rawBase64, "base64");
-  if (!buffer || buffer.length === 0) {
-    const error = new Error("Decoded image content is empty.");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  return {
-    declaredMime,
-    rawBase64,
-    buffer,
-    size: buffer.length,
-  };
-}
+const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
 
 function detectMimeType(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) return null;
+
   for (const sig of MAGIC_SIGNATURES) {
     if (sig.check(buffer)) {
       return sig.mime;
@@ -144,26 +110,94 @@ function sanitizeFilename(name, fallbackExt = "png") {
   return clean || `image_${Date.now()}.${fallbackExt}`;
 }
 
-function validateAndProcessImage({ image, buffer, originalFilename, mimeType, maxSizeBytes = MAX_IMAGE_SIZE_BYTES }) {
-  let parsed;
-  if (Buffer.isBuffer(buffer)) {
-    parsed = {
-      declaredMime: mimeType || null,
-      rawBase64: buffer.toString("base64"),
-      buffer,
-      size: buffer.length,
+/**
+ * Extracts dimensions (width, height) using image-size safely.
+ */
+function getImageDimensions(buffer) {
+  try {
+    const dimensions = sizeOf.imageSize(buffer);
+    return {
+      width: dimensions.width || null,
+      height: dimensions.height || null,
     };
-  } else {
-    parsed = parseBase64Payload(image);
+  } catch {
+    return { width: null, height: null };
   }
+}
 
-  if (parsed.size > maxSizeBytes) {
-    const error = new Error(`Image size exceeds the maximum allowed limit of ${Math.round(maxSizeBytes / (1024 * 1024))} MB.`);
+/**
+ * Validates and processes a profile image buffer according to strict constraints:
+ * - Accepts only JPEG, PNG, and WebP.
+ * - Enforces max size limit (default 2 MB).
+ * - Verifies magic bytes rather than trusting the client-supplied content type.
+ * - Extracts width, height, sha256 checksum, and file size.
+ */
+function validateProfileImage({ buffer, originalFilename, maxSizeBytes = MAX_IMAGE_SIZE_BYTES }) {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    const error = new Error("Image file content is required.");
     error.statusCode = 400;
     throw error;
   }
 
-  const detected = detectMimeType(parsed.buffer);
+  if (buffer.length > maxSizeBytes) {
+    const error = new Error(
+      `Image size exceeds the maximum allowed limit of ${Math.round(maxSizeBytes / (1024 * 1024))} MB.`,
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // Magic byte verification - ignore any user-supplied MIME type
+  const detectedMime = detectMimeType(buffer);
+
+  if (!detectedMime) {
+    const error = new Error("Invalid or corrupted image data. The file content does not match any supported image format.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (!ALLOWED_PROFILE_IMAGE_MIME_TYPES.has(detectedMime)) {
+    const error = new Error("Unsupported image format. Profile images only accept JPEG, PNG, and WebP.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const dimensions = getImageDimensions(buffer);
+  const extMap = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+  };
+  const filename = sanitizeFilename(originalFilename, extMap[detectedMime] || "png");
+  const checksum = computeChecksum(buffer);
+
+  return {
+    buffer,
+    mimeType: detectedMime,
+    fileSize: buffer.length,
+    originalFilename: filename,
+    checksum,
+    width: dimensions.width,
+    height: dimensions.height,
+  };
+}
+
+function validateAndProcessImage({ buffer, originalFilename, mimeType, maxSizeBytes = MAX_IMAGE_SIZE_BYTES }) {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    const error = new Error("Image file content is required.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (buffer.length > maxSizeBytes) {
+    const error = new Error(
+      `Image size exceeds the maximum allowed limit of ${Math.round(maxSizeBytes / (1024 * 1024))} MB.`,
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const detected = detectMimeType(buffer);
 
   if (!detected) {
     const error = new Error("Invalid or corrupted image data. The file content does not match any supported image format.");
@@ -177,17 +211,11 @@ function validateAndProcessImage({ image, buffer, originalFilename, mimeType, ma
     throw error;
   }
 
-  const declared = parsed.declaredMime || mimeType;
-  if (declared && declared !== detected && !(detected === "image/jpeg" && (declared === "image/jpg" || declared === "image/pjpeg"))) {
-    const error = new Error("Image MIME type does not match actual binary file content.");
-    error.statusCode = 400;
-    throw error;
-  }
-
   if (detected === "image/svg+xml") {
-    sanitizeSvg(parsed.buffer);
+    sanitizeSvg(buffer);
   }
 
+  const dimensions = getImageDimensions(buffer);
   const extMap = {
     "image/jpeg": "jpg",
     "image/png": "png",
@@ -195,27 +223,28 @@ function validateAndProcessImage({ image, buffer, originalFilename, mimeType, ma
     "image/svg+xml": "svg",
   };
   const filename = sanitizeFilename(originalFilename, extMap[detected] || "png");
-  const checksum = computeChecksum(parsed.buffer);
-  const dataUri = `data:${detected};base64,${parsed.rawBase64}`;
+  const checksum = computeChecksum(buffer);
 
   return {
-    buffer: parsed.buffer,
-    base64Data: parsed.rawBase64,
-    dataUri,
+    buffer,
     mimeType: detected,
-    fileSize: parsed.size,
+    fileSize: buffer.length,
     originalFilename: filename,
     checksum,
+    width: dimensions.width,
+    height: dimensions.height,
   };
 }
 
 module.exports = {
   ALLOWED_MIME_TYPES,
+  ALLOWED_PROFILE_IMAGE_MIME_TYPES,
   MAX_IMAGE_SIZE_BYTES,
-  parseBase64Payload,
   detectMimeType,
   sanitizeSvg,
   computeChecksum,
   sanitizeFilename,
+  getImageDimensions,
+  validateProfileImage,
   validateAndProcessImage,
 };

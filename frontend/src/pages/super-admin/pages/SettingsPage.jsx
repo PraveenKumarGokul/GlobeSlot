@@ -804,7 +804,7 @@ export default function SettingsPage() {
                   key={settings.branding.logoUrl || "platform-logo-empty"}
                   currentImage={settings.branding.logoUrl}
                   label=""
-                  description="Upload a PNG, JPG, WebP, or SVG logo (up to 5MB)."
+                  description="Upload a PNG, JPG, WebP, or SVG logo (up to 2 MB)."
                   category="platform-logo"
                   entityType="PLATFORM"
                   entityId="global"
@@ -837,7 +837,7 @@ export default function SettingsPage() {
                   key={settings.branding.faviconUrl || "platform-favicon-empty"}
                   currentImage={settings.branding.faviconUrl}
                   label=""
-                  description="Upload a PNG, WebP, or SVG favicon (up to 5MB)."
+                  description="Upload a PNG, WebP, or SVG favicon (up to 2 MB)."
                   category="platform-favicon"
                   entityType="PLATFORM"
                   entityId="global"

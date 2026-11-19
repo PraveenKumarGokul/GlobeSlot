@@ -132,7 +132,7 @@ export default function SettingsPage() {
             <div className="rounded-2xl border border-slate-100 bg-slate-50/50 p-4">
               <ImageUploadWidget
                 label="Workspace Logo"
-                description="Upload your organization's logo (PNG, JPG, SVG, WebP up to 5MB)"
+                description="Upload your organization's logo (PNG, JPG, SVG, WebP up to 2 MB)"
                 currentImage={settings.logoUrl || settings.companyLogoUrl || ""}
                 category="branding"
                 entityType="TENANT"
