@@ -7,14 +7,15 @@ import {
   Check,
   Home,
   Briefcase,
-  Phone,
-  Edit3,
-  Trash2,
-  X,
   AlertTriangle
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import authService, { addressService } from '../../../services/authService.js'
+import CustomerModal from '../components/CustomerModal.jsx'
+import CustomerAlertBanner from '../components/CustomerAlertBanner.jsx'
+import CustomerEmptyState from '../components/CustomerEmptyState.jsx'
+import CustomerLoadingState from '../components/CustomerLoadingState.jsx'
+import AddressCard from '../components/AddressCard.jsx'
 
 function readSavedUser() {
   try {
@@ -302,16 +303,11 @@ export default function AddressesPage() {
       </div>
 
       {notice && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-medium text-blue-900 flex items-center justify-between">
-          <span>{notice}</span>
-          <button
-            type="button"
-            onClick={() => setNotice('')}
-            className="text-blue-700 hover:text-blue-900 ml-2"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <CustomerAlertBanner
+          type="info"
+          message={notice}
+          onDismiss={() => setNotice('')}
+        />
       )}
 
       <section className="space-y-6">
@@ -418,190 +414,63 @@ export default function AddressesPage() {
           </div>
 
           {isAddressLoading ? (
-            <div className="py-12 px-4 text-center rounded-xl border border-slate-100 bg-slate-50/50 flex flex-col items-center justify-center">
-              <RotateCw className="h-6 w-6 text-blue-600 animate-spin mb-2" />
-              <p className="text-xs font-semibold text-slate-700">Loading your saved addresses…</p>
-            </div>
+            <CustomerLoadingState
+              title="Loading your saved addresses…"
+              subtitle="Fetching your clinical and service locations."
+            />
           ) : filteredAddresses.length === 0 ? (
-            <div className="py-12 px-4 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 mb-3">
-                <MapPin className="h-6 w-6" />
-              </div>
-              <h4 className="text-sm font-bold text-slate-900">
-                {addresses.length === 0 ? "No saved addresses yet" : "No matching addresses"}
-              </h4>
-              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                {addresses.length === 0
+            <CustomerEmptyState
+              icon={MapPin}
+              title={addresses.length === 0 ? "No saved addresses yet" : "No matching addresses"}
+              description={
+                addresses.length === 0
                   ? "Add your primary home, work, or clinical care location to book doorstep services and appointments effortlessly."
-                  : "No addresses match your search criteria. Try modifying your search or resetting filters."}
-              </p>
-              <div className="mt-4 flex items-center justify-center gap-2">
-                {addresses.length === 0 ? (
-                  <button
-                    type="button"
-                    onClick={handleOpenNewAddressModal}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-xs cursor-pointer transition"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Add First Address</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
+                  : "No addresses match your search criteria. Try modifying your search or resetting filters."
+              }
+              actionLabel={addresses.length === 0 ? "Add First Address" : "Reset Filters"}
+              onAction={
+                addresses.length === 0
+                  ? handleOpenNewAddressModal
+                  : () => {
                       setAddressSearch('')
                       setAddressTypeFilter('All')
-                    }}
-                    className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-xs cursor-pointer transition"
-                  >
-                    Reset Filters
-                  </button>
-                )}
-              </div>
-            </div>
+                    }
+              }
+            />
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 pt-2">
-              {filteredAddresses.map((addr) => {
-                const type = addr.addressType || addr.label || 'Home'
-                const isDef = Boolean(addr.isDefault)
-                return (
-                  <div
-                    key={addr.id}
-                    className={`p-5 rounded-2xl border bg-white shadow-xs flex flex-col justify-between transition space-y-4 hover:shadow-sm ${
-                      isDef ? 'border-blue-300 ring-2 ring-blue-500/10' : 'border-slate-200/90 hover:border-blue-200'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                            type === 'Work'
-                              ? 'bg-indigo-50 text-indigo-600'
-                              : type === 'Other'
-                              ? 'bg-amber-50 text-amber-600'
-                              : 'bg-blue-50 text-blue-600'
-                          }`}
-                        >
-                          {type === 'Work' ? (
-                            <Briefcase className="w-5 h-5" />
-                          ) : type === 'Other' ? (
-                            <MapPin className="w-5 h-5" />
-                          ) : (
-                            <Home className="w-5 h-5" />
-                          )}
-                        </span>
-                        <div>
-                          <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600">
-                            {type}
-                          </span>
-                          <h4 className="font-bold text-slate-900 text-sm mt-0.5 leading-tight">
-                            {addr.recipientName || displayName(user)}
-                          </h4>
-                        </div>
-                      </div>
-
-                      {isDef ? (
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700 flex items-center gap-1 shrink-0">
-                          <Check className="w-3 h-3" /> Default
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleSetDefaultAddress(addr.id)}
-                          className="text-xs font-semibold text-blue-600 hover:text-blue-800 transition cursor-pointer"
-                        >
-                          Set Default
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="space-y-1.5 text-xs text-slate-600">
-                      <div className="flex items-center gap-1.5 text-slate-500">
-                        <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="font-medium text-slate-700">{addr.phone || 'Phone not provided'}</span>
-                      </div>
-                      <p className="text-slate-800 font-medium leading-relaxed pt-1">
-                        {addr.addressLine || addr.street}
-                      </p>
-                      {(addr.landmark || addr.area) && (
-                        <p className="text-slate-500 text-[11px]">
-                          Landmark: <span className="text-slate-600">{addr.landmark || addr.area}</span>
-                        </p>
-                      )}
-                      <p className="text-slate-500 text-[11px]">
-                        {addr.city}, {addr.state} - <span className="font-mono font-semibold text-slate-700">{addr.postalCode}</span>
-                      </p>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <div>
-                        {isDef ? (
-                          <span className="text-[11px] font-medium text-emerald-600 flex items-center gap-1">
-                            <Check className="w-3 h-3" /> Primary Address
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleSetDefaultAddress(addr.id)}
-                            className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 transition cursor-pointer"
-                          >
-                            Make Default
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => handleEditAddressClick(addr)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-blue-600 transition cursor-pointer"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setAddressToDelete(addr)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 transition cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Delete</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
+              {filteredAddresses.map((addr) => (
+                <AddressCard
+                  key={addr.id}
+                  addr={addr}
+                  userName={displayName(user)}
+                  onSetDefault={handleSetDefaultAddress}
+                  onEdit={handleEditAddressClick}
+                  onDelete={setAddressToDelete}
+                />
+              ))}
             </div>
           )}
         </div>
       </section>
 
       {isAddressModalOpen && (
-        <div className="modal-backdrop-active customer-addresses-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <form onSubmit={handleSaveAddress} className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="font-bold text-slate-900 text-base">{editingAddressId ? 'Edit Address' : 'Add New Address'}</h3>
-                <p className="text-xs text-slate-500">Delivery and clinical service location</p>
-              </div>
-              <button
-                type="button"
-                disabled={isSubmittingAddress}
-                onClick={() => setIsAddressModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 disabled:opacity-50 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+        <CustomerModal
+          isOpen={isAddressModalOpen}
+          onClose={() => !isSubmittingAddress && setIsAddressModalOpen(false)}
+          title={editingAddressId ? 'Edit Address' : 'Add New Address'}
+          subtitle="Delivery and clinical service location"
+          maxWidth="max-w-lg"
+        >
+          <form onSubmit={handleSaveAddress}>
             {addressFormError && (
-              <div className="mt-3.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 flex items-center gap-2">
+              <div className="mb-3.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
                 <span>{addressFormError}</span>
               </div>
             )}
 
-            <div className="mt-4 space-y-3.5">
+            <div className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">Address Type</label>
                 <div className="grid grid-cols-3 gap-2">
@@ -766,40 +635,20 @@ export default function AddressesPage() {
               </button>
             </div>
           </form>
-        </div>
+        </CustomerModal>
       )}
 
       {addressToDelete && (
-        <div className="modal-backdrop-active customer-addresses-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
-            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-base">Delete Saved Address</h3>
-                <p className="text-xs text-slate-500">This action cannot be undone.</p>
-              </div>
-            </div>
-            <div className="py-4 space-y-2.5">
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Are you sure you want to permanently delete this address for <span className="font-semibold text-slate-800">{addressToDelete.recipientName}</span>?
-              </p>
-              <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 text-xs text-slate-600 space-y-1">
-                <p className="font-bold text-slate-800">{addressToDelete.addressType || addressToDelete.label}</p>
-                <p>{addressToDelete.addressLine || addressToDelete.street}</p>
-                {(addressToDelete.landmark || addressToDelete.area) && (
-                  <p className="text-slate-500">Landmark: {addressToDelete.landmark || addressToDelete.area}</p>
-                )}
-                <p className="text-slate-500 font-medium">{addressToDelete.city}, {addressToDelete.state} - {addressToDelete.postalCode}</p>
-              </div>
-              {addressToDelete.isDefault && addresses.length > 1 && (
-                <p className="text-xs font-medium text-amber-600 bg-amber-50 p-2.5 rounded-xl border border-amber-200/60">
-                  Note: This is currently your default address. Another saved address will automatically be selected as your new default.
-                </p>
-              )}
-            </div>
-            <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+        <CustomerModal
+          isOpen={Boolean(addressToDelete)}
+          onClose={() => !isDeletingAddress && setAddressToDelete(null)}
+          title="Delete Saved Address"
+          subtitle="This action cannot be undone."
+          icon={AlertTriangle}
+          iconClassName="text-rose-600"
+          maxWidth="max-w-md"
+          footer={
+            <>
               <button
                 type="button"
                 disabled={isDeletingAddress}
@@ -817,9 +666,28 @@ export default function AddressesPage() {
                 {isDeletingAddress && <RotateCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>{isDeletingAddress ? 'Deleting…' : 'Delete Address'}</span>
               </button>
+            </>
+          }
+        >
+          <div className="space-y-2.5">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Are you sure you want to permanently delete this address for <span className="font-semibold text-slate-800">{addressToDelete.recipientName}</span>?
+            </p>
+            <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 text-xs text-slate-600 space-y-1">
+              <p className="font-bold text-slate-800">{addressToDelete.addressType || addressToDelete.label}</p>
+              <p>{addressToDelete.addressLine || addressToDelete.street}</p>
+              {(addressToDelete.landmark || addressToDelete.area) && (
+                <p className="text-slate-500">Landmark: {addressToDelete.landmark || addressToDelete.area}</p>
+              )}
+              <p className="text-slate-500 font-medium">{addressToDelete.city}, {addressToDelete.state} - {addressToDelete.postalCode}</p>
             </div>
+            {addressToDelete.isDefault && addresses.length > 1 && (
+              <p className="text-xs font-medium text-amber-600 bg-amber-50 p-2.5 rounded-xl border border-amber-200/60">
+                Note: This is currently your default address. Another saved address will automatically be selected as your new default.
+              </p>
+            )}
           </div>
-        </div>
+        </CustomerModal>
       )}
     </div>
   )

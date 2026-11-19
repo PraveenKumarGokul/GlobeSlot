@@ -3,16 +3,12 @@ require("dotenv").config();
 const { Pool } = require("pg");
 const { performance } = require("perf_hooks");
 
-
-
 const TOTAL_REQUESTS = 100;
 const CONCURRENCY = 100;
-
 
 const MAX_POOL_CONNECTIONS = Number(process.env.MAX_POOL_CONNECTIONS || 50);
 
 const CONNECTION_TIMEOUT = 15000;
-
 
 
 if (!process.env.DATABASE_URL) {
@@ -48,8 +44,6 @@ pool.on("error", (error) => {
   console.error("\nUnexpected pool error:", error);
 });
 
-
-
 const results = [];
 
 let completed = 0;
@@ -77,7 +71,6 @@ function average(values) {
 function format(value) {
   return Number(value).toFixed(2);
 }
-
 
 
 async function testConnection(id) {
@@ -131,7 +124,6 @@ async function testConnection(id) {
 }
 
 
-
 function showProgress() {
   const percentage = (completed / TOTAL_REQUESTS) * 100;
 
@@ -139,7 +131,6 @@ function showProgress() {
     `\rProgress: ${completed}/${TOTAL_REQUESTS} (${format(percentage)}%) | Success: ${successful} | Failed: ${failed}`,
   );
 }
-
 
 
 async function main() {

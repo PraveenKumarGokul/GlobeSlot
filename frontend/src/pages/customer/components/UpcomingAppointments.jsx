@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { CalendarDays, Clock3, UserRound, MapPin, ArrowRight, CalendarPlus } from 'lucide-react'
+import CustomerStatusBadge from './CustomerStatusBadge.jsx'
 
 export default function UpcomingAppointments({ upcoming = [], loading, error }) {
   return (
@@ -42,9 +43,7 @@ export default function UpcomingAppointments({ upcoming = [], loading, error }) 
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {item.status || 'Confirmed'}
-                  </span>
+                  <CustomerStatusBadge status={item.status || 'Confirmed'} />
                   {item.id && (
                     <span className="text-[11px] font-mono text-slate-400">#{String(item.id).slice(-6)}</span>
                   )}

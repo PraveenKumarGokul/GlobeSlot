@@ -13,12 +13,13 @@ import {
   LogOut,
   Eye,
   EyeOff,
-  RotateCw,
-  X
+  RotateCw
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import { settingsService } from '../../../services/authService.js'
+import CustomerModal from '../components/CustomerModal.jsx'
+import CustomerAlertBanner from '../components/CustomerAlertBanner.jsx'
 import {
   updatePassword,
   reauthenticateWithCredential,
@@ -350,27 +351,11 @@ export default function AccountSettingsPage() {
       </PageHeader>
 
       {notice && (
-        <div className={`rounded-xl border px-4 py-3 text-xs font-medium shadow-2xs animate-in fade-in flex items-center justify-between ${
-          noticeType === 'error'
-            ? 'border-rose-200 bg-rose-50 text-rose-900'
-            : 'border-blue-200 bg-blue-50/70 text-blue-900'
-        }`}>
-          <div className="flex items-center gap-2">
-            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-              noticeType === 'error' ? 'bg-rose-600' : 'bg-blue-600'
-            }`} />
-            <span>{notice}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotice('')}
-            className={`p-1 rounded ${
-              noticeType === 'error' ? 'text-rose-500 hover:bg-rose-100/60' : 'text-blue-500 hover:bg-blue-100/60'
-            }`}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <CustomerAlertBanner
+          type={noticeType === 'error' ? 'error' : 'info'}
+          message={notice}
+          onDismiss={() => setNotice('')}
+        />
       )}
 
       <section className="space-y-6">
@@ -578,19 +563,11 @@ export default function AccountSettingsPage() {
             </div>
 
             {passwordMessage && (
-              <div className={`p-3.5 rounded-xl border text-xs font-medium flex items-center justify-between ${
-                passwordMessageType === 'success'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : 'border-rose-200 bg-rose-50 text-rose-800'
-              }`}>
-                <div className="flex items-center gap-2">
-                  {passwordMessageType === 'success' ? <Check className="w-4 h-4 text-emerald-600" /> : <AlertTriangle className="w-4 h-4 text-rose-600" />}
-                  <span>{passwordMessage}</span>
-                </div>
-                <button type="button" onClick={() => setPasswordMessage('')}>
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <CustomerAlertBanner
+                type={passwordMessageType === 'success' ? 'success' : 'error'}
+                message={passwordMessage}
+                onDismiss={() => setPasswordMessage('')}
+              />
             )}
 
             <form onSubmit={handleUpdatePassword} className="space-y-4 max-w-xl">
@@ -900,38 +877,16 @@ export default function AccountSettingsPage() {
       </section>
 
       {isDeactivateModalOpen && (
-        <div className="modal-backdrop-active customer-settings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
-            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-base">Deactivate Account</h3>
-                <p className="text-xs text-slate-500">Temporarily pause your customer profile</p>
-              </div>
-            </div>
-            <div className="py-4 space-y-3">
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Your profile, reviews, and notifications will be paused. Your past booking invoices remain safely archived, and you can reactivate at any time simply by signing in.
-              </p>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Reason for deactivating (Optional)</label>
-                <ThemedSelect
-                  value={deactivateReason}
-                  onChange={(val) => setDeactivateReason(val)}
-                  buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
-                  options={[
-                    { value: 'Taking a break from bookings', label: 'Taking a break from bookings' },
-                    { value: 'Switching to another platform', label: 'Switching to another platform' },
-                    { value: 'Too many notifications', label: 'Too many notifications' },
-                    { value: 'Privacy preference', label: 'Privacy preference' },
-                    { value: 'Other', label: 'Other' },
-                  ]}
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+        <CustomerModal
+          isOpen={isDeactivateModalOpen}
+          onClose={() => setIsDeactivateModalOpen(false)}
+          title="Deactivate Account"
+          subtitle="Temporarily pause your customer profile"
+          icon={AlertTriangle}
+          iconClassName="text-amber-600"
+          maxWidth="max-w-md"
+          footer={
+            <>
               <button
                 type="button"
                 onClick={() => setIsDeactivateModalOpen(false)}
@@ -948,42 +903,43 @@ export default function AccountSettingsPage() {
                 {isDeactivating && <RotateCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>{isDeactivating ? 'Deactivating…' : 'Confirm Deactivation'}</span>
               </button>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Your profile, reviews, and notifications will be paused. Your past booking invoices remain safely archived, and you can reactivate at any time simply by signing in.
+            </p>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Reason for deactivating (Optional)</label>
+              <ThemedSelect
+                value={deactivateReason}
+                onChange={(val) => setDeactivateReason(val)}
+                buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                options={[
+                  { value: 'Taking a break from bookings', label: 'Taking a break from bookings' },
+                  { value: 'Switching to another platform', label: 'Switching to another platform' },
+                  { value: 'Too many notifications', label: 'Too many notifications' },
+                  { value: 'Privacy preference', label: 'Privacy preference' },
+                  { value: 'Other', label: 'Other' },
+                ]}
+              />
             </div>
           </div>
-        </div>
+        </CustomerModal>
       )}
 
       {isDeleteAccountModalOpen && (
-        <div className="modal-backdrop-active customer-settings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-200 animate-in fade-in zoom-in-95">
-            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-base">Permanently Delete Account</h3>
-                <p className="text-xs text-rose-600 font-semibold">Irreversible action</p>
-              </div>
-            </div>
-            <div className="py-4 space-y-3">
-              <p className="text-xs text-slate-600 leading-relaxed">
-                This will immediately and permanently erase your GlobeSlot account, saved addresses, vaulted payment methods, and appointment history.
-              </p>
-              <div className="p-3 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 space-y-1">
-                <p className="font-bold">Please confirm your decision:</p>
-                <p>Type <span className="font-mono font-bold text-rose-900 select-all">DELETE</span> below to authorize permanent deletion.</p>
-              </div>
-              <div>
-                <input
-                  type="text"
-                  placeholder="Type DELETE to confirm"
-                  value={deleteConfirmText}
-                  onChange={(e) => setDeleteConfirmText(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-rose-500 bg-white font-mono"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+        <CustomerModal
+          isOpen={isDeleteAccountModalOpen}
+          onClose={() => setIsDeleteAccountModalOpen(false)}
+          title="Permanently Delete Account"
+          subtitle="Irreversible action"
+          icon={AlertTriangle}
+          iconClassName="text-rose-600"
+          maxWidth="max-w-md"
+          footer={
+            <>
               <button
                 type="button"
                 onClick={() => setIsDeleteAccountModalOpen(false)}
@@ -1000,9 +956,28 @@ export default function AccountSettingsPage() {
                 {isDeletingAccount && <RotateCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>{isDeletingAccount ? 'Deleting Account…' : 'Delete My Account'}</span>
               </button>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              This will immediately and permanently erase your GlobeSlot account, saved addresses, vaulted payment methods, and appointment history.
+            </p>
+            <div className="p-3 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 space-y-1">
+              <p className="font-bold">Please confirm your decision:</p>
+              <p>Type <span className="font-mono font-bold text-rose-900 select-all">DELETE</span> below to authorize permanent deletion.</p>
+            </div>
+            <div>
+              <input
+                type="text"
+                placeholder="Type DELETE to confirm"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-rose-500 bg-white font-mono"
+              />
             </div>
           </div>
-        </div>
+        </CustomerModal>
       )}
     </div>
   )

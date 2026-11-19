@@ -1,7 +1,8 @@
+import { memo } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 
-export default function StatsOverview({ stats, loading, error }) {
+function StatsOverview({ stats, loading, error }) {
   return (
     <section aria-label="Account overview" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
@@ -39,3 +40,5 @@ export default function StatsOverview({ stats, loading, error }) {
     </section>
   )
 }
+
+export default memo(StatsOverview)

@@ -1,19 +1,20 @@
 import { useState, useMemo } from "react";
 import {
   Clock3,
+  Building,
   Building2,
   MapPin,
   Check,
   ArrowRight,
+  CheckCircle2,
+  XCircle,
   Store,
   Stethoscope,
   Layers,
   Pill,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
 } from "lucide-react";
+import CustomerPagination from "./CustomerPagination.jsx";
+import CustomerEmptyState from "./CustomerEmptyState.jsx";
 
 const CATEGORY_STYLES = {
   Hospitals: {
@@ -64,217 +65,132 @@ export default function ServicePicker({
 
   if (!services.length) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">
-        No services found matching your criteria.
-      </div>
+      <CustomerEmptyState
+        title="No services found"
+        description="No services found matching your criteria."
+      />
     );
   }
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {paginatedServices.map((svc) => {
-          const isSelected = selectedId === svc.id;
-          const catKey = svc.category || "Clinics";
-          const catConfig = CATEGORY_STYLES[catKey] || CATEGORY_STYLES.Clinics;
-          const CatIcon = catConfig.icon;
-          const displayPrice =
-            svc.priceFormatted ||
-            svc.priceDisplay ||
-            (svc.price
-              ? String(svc.price).startsWith("₹")
-                ? svc.price
-                : `₹${svc.price}`
-              : "Price unavailable");
+        {paginatedServices.map((service) => {
+          const isSelected = selectedId === service.id;
+          const style =
+            CATEGORY_STYLES[service.category] || CATEGORY_STYLES.Clinics;
+          const Icon = style.icon;
+          const availability = String(service.availabilityStatus || "Hours unavailable");
+          const isOpen = /open/i.test(availability) && !/closed/i.test(availability);
+          const isClosed = /closed/i.test(availability);
+          const AvailabilityIcon = isOpen ? CheckCircle2 : isClosed ? XCircle : Clock3;
+          const availabilityClasses = isOpen
+            ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-400/10 dark:text-emerald-300"
+            : isClosed
+              ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/60 dark:bg-rose-400/10 dark:text-rose-300"
+              : "border-slate-200 bg-slate-50 text-slate-600 dark:border-[#684052] dark:bg-[#2B1922] dark:text-[#D2AFC1]";
 
           return (
             <div
-              key={svc.id}
-              className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-5 transition-all duration-200 ${
+              key={service.id}
+              onClick={() => onSelect(service.id)}
+              className={`group relative rounded-2xl border bg-white p-5 shadow-2xs transition-all duration-200 cursor-pointer flex flex-col justify-between ${
                 isSelected
-                  ? "bg-blue-50/40 border-blue-600 ring-2 ring-blue-500/20 shadow-md"
-                  : "bg-white border-slate-200/90 shadow-2xs"
+                  ? style.selectedRing
+                  : "border-slate-200/90 hover:border-blue-200 hover:shadow-md"
               }`}
             >
-              <div className="space-y-3.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${catConfig.badgeBg}`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${style.badgeBg}`}
                     >
-                      <CatIcon className="w-3.5 h-3.5" />
-                      <span>{svc.category}</span>
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{service.category}</span>
                     </span>
-                    {(svc.availabilityStatus || svc.availability) && (
-                      (() => {
-                        const availability = svc.availabilityStatus || svc.availability;
-                        const isOpen = /open/i.test(availability);
-                        const isUnknown = /unavailable/i.test(availability);
-                        const colorClass = isOpen
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : isUnknown
-                            ? "bg-slate-100 text-slate-600 border-slate-200"
-                            : "bg-rose-50 text-rose-700 border-rose-200";
-                        const dotClass = isOpen
-                          ? "bg-emerald-500"
-                          : isUnknown
-                            ? "bg-slate-400"
-                            : "bg-rose-500";
-                        return (
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${colorClass}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${dotClass}`} />
-                            <span>{availability}</span>
-                          </span>
-                        );
-                      })()
+                    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-semibold ${availabilityClasses}`}>
+                      <AvailabilityIcon className="h-3.5 w-3.5" />
+                      <span>{availability}</span>
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-base font-bold text-slate-900 dark:text-[#F8EAF0]">
+                      ₹{service.price}
+                    </span>
+                    {isSelected && (
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white shadow-xs">
+                        <Check className="w-3 h-3 stroke-3" />
+                      </span>
                     )}
                   </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
-                        isSelected
-                          ? "bg-blue-600 text-white shadow-2xs scale-105"
-                          : "border border-slate-200 bg-slate-50 text-transparent"
-                      }`}
-                    >
-                      {isSelected && (
-                        <Check className="w-3.5 h-3.5 stroke-3" />
-                      )}
-                    </span>
-                  </div>
                 </div>
 
-                <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h4 className="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">
-                      {svc.name}
-                    </h4>
-                    <span className="text-base font-extrabold text-blue-600 shrink-0">
-                      {displayPrice}
-                    </span>
-                  </div>
-                  {svc.description && <p className="mt-1 text-xs text-slate-500 line-clamp-2 leading-relaxed">{svc.description}</p>}
+                <div className="mt-4">
+                  <h4 className="font-bold text-slate-900 dark:text-[#F8EAF0] text-base leading-snug group-hover:text-blue-600 transition-colors">
+                    {service.name}
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-[#D2AFC1] mt-1 line-clamp-2 leading-relaxed">
+                    {service.description}
+                  </p>
                 </div>
 
-                <div className="rounded-xl bg-slate-50 p-3 border border-slate-100 space-y-1.5 text-xs text-slate-600">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium flex items-center gap-1.5 truncate">
-                      <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="truncate">
-                        {svc.businessName || svc.business}
-                      </span>
+                <div className="mt-4 rounded-xl border border-slate-200/80 dark:border-[#573347] bg-linear-to-br from-white to-slate-50 dark:from-[#2B1A24] dark:to-[#24151E] p-3 space-y-2.5 text-xs">
+                  <div className="flex min-w-0 items-start gap-2.5 text-slate-700 dark:text-[#F0DCE6]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-400/20 dark:text-blue-300">
+                      <Building className="h-4 w-4 stroke-[2.5]" />
                     </span>
+                    <span className="min-w-0 break-words leading-relaxed"><span className="font-semibold text-slate-500 dark:text-[#C7A7B7]">Company</span><span className="mx-1 text-slate-400">·</span>{service.businessName || "Company unavailable"}</span>
                   </div>
-
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400 flex items-center gap-1.5 truncate">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="truncate">{svc.city || (svc.location ? svc.location.split(",").pop().trim() : "") || "Location unavailable"}</span>
+                  <div className="flex min-w-0 items-start gap-2.5 text-slate-700 dark:text-[#F0DCE6]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+                      <Store className="h-3.5 w-3.5" />
                     </span>
-                    <span className="text-slate-500 font-medium shrink-0 flex items-center gap-1">
-                      <Clock3 className="w-3 h-3 text-slate-400" />
-                      {svc.duration || "Duration unavailable"}
+                    <span className="min-w-0 break-words leading-relaxed"><span className="font-semibold text-slate-500 dark:text-[#C7A7B7]">Branch</span><span className="mx-1 text-slate-400">·</span>{service.branchName || "Branch unavailable"}</span>
+                  </div>
+                  <div className="flex min-w-0 items-start gap-2.5 text-slate-700 dark:text-[#F0DCE6]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">
+                      <MapPin className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 break-words leading-relaxed"><span className="font-semibold text-slate-500 dark:text-[#C7A7B7]">Location</span><span className="mx-1 text-slate-400">·</span>{service.location || "Location unavailable"}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 pt-0.5">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
+                      <Clock3 className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 dark:bg-amber-400/10 dark:text-amber-200">
+                      {String(service.duration || "30").includes("min") ? service.duration : `${service.duration || 30} mins`}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2">
+              <div className="mt-5 pt-3 border-t border-slate-100 dark:border-[#472B39]">
                 <button
                   type="button"
-                  onClick={() => onSelect && onSelect(svc.id)}
-                  className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                    isSelected
-                      ? "bg-blue-600 text-white shadow-xs font-bold"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                  }`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onBookNow?.(service.id);
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 cursor-pointer"
                 >
-                  {isSelected ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                      <span>Selected</span>
-                    </>
-                  ) : (
-                    <span>Select Service</span>
-                  )}
+                  <span>Book Now</span>
+                  <ArrowRight className="h-4 w-4" />
                 </button>
-
-                {onBookNow && (
-                  <button
-                    type="button"
-                    onClick={() => onBookNow(svc.id)}
-                    className="py-2 px-3.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 bg-blue-600 text-white hover:bg-blue-700 shadow-xs transition-colors cursor-pointer shrink-0"
-                  >
-                    <span>Book Now</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
               </div>
             </div>
           );
         })}
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80 text-xs text-slate-600">
-        <div className="flex items-center gap-3">
-          <span>
-            Showing{" "}
-            <strong>
-              {services.length > 0 ? (currentPage - 1) * PAGE_SIZE + 1 : 0}
-            </strong>{" "}
-            to{" "}
-            <strong>
-              {Math.min(services.length, currentPage * PAGE_SIZE)}
-            </strong>{" "}
-            of <strong>{services.length}</strong> services
-          </span>
-        </div>
-
-        {totalPages > 1 && (
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setPage(1)}
-              disabled={currentPage === 1}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              aria-label="First page"
-            >
-              <ChevronsLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              aria-label="Previous page"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="px-3 py-1 font-semibold text-slate-700">
-              Page {currentPage} of {totalPages}
-            </span>
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              aria-label="Next page"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setPage(totalPages)}
-              disabled={currentPage === totalPages}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              aria-label="Last page"
-            >
-              <ChevronsRight className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-      </div>
+      <CustomerPagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={services.length}
+        pageSize={PAGE_SIZE}
+        itemLabel="services"
+        onPageChange={setPage}
+      />
     </div>
   );
 }

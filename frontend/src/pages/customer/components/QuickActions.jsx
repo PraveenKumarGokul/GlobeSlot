@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Link } from "react-router-dom";
 import {
   CalendarPlus,
@@ -8,38 +9,38 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 
-export default function QuickActions() {
-  const actions = [
-    {
-      title: "Book Appointment",
-      subtitle: "Find & book slots",
-      to: "/customer/new-appointment",
-      icon: CalendarPlus,
-      color: "bg-violet-50 text-violet-600",
-    },
-    {
-      title: "Explore Services",
-      subtitle: "Browse services",
-      to: "/customer/services",
-      icon: Search,
-      color: "bg-blue-50 text-blue-600",
-    },
-    {
-      title: "Booking History",
-      subtitle: "View receipts & past visits",
-      to: "/customer/history",
-      icon: History,
-      color: "bg-emerald-50 text-emerald-600",
-    },
-    {
-      title: "Manage Profile",
-      subtitle: "Update details & preferences",
-      to: "/customer/profile",
-      icon: User,
-      color: "bg-amber-50 text-amber-600",
-    },
-  ];
+const ACTIONS = [
+  {
+    title: "Book Appointment",
+    subtitle: "Find & book slots",
+    to: "/customer/new-appointment",
+    icon: CalendarPlus,
+    color: "bg-violet-50 text-violet-600",
+  },
+  {
+    title: "Explore Services",
+    subtitle: "Browse services",
+    to: "/customer/services",
+    icon: Search,
+    color: "bg-blue-50 text-blue-600",
+  },
+  {
+    title: "Booking History",
+    subtitle: "View receipts & past visits",
+    to: "/customer/history",
+    icon: History,
+    color: "bg-emerald-50 text-emerald-600",
+  },
+  {
+    title: "Manage Profile",
+    subtitle: "Update details & preferences",
+    to: "/customer/profile",
+    icon: User,
+    color: "bg-amber-50 text-amber-600",
+  },
+];
 
+function QuickActions() {
   return (
     <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs">
       <div className="flex items-center justify-between pb-4 border-b border-slate-100">
@@ -59,7 +60,7 @@ export default function QuickActions() {
       </div>
 
       <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {actions.map((act) => {
+        {ACTIONS.map((act) => {
           const Icon = act.icon;
           return (
             <Link
@@ -92,3 +93,5 @@ export default function QuickActions() {
     </section>
   );
 }
+
+export default memo(QuickActions);

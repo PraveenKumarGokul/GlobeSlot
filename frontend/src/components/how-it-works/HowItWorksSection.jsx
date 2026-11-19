@@ -72,9 +72,9 @@ export default function HowItWorksSection() {
           </div>
 
           <div className="lg:col-span-7 w-full">
-            <div className="bg-[#e8f2fe] dark:bg-[#25161E] rounded-[28px] sm:rounded-[36px] p-5 sm:p-7 border border-blue-200/70 dark:border-[#472B39] shadow-xl relative overflow-hidden">
+            <div className="bg-neutral-50 dark:bg-[#25161E] rounded-[28px] sm:rounded-[36px] p-5 sm:p-7 border border-neutral-200 dark:border-[#472B39] shadow-xl relative overflow-hidden">
               <div className="bg-white dark:bg-[#1F1219] rounded-2xl shadow-lg border border-neutral-200/80 dark:border-[#472B39] overflow-hidden flex flex-col md:flex-row">
-                <div className="w-full md:w-14 bg-[#f0f6fe] dark:bg-[#25161E] border-b md:border-b-0 md:border-r border-blue-100 dark:border-[#472B39] py-3 md:py-4 px-4 md:px-0 flex md:flex-col items-center justify-between shrink-0">
+                <div className="w-full md:w-14 bg-neutral-50 dark:bg-[#25161E] border-b md:border-b-0 md:border-r border-neutral-200 dark:border-[#472B39] py-3 md:py-4 px-4 md:px-0 flex md:flex-col items-center justify-between shrink-0">
                   <div className="flex md:flex-col items-center gap-3 md:gap-4 w-full">
                     <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-md shadow-blue-500/20">
                       GS

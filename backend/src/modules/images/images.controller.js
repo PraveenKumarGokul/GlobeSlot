@@ -45,7 +45,7 @@ async function getRawImageById(req, res, next) {
     res.setHeader("Content-Type", mimeType);
     res.setHeader("Content-Length", buffer.length);
     res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
-    res.setHeader("Cache-Control", "private, max-age=86400");
+    res.setHeader("Cache-Control", "private, no-cache, must-revalidate");
     return res.end(buffer);
   } catch (error) {
     return next(error);

@@ -1,7 +1,8 @@
+import { memo } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, CheckCircle2 } from 'lucide-react'
 
-export default function WelcomeHero({
+function WelcomeHero({
   greeting,
   loading,
   error,
@@ -46,3 +47,5 @@ export default function WelcomeHero({
     </section>
   )
 }
+
+export default memo(WelcomeHero)

@@ -245,7 +245,7 @@ export default function NewAppointmentPage() {
           ? bs.priceNumber
           : bs.pricePaise
             ? Math.round(bs.pricePaise / 100)
-            : Number(bs.price) || 0;
+            : Number(String(bs.price || "").replace(/[^\d.-]/g, "")) || 0;
       return {
         id: String(bs.id),
         name: bs.name,
@@ -257,12 +257,13 @@ export default function NewAppointmentPage() {
             ? `${bs.durationMinutes} mins`
             : "",
         durationMinutes: bs.durationMinutes || null,
-        price: `₹${priceNum}`,
+        price: priceNum,
         priceFormatted: `₹${priceNum}`,
         priceDisplay: `₹${priceNum}`,
         priceNumber: priceNum,
         businessName:
           bs.businessName || bs.business?.name || bs.branch?.name || "",
+        branchName: bs.branchName || bs.branch?.name || "",
         businessId: bs.businessId || bs.business?.id || "",
         location: bs.location || bs.branch?.address?.street || "",
         city: bs.city || bs.branch?.address?.city || "",
@@ -290,7 +291,15 @@ export default function NewAppointmentPage() {
       name: br.branchName || br.branch?.name || br.locationName || br.name || "",
       organization: br.organization || br.businessName || br.business?.name || br.name || "GlobeSlot Partner Network",
       category: br.category || "Uncategorized",
-      address: br.address || br.branch?.address?.street || "",
+      address: typeof br.address === "string"
+        ? br.address
+        : [
+            br.address?.street || br.branch?.address?.street,
+            br.address?.addressLine1 || br.branch?.address?.addressLine1,
+            br.address?.city || br.branch?.address?.city,
+            br.address?.state || br.branch?.address?.state,
+            br.address?.postalCode || br.address?.zipCode || br.branch?.address?.postalCode || br.branch?.address?.zipCode,
+          ].filter(Boolean).join(", "),
       phone: br.phone || br.branch?.phone || "",
       hours: br.hours || "",
       distance: br.distance || "",
@@ -313,7 +322,6 @@ export default function NewAppointmentPage() {
       category: st.category || "Uncategorized",
       designation: st.designation || st.role || "",
       specialty: st.specialty || "",
-      experience: st.experience || "",
       rating: st.rating || null,
       image: st.image || null,
       initials:
@@ -533,7 +541,9 @@ export default function NewAppointmentPage() {
             branchRes.value.data.data ||
             branchRes.value.data;
           if (Array.isArray(bList) && bList.length > 0) {
-            setBackendBranches(bList);
+            setBackendBranches((current) =>
+              JSON.stringify(current) === JSON.stringify(bList) ? current : bList,
+            );
             connected = true;
           }
         }
@@ -619,7 +629,11 @@ export default function NewAppointmentPage() {
             provRes.value.data.branches ||
             provRes.value.data.data ||
             provRes.value.data;
-          if (Array.isArray(list)) setBackendBranches(list);
+          if (Array.isArray(list)) {
+            setBackendBranches((current) =>
+              JSON.stringify(current) === JSON.stringify(list) ? current : list,
+            );
+          }
         }
         if (stRes.status === "fulfilled" && stRes.value?.data) {
           const list =
@@ -2150,8 +2164,8 @@ export default function NewAppointmentPage() {
                   }}
                   className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-4 ${
                     isSelected
-                      ? "bg-blue-50/40 border-blue-600 ring-2 ring-blue-500/20 shadow-xs"
-                      : "bg-white border-slate-200/80 hover:border-slate-300 shadow-2xs"
+                      ? "bg-blue-50/40 dark:bg-[#36202C] border-blue-600 dark:border-[#E879A5] ring-2 ring-blue-500/20 dark:ring-[#E879A5]/20 shadow-xs"
+                      : "bg-white dark:bg-[#1F1219] border-slate-200/80 dark:border-[#472B39] hover:border-slate-300 dark:hover:border-[#E879A5]/70 shadow-2xs"
                   }`}
                 >
                   <div className="space-y-3">
@@ -2171,12 +2185,10 @@ export default function NewAppointmentPage() {
                           </div>
                         )}
                         <div>
-                          <h3 className="text-sm font-bold text-slate-900 leading-snug">
+                          <h3 className="text-sm font-bold text-slate-900 dark:text-[#F8EAF0] leading-snug">
                             {st.name}
                           </h3>
-                          <p className="text-xs text-slate-500 font-medium">
-                            {st.designation}
-                          </p>
+                          {st.designation && <p className="text-xs text-slate-500 dark:text-[#D2AFC1] font-medium">{st.designation}</p>}
                         </div>
                       </div>
                       {isSelected ? (
@@ -2188,25 +2200,36 @@ export default function NewAppointmentPage() {
                       )}
                     </div>
 
-                    <div className="space-y-1.5 text-xs text-slate-600 pt-1">
-                      <p className="font-semibold text-slate-800">
-                        {st.specialty}
-                      </p>
-                      <p className="text-slate-500">{st.experience}</p>
+                    <div className="space-y-2 rounded-xl border border-slate-200/80 dark:border-[#573347] bg-slate-50 dark:bg-[#25161E] p-3 text-xs">
+                      {st.specialty && (
+                        <div className="flex items-start gap-2 text-slate-700 dark:text-[#F0DCE6]">
+                          <Stethoscope className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-600 dark:text-cyan-300" />
+                          <span className="min-w-0 break-words"><span className="font-semibold text-slate-500 dark:text-[#C7A7B7]">Services</span><span className="mx-1 text-slate-400">·</span>{st.specialty}</span>
+                        </div>
+                      )}
+                      {selectedBusiness?.organization && (
+                        <div className="flex items-start gap-2 text-slate-700 dark:text-[#F0DCE6]">
+                          <Building2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-300" />
+                          <span className="min-w-0 break-words"><span className="font-semibold text-slate-500 dark:text-[#C7A7B7]">Company</span><span className="mx-1 text-slate-400">·</span>{selectedBusiness.organization}</span>
+                        </div>
+                      )}
+                      {selectedBusiness?.name && (
+                        <div className="flex items-start gap-2 text-slate-700 dark:text-[#F0DCE6]">
+                          <Store className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-300" />
+                          <span className="min-w-0 break-words"><span className="font-semibold text-slate-500 dark:text-[#C7A7B7]">Branch</span><span className="mx-1 text-slate-400">·</span>{selectedBusiness.name}</span>
+                        </div>
+                      )}
                     </div>
 
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60 text-[11px] text-slate-600 flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      <span>{st.availabilityDays}</span>
+                    <div className={`p-2.5 rounded-xl border text-[11px] flex items-start gap-2 ${st.availabilityDays ? "bg-emerald-50 dark:bg-emerald-400/10 border-emerald-200 dark:border-emerald-800/50 text-emerald-800 dark:text-emerald-200" : "bg-amber-50 dark:bg-amber-400/10 border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200"}`}>
+                      <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{st.availabilityDays || "Schedule not configured"}</span>
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span className="text-amber-600 font-bold">
-                      {st.rating}
-                    </span>
+                  <div className="pt-3 border-t border-slate-100 dark:border-[#472B39] flex items-center justify-end text-xs">
                     <span
-                      className={`font-semibold ${isSelected ? "text-blue-600 font-bold" : "text-slate-500"}`}
+                      className={`font-semibold ${isSelected ? "text-blue-600 dark:text-[#E879A5] font-bold" : "text-slate-500 dark:text-[#D2AFC1]"}`}
                     >
                       {isSelected ? "Selected" : "Select"}
                     </span>

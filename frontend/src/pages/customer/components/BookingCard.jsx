@@ -1,3 +1,4 @@
+import { memo } from "react";
 import {
   CalendarDays,
   MapPin,
@@ -8,8 +9,9 @@ import {
   Info,
   Star,
 } from "lucide-react";
+import CustomerStatusBadge from "./CustomerStatusBadge.jsx";
 
-export default function BookingCard({
+function BookingCard({
   booking = {},
   onSelectDetails,
   onReschedule,
@@ -31,20 +33,10 @@ export default function BookingCard({
       <div className="flex flex-col gap-4 p-5 pl-6 sm:flex-row sm:items-center sm:justify-between sm:p-6 sm:pl-7">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${
-                isCancelled
-                  ? "bg-rose-50 text-rose-700 ring-rose-200"
-                  : isCompleted
-                    ? "bg-slate-100 text-slate-700 ring-slate-200"
-                    : "bg-emerald-50 text-emerald-700 ring-emerald-100"
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${isCancelled ? "bg-rose-500" : isCompleted ? "bg-slate-400" : "bg-emerald-500"}`}
-              />
-              {booking.status || "Confirmed"}
-            </span>
+            <CustomerStatusBadge
+              status={booking.status || "Confirmed"}
+              showDot
+            />
             {booking.id && (
               <span className="text-[11px] font-mono text-slate-400">
                 #{String(booking.id).slice(-6)}
@@ -85,7 +77,7 @@ export default function BookingCard({
               <button
                 type="button"
                 onClick={() => onSelectDetails(booking)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
               >
                 <Info className="w-3.5 h-3.5" />
                 <span>Details</span>
@@ -96,7 +88,7 @@ export default function BookingCard({
               <button
                 type="button"
                 onClick={() => onReschedule(booking)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reschedule</span>
@@ -107,7 +99,7 @@ export default function BookingCard({
               <button
                 type="button"
                 onClick={() => onCancel(booking)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg text-rose-600 hover:bg-rose-50 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
               >
                 <XCircle className="w-3.5 h-3.5" />
                 <span>Cancel</span>
@@ -118,7 +110,7 @@ export default function BookingCard({
               <button
                 type="button"
                 onClick={() => onReview(booking)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg text-amber-600 hover:bg-amber-50 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer"
               >
                 <Star className="w-3.5 h-3.5" />
                 <span>Review</span>
@@ -130,3 +122,5 @@ export default function BookingCard({
     </article>
   );
 }
+
+export default memo(BookingCard);

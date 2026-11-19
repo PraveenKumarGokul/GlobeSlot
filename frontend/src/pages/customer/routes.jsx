@@ -1,33 +1,49 @@
+import { lazy, Suspense } from 'react'
 import { Route, Navigate } from 'react-router-dom'
 import CustomerLayout from '../../layouts/CustomerLayout.jsx'
 import CustomerGuard from './components/CustomerGuard.jsx'
-import DashboardPage from './pages/DashboardPage.jsx'
-import BookingsPage from './pages/BookingsPage.jsx'
-import NewAppointmentPage from './pages/NewAppointmentPage.jsx'
-import ServicesPage from './pages/ServicesPage.jsx'
-import HistoryPage from './pages/HistoryPage.jsx'
-import AddressesPage from './pages/AddressesPage.jsx'
-import AccountSettingsPage from './pages/AccountSettingsPage.jsx'
-import SupportPage from './pages/SupportPage.jsx'
-import ProfilePage from './pages/ProfilePage.jsx'
+
+const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'))
+const BookingsPage = lazy(() => import('./pages/BookingsPage.jsx'))
+const NewAppointmentPage = lazy(() => import('./pages/NewAppointmentPage.jsx'))
+const ServicesPage = lazy(() => import('./pages/ServicesPage.jsx'))
+const HistoryPage = lazy(() => import('./pages/HistoryPage.jsx'))
+const AddressesPage = lazy(() => import('./pages/AddressesPage.jsx'))
+const AccountSettingsPage = lazy(() => import('./pages/AccountSettingsPage.jsx'))
+const SupportPage = lazy(() => import('./pages/SupportPage.jsx'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
+
+function CustomerPageFallback() {
+  return (
+    <div className="min-h-[50vh] flex items-center justify-center">
+      <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
+    </div>
+  )
+}
 
 export function CustomerRoutes() {
   return (
     <Route path="/customer" element={<CustomerGuard />}>
-      <Route element={<CustomerLayout />}>
-        <Route index element={<DashboardPage />} />
-        <Route path="bookings" element={<BookingsPage />} />
+      <Route
+        element={
+          <CustomerLayout>
+            <Suspense fallback={<CustomerPageFallback />} />
+          </CustomerLayout>
+        }
+      >
+        <Route index element={<Suspense fallback={<CustomerPageFallback />}><DashboardPage /></Suspense>} />
+        <Route path="bookings" element={<Suspense fallback={<CustomerPageFallback />}><BookingsPage /></Suspense>} />
         <Route path="appointments" element={<Navigate to="/customer/bookings" replace />} />
         <Route path="payments" element={<Navigate to="/customer/bookings" replace />} />
-        <Route path="new-appointment" element={<NewAppointmentPage />} />
-        <Route path="services" element={<ServicesPage />} />
-        <Route path="history" element={<HistoryPage />} />
-        <Route path="saved-providers" element={<ServicesPage />} />
-        <Route path="reviews" element={<BookingsPage />} />
-        <Route path="addresses" element={<AddressesPage />} />
-        <Route path="profile" element={<ProfilePage />} />
-        <Route path="settings" element={<AccountSettingsPage />} />
-        <Route path="support" element={<SupportPage />} />
+        <Route path="new-appointment" element={<Suspense fallback={<CustomerPageFallback />}><NewAppointmentPage /></Suspense>} />
+        <Route path="services" element={<Suspense fallback={<CustomerPageFallback />}><ServicesPage /></Suspense>} />
+        <Route path="history" element={<Suspense fallback={<CustomerPageFallback />}><HistoryPage /></Suspense>} />
+        <Route path="saved-providers" element={<Navigate to="/customer/services" replace />} />
+        <Route path="reviews" element={<Navigate to="/customer/bookings" replace />} />
+        <Route path="addresses" element={<Suspense fallback={<CustomerPageFallback />}><AddressesPage /></Suspense>} />
+        <Route path="profile" element={<Suspense fallback={<CustomerPageFallback />}><ProfilePage /></Suspense>} />
+        <Route path="settings" element={<Suspense fallback={<CustomerPageFallback />}><AccountSettingsPage /></Suspense>} />
+        <Route path="support" element={<Suspense fallback={<CustomerPageFallback />}><SupportPage /></Suspense>} />
       </Route>
     </Route>
   )

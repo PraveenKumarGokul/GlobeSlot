@@ -2,35 +2,55 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   ArrowRight,
-  CalendarDays,
   RotateCw,
-  X,
-  Clock3,
-  UserRound,
   Star,
   AlertTriangle,
   RotateCcw,
   Search,
-  Building2,
   Video,
-  Layers,
-  Store,
-  Stethoscope,
-  Pill,
   CheckCircle2,
-  XCircle,
   AlertCircle,
   ExternalLink,
   Info,
   Calendar,
   Download,
+  Clock3
 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import appointmentService from '../../../services/appointmentService.js'
+import CustomerModal from '../components/CustomerModal.jsx'
+import CustomerAlertBanner from '../components/CustomerAlertBanner.jsx'
+import CustomerEmptyState from '../components/CustomerEmptyState.jsx'
+import CustomerLoadingState from '../components/CustomerLoadingState.jsx'
+import AppointmentGridCard from '../components/AppointmentGridCard.jsx'
+import { normalizeCustomerCategory } from '../components/CustomerCategoryBadge.jsx'
 
 const STATUS_FILTERS = ['All', 'Upcoming', 'Completed', 'Cancelled', 'Pending', 'Rejected']
 const CATEGORY_FILTERS = ['All Categories', 'Shops', 'Hospitals', 'Clinics', 'Service Desks', 'Pharmacies']
+
+const SORT_OPTIONS = [
+  { value: 'date-desc', label: 'Newest First' },
+  { value: 'date-asc', label: 'Oldest First' },
+  { value: 'name', label: 'Service Name' }
+]
+
+const RESCHEDULE_TIME_OPTIONS = [
+  { value: '09:00 AM - 09:30 AM', label: '09:00 AM - 09:30 AM' },
+  { value: '10:00 AM - 10:45 AM', label: '10:00 AM - 10:45 AM' },
+  { value: '11:30 AM - 12:15 PM', label: '11:30 AM - 12:15 PM' },
+  { value: '02:00 PM - 02:45 PM', label: '02:00 PM - 02:45 PM' },
+  { value: '03:30 PM - 04:15 PM', label: '03:30 PM - 04:15 PM' },
+  { value: '05:00 PM - 05:30 PM', label: '05:00 PM - 05:30 PM' }
+]
+
+const CANCEL_REASONS = [
+  { value: 'Schedule conflict', label: 'Schedule conflict' },
+  { value: 'Health emergency', label: 'Health emergency' },
+  { value: 'Booked by mistake', label: 'Booked by mistake' },
+  { value: 'Found alternative provider', label: 'Found alternative provider' },
+  { value: 'Other reason', label: 'Other reason' }
+]
 
 function getAppointmentList(payload) {
   if (Array.isArray(payload)) return payload
@@ -61,45 +81,6 @@ function saveStoredReviews(reviews) {
   }
 }
 
-function normalizeCategory(cat) {
-  const c = String(cat || '').toLowerCase()
-  if (c.includes('hospital')) return 'Hospitals'
-  if (c.includes('clinic')) return 'Clinics'
-  if (c.includes('shop') || c.includes('salon')) return 'Shops'
-  if (c.includes('desk') || c.includes('service desk')) return 'Service Desks'
-  if (c.includes('pharm') || c.includes('lab')) return 'Pharmacies'
-  return 'Clinics'
-}
-
-function getCategoryIcon(cat) {
-  const c = normalizeCategory(cat)
-  if (c === 'Hospitals') return Building2
-  if (c === 'Clinics') return Stethoscope
-  if (c === 'Shops') return Store
-  if (c === 'Service Desks') return Layers
-  if (c === 'Pharmacies') return Pill
-  return Stethoscope
-}
-
-function getCategoryBadgeClass(cat) {
-  const c = normalizeCategory(cat)
-  if (c === 'Hospitals') return 'bg-blue-50 text-blue-700 border-blue-200'
-  if (c === 'Clinics') return 'bg-cyan-50 text-cyan-700 border-cyan-200'
-  if (c === 'Shops') return 'bg-emerald-50 text-emerald-700 border-emerald-200'
-  if (c === 'Service Desks') return 'bg-purple-50 text-purple-700 border-purple-200'
-  if (c === 'Pharmacies') return 'bg-amber-50 text-amber-700 border-amber-200'
-  return 'bg-blue-50 text-blue-700 border-blue-200'
-}
-
-function getStatusBadgeClass(status) {
-  const s = String(status || '').toLowerCase()
-  if (s.includes('cancel') || s.includes('no-show')) return 'bg-rose-50 text-rose-700 border-rose-200'
-  if (s.includes('reject')) return 'bg-red-50 text-red-700 border-red-200'
-  if (s.includes('complete') || s.includes('done')) return 'bg-slate-100 text-slate-700 border-slate-200'
-  if (s.includes('pending') || s.includes('wait')) return 'bg-amber-50 text-amber-700 border-amber-200'
-  return 'bg-emerald-50 text-emerald-700 border-emerald-200'
-}
-
 function getStart(appointment) {
   const value = appointment.startTime || appointment.startAt || appointment.scheduledAt || appointment.date || appointment.appointmentDate
   if (!value) return null
@@ -120,7 +101,7 @@ function toBooking(appointment) {
           ? 'Pending'
           : 'Upcoming'
 
-  const category = normalizeCategory(appointment.serviceCategory || appointment.category || appointment.service?.category)
+  const category = normalizeCustomerCategory(appointment.serviceCategory || appointment.category || appointment.service?.category)
 
   return {
     id: appointment.id || appointment._id,
@@ -157,8 +138,7 @@ function toBooking(appointment) {
     startTime: appointment.startTime,
     endTime: appointment.endTime,
     createdAt: appointment.createdAt,
-    source: 'api',
-    start
+    source: 'api'
   }
 }
 
@@ -248,108 +228,132 @@ export default function BookingsPage() {
   const [reviewModalItem, setReviewModalItem] = useState(null)
   const [reviewRating, setReviewRating] = useState(5)
   const [reviewComment, setReviewComment] = useState('')
+
   const [actionNotice, setActionNotice] = useState('')
   const [noticeType, setNoticeType] = useState('success')
 
-  const showNotice = (msg, type = 'success') => {
+  const showNotice = useCallback((msg, type = 'success') => {
     setActionNotice(msg)
     setNoticeType(type)
-    setTimeout(() => setActionNotice(''), 5500)
-  }
+    setTimeout(() => {
+      setActionNotice('')
+    }, 5000)
+  }, [])
 
   const loadAppointments = useCallback(async () => {
     setLoading(true)
     setError('')
-
     try {
-      let response
+      let rawList = []
       try {
-        response = await appointmentService.getCustomerAppointments()
-      } catch {
-        response = await appointmentService.getAll()
+        const primaryRes = await appointmentService.getCustomerAppointments()
+        const parsed = getAppointmentList(primaryRes.data)
+        if (Array.isArray(parsed)) rawList = parsed
+      } catch (err) {
+        if (err.response?.status === 404 || err.response?.status === 401) {
+          throw err
+        }
+        try {
+          const fallbackRes = await appointmentService.getAll()
+          const parsed = getAppointmentList(fallbackRes.data)
+          if (Array.isArray(parsed)) rawList = parsed
+        } catch {
+          rawList = []
+        }
       }
-      const list = getAppointmentList(response?.data)
 
-      if (Array.isArray(list)) {
-        const mappedRemote = list.map((item) => ({ ...toBooking(item), _fromBackend: true }))
-        setAppointments(mappedRemote)
-      } else {
-        setAppointments([])
-      }
+      const formatted = rawList.map(toBooking)
+      setAppointments(formatted)
     } catch (err) {
-      setError(
-        err?.response?.data?.message ||
-        err?.response?.data?.error?.message ||
-        err?.message ||
-        'Unable to load appointments from server. Please check your connection and try again.'
-      )
-      setAppointments([])
+      const msg = err.response?.data?.message || err.response?.data?.error?.message || err.message || 'Unable to connect to appointment servers.'
+      setError(msg)
     } finally {
       setLoading(false)
     }
   }, [])
 
   useEffect(() => {
-    void Promise.resolve().then(loadAppointments)
+    loadAppointments()
   }, [loadAppointments])
 
   useEffect(() => {
-    const handleSync = () => {
+    const handleRemoteChange = () => {
       loadAppointments()
     }
-    window.addEventListener('globeslot:appointments_updated', handleSync)
+    window.addEventListener('globeslot:appointments_updated', handleRemoteChange)
     return () => {
-      window.removeEventListener('globeslot:appointments_updated', handleSync)
+      window.removeEventListener('globeslot:appointments_updated', handleRemoteChange)
     }
   }, [loadAppointments])
 
   const counts = useMemo(() => {
-    return {
-      total: appointments.length,
-      upcoming: appointments.filter((b) => b.status === 'Upcoming').length,
-      completed: appointments.filter((b) => b.status === 'Completed').length,
-      cancelled: appointments.filter((b) => b.status === 'Cancelled').length,
-      pending: appointments.filter((b) => b.status === 'Pending').length,
-      rejected: appointments.filter((b) => b.status === 'Rejected').length
-    }
+    return appointments.reduce(
+      (acc, app) => {
+        acc.total += 1
+        if (app.status === 'Upcoming') acc.upcoming += 1
+        else if (app.status === 'Completed') acc.completed += 1
+        else if (app.status === 'Cancelled') acc.cancelled += 1
+        else if (app.status === 'Pending') acc.pending += 1
+        else if (app.status === 'Rejected') acc.rejected += 1
+        return acc
+      },
+      { total: 0, upcoming: 0, completed: 0, cancelled: 0, pending: 0, rejected: 0 }
+    )
   }, [appointments])
 
   const filteredAppointments = useMemo(() => {
-    let result = appointments.filter((b) => {
-      if (activeStatusFilter !== 'All' && b.status !== activeStatusFilter) return false
-      if (activeCategoryFilter !== 'All Categories' && b.category !== activeCategoryFilter) return false
-      if (dateFilter && b.date !== dateFilter) return false
-      if (searchTerm.trim()) {
-        const query = searchTerm.toLowerCase()
-        const match =
-          b.service?.toLowerCase().includes(query) ||
-          b.businessName?.toLowerCase().includes(query) ||
-          b.specialist?.toLowerCase().includes(query) ||
-          b.id?.toLowerCase().includes(query) ||
-          b.category?.toLowerCase().includes(query) ||
-          b.location?.toLowerCase().includes(query)
-        if (!match) return false
-      }
-      return true
-    })
+    let result = [...appointments]
+
+    if (activeStatusFilter !== 'All') {
+      result = result.filter((app) => app.status === activeStatusFilter)
+    }
+
+    if (activeCategoryFilter !== 'All Categories') {
+      result = result.filter((app) => app.category === activeCategoryFilter)
+    }
+
+    if (searchTerm.trim()) {
+      const q = searchTerm.toLowerCase().trim()
+      result = result.filter(
+        (app) =>
+          String(app.id).toLowerCase().includes(q) ||
+          app.service.toLowerCase().includes(q) ||
+          app.businessName.toLowerCase().includes(q) ||
+          app.specialist.toLowerCase().includes(q) ||
+          app.location.toLowerCase().includes(q)
+      )
+    }
+
+    if (dateFilter) {
+      result = result.filter((app) => app.date === dateFilter)
+    }
 
     result.sort((a, b) => {
-      if (sortBy === 'date-asc') return (a.date || '').localeCompare(b.date || '')
-      if (sortBy === 'date-desc') return (b.date || '').localeCompare(a.date || '')
-      if (sortBy === 'name') return (a.service || '').localeCompare(b.service || '')
+      if (sortBy === 'date-desc') {
+        const da = new Date(`${a.date} ${a.time}`)
+        const db = new Date(`${b.date} ${b.time}`)
+        return (db.getTime() || 0) - (da.getTime() || 0)
+      }
+      if (sortBy === 'date-asc') {
+        const da = new Date(`${a.date} ${a.time}`)
+        const db = new Date(`${b.date} ${b.time}`)
+        return (da.getTime() || 0) - (db.getTime() || 0)
+      }
+      if (sortBy === 'name') {
+        return a.service.localeCompare(b.service)
+      }
       return 0
     })
 
     return result
   }, [appointments, activeStatusFilter, activeCategoryFilter, searchTerm, dateFilter, sortBy])
 
-
   const paginatedAppointments = useMemo(() => {
     const startIdx = (currentPage - 1) * pageSize
     return filteredAppointments.slice(startIdx, startIdx + pageSize)
   }, [filteredAppointments, currentPage, pageSize])
 
-  const handleOpenDetails = async (app) => {
+  const handleOpenDetails = useCallback(async (app) => {
     setSelectedDetails(app)
     try {
       let res
@@ -365,16 +369,16 @@ export default function BookingsPage() {
     } catch {
       void 0
     }
-  }
+  }, [])
 
-  const handleOpenReschedule = (app) => {
+  const handleOpenReschedule = useCallback((app) => {
     setRescheduleItem(app)
     setRescheduleDate(app.date)
     setRescheduleTime(app.time || '10:00 AM - 10:45 AM')
     setAvailabilityMessage('')
-  }
+  }, [])
 
-  const handleCheckAvailability = async (date, time) => {
+  const handleCheckAvailability = useCallback(async (date, time) => {
     if (!date || !time) return
     if (!rescheduleItem?.branchId || !rescheduleItem?.businessId) {
       setAvailabilityMessage('A branch location must be assigned before this booking can be rescheduled.')
@@ -425,9 +429,9 @@ export default function BookingsPage() {
     } finally {
       setIsCheckingAvailability(false)
     }
-  }
+  }, [rescheduleItem, appointments])
 
-  const handleConfirmReschedule = async () => {
+  const handleConfirmReschedule = useCallback(async () => {
     if (!rescheduleItem || !rescheduleDate) return
     setIsRescheduling(true)
     const id = rescheduleItem.id
@@ -474,9 +478,9 @@ export default function BookingsPage() {
     } finally {
       setIsRescheduling(false)
     }
-  }
+  }, [rescheduleItem, rescheduleDate, rescheduleTime, showNotice])
 
-  const handleConfirmCancel = async () => {
+  const handleConfirmCancel = useCallback(async () => {
     if (!cancelItem) return
     setIsCancelling(true)
     const id = cancelItem.id
@@ -517,34 +521,37 @@ export default function BookingsPage() {
     } finally {
       setIsCancelling(false)
     }
-  }
+  }, [cancelItem, cancelReason, showNotice])
 
-  const handleSubmitReview = (e) => {
+  const handleSubmitReview = useCallback((e) => {
     e.preventDefault()
     if (!reviewModalItem) return
+
     const newRev = {
       id: `rev-${Date.now()}`,
       appointmentId: reviewModalItem.id,
       service: reviewModalItem.service,
-      provider: reviewModalItem.specialist || reviewModalItem.businessName,
+      businessName: reviewModalItem.businessName,
+      specialist: reviewModalItem.specialist,
       rating: reviewRating,
       comment: reviewComment,
-      date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+      createdAt: new Date().toISOString()
     }
-    const nextList = [newRev, ...reviews]
-    setReviews(nextList)
-    saveStoredReviews(nextList)
+
+    const updated = [newRev, ...reviews.filter((r) => r.appointmentId !== reviewModalItem.id)]
+    setReviews(updated)
+    saveStoredReviews(updated)
     setReviewModalItem(null)
     setReviewComment('')
     showNotice('Thank you! Your verified review has been submitted.')
-  }
+  }, [reviewModalItem, reviewRating, reviewComment, reviews, showNotice])
 
-  const handleDeleteReview = (id) => {
-    const next = reviews.filter((r) => r.id !== id)
-    setReviews(next)
-    saveStoredReviews(next)
+  const handleDeleteReview = useCallback((revId) => {
+    const updated = reviews.filter((r) => r.id !== revId)
+    setReviews(updated)
+    saveStoredReviews(updated)
     showNotice('Review deleted.')
-  }
+  }, [reviews, showNotice])
 
   return (
     <div className="customer-bookings mx-auto max-w-7xl space-y-6 pb-12">
@@ -579,29 +586,11 @@ export default function BookingsPage() {
       </div>
 
       {actionNotice && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm font-medium flex items-center justify-between shadow-2xs animate-in fade-in ${
-            noticeType === 'error'
-              ? 'border-rose-200 bg-rose-50 text-rose-900'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-900'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {noticeType === 'error' ? (
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            )}
-            <span className="leading-snug">{actionNotice}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActionNotice('')}
-            className={`p-1 rounded-md ${noticeType === 'error' ? 'text-rose-700 hover:bg-rose-100' : 'text-emerald-700 hover:bg-emerald-100'}`}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <CustomerAlertBanner
+          type={noticeType === 'error' ? 'error' : 'success'}
+          message={actionNotice}
+          onDismiss={() => setActionNotice('')}
+        />
       )}
 
       {error && (
@@ -636,44 +625,44 @@ export default function BookingsPage() {
 
             <div className="mt-6 space-y-4">
               {reviews.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-12 text-center">
-                  <Star className="w-10 h-10 text-slate-300 mx-auto" />
-                  <p className="mt-3 font-semibold text-slate-800 text-sm">No reviews submitted yet</p>
-                  <p className="mt-1 text-xs text-slate-500">Go to your completed appointments to rate your service providers.</p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveStatusFilter('Completed')}
-                    className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
-                  >
-                    View Completed Visits
-                  </button>
-                </div>
+                <CustomerEmptyState
+                  icon={Star}
+                  title="No reviews submitted yet"
+                  description="Complete an appointment from your schedule to unlock verified clinician and specialist reviews."
+                  actionLabel="Go to Appointments"
+                  actionTo="/customer/bookings"
+                />
               ) : (
                 reviews.map((rev) => (
-                  <div key={rev.id} className="p-4 rounded-xl border border-slate-200/80 bg-white shadow-2xs flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                    <div>
+                  <div key={rev.id} className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 space-y-2">
+                    <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-slate-900 text-sm">{rev.service}</span>
-                        <span className="text-xs text-slate-400">&bull; {rev.provider}</span>
+                        <span className="text-xs text-slate-500">• {rev.businessName}</span>
                       </div>
-                      <div className="flex items-center gap-1 mt-1.5 text-amber-500">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star key={i} className={`w-3.5 h-3.5 ${i < rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200'}`} />
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={`w-3.5 h-3.5 ${s <= rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
+                          />
                         ))}
-                        <span className="text-xs font-semibold text-slate-700 ml-1.5">{rev.rating}/5</span>
                       </div>
-                      {rev.comment && (
-                        <p className="mt-2 text-xs text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-100">{rev.comment}</p>
-                      )}
-                      <p className="mt-2 text-[11px] text-slate-400">{rev.date}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteReview(rev.id)}
-                      className="text-xs text-rose-600 hover:text-rose-700 font-medium shrink-0 self-start cursor-pointer"
-                    >
-                      Delete
-                    </button>
+                    <p className="text-xs text-slate-600 leading-relaxed italic">&quot;{rev.comment}&quot;</p>
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 text-[11px] text-slate-400">
+                      <span>Attending: {rev.specialist}</span>
+                      <div className="flex items-center gap-2">
+                        <span>{new Date(rev.createdAt).toLocaleDateString()}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteReview(rev.id)}
+                          className="text-rose-500 hover:underline cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 ))
               )}
@@ -682,51 +671,51 @@ export default function BookingsPage() {
         </section>
       ) : (
         <>
-          <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Appointment summary statistics">
-            <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+          <section className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4">
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Appointments</span>
-                <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                <span className="text-xs font-semibold text-slate-500">Upcoming Visits</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
                   <Calendar className="w-4 h-4" />
                 </span>
               </div>
               <div className="mt-3">
-                <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">{loading ? '—' : counts.total}</span>
-                <span className="block text-[11px] text-slate-400 mt-0.5">Recorded bookings</span>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">Upcoming Visits</span>
-                <span className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
-                  <Clock3 className="w-4 h-4" />
-                </span>
-              </div>
-              <div className="mt-3">
                 <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">{loading ? '—' : counts.upcoming}</span>
-                <span className="block text-[11px] text-emerald-600 font-medium mt-0.5">Active & confirmed</span>
+                <span className="block text-[11px] text-blue-600 font-medium mt-0.5">Confirmed sessions</span>
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Completed</span>
-                <span className="p-2 rounded-xl bg-slate-100 text-slate-700">
+                <span className="text-xs font-semibold text-slate-500">Completed</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
                   <CheckCircle2 className="w-4 h-4" />
                 </span>
               </div>
               <div className="mt-3">
                 <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">{loading ? '—' : counts.completed}</span>
-                <span className="block text-[11px] text-slate-400 mt-0.5">Past consultation records</span>
+                <span className="block text-[11px] text-emerald-600 font-medium mt-0.5">Past verified visits</span>
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-rose-600">Cancelled / Rejected</span>
-                <span className="p-2 rounded-xl bg-rose-50 text-rose-600">
-                  <XCircle className="w-4 h-4" />
+                <span className="text-xs font-semibold text-slate-500">Pending Approval</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+                  <Clock3 className="w-4 h-4" />
+                </span>
+              </div>
+              <div className="mt-3">
+                <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">{loading ? '—' : counts.pending}</span>
+                <span className="block text-[11px] text-amber-600 font-medium mt-0.5">Awaiting clinic review</span>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500">Cancelled / Rejected</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
+                  <AlertTriangle className="w-4 h-4" />
                 </span>
               </div>
               <div className="mt-3">
@@ -759,8 +748,6 @@ export default function BookingsPage() {
                   )
                 })}
               </div>
-
-
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-3 border-t border-slate-100">
@@ -798,11 +785,7 @@ export default function BookingsPage() {
                   value={sortBy}
                   onChange={(val) => setSortBy(val)}
                   buttonClassName="w-full h-[34px] px-3 text-xs rounded-xl"
-                  options={[
-                    { value: 'date-desc', label: 'Newest First' },
-                    { value: 'date-asc', label: 'Oldest First' },
-                    { value: 'name', label: 'Service Name' },
-                  ]}
+                  options={SORT_OPTIONS}
                 />
               </div>
             </div>
@@ -829,284 +812,50 @@ export default function BookingsPage() {
           </section>
 
           {loading ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-16 text-center shadow-2xs">
-              <RotateCw className="mx-auto w-8 h-8 text-blue-600 animate-spin" />
-              <p className="mt-3 text-sm font-semibold text-slate-700">Loading your verified appointments...</p>
-              <p className="mt-1 text-xs text-slate-400">Synchronizing records with Express backend and device session.</p>
-            </div>
+            <CustomerLoadingState
+              title="Loading your verified appointments..."
+              subtitle="Synchronizing records with Express backend and device session."
+            />
           ) : filteredAppointments.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-14 text-center">
-              <Calendar className="mx-auto w-12 h-12 text-slate-300" />
-              <h3 className="mt-4 font-bold text-slate-800 text-base">No appointments found</h3>
-              <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-                No bookings match your current filter selection. Adjust your filters or schedule a new appointment.
-              </p>
-              <div className="mt-5 flex justify-center gap-3">
-                <Link
-                  to="/customer/new-appointment"
-                  className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-xs"
-                >
-                  Book an Appointment
-                </Link>
-                {(searchTerm || activeCategoryFilter !== 'All Categories' || dateFilter || activeStatusFilter !== 'All') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveStatusFilter('All')
-                      setActiveCategoryFilter('All Categories')
-                      setSearchTerm('')
-                      setDateFilter('')
-                    }}
-                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-                  >
-                    Clear All Filters
-                  </button>
-                )}
-              </div>
-            </div>
+            <CustomerEmptyState
+              icon={Calendar}
+              title="No appointments found"
+              description="No bookings match your current filter selection. Adjust your filters or schedule a new appointment."
+              actionLabel="Book an Appointment"
+              actionTo="/customer/new-appointment"
+            />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {paginatedAppointments.map((app) => {
-                const CatIcon = getCategoryIcon(app.category)
-                const isCancelled = app.status === 'Cancelled'
-                const isRejected = app.status === 'Rejected'
-                const isCompleted = app.status === 'Completed'
-                return (
-                  <article
-                    key={app.id}
-                    className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs hover:border-blue-200 hover:shadow-md transition-all flex flex-col justify-between overflow-hidden"
-                  >
-                    <div className="p-5 space-y-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${getCategoryBadgeClass(app.category)}`}>
-                          <CatIcon className="w-3.5 h-3.5" />
-                          <span>{app.category}</span>
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(app.status)}`}>
-                            {app.status}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] font-mono font-bold text-slate-400 block">#{String(app.id)}</span>
-                        <h4 className="font-bold text-slate-900 text-base leading-snug mt-0.5">{app.service}</h4>
-                        <p className="text-xs text-slate-600 mt-1 font-medium">{app.businessName}</p>
-                        <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-                          <UserRound className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{app.specialist} • {app.specialty}</span>
-                        </p>
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-2 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-400 flex items-center gap-1">
-                            <CalendarDays className="w-3.5 h-3.5 text-blue-600" /> Date:
-                          </span>
-                          <span className="font-semibold text-slate-800">{app.dateFormatted || app.date}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-400 flex items-center gap-1">
-                            <Clock3 className="w-3.5 h-3.5 text-blue-600" /> Time:
-                          </span>
-                          <span className="font-semibold text-slate-800">{app.time}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-400">Duration:</span>
-                          <span className="font-medium text-slate-700">{app.duration}</span>
-                        </div>
-                        <div className="flex items-start justify-between pt-1 border-t border-slate-200/60">
-                          <span className="text-slate-400">Location:</span>
-                          <span className="font-medium text-slate-700 text-right max-w-42.5 truncate">
-                            {app.mode === 'Video Call' ? 'Virtual Telehealth Suite' : app.location}
-                          </span>
-                        </div>
-                        {app.mode === 'Video Call' && (
-                          <div className="pt-1 border-t border-slate-200/60 flex items-center justify-between">
-                            <span className="text-blue-700 font-semibold flex items-center gap-1 text-[11px]">
-                              <Video className="w-3.5 h-3.5" /> Video Call:
-                            </span>
-                            <a
-                              href={app.meetingLink || 'https://meet.google.com/gs-982-call'}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-bold text-[11px] underline"
-                            >
-                              <span>Join Meeting</span>
-                              <ExternalLink className="w-2.5 h-2.5" />
-                            </a>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-end pt-1 text-xs">
-                        <div className="text-right">
-                          <span className="text-slate-400 block text-[10px]">Payment:</span>
-                          <span className="font-semibold text-slate-700 text-xs">{app.paymentStatus}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenDetails(app)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-white hover:shadow-2xs transition cursor-pointer"
-                        >
-                          <Info className="w-3.5 h-3.5" />
-                          <span>Details</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => downloadInvoiceFile(app)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white hover:shadow-2xs transition cursor-pointer"
-                          title="Download Receipt"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Invoice</span>
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-1">
-                        {!isCancelled && !isRejected && !isCompleted && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenReschedule(app)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-blue-600 hover:bg-blue-50 transition cursor-pointer"
-                            >
-                              <RotateCcw className="w-3 h-3" />
-                              <span>Reschedule</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setCancelItem(app)}
-                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                            >
-                              <XCircle className="w-3 h-3" />
-                              <span>Cancel</span>
-                            </button>
-                          </>
-                        )}
-                        {isCompleted && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReviewModalItem(app)
-                              setReviewRating(5)
-                              setReviewComment('')
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition cursor-pointer"
-                          >
-                            <Star className="w-3 h-3 fill-amber-400" />
-                            <span>Review</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                )
-              })}
+              {paginatedAppointments.map((app) => (
+                <AppointmentGridCard
+                  key={app.id}
+                  app={app}
+                  onOpenDetails={handleOpenDetails}
+                  onDownloadInvoice={downloadInvoiceFile}
+                  onOpenReschedule={handleOpenReschedule}
+                  onOpenCancel={setCancelItem}
+                  onOpenReview={(selectedApp) => {
+                    setReviewModalItem(selectedApp)
+                    setReviewRating(5)
+                    setReviewComment('')
+                  }}
+                />
+              ))}
             </div>
           )}
-
-
         </>
       )}
 
       {selectedDetails && (
-        <div className="modal-backdrop-active customer-bookings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <Info className="w-5 h-5 text-blue-600" />
-                <h3 className="font-bold text-slate-900 text-lg">Appointment Details</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedDetails(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="mt-4 space-y-3.5 text-xs sm:text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Booking Reference:</span>
-                <span className="font-mono font-bold text-slate-800">#{selectedDetails.id}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Service Category:</span>
-                <span className="font-semibold text-blue-600">{selectedDetails.category}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Service Name:</span>
-                <span className="font-bold text-slate-900">{selectedDetails.service}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Business / Branch:</span>
-                <span className="font-medium text-slate-800">
-                  {selectedDetails.businessName}
-                  {selectedDetails.branchName ? ` • ${selectedDetails.branchName}` : ''}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Attending Specialist:</span>
-                <span className="font-medium text-slate-800">{selectedDetails.specialist} ({selectedDetails.specialty})</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Appointment Schedule:</span>
-                <span className="font-medium text-slate-800">{selectedDetails.dateFormatted || selectedDetails.date} at {selectedDetails.time}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Duration:</span>
-                <span className="font-medium text-slate-800">{selectedDetails.duration}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Consultation Mode:</span>
-                <span className="font-medium text-slate-800">{selectedDetails.mode}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Location:</span>
-                <span className="font-medium text-slate-800 max-w-60 text-right truncate">{selectedDetails.location}</span>
-              </div>
-              {selectedDetails.meetingLink && (
-                <div className="flex items-center justify-between bg-blue-50 p-2.5 rounded-xl border border-blue-100">
-                  <span className="text-blue-700 font-semibold flex items-center gap-1.5">
-                    <Video className="w-4 h-4" /> Telehealth Link:
-                  </span>
-                  <a
-                    href={selectedDetails.meetingLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-blue-700 underline font-bold"
-                  >
-                    <span>Join Call</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              )}
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                <span className="text-slate-500">Total Price & Payment:</span>
-                <span className="font-bold text-slate-900">{selectedDetails.price} • {selectedDetails.paymentStatus}</span>
-              </div>
-              {Array.isArray(selectedDetails.statusHistory) && selectedDetails.statusHistory.length > 0 && (
-                <div className="pt-2 border-t border-slate-100">
-                  <span className="text-xs text-slate-400 block mb-1">Status History:</span>
-                  <div className="space-y-1">
-                    {selectedDetails.statusHistory.slice(0, 3).map((h, idx) => (
-                      <div key={idx} className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">
-                        <span className="font-semibold text-slate-800">{h.newStatus}</span>
-                        <span className="text-slate-400">{h.reason || 'Status recorded'}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-3">
+        <CustomerModal
+          isOpen={Boolean(selectedDetails)}
+          onClose={() => setSelectedDetails(null)}
+          title="Appointment Details"
+          icon={Info}
+          iconClassName="text-blue-600"
+          maxWidth="max-w-lg"
+          footer={
+            <>
               <button
                 type="button"
                 onClick={() => downloadInvoiceFile(selectedDetails)}
@@ -1122,88 +871,96 @@ export default function BookingsPage() {
               >
                 Close Details
               </button>
+            </>
+          }
+        >
+          <div className="space-y-3.5 text-xs sm:text-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Booking Reference:</span>
+              <span className="font-mono font-bold text-slate-800">#{selectedDetails.id}</span>
             </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Service Category:</span>
+              <span className="font-semibold text-blue-600">{selectedDetails.category}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Service Name:</span>
+              <span className="font-bold text-slate-900">{selectedDetails.service}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Business / Branch:</span>
+              <span className="font-medium text-slate-800">
+                {selectedDetails.businessName}
+                {selectedDetails.branchName ? ` • ${selectedDetails.branchName}` : ''}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Attending Specialist:</span>
+              <span className="font-medium text-slate-800">{selectedDetails.specialist} ({selectedDetails.specialty})</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Appointment Schedule:</span>
+              <span className="font-medium text-slate-800">{selectedDetails.dateFormatted || selectedDetails.date} at {selectedDetails.time}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Duration:</span>
+              <span className="font-medium text-slate-800">{selectedDetails.duration}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Consultation Mode:</span>
+              <span className="font-medium text-slate-800">{selectedDetails.mode}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Location:</span>
+              <span className="font-medium text-slate-800 max-w-60 text-right truncate">{selectedDetails.location}</span>
+            </div>
+            {selectedDetails.meetingLink && (
+              <div className="flex items-center justify-between bg-blue-50 p-2.5 rounded-xl border border-blue-100">
+                <span className="text-blue-700 font-semibold flex items-center gap-1.5">
+                  <Video className="w-4 h-4" /> Telehealth Link:
+                </span>
+                <a
+                  href={selectedDetails.meetingLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-blue-700 underline font-bold"
+                >
+                  <span>Join Call</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            )}
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <span className="text-slate-500">Total Price & Payment:</span>
+              <span className="font-bold text-slate-900">{selectedDetails.price} • {selectedDetails.paymentStatus}</span>
+            </div>
+            {Array.isArray(selectedDetails.statusHistory) && selectedDetails.statusHistory.length > 0 && (
+              <div className="pt-2 border-t border-slate-100">
+                <span className="text-xs text-slate-400 block mb-1">Status History:</span>
+                <div className="space-y-1">
+                  {selectedDetails.statusHistory.slice(0, 3).map((h, idx) => (
+                    <div key={idx} className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">
+                      <span className="font-semibold text-slate-800">{h.newStatus}</span>
+                      <span className="text-slate-400">{h.reason || 'Status recorded'}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        </div>
+        </CustomerModal>
       )}
 
       {rescheduleItem && (
-        <div className="modal-backdrop-active customer-bookings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <RotateCcw className="w-5 h-5 text-blue-600" />
-                <h3 className="font-bold text-slate-900 text-base">Reschedule Appointment</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRescheduleItem(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="mt-3 text-xs text-slate-600">
-              Select a new date and available time slot for <strong>{rescheduleItem.service}</strong> with {rescheduleItem.specialist}.
-            </p>
-            <div className="mt-4 space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Select New Date</label>
-                <input
-                  type="date"
-                  value={rescheduleDate}
-                  min={new Date().toISOString().slice(0, 10)}
-                  onChange={(e) => {
-                    setRescheduleDate(e.target.value)
-                    handleCheckAvailability(e.target.value, rescheduleTime)
-                  }}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Select Available Time Slot</label>
-                <ThemedSelect
-                  value={rescheduleTime}
-                  onChange={(val) => {
-                    setRescheduleTime(val)
-                    handleCheckAvailability(rescheduleDate, val)
-                  }}
-                  buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
-                  options={[
-                    { value: '09:00 AM - 09:30 AM', label: '09:00 AM - 09:30 AM' },
-                    { value: '10:00 AM - 10:45 AM', label: '10:00 AM - 10:45 AM' },
-                    { value: '11:30 AM - 12:15 PM', label: '11:30 AM - 12:15 PM' },
-                    { value: '02:00 PM - 02:45 PM', label: '02:00 PM - 02:45 PM' },
-                    { value: '03:30 PM - 04:15 PM', label: '03:30 PM - 04:15 PM' },
-                    { value: '05:00 PM - 05:30 PM', label: '05:00 PM - 05:30 PM' },
-                  ]}
-                />
-              </div>
-
-              {isCheckingAvailability ? (
-                <div className="flex items-center gap-1.5 text-xs text-blue-600">
-                  <RotateCw className="w-3.5 h-3.5 animate-spin" />
-                  <span>Checking specialist availability...</span>
-                </div>
-              ) : availabilityMessage ? (
-                <div
-                  className={`text-xs p-2.5 rounded-lg border flex items-center gap-2 ${
-                    availabilityMessage.toLowerCase().includes('available')
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                      : 'bg-rose-50 border-rose-200 text-rose-700'
-                  }`}
-                >
-                  {availabilityMessage.toLowerCase().includes('available') ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  ) : (
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  )}
-                  <span>{availabilityMessage}</span>
-                </div>
-              ) : null}
-            </div>
-
-            <div className="mt-6 flex justify-end gap-2.5">
+        <CustomerModal
+          isOpen={Boolean(rescheduleItem)}
+          onClose={() => setRescheduleItem(null)}
+          title="Reschedule Appointment"
+          icon={RotateCcw}
+          iconClassName="text-blue-600"
+          maxWidth="max-w-md"
+          footer={
+            <>
               <button
                 type="button"
                 onClick={() => setRescheduleItem(null)}
@@ -1224,46 +981,74 @@ export default function BookingsPage() {
                 {isRescheduling && <RotateCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>Confirm Reschedule</span>
               </button>
+            </>
+          }
+        >
+          <p className="text-xs text-slate-600">
+            Select a new date and available time slot for <strong>{rescheduleItem.service}</strong> with {rescheduleItem.specialist}.
+          </p>
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Select New Date</label>
+              <input
+                type="date"
+                value={rescheduleDate}
+                min={new Date().toISOString().slice(0, 10)}
+                onChange={(e) => {
+                  setRescheduleDate(e.target.value)
+                  handleCheckAvailability(e.target.value, rescheduleTime)
+                }}
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
             </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Select Available Time Slot</label>
+              <ThemedSelect
+                value={rescheduleTime}
+                onChange={(val) => {
+                  setRescheduleTime(val)
+                  handleCheckAvailability(rescheduleDate, val)
+                }}
+                buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+                options={RESCHEDULE_TIME_OPTIONS}
+              />
+            </div>
+
+            {isCheckingAvailability ? (
+              <div className="flex items-center gap-1.5 text-xs text-blue-600">
+                <RotateCw className="w-3.5 h-3.5 animate-spin" />
+                <span>Checking specialist availability...</span>
+              </div>
+            ) : availabilityMessage ? (
+              <div
+                className={`text-xs p-2.5 rounded-lg border flex items-center gap-2 ${
+                  availabilityMessage.toLowerCase().includes('available')
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                    : 'bg-rose-50 border-rose-200 text-rose-700'
+                }`}
+              >
+                {availabilityMessage.toLowerCase().includes('available') ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{availabilityMessage}</span>
+              </div>
+            ) : null}
           </div>
-        </div>
+        </CustomerModal>
       )}
 
       {cancelItem && (
-        <div className="modal-backdrop-active customer-bookings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-rose-600" />
-                <h3 className="font-bold text-slate-900 text-base">Cancel Appointment</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCancelItem(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="mt-3 text-xs text-slate-600 leading-relaxed">
-              Are you sure you want to cancel your visit for <strong>{cancelItem.service}</strong> with {cancelItem.specialist} on {cancelItem.dateFormatted || cancelItem.date}?
-            </p>
-            <div className="mt-4">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Reason for cancellation</label>
-              <ThemedSelect
-                value={cancelReason}
-                onChange={(val) => setCancelReason(val)}
-                buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
-                options={[
-                  { value: 'Schedule conflict', label: 'Schedule conflict' },
-                  { value: 'Health emergency', label: 'Health emergency' },
-                  { value: 'Booked by mistake', label: 'Booked by mistake' },
-                  { value: 'Found alternative provider', label: 'Found alternative provider' },
-                  { value: 'Other reason', label: 'Other reason' },
-                ]}
-              />
-            </div>
-            <div className="mt-6 flex justify-end gap-2.5">
+        <CustomerModal
+          isOpen={Boolean(cancelItem)}
+          onClose={() => setCancelItem(null)}
+          title="Cancel Appointment"
+          icon={AlertTriangle}
+          iconClassName="text-rose-600"
+          maxWidth="max-w-md"
+          footer={
+            <>
               <button
                 type="button"
                 onClick={() => setCancelItem(null)}
@@ -1280,28 +1065,35 @@ export default function BookingsPage() {
                 {isCancelling && <RotateCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>Confirm Cancellation</span>
               </button>
-            </div>
+            </>
+          }
+        >
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Are you sure you want to cancel your visit for <strong>{cancelItem.service}</strong> with {cancelItem.specialist} on {cancelItem.dateFormatted || cancelItem.date}?
+          </p>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Reason for cancellation</label>
+            <ThemedSelect
+              value={cancelReason}
+              onChange={(val) => setCancelReason(val)}
+              buttonClassName="w-full h-9 px-3 text-xs rounded-xl"
+              options={CANCEL_REASONS}
+            />
           </div>
-        </div>
+        </CustomerModal>
       )}
 
       {reviewModalItem && (
-        <div className="modal-backdrop-active customer-bookings-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <form onSubmit={handleSubmitReview} className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <Star className="w-5 h-5 text-amber-500 fill-amber-400" />
-                <h3 className="font-bold text-slate-900 text-base">Rate & Review Visit</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setReviewModalItem(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="mt-3 text-xs text-slate-600">
+        <CustomerModal
+          isOpen={Boolean(reviewModalItem)}
+          onClose={() => setReviewModalItem(null)}
+          title="Submit Verified Review"
+          icon={Star}
+          iconClassName="text-amber-500"
+          maxWidth="max-w-md"
+        >
+          <form onSubmit={handleSubmitReview}>
+            <p className="text-xs text-slate-600">
               How was your experience for <strong>{reviewModalItem.service}</strong> at {reviewModalItem.businessName}?
             </p>
             <div className="mt-4 flex items-center justify-center gap-2 py-3 bg-amber-50/50 rounded-xl border border-amber-100">
@@ -1342,7 +1134,7 @@ export default function BookingsPage() {
               </button>
             </div>
           </form>
-        </div>
+        </CustomerModal>
       )}
     </div>
   )

@@ -85,6 +85,18 @@ export function NotificationProvider({ children }) {
     let retryTimer = null
     let active = true
     let retryCount = 0
+    let reconnectScheduled = false
+
+    const scheduleReconnect = () => {
+      if (!active || reconnectScheduled) return
+      reconnectScheduled = true
+      const delay = Math.min(1000 * (2 ** retryCount), 30000)
+      retryCount += 1
+      retryTimer = setTimeout(() => {
+        reconnectScheduled = false
+        connect(true)
+      }, delay)
+    }
 
     const connect = async (forceRefresh = false) => {
       try {
@@ -102,6 +114,7 @@ export function NotificationProvider({ children }) {
         eventSourceRef.current = es
 
         es.onopen = () => {
+          retryCount = 0
           setConnected(true)
           setError(null)
         }
@@ -123,13 +136,11 @@ export function NotificationProvider({ children }) {
           es?.close()
           if (eventSourceRef.current === es) eventSourceRef.current = null
           setConnected(false)
-          if (active && retryCount < 3) {
-            retryCount += 1
-            retryTimer = setTimeout(() => connect(true), 3000)
-          }
+          scheduleReconnect()
         }
       } catch {
         setConnected(false)
+        scheduleReconnect()
       }
     }
 

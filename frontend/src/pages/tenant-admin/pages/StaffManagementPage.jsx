@@ -5,6 +5,7 @@ import PageHeader from '../../../components/common/PageHeader.jsx'
 import ThemedSelect from '../../../components/common/ThemedSelect.jsx'
 import staffService from '../../../services/staffService.js'
 import serviceService from '../../../services/serviceService.js'
+import StoredImage from '../../../components/common/StoredImage.jsx'
 
 function getStaff(payload) {
   if (Array.isArray(payload)) return payload
@@ -370,7 +371,7 @@ export default function StaffManagementPage() {
 
       <div className={selected ? "grid gap-6 2xl:grid-cols-[minmax(0,1.35fr)_minmax(390px,.9fr)]" : "grid gap-6"}>
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="tenant-admin-hero staff-directory-hero relative overflow-hidden bg-[var(--primary-violet)] bg-none px-6 py-7 text-white sm:px-8 sm:py-8 [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white">
+        <div className="tenant-admin-hero staff-directory-hero relative overflow-hidden bg-(--primary-violet) bg-none px-6 py-7 text-white sm:px-8 sm:py-8 [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white">
           <div aria-hidden="true" className="absolute -right-10 -top-20 h-60 w-60 rounded-full bg-white/10 blur-2xl" />
           <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
             <div className="max-w-2xl">
@@ -502,9 +503,18 @@ export default function StaffManagementPage() {
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-linear-to-br from-violet-100 to-indigo-50 text-sm font-bold text-violet-800 ring-1 ring-violet-100">
-                      {initials(fullName)}
-                    </span>
+                    {member.avatarUrl || member.avatar || member.image ? (
+                      <StoredImage
+                        imageRef={member.avatarUrl || member.avatar || member.image}
+                        alt={`${fullName} profile`}
+                        className="h-12 w-12 shrink-0 rounded-2xl object-cover ring-1 ring-slate-200"
+                        fallback={<span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-violet-100 to-indigo-50 text-sm font-bold text-violet-800 ring-1 ring-violet-100">{initials(fullName)}</span>}
+                      />
+                    ) : (
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-linear-to-br from-violet-100 to-indigo-50 text-sm font-bold text-violet-800 ring-1 ring-violet-100">
+                        {initials(fullName)}
+                      </span>
+                    )}
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${isEnabled ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}
                     >

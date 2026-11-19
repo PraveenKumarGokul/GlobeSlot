@@ -4,6 +4,7 @@ import WelcomeHero from '../components/WelcomeHero.jsx'
 import StatsOverview from '../components/StatsOverview.jsx'
 import UpcomingAppointments from '../components/UpcomingAppointments.jsx'
 import QuickActions from '../components/QuickActions.jsx'
+import CustomerAlertBanner from '../components/CustomerAlertBanner.jsx'
 import appointmentService from '../../../services/appointmentService.js'
 import { useAuth } from '../../../hooks/useAuth.js'
 
@@ -78,17 +79,9 @@ export default function DashboardPage() {
         if (!isMounted) return
         setAppointments([])
         const errData = requestError.response?.data
-        const msg =
-          (typeof errData?.error?.message === 'string' && errData.error.message) ||
-          (typeof errData?.message === 'string' && errData.message) ||
-          (typeof errData?.error === 'string' && errData.error) ||
-          (typeof requestError.message === 'string' && requestError.message) ||
-          'Appointment data could not be loaded. Check that you are signed in and the appointments service is available.'
-        setError(msg)
+        setError(typeof errData === 'object' ? errData?.error?.message || errData?.message || 'Failed to load appointments.' : 'Failed to load appointments.')
       } finally {
-        if (isMounted) {
-          setLoading(false)
-        }
+        if (isMounted) setLoading(false)
       }
     })()
 
@@ -108,7 +101,7 @@ export default function DashboardPage() {
   const completedCount = useMemo(() => appointments.filter((appointment) => ['completed', 'complete', 'done'].includes(getStatus(appointment))).length, [appointments])
   const cancelledCount = useMemo(() => appointments.filter((appointment) => ['cancelled', 'canceled', 'no-show', 'no_show'].includes(getStatus(appointment))).length, [appointments])
 
-  const stats = [
+  const stats = useMemo(() => [
     {
       label: 'Upcoming bookings',
       value: dashboardStats?.upcomingCount ?? upcoming.length,
@@ -141,7 +134,7 @@ export default function DashboardPage() {
       icon: ClipboardList,
       to: '/customer/bookings'
     }
-  ]
+  ], [dashboardStats, upcoming, completedCount, cancelledCount, appointments.length])
 
   const nextBooking = dashboardStats?.nextAppointment || (upcoming[0] ? toBooking(upcoming[0]) : null)
   const greeting = userName ? `Welcome, ${userName}` : 'Welcome'
@@ -158,10 +151,11 @@ export default function DashboardPage() {
       />
 
       {error && (
-        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <p className="font-semibold">Appointment data is unavailable</p>
-          <p className="mt-1">{error}</p>
-        </div>
+        <CustomerAlertBanner
+          type="warning"
+          message={error}
+          onDismiss={() => setError('')}
+        />
       )}
 
       <StatsOverview stats={stats} loading={loading} error={error} />

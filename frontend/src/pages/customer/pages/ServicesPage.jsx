@@ -6,7 +6,6 @@ import {
   Search,
   Sparkles,
   RotateCw,
-  Heart,
   Bookmark,
   Building2,
   MapPin,
@@ -15,12 +14,7 @@ import {
   Store,
   Stethoscope,
   Pill,
-  Info,
   X,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   AlertCircle,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
@@ -28,6 +22,12 @@ import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import serviceService from "../../../services/serviceService.js";
 import branchService from "../../../services/branchService.js";
 import api from "../../../services/api.js";
+import CustomerModal from "../components/CustomerModal.jsx";
+import CustomerPagination from "../components/CustomerPagination.jsx";
+import CustomerAlertBanner from "../components/CustomerAlertBanner.jsx";
+import CustomerEmptyState from "../components/CustomerEmptyState.jsx";
+import CustomerLoadingState from "../components/CustomerLoadingState.jsx";
+import ServiceItemCard from "../components/ServiceItemCard.jsx";
 
 function getServiceList(payload) {
   if (Array.isArray(payload)) return payload;
@@ -477,35 +477,19 @@ export default function ServicesPage() {
       </div>
 
       {actionNotice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 font-medium flex items-center justify-between shadow-2xs animate-in fade-in">
-          <div className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{actionNotice}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActionNotice("")}
-            className="p-1 rounded-md text-emerald-700 hover:bg-emerald-100 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <CustomerAlertBanner
+          type="success"
+          message={actionNotice}
+          onDismiss={() => setActionNotice("")}
+        />
       )}
 
       {fetchError && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 font-medium flex items-center justify-between shadow-2xs animate-in fade-in">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span>{fetchError}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFetchError("")}
-            className="p-1 rounded-md text-rose-700 hover:bg-rose-100 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <CustomerAlertBanner
+          type="error"
+          message={fetchError}
+          onDismiss={() => setFetchError("")}
+        />
       )}
 
       {!isSavedProvidersMode && (
@@ -728,48 +712,27 @@ export default function ServicesPage() {
       </section>
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-16 text-center shadow-2xs">
-          <RotateCw className="mx-auto w-8 h-8 text-blue-600 animate-spin" />
-          <p className="mt-3 text-sm font-semibold text-slate-700">
-            Loading services from database...
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Discovering verified services across registered tenants.
-          </p>
-        </div>
+        <CustomerLoadingState
+          title="Loading services from database..."
+          subtitle="Discovering verified services across registered tenants."
+        />
       ) : visibleServices.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center">
-          <Bookmark className="mx-auto h-12 w-12 text-slate-300" />
-          <h3 className="mt-4 font-semibold text-slate-900">
-            {isSavedProvidersMode
+        <CustomerEmptyState
+          icon={Bookmark}
+          title={
+            isSavedProvidersMode
               ? "No saved services found"
-              : "No services match your search filters"}
-          </h3>
-          <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-            {isSavedProvidersMode
+              : "No services match your search filters"
+          }
+          description={
+            isSavedProvidersMode
               ? "Bookmark services to view details and book appointments anytime."
-              : "Try adjusting your search criteria, clearing specific filters, or choosing another category."}
-          </p>
-          <div className="mt-4 flex justify-center gap-2.5">
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer"
-              >
-                Reset Filters
-              </button>
-            )}
-            {isSavedProvidersMode && (
-              <Link
-                to="/customer/services"
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50"
-              >
-                Browse All Services
-              </Link>
-            )}
-          </div>
-        </div>
+              : "Try adjusting your search criteria, clearing specific filters, or choosing another category."
+          }
+          actionLabel={hasActiveFilters ? "Reset Filters" : isSavedProvidersMode ? "Browse All Services" : null}
+          onAction={hasActiveFilters ? resetAllFilters : null}
+          actionTo={!hasActiveFilters && isSavedProvidersMode ? "/customer/services" : null}
+        />
       ) : (
         <section aria-label="Available Services" className="space-y-6">
           <div className="flex items-center justify-between">
@@ -791,278 +754,45 @@ export default function ServicesPage() {
             {paginatedServices.map((svc) => {
               const categoryMatch =
                 CATEGORIES.find((c) => c.key === svc.category) || CATEGORIES[2];
-              const CatIcon = categoryMatch.icon;
               const isSaved =
                 savedProviderIds.includes(svc.id) ||
                 savedProviderIds.includes(`srv-${svc.id}`);
 
               return (
-                <article
+                <ServiceItemCard
                   key={svc.id}
-                  className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl hover:shadow-blue-900/5"
-                >
-                  <div className="space-y-3.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${categoryMatch.badgeBg}`}
-                        >
-                          <CatIcon className="w-3.5 h-3.5" />
-                          <span>{svc.category}</span>
-                        </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          <span>{svc.availability || "Available"}</span>
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => toggleSavedProvider(svc.id)}
-                        className={`p-1.5 rounded-full transition shadow-2xs cursor-pointer ${
-                          isSaved
-                            ? "bg-rose-50 text-rose-600"
-                            : "bg-slate-50 text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                        }`}
-                        aria-label="Bookmark service"
-                      >
-                        <Heart
-                          className={`w-3.5 h-3.5 ${isSaved ? "fill-rose-600 text-rose-600" : ""}`}
-                        />
-                      </button>
-                    </div>
-
-                    <div>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <h4 className="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">
-                          {svc.name}
-                        </h4>
-                        <span className="text-base font-extrabold text-blue-600 shrink-0">
-                          {svc.priceDisplay}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                        {svc.description}
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl bg-slate-50 p-3 border border-slate-100 space-y-1.5 text-xs text-slate-600">
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500 font-medium flex items-center gap-1.5 truncate">
-                          <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate">{svc.businessName}</span>
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-slate-400 flex items-center gap-1.5 truncate">
-                          <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate">
-                            {svc.city || (svc.location ? svc.location.split(",").pop().trim() : "") || "Direct Provider Booking"}
-                          </span>
-                        </span>
-                        <span className="text-slate-500 font-medium shrink-0 flex items-center gap-1">
-                          <Clock3 className="w-3 h-3 text-slate-400" />
-                          {svc.duration}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedServiceDetails(svc)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer"
-                    >
-                      <Info className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Details</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleBookService(svc)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-xs transition cursor-pointer"
-                    >
-                      <span>Book Service</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </article>
+                  svc={svc}
+                  categoryMatch={categoryMatch}
+                  isSaved={isSaved}
+                  onToggleSaved={toggleSavedProvider}
+                  onOpenDetails={setSelectedServiceDetails}
+                  onBookService={handleBookService}
+                />
               );
             })}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80 text-xs text-slate-600">
-            <div className="flex items-center gap-3">
-              <span>
-                Showing{" "}
-                <strong>
-                  {visibleServices.length > 0
-                    ? (currentPage - 1) * PAGE_SIZE + 1
-                    : 0}
-                </strong>{" "}
-                to{" "}
-                <strong>
-                  {Math.min(visibleServices.length, currentPage * PAGE_SIZE)}
-                </strong>{" "}
-                of <strong>{visibleServices.length}</strong> services
-              </span>
-            </div>
-
-            {totalPages > 1 && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage(1)}
-                  disabled={currentPage === 1}
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  aria-label="First page"
-                >
-                  <ChevronsLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  aria-label="Previous page"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="px-3 py-1 font-semibold text-slate-700">
-                  Page {currentPage} of {totalPages}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((p) => Math.min(totalPages, p + 1))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  aria-label="Next page"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage(totalPages)}
-                  disabled={currentPage === totalPages}
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  aria-label="Last page"
-                >
-                  <ChevronsRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
+          <CustomerPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={visibleServices.length}
+            pageSize={PAGE_SIZE}
+            itemLabel="services"
+            onPageChange={setCurrentPage}
+          />
         </section>
       )}
 
       {selectedServiceDetails && (
-        <div className="modal-backdrop-active customer-services-modal fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-blue-600" />
-                <h3 className="font-bold text-slate-900 text-base">
-                  {selectedServiceDetails.name}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedServiceDetails(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-4 text-xs sm:text-sm">
-              <div className="flex items-center justify-between p-3.5 rounded-xl bg-blue-50/60 border border-blue-100">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 block">
-                    Service Fee
-                  </span>
-                  <span className="text-xl font-extrabold text-blue-900 block mt-0.5">
-                    {selectedServiceDetails.priceDisplay}
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 block">
-                    Duration
-                  </span>
-                  <span className="font-bold text-slate-800 block mt-0.5">
-                    {selectedServiceDetails.duration}
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                  Description
-                </span>
-                <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
-                  {selectedServiceDetails.description}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">
-                    Business Center
-                  </span>
-                  <span className="font-semibold text-slate-800 mt-0.5 block truncate">
-                    {selectedServiceDetails.businessName}
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">
-                    Category
-                  </span>
-                  <span className="font-semibold text-slate-800 mt-0.5 block">
-                    {selectedServiceDetails.category}
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">
-                    Location
-                  </span>
-                  <span className="font-semibold text-slate-800 mt-0.5 block truncate">
-                    {selectedServiceDetails.city} •{" "}
-                    {selectedServiceDetails.location}
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">
-                    Availability
-                  </span>
-                  <span className="font-semibold text-emerald-700 mt-0.5 block">
-                    {selectedServiceDetails.availability}
-                  </span>
-                </div>
-              </div>
-
-              {selectedServiceDetails.specialists &&
-                selectedServiceDetails.specialists.length > 0 && (
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                      Attending Specialists
-                    </span>
-                    <div className="space-y-1">
-                      {selectedServiceDetails.specialists.map((sp, idx) => (
-                        <div
-                          key={idx}
-                          className="p-2 rounded-lg bg-blue-50/60 border border-blue-100 text-xs font-semibold text-blue-900"
-                        >
-                          {sp}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-            </div>
-
-            <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-3">
+        <CustomerModal
+          isOpen={Boolean(selectedServiceDetails)}
+          onClose={() => setSelectedServiceDetails(null)}
+          title={selectedServiceDetails.name}
+          icon={Sparkles}
+          iconClassName="text-blue-600"
+          maxWidth="max-w-lg"
+          footer={
+            <>
               <button
                 type="button"
                 onClick={() => setSelectedServiceDetails(null)}
@@ -1082,9 +812,94 @@ export default function ServicesPage() {
                 <span>Book This Service</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
+            </>
+          }
+        >
+          <div className="space-y-4 text-xs sm:text-sm">
+            <div className="flex items-center justify-between p-3.5 rounded-xl bg-blue-50/60 border border-blue-100">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 block">
+                  Service Fee
+                </span>
+                <span className="text-xl font-extrabold text-blue-900 block mt-0.5">
+                  {selectedServiceDetails.priceDisplay}
+                </span>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 block">
+                  Duration
+                </span>
+                <span className="font-bold text-slate-800 block mt-0.5">
+                  {selectedServiceDetails.duration}
+                </span>
+              </div>
             </div>
+
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                Description
+              </span>
+              <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
+                {selectedServiceDetails.description}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px]">
+                  Business Center
+                </span>
+                <span className="font-semibold text-slate-800 mt-0.5 block truncate">
+                  {selectedServiceDetails.businessName}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px]">
+                  Category
+                </span>
+                <span className="font-semibold text-slate-800 mt-0.5 block">
+                  {selectedServiceDetails.category}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px]">
+                  Location
+                </span>
+                <span className="font-semibold text-slate-800 mt-0.5 block truncate">
+                  {selectedServiceDetails.city} •{" "}
+                  {selectedServiceDetails.location}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px]">
+                  Availability
+                </span>
+                <span className="font-semibold text-emerald-700 mt-0.5 block">
+                  {selectedServiceDetails.availability}
+                </span>
+              </div>
+            </div>
+
+            {selectedServiceDetails.specialists &&
+              selectedServiceDetails.specialists.length > 0 && (
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                    Attending Specialists
+                  </span>
+                  <div className="space-y-1">
+                    {selectedServiceDetails.specialists.map((sp, idx) => (
+                      <div
+                        key={idx}
+                        className="p-2 rounded-lg bg-blue-50/60 border border-blue-100 text-xs font-semibold text-blue-900"
+                      >
+                        {sp}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
           </div>
-        </div>
+        </CustomerModal>
       )}
     </div>
   );

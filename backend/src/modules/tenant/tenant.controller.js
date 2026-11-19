@@ -94,7 +94,7 @@ async function updateWorkspace(req, res) {
       if (["logoUrl", "companyLogoUrl"].includes(key)) {
         const value = preferences[key];
         const validStoredImage = typeof value === "string" && (
-          value === "" || /^\/api\/images\/[0-9a-f-]{36}\/raw$/i.test(value)
+          value === "" || /^\/api\/images\/[0-9a-f-]{36}\/raw(?:\?v=\d+)?$/i.test(value)
         );
         if (!validStoredImage) {
           return res.status(400).json({ error: { message: "Workspace logo must reference an image stored in this workspace." } });
@@ -461,6 +461,8 @@ async function getStaff(req, res) {
     include: {
       user: { select: { id: true, fullName: true, email: true, isActive: true } },
       staffServices: { include: { service: true } },
+      details: { select: { avatarUrl: true } },
+      profileImage: { select: { updatedAt: true } },
     },
     orderBy: { displayName: "asc" },
   });
@@ -474,6 +476,11 @@ async function getStaff(req, res) {
       email: profile.user?.email || "",
       designation: profile.designation || "Staff",
       role: profile.designation || "Staff",
+      avatarUrl: profile.profileImage
+        ? `/api/staff/profile/${profile.id}/image/stream?v=${profile.profileImage.updatedAt.getTime()}`
+        : profile.details?.avatarUrl === "/api/staff/profile/image/stream"
+          ? `/api/staff/profile/${profile.id}/image/stream`
+          : profile.details?.avatarUrl || null,
       isActive: profile.isActive && profile.user?.isActive !== false,
       services: profile.staffServices.map((assignment) => assignment.service),
     })),
@@ -486,6 +493,8 @@ async function getStaffById(req, res) {
     include: {
       user: { select: { id: true, fullName: true, email: true, isActive: true } },
       staffServices: { include: { service: true } },
+      details: { select: { avatarUrl: true } },
+      profileImage: { select: { updatedAt: true } },
     },
   });
   if (!profile) return res.status(404).json({ error: { message: "Staff member not found in this workspace." } });
@@ -497,6 +506,11 @@ async function getStaffById(req, res) {
     email: profile.user?.email || "",
     designation: profile.designation || "Staff",
     role: profile.designation || "Staff",
+    avatarUrl: profile.profileImage
+      ? `/api/staff/profile/${profile.id}/image/stream?v=${profile.profileImage.updatedAt.getTime()}`
+      : profile.details?.avatarUrl === "/api/staff/profile/image/stream"
+        ? `/api/staff/profile/${profile.id}/image/stream`
+        : profile.details?.avatarUrl || null,
     isActive: profile.isActive && profile.user?.isActive !== false,
     services: profile.staffServices.map(({ service }) => service),
   } });

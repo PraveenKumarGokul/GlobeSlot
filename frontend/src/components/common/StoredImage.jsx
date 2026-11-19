@@ -44,7 +44,7 @@ export default function StoredImage({
   const [failedImageRef, setFailedImageRef] = useState(null)
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
   const cleanId = safeImageValue.startsWith('/api/images/')
-    ? safeImageValue.replace(/^\/api\/images\//, '').replace(/\/raw$/, '')
+    ? safeImageValue.replace(/^\/api\/images\//, '').replace(/[?#].*$/, '').replace(/\/raw$/, '')
     : safeImageValue
   const isStoredImage = uuidPattern.test(cleanId)
 
