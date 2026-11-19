@@ -269,11 +269,19 @@ export default function DashboardPage() {
     setLoading(true);
     setError("");
     try {
-      const [appointmentsResponse, workspaceResponse, branchesResponse] = await Promise.all([
+      const results = await Promise.allSettled([
         appointmentService.getAll(),
         tenantService.getCurrent(),
-        branchService.getAll().catch(() => null),
+        branchService.getAll(),
       ]);
+
+      const appointmentsResponse = results[0]?.status === "fulfilled" ? results[0].value : null;
+      const workspaceResponse = results[1]?.status === "fulfilled" ? results[1].value : null;
+      const branchesResponse = results[2]?.status === "fulfilled" ? results[2].value : null;
+
+      if (!appointmentsResponse) throw results[0]?.reason || new Error("Failed to load appointments.");
+      if (!workspaceResponse) throw results[1]?.reason || new Error("Failed to load workspace.");
+
       const list = getAppointmentList(appointmentsResponse.data);
       const business = workspaceResponse.data?.business;
       if (!list || !business)

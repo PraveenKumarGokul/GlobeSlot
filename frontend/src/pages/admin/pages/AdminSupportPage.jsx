@@ -28,7 +28,7 @@ import {
   XCircle,
 } from "lucide-react";
 import tenantService from "../../../services/tenantService.js";
-import { emitAdminActivityNotification } from "../../../utils/adminActivityNotifications.js";
+import { emitAdminActivityNotification } from "../../../utils/adminActivity.js";
 
 const TICKET_PRIORITY_OPTIONS = [
   { value: "ALL", label: "All Priorities" },
@@ -193,10 +193,13 @@ export default function AdminSupportPage() {
 
   const fetchOperatorsAndTenants = useCallback(async () => {
     try {
-      const [opRes, tnRes] = await Promise.all([
-        tenantService.getAdminSupportOperators().catch(() => null),
-        tenantService.getAdminSupportTenants().catch(() => null),
+      const results = await Promise.allSettled([
+        tenantService.getAdminSupportOperators(),
+        tenantService.getAdminSupportTenants(),
       ]);
+
+      const opRes = results[0]?.status === "fulfilled" ? results[0].value : null;
+      const tnRes = results[1]?.status === "fulfilled" ? results[1].value : null;
 
       if (opRes?.data?.operators) {
         setOperatorOptions(opRes.data.operators);

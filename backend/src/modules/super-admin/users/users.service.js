@@ -175,8 +175,8 @@ function verifyUserManagementAccess(requester) {
 async function notifyStaffWorkspaceChange(staffProfiles, requester, action, summaryForProfile, database = prisma) {
   if (!staffProfiles?.length) return;
   const actorName = requester?.fullName || requester?.name || requester?.email || "Super Administrator";
-  await Promise.all(staffProfiles.map((profile) => database.tenantActivity.create({
-    data: {
+  await database.tenantActivity.createMany({
+    data: staffProfiles.map((profile) => ({
       businessId: profile.businessId,
       actorUserId: requester?.id || null,
       actorName,
@@ -185,8 +185,8 @@ async function notifyStaffWorkspaceChange(staffProfiles, requester, action, summ
       entityId: profile.id,
       summary: summaryForProfile(profile),
       details: { changeSource: "SUPER_ADMIN", staffEmail: profile.user?.email || null },
-    },
-  })));
+    })),
+  });
 }
 
 function verifyTargetModificationAccess(requester, targetUser) {

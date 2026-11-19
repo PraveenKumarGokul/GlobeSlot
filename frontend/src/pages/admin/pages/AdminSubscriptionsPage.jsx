@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import subscriptionService from "../../../services/subscriptionService.js";
 import tenantService from "../../../services/tenantService.js";
-import { emitAdminActivityNotification } from "../../../utils/adminActivityNotifications.js";
+import { emitAdminActivityNotification } from "../../../utils/adminActivity.js";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import {
   CreditCard,
@@ -216,7 +216,7 @@ export default function AdminSubscriptionsPage() {
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await Promise.all([fetchSubscriptions(), fetchAvailablePlans()]);
+    await Promise.allSettled([fetchSubscriptions(), fetchAvailablePlans()]);
     setIsRefreshing(false);
     showNotification("Subscription telemetry refreshed successfully.");
   };

@@ -155,10 +155,13 @@ export default function SubscriptionsPage() {
 
   const fetchData = useCallback(async () => {
     try {
-      const [plansRes, subsRes] = await Promise.all([
+      const results = await Promise.allSettled([
         tenantService.getSuperAdminPlans(),
         tenantService.getSuperAdminSubscriptions(),
       ]);
+
+      const plansRes = results[0]?.status === "fulfilled" ? results[0].value : null;
+      const subsRes = results[1]?.status === "fulfilled" ? results[1].value : null;
 
       if (plansRes?.data?.plans && Array.isArray(plansRes.data.plans)) {
         setPlanTiers(plansRes.data.plans);

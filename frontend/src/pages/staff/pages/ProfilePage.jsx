@@ -31,6 +31,8 @@ const emptyProfileData = {
   avatarUrl: null,
   fullName: "",
   email: "",
+  companyName: "",
+  companyLocation: "",
   phone: "",
   dateOfBirth: "",
   dateOfBirthFormatted: "",
@@ -53,7 +55,12 @@ const emptyProfileData = {
   primaryStation: "",
   licenseNumber: "",
   workingShift: "",
-  stats: { completedAppointments: null, totalAppointments: null, assignedServices: null, tenure: "" },
+  stats: {
+    completedAppointments: null,
+    totalAppointments: null,
+    assignedServices: null,
+    tenure: "",
+  },
 };
 
 export default function ProfilePage() {
@@ -69,60 +76,81 @@ export default function ProfilePage() {
   const [feedback, setFeedback] = useState(null);
   const [errors, setErrors] = useState({});
 
-  const syncHeaderAvatar = useCallback((avatarUrl) => {
-    let currentUser = authUser;
-    try {
-      const savedUser = localStorage.getItem("globeslot_user");
-      if (savedUser) currentUser = JSON.parse(savedUser);
-    } catch {
-      currentUser = authUser;
-    }
-    if (!currentUser || typeof setUser !== "function") return;
-    const nextUser = { ...currentUser, avatar: avatarUrl, avatarUrl, photoURL: avatarUrl };
-    if (currentUser.avatar === avatarUrl && currentUser.avatarUrl === avatarUrl && currentUser.photoURL === avatarUrl) return;
-    setUser(nextUser);
-    try {
-      localStorage.setItem("globeslot_user", JSON.stringify(nextUser));
-    } catch {
-      void 0;
-    }
-  }, [authUser, setUser]);
-
-  const applyRemoteUser = useCallback((remoteUser) => {
-    if (!remoteUser || typeof remoteUser !== "object") return;
-    const normalized = {
-      ...emptyProfileData,
-      ...remoteUser,
-      fullName: remoteUser.fullName || remoteUser.name || "",
-      avatarUrl: remoteUser.avatarUrl || remoteUser.avatar || null,
-      stats: { ...emptyProfileData.stats, ...(remoteUser.stats || {}) },
-    };
-    setProfile(normalized);
-    setEditFormData(normalized);
-    syncHeaderAvatar(normalized.avatarUrl);
-  }, [syncHeaderAvatar]);
-
-  const fetchProfile = useCallback(async (silent = false) => {
-    if (!silent) {
-      setIsLoading(true);
-      setIsRefreshing(true);
-    }
-    try {
-      const res = await api.get("/staff/profile");
-      applyRemoteUser(res.data?.data || res.data);
-      if (!silent) setFeedback(null);
-    } catch (err) {
-      if (!silent) {
-        setFeedback({
-          type: "error",
-          message: err?.response?.data?.message || "Unable to load your staff profile. Please try again.",
-        });
+  const syncHeaderAvatar = useCallback(
+    (avatarUrl) => {
+      let currentUser = authUser;
+      try {
+        const savedUser = localStorage.getItem("globeslot_user");
+        if (savedUser) currentUser = JSON.parse(savedUser);
+      } catch {
+        currentUser = authUser;
       }
-    } finally {
-      setIsLoading(false);
-      if (!silent) setIsRefreshing(false);
-    }
-  }, [applyRemoteUser]);
+      if (!currentUser || typeof setUser !== "function") return;
+      const nextUser = {
+        ...currentUser,
+        avatar: avatarUrl,
+        avatarUrl,
+        photoURL: avatarUrl,
+      };
+      if (
+        currentUser.avatar === avatarUrl &&
+        currentUser.avatarUrl === avatarUrl &&
+        currentUser.photoURL === avatarUrl
+      )
+        return;
+      setUser(nextUser);
+      try {
+        localStorage.setItem("globeslot_user", JSON.stringify(nextUser));
+      } catch {
+        void 0;
+      }
+    },
+    [authUser, setUser],
+  );
+
+  const applyRemoteUser = useCallback(
+    (remoteUser) => {
+      if (!remoteUser || typeof remoteUser !== "object") return;
+      const normalized = {
+        ...emptyProfileData,
+        ...remoteUser,
+        fullName: remoteUser.fullName || remoteUser.name || "",
+        avatarUrl: remoteUser.avatarUrl || remoteUser.avatar || null,
+        stats: { ...emptyProfileData.stats, ...(remoteUser.stats || {}) },
+      };
+      setProfile(normalized);
+      setEditFormData(normalized);
+      syncHeaderAvatar(normalized.avatarUrl);
+    },
+    [syncHeaderAvatar],
+  );
+
+  const fetchProfile = useCallback(
+    async (silent = false) => {
+      if (!silent) {
+        setIsLoading(true);
+        setIsRefreshing(true);
+      }
+      try {
+        const res = await api.get("/staff/profile");
+        applyRemoteUser(res.data?.data || res.data);
+        if (!silent) setFeedback(null);
+      } catch (err) {
+        if (!silent) {
+          setFeedback({
+            type: "error",
+            message:
+              err?.response?.data?.message ||
+              "Unable to load your staff profile. Please try again.",
+          });
+        }
+      } finally {
+        setIsLoading(false);
+        if (!silent) setIsRefreshing(false);
+      }
+    },
+    [applyRemoteUser],
+  );
 
   useEffect(() => {
     isEditingRef.current = isEditing;
@@ -131,7 +159,8 @@ export default function ProfilePage() {
   useEffect(() => {
     void Promise.resolve().then(() => fetchProfile(false));
     const refreshProfile = () => {
-      if (document.visibilityState === "visible" && !isEditingRef.current) fetchProfile(true);
+      if (document.visibilityState === "visible" && !isEditingRef.current)
+        fetchProfile(true);
     };
     const timer = window.setInterval(refreshProfile, 60_000);
     window.addEventListener("focus", refreshProfile);
@@ -155,12 +184,22 @@ export default function ProfilePage() {
   const handleImageChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp", "image/svg+xml"].includes(file.type)) {
-      setFeedback({ type: "error", message: "Please select a valid image file (PNG, JPG, WebP, SVG)." });
+    if (
+      !["image/jpeg", "image/png", "image/webp", "image/svg+xml"].includes(
+        file.type,
+      )
+    ) {
+      setFeedback({
+        type: "error",
+        message: "Please select a valid image file (PNG, JPG, WebP, SVG).",
+      });
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      setFeedback({ type: "error", message: "Profile images must be 2 MB or smaller." });
+      setFeedback({
+        type: "error",
+        message: "Profile images must be 2 MB or smaller.",
+      });
       return;
     }
     try {
@@ -172,18 +211,25 @@ export default function ProfilePage() {
         tenantId: profile?.businessId || null,
         replaceExisting: true,
       });
-      if (!uploadRes?.id) throw new Error("The image service did not return a stored image ID.");
+      if (!uploadRes?.id)
+        throw new Error("The image service did not return a stored image ID.");
 
       const avatarRef = uploadRes.url || `/api/images/${uploadRes.id}/raw`;
-      const profileRes = await api.put("/staff/profile", { avatarUrl: avatarRef });
+      const profileRes = await api.put("/staff/profile", {
+        avatarUrl: avatarRef,
+      });
       const updatedProfile = profileRes.data?.data || profileRes.data;
       const savedAvatar = updatedProfile?.avatarUrl || avatarRef;
       setProfile((current) => ({ ...current, avatarUrl: savedAvatar }));
       setEditFormData((current) => ({ ...current, avatarUrl: savedAvatar }));
       syncHeaderAvatar(savedAvatar);
-      setFeedback({ type: "success", message: "Photo uploaded and saved to your profile." });
+      setFeedback({
+        type: "success",
+        message: "Photo uploaded and saved to your profile.",
+      });
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Failed to upload image.";
+      const msg =
+        err.response?.data?.message || err.message || "Failed to upload image.";
       setFeedback({ type: "error", message: msg });
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -193,7 +239,10 @@ export default function ProfilePage() {
   const handleRemovePhoto = () => {
     setEditFormData((prev) => ({ ...prev, avatarUrl: null }));
     setIsEditing(true);
-    setFeedback({ type: "success", message: "Photo removed from the form. Save changes to apply it." });
+    setFeedback({
+      type: "success",
+      message: "Photo removed from the form. Save changes to apply it.",
+    });
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
   const validate = () => {
@@ -227,7 +276,10 @@ export default function ProfilePage() {
     }
 
     const postalRegex = /^[A-Za-z0-9\s-]{3,10}$/;
-    if (editFormData.postalCode.trim() && !postalRegex.test(editFormData.postalCode.trim())) {
+    if (
+      editFormData.postalCode.trim() &&
+      !postalRegex.test(editFormData.postalCode.trim())
+    ) {
       newErrors.postalCode = "Please enter a valid postal code";
     }
 
@@ -238,7 +290,11 @@ export default function ProfilePage() {
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!validate()) {
-      setFeedback({ type: "error", message: "Please resolve the highlighted validation errors before saving." });
+      setFeedback({
+        type: "error",
+        message:
+          "Please resolve the highlighted validation errors before saving.",
+      });
       return;
     }
 
@@ -265,11 +321,16 @@ export default function ProfilePage() {
       applyRemoteUser(res.data?.data || res.data);
       setErrors({});
       setIsEditing(false);
-      setFeedback({ type: "success", message: "Profile details saved to your account." });
+      setFeedback({
+        type: "success",
+        message: "Profile details saved to your account.",
+      });
     } catch (err) {
       setFeedback({
         type: "error",
-        message: err?.response?.data?.message || "Unable to save your profile. Please try again.",
+        message:
+          err?.response?.data?.message ||
+          "Unable to save your profile. Please try again.",
       });
     } finally {
       setIsSaving(false);
@@ -432,7 +493,9 @@ export default function ProfilePage() {
               <div className="staff-profile-avatar w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-linear-to-tr from-blue-600 via-blue-500 to-indigo-600 text-white font-bold text-2xl sm:text-3xl flex items-center justify-center shadow-md ring-4 ring-blue-50 overflow-hidden">
                 {(isEditing ? editFormData.avatarUrl : profile.avatarUrl) ? (
                   <StoredImage
-                    imageRef={isEditing ? editFormData.avatarUrl : profile.avatarUrl}
+                    imageRef={
+                      isEditing ? editFormData.avatarUrl : profile.avatarUrl
+                    }
                     alt={profile.fullName}
                     className="w-full h-full object-cover"
                     fallback={<span>{avatarInitials || "?"}</span>}
@@ -467,24 +530,17 @@ export default function ProfilePage() {
                 </span>
               </div>
 
-              <p className="text-xs sm:text-sm font-medium text-slate-700 flex items-center gap-1.5">
-                <Briefcase className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                <span>{renderValueOrEmpty(profile.jobDesignation)}</span>
-              </p>
-
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
                 <span className="flex items-center gap-1">
                   <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>{renderValueOrEmpty(profile.department)}</span>
+                  <span>{renderValueOrEmpty(profile.companyName)}</span>
                 </span>
-                <span className="text-slate-300">&bull;</span>
                 <span className="flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>{renderValueOrEmpty(profile.primaryStation)}</span>
+                  <span>{renderValueOrEmpty(profile.companyLocation)}</span>
                 </span>
                 {(isEditing ? editFormData.avatarUrl : profile.avatarUrl) && (
                   <>
-                    <span className="text-slate-300">&bull;</span>
                     <button
                       type="button"
                       onClick={handleRemovePhoto}
@@ -504,7 +560,9 @@ export default function ProfilePage() {
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Completed
               </p>
-              <p className="text-lg font-bold text-slate-900 mt-0.5">{profile.stats.completedAppointments ?? "—"}</p>
+              <p className="text-lg font-bold text-slate-900 mt-0.5">
+                {profile.stats.completedAppointments ?? "—"}
+              </p>
               <span className="text-[10px] text-emerald-600 font-medium">
                 Appointments
               </span>
@@ -513,7 +571,9 @@ export default function ProfilePage() {
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Total Appointments
               </p>
-              <p className="text-lg font-bold text-slate-900 mt-0.5">{profile.stats.totalAppointments ?? "—"}</p>
+              <p className="text-lg font-bold text-slate-900 mt-0.5">
+                {profile.stats.totalAppointments ?? "—"}
+              </p>
               <span className="text-[10px] text-blue-600 font-medium">
                 All statuses
               </span>
@@ -522,7 +582,9 @@ export default function ProfilePage() {
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Assigned Services
               </p>
-              <p className="text-lg font-bold text-slate-900 mt-0.5">{profile.stats.assignedServices ?? "—"}</p>
+              <p className="text-lg font-bold text-slate-900 mt-0.5">
+                {profile.stats.assignedServices ?? "—"}
+              </p>
               <span className="text-[10px] text-amber-600 font-medium">
                 Active assignments
               </span>
@@ -531,9 +593,13 @@ export default function ProfilePage() {
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 Shift Tenure
               </p>
-              <p className="text-lg font-bold text-slate-900 mt-0.5">{profile.stats.tenure || "—"}</p>
+              <p className="text-lg font-bold text-slate-900 mt-0.5">
+                {profile.stats.tenure || "—"}
+              </p>
               <span className="text-[10px] text-purple-600 font-medium">
-                {profile.joiningDate ? `Since ${profile.joiningDate}` : "Joining date unavailable"}
+                {profile.joiningDate
+                  ? `Since ${profile.joiningDate}`
+                  : "Joining date unavailable"}
               </span>
             </div>
           </div>
@@ -648,10 +714,13 @@ export default function ProfilePage() {
                         })
                       }
                       options={[
-                        { value: 'Female', label: 'Female' },
-                        { value: 'Male', label: 'Male' },
-                        { value: 'Non-Binary', label: 'Non-Binary' },
-                        { value: 'Prefer not to say', label: 'Prefer not to say' },
+                        { value: "Female", label: "Female" },
+                        { value: "Male", label: "Male" },
+                        { value: "Non-Binary", label: "Non-Binary" },
+                        {
+                          value: "Prefer not to say",
+                          label: "Prefer not to say",
+                        },
                       ]}
                       buttonClassName="mt-1 h-9 w-full justify-between text-xs sm:text-sm"
                     />

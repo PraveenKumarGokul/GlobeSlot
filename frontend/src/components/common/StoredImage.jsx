@@ -38,12 +38,14 @@ export default function StoredImage({
   ...rest
 }) {
   const imageValue = String(imageRef || '').trim()
+  const isLocalFileReference = /^(?:file:|[a-z]:[\\/]|\\\\)/i.test(imageValue)
+  const safeImageValue = isLocalFileReference ? '' : imageValue
   const [signedImage, setSignedImage] = useState(null)
   const [failedImageRef, setFailedImageRef] = useState(null)
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-  const cleanId = imageValue.startsWith('/api/images/')
-    ? imageValue.replace(/^\/api\/images\//, '').replace(/\/raw$/, '')
-    : imageValue
+  const cleanId = safeImageValue.startsWith('/api/images/')
+    ? safeImageValue.replace(/^\/api\/images\//, '').replace(/\/raw$/, '')
+    : safeImageValue
   const isStoredImage = uuidPattern.test(cleanId)
 
   useEffect(() => {
@@ -88,7 +90,7 @@ export default function StoredImage({
 
   const src = isStoredImage
     ? signedImage?.id === cleanId ? signedImage.src : ''
-    : imageValue
+    : safeImageValue
 
   if (failedImageRef === imageRef || !src) {
     if (fallback) return fallback

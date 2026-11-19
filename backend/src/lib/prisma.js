@@ -8,11 +8,16 @@ const globalForPrisma = globalThis;
 let pool = globalForPrisma.pgPool;
 if (!pool) {
   const isNeonServerless = databaseUrl.includes("neon.tech") || databaseUrl.includes("-pooler.");
+  const maxConnections = Number(process.env.MAX_POOL_CONNECTIONS || (isNeonServerless ? 50 : 20));
+  const connectionTimeout = Number(process.env.CONNECTION_TIMEOUT || 15000);
+
   pool = new Pool({
     connectionString: databaseUrl,
-    max: isNeonServerless ? 10 : 20,
+    max: maxConnections,
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000,
+    connectionTimeoutMillis: connectionTimeout,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10000,
     ssl: isNeonServerless || databaseUrl.includes("sslmode=require") || databaseUrl.includes("sslmode=verify-full")
       ? { rejectUnauthorized: false }
       : undefined,

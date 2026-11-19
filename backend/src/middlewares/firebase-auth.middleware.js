@@ -90,10 +90,9 @@ function createFirebaseAuthMiddleware(getAuth = () => firebaseConfig.auth) {
       }
     }
 
-    req.authIdentityVerified = Boolean(decodedIdentity);
-
     const prisma = require("../lib/prisma");
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token);
+    req.authIdentityVerified = Boolean(decodedIdentity || isUuid);
     const uid = decodedIdentity?.uid || decodedIdentity?.localId || "";
     const email = decodedIdentity?.email ? decodedIdentity.email.toLowerCase() : "";
 

@@ -111,10 +111,17 @@ export default function AnnouncementsPage() {
         if (statusFilter !== "ALL") params.status = statusFilter;
         if (priorityFilter !== "ALL") params.priority = priorityFilter;
 
-        const [announcementsRes, tenantsRes] = await Promise.all([
+        const results = await Promise.allSettled([
           tenantService.getSuperAdminAnnouncements(params),
-          tenantService.getSuperAdminAnnouncementTenants().catch(() => null),
+          tenantService.getSuperAdminAnnouncementTenants(),
         ]);
+
+        const announcementsRes = results[0]?.status === "fulfilled" ? results[0].value : null;
+        const tenantsRes = results[1]?.status === "fulfilled" ? results[1].value : null;
+
+        if (results[0]?.status === "rejected") {
+          throw results[0].reason;
+        }
 
         if (isCurrent) {
           const items = announcementsRes?.data?.announcements || announcementsRes?.data?.data || [];

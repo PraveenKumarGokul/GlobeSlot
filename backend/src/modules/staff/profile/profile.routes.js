@@ -8,6 +8,16 @@ const { multipartProfileImageMiddleware } = require("./profile-image.validation"
 
 const router = Router();
 
+const optionalAuthForImageStream = (req, res, next) => {
+  if (req.headers.authorization || req.query?.token) {
+    return firebaseAuthMiddleware(req, res, () => next());
+  }
+  return next();
+};
+
+router.get("/image/stream", optionalAuthForImageStream, profileImageController.streamProfileImage);
+router.get("/:profileId/image/stream", optionalAuthForImageStream, profileImageController.streamProfileImage);
+
 router.use(
   firebaseAuthMiddleware,
   firebaseAuthMiddleware.requireRoles("STAFF", "BUSINESS", "ADMIN", "SUPER_ADMIN"),
@@ -21,13 +31,11 @@ router.patch("/", profileValidation.validateUpdateProfile, profileController.upd
 // Profile Image Endpoints (S3 Object Storage + Postgres metadata)
 router.post("/image", multipartProfileImageMiddleware, profileImageController.uploadProfileImage);
 router.get("/image/url", profileImageController.getProfileImageUrl);
-router.get("/image/stream", profileImageController.streamProfileImage);
 router.delete("/image", profileImageController.deleteProfileImage);
 router.post("/image/cleanup", profileImageController.triggerOrphanCleanup);
 
 // Parametric routes for profile ID access by admins/managers
 router.get("/:profileId/image/url", profileImageController.getProfileImageUrl);
-router.get("/:profileId/image/stream", profileImageController.streamProfileImage);
 router.post("/:profileId/image", multipartProfileImageMiddleware, profileImageController.uploadProfileImage);
 router.delete("/:profileId/image", profileImageController.deleteProfileImage);
 

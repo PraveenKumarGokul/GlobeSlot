@@ -65,6 +65,13 @@ async function loadStaffProfile(req) {
       include: {
         details: true,
         profileImage: true,
+        business: {
+          select: {
+            name: true,
+            settings: true,
+            branches: { select: { id: true, name: true, address: true }, orderBy: { createdAt: "asc" } },
+          },
+        },
         availability: { orderBy: { weekday: "asc" } },
       },
     }),
@@ -84,6 +91,18 @@ async function loadStaffProfile(req) {
 
 function formatStaffProfileResponse({ user, staffProfile, completedAppointments, totalAppointments, assignedServices }) {
   const details = staffProfile.details || {};
+  const business = staffProfile.business || {};
+  const settings = business.settings && typeof business.settings === "object" ? business.settings : {};
+  const branches = business.branches || [];
+  const station = String(details.primaryStation || "").trim();
+  const assignedBranch = branches.find((branch) => branch.id === station || branch.name.toLowerCase() === station.toLowerCase());
+  const address = assignedBranch?.address || settings.address;
+  const addressText = typeof address === "string"
+    ? address
+    : address && typeof address === "object"
+      ? [address.street, address.addressLine, address.city, address.state, address.postalCode || address.zipCode].filter(Boolean).join(", ")
+      : "";
+  const companyLocation = [assignedBranch?.name, addressText].filter(Boolean).join(", ") || station || branches[0]?.name || "";
   const birthDate = formatDateInput(details.dateOfBirth);
   const age = getAge(details.dateOfBirth);
   const joiningDate = user.createdAt;
@@ -98,6 +117,8 @@ function formatStaffProfileResponse({ user, staffProfile, completedAppointments,
     id: user.id,
     staffProfileId: staffProfile.id,
     businessId: staffProfile.businessId,
+    companyName: business.name || "",
+    companyLocation,
     fullName: staffProfile.displayName || user.fullName || "",
     displayName: staffProfile.displayName || user.fullName || "",
     name: staffProfile.displayName || user.fullName || "",

@@ -19,7 +19,7 @@ import {
   Printer,
   SearchX,
 } from "lucide-react";
-import { tenantService } from "../../../services/index.js";
+import { tenantService } from "../../../services/tenantService.js";
 
 const ANALYTICS_PERIOD_OPTIONS = [
   { value: "7d", label: "Last 7 Days" },

@@ -32,7 +32,8 @@ function validateUpdateProfile(req, res, next) {
     }
     const validUrl = /^https?:\/\//i.test(body.avatarUrl);
     const validStoredImage = /^\/api\/images\/[0-9a-f-]{36}\/raw$/i.test(body.avatarUrl);
-    if (!validUrl && !validStoredImage) {
+    const validStaffStream = /^\/api\/staff\/profile\/(?:[0-9a-f-]{36}\/)?image\/stream$/i.test(body.avatarUrl);
+    if (!validUrl && !validStoredImage && !validStaffStream) {
       const error = new Error("Profile photo must use a secure image URL or stored image reference.");
       error.statusCode = 400;
       return next(error);

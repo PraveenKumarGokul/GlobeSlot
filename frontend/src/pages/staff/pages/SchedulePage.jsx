@@ -94,11 +94,19 @@ export default function SchedulePage() {
     setIsScheduleLoading(true)
     try {
       const today = getLocalDateKey()
-      const [res, ...upcomingWeeks] = await Promise.all([
+      const results = await Promise.allSettled([
         staffService.getSchedule({ selectedDate, weekOffset }),
         ...[0, 1, 2].map((offset) => staffService.getSchedule({ selectedDate: today, weekOffset: offset })),
         ...[-1, 0, 1, 2, 3, 4, 5].map((offset) => staffService.getSchedule({ selectedDate, weekOffset: offset })),
       ])
+      const primaryResult = results[0]
+      if (primaryResult?.status === 'rejected') {
+        throw primaryResult.reason
+      }
+      const res = primaryResult.value
+      const upcomingWeeks = results.slice(1)
+        .filter((r) => r.status === 'fulfilled')
+        .map((r) => r.value)
       const payload = res.data?.data || res.data
       if (payload?.daysSchedule && Array.isArray(payload.daysSchedule)) {
         setDaysSchedule(payload.daysSchedule)

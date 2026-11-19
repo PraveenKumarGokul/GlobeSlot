@@ -5,7 +5,14 @@ const firebaseAuthMiddleware = require("../../middlewares/firebase-auth.middlewa
 
 const router = Router();
 
-router.get("/:id/raw", imagesController.getRawImageById);
+router.get("/:id/raw", (req, res, next) => {
+  if (req.headers.authorization || req.query?.token) {
+    return firebaseAuthMiddleware(req, res, (authErr) => {
+      return imagesController.getRawImageById(req, res, next);
+    });
+  }
+  return imagesController.getRawImageById(req, res, next);
+});
 
 router.use(firebaseAuthMiddleware);
 

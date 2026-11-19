@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth.js";
 import api from "../../../services/api.js";
-import { emitAdminActivityNotification } from "../../../utils/adminActivityNotifications.js";
+import { emitAdminActivityNotification } from "../../../utils/adminActivity.js";
 import {
   Building2,
   CheckCircle2,

@@ -36,32 +36,18 @@ async function getDashboardData(query = {}) {
   const now = new Date();
   const sixMonthsAgo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
   const earliestAppointmentDate = rangeKey === "all" ? undefined : (startDate < sixMonthsAgo ? startDate : sixMonthsAgo);
+  const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [
-    businesses,
-    recentPlatformUsersRaw,
-    totalUsers,
-    activeUsers,
-    totalAdmins,
-    activeAdmins,
-    staffCount,
-    appointments,
-    totalAppointments,
-    subscriptions,
-    plans,
-    subPaymentsAgg,
-    appPaymentsAgg,
-    recentActivities,
-  ] = await Promise.all([
-    prisma.business.findMany({
+  const dashboardQueries = [
+    ["businesses", () => prisma.business.findMany({
       include: {
         members: { include: { user: { select: { id: true, fullName: true, email: true, firebaseUuid: true } } } },
         staffProfiles: { select: { id: true } },
         subscriptions: { include: { plan: true } },
       },
       orderBy: { createdAt: "desc" },
-    }),
-    prisma.user.findMany({
+    }), []],
+    ["recentPlatformUsers", () => prisma.user.findMany({
       take: 6,
       orderBy: { createdAt: "desc" },
       include: {
@@ -71,13 +57,13 @@ async function getDashboardData(query = {}) {
         staffProfiles: { include: { business: { select: { id: true, name: true } } } },
         customers: { include: { business: { select: { id: true, name: true } } } },
       },
-    }),
-    prisma.user.count(),
-    prisma.user.count({ where: { isActive: true } }),
-    prisma.user.count({ where: { role: { in: ["ADMIN", "SUPER_ADMIN"] } } }),
-    prisma.user.count({ where: { role: { in: ["ADMIN", "SUPER_ADMIN"] }, isActive: true } }),
-    prisma.user.count({ where: { role: { in: ["STAFF", "BUSINESS"] } } }),
-    prisma.appointment.findMany({
+    }), []],
+    ["totalUsers", () => prisma.user.count(), 0],
+    ["activeUsers", () => prisma.user.count({ where: { isActive: true } }), 0],
+    ["totalAdmins", () => prisma.user.count({ where: { role: { in: ["ADMIN", "SUPER_ADMIN"] } } }), 0],
+    ["activeAdmins", () => prisma.user.count({ where: { role: { in: ["ADMIN", "SUPER_ADMIN"] }, isActive: true } }), 0],
+    ["staffCount", () => prisma.user.count({ where: { role: { in: ["STAFF", "BUSINESS"] } } }), 0],
+    ["appointments", () => prisma.appointment.findMany({
       where: earliestAppointmentDate ? { startTime: { gte: earliestAppointmentDate } } : undefined,
       select: {
         id: true,
@@ -85,23 +71,23 @@ async function getDashboardData(query = {}) {
         status: true,
         startTime: true,
       },
-    }),
-    prisma.appointment.count(),
-    prisma.subscription.findMany({
+    }), []],
+    ["totalAppointments", () => prisma.appointment.count(), 0],
+    ["subscriptions", () => prisma.subscription.findMany({
       include: {
         plan: true,
       },
-    }),
-    prisma.plan.findMany(),
-    prisma.subscriptionPayment.aggregate({
+    }), []],
+    ["plans", () => prisma.plan.findMany(), []],
+    ["subscriptionRevenue", () => prisma.subscriptionPayment.aggregate({
       _sum: { amountPaise: true },
-      where: { status: "PAID" },
-    }),
-    prisma.appointmentPayment.aggregate({
+      where: { status: "PAID", paidAt: { gte: currentMonthStart } },
+    }), { _sum: { amountPaise: 0 } }],
+    ["appointmentRevenue", () => prisma.appointmentPayment.aggregate({
       _sum: { amountPaise: true },
-      where: { status: "PAID" },
-    }),
-    prisma.tenantActivity.findMany({
+      where: { status: "PAID", paidAt: { gte: currentMonthStart } },
+    }), { _sum: { amountPaise: 0 } }],
+    ["recentActivities", () => prisma.tenantActivity.findMany({
       take: 10,
       orderBy: { createdAt: "desc" },
       include: {
@@ -109,8 +95,46 @@ async function getDashboardData(query = {}) {
           select: { id: true, name: true },
         },
       },
-    }),
-  ]);
+    }), []],
+  ];
+  const settledQueries = await Promise.allSettled(
+    dashboardQueries.map(([, queryFn]) => Promise.resolve().then(queryFn)),
+  );
+  const queryResults = {};
+  const failedSources = [];
+
+  settledQueries.forEach((result, index) => {
+    const [name, , fallback] = dashboardQueries[index];
+    if (result.status === "fulfilled") {
+      queryResults[name] = result.value;
+      return;
+    }
+
+    queryResults[name] = fallback;
+    failedSources.push(name);
+    console.error(`[Super Admin Dashboard] Could not load ${name}:`, result.reason);
+  });
+
+  if (failedSources.length === dashboardQueries.length) {
+    throw new Error("Unable to load super-admin dashboard data from the database.");
+  }
+
+  const {
+    businesses,
+    recentPlatformUsers: recentPlatformUsersRaw,
+    totalUsers,
+    activeUsers,
+    totalAdmins,
+    activeAdmins,
+    staffCount,
+    appointments,
+    totalAppointments,
+    subscriptions,
+    plans,
+    subscriptionRevenue: subPaymentsAgg,
+    appointmentRevenue: appPaymentsAgg,
+    recentActivities,
+  } = queryResults;
 
   const totalTenants = businesses.length;
   const activeTenants = businesses.filter((b) => b.status === "ACTIVE").length;
@@ -194,22 +218,23 @@ async function getDashboardData(query = {}) {
     });
 
   const currentMonthIdx = now.getMonth();
-  const months = [];
+  const monthDates = [];
   for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), currentMonthIdx - i, 1);
-    months.push(d.toLocaleString("en-US", { month: "short" }));
+    monthDates.push(new Date(now.getFullYear(), currentMonthIdx - i, 1));
   }
+  const months = monthDates.map((date) => date.toLocaleString("en-US", { month: "short" }));
 
   const growthPoints = [];
   const svgWidth = 388;
   const xStep = Math.round((svgWidth - 48) / 5);
   let runningTenantCount = 0;
   for (let idx = 0; idx < months.length; idx++) {
+    const monthDate = monthDates[idx];
     const m = months[idx];
     const x = 24 + idx * xStep;
     const countInMonth = businesses.filter((b) => {
       const bDate = new Date(b.createdAt);
-      return bDate.toLocaleString("en-US", { month: "short" }) === m;
+      return bDate.getFullYear() === monthDate.getFullYear() && bDate.getMonth() === monthDate.getMonth();
     }).length;
     runningTenantCount += countInMonth;
     const value = Math.min(runningTenantCount, totalTenants);
@@ -224,9 +249,12 @@ async function getDashboardData(query = {}) {
   }
 
   const appointmentBars = [];
-  const monthlyAppointmentCounts = months.map((mon) =>
+  const monthlyAppointmentCounts = monthDates.map((monthDate) =>
     appointments.filter(
-      (a) => new Date(a.startTime).toLocaleString("en-US", { month: "short" }) === mon
+      (a) => {
+        const appointmentDate = new Date(a.startTime);
+        return appointmentDate.getFullYear() === monthDate.getFullYear() && appointmentDate.getMonth() === monthDate.getMonth();
+      }
     ).length
   );
   const maxAppointmentCount = Math.max(...monthlyAppointmentCounts, 1);
@@ -379,6 +407,8 @@ async function getDashboardData(query = {}) {
     success: true,
     data: {
       stats,
+      partial: failedSources.length > 0,
+      failedSources,
       tenants: formattedTenants,
       approvals: pendingApprovals,
       growthPoints,

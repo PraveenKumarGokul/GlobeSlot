@@ -73,10 +73,15 @@ export default function StaffManagementPage() {
     if (!silent) setLoading(true)
     setError('')
     try {
-      const [staffResponse, serviceResponse] = await Promise.all([
+      const results = await Promise.allSettled([
         staffService.getAll(),
         serviceService.getAll(),
       ])
+      const staffResponse = results[0]?.status === 'fulfilled' ? results[0].value : null
+      const serviceResponse = results[1]?.status === 'fulfilled' ? results[1].value : null
+
+      if (!staffResponse) throw results[0]?.reason || new Error('Could not load staff.')
+      if (!serviceResponse) throw results[1]?.reason || new Error('Could not load services.')
       const staffList = getStaff(staffResponse.data)
       const serviceList = getServices(serviceResponse.data)
       if (!staffList || !serviceList) throw new Error('The workspace returned an unexpected staff or services response.')

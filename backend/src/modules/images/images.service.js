@@ -349,6 +349,10 @@ async function getRawImageById(id, user) {
   } else if (
     image.category !== "public" &&
     image.category !== "branding" &&
+    image.category !== "avatar" &&
+    image.category !== "service" &&
+    image.category !== "banner" &&
+    image.category !== "logo" &&
     !(image.entityType === "PLATFORM" && image.entityId === "global") &&
     !(image.entityType === "STAFF_PROFILE" && image.category === "avatar")
   ) {

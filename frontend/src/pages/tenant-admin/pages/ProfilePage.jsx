@@ -92,10 +92,16 @@ export default function ProfilePage() {
     setLoading(true);
     setError("");
     try {
-      const [response, workspaceResponse] = await Promise.all([
+      const results = await Promise.allSettled([
         authService.me(),
         tenantService.getCurrent(),
       ]);
+
+      const response = results[0]?.status === "fulfilled" ? results[0].value : null;
+      const workspaceResponse = results[1]?.status === "fulfilled" ? results[1].value : null;
+
+      if (!response) throw results[0]?.reason || new Error("The account service returned an unexpected response.");
+      if (!workspaceResponse) throw results[1]?.reason || new Error("The workspace service returned an unexpected response.");
       const currentUser = response.data?.user || response.data;
       const currentWorkspace =
         workspaceResponse.data?.business ||

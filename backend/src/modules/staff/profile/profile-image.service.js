@@ -150,18 +150,43 @@ async function getProfileImageSignedUrl(profileId, expiresIn = 900) {
  */
 async function getProfileImageBinary(profileId) {
   const meta = await getProfileImageMetadata(profileId);
-  if (!meta) {
-    const error = new Error("Profile image not found.");
-    error.statusCode = 404;
-    throw error;
+  if (meta && meta.objectKey) {
+    try {
+      const fetched = await defaultStorageAdapter.fetch(meta.objectKey);
+      return {
+        buffer: fetched.buffer,
+        mimeType: meta.mimeType || fetched.mimeType,
+        sizeBytes: meta.sizeBytes || fetched.contentLength,
+        sha256: meta.sha256,
+      };
+    } catch (err) {
+      // Fallback if the object is missing in S3
+    }
   }
-  const fetched = await defaultStorageAdapter.fetch(meta.objectKey);
-  return {
-    buffer: fetched.buffer,
-    mimeType: meta.mimeType || fetched.mimeType,
-    sizeBytes: meta.sizeBytes || fetched.contentLength,
-    sha256: meta.sha256,
-  };
+
+  const details = await prisma.staffProfileDetails.findUnique({
+    where: { staffProfileId: profileId },
+  });
+  if (details?.avatarUrl) {
+    const rawMatch = details.avatarUrl.match(/\/api\/images\/([0-9a-f-]{36})\/raw/i);
+    const storedId = rawMatch ? rawMatch[1] : null;
+    if (storedId) {
+      const stored = await prisma.storedImage.findUnique({ where: { id: storedId } });
+      if (stored?.storageKey) {
+        const fetched = await defaultStorageAdapter.fetch(stored.storageKey);
+        return {
+          buffer: fetched.buffer,
+          mimeType: stored.mimeType || fetched.mimeType,
+          sizeBytes: stored.fileSize || fetched.contentLength,
+          sha256: stored.checksum,
+        };
+      }
+    }
+  }
+
+  const error = new Error("Profile image not found.");
+  error.statusCode = 404;
+  throw error;
 }
 
 /**

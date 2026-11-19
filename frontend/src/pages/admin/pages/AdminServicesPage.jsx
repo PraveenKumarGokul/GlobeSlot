@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import serviceService from "../../../services/serviceService.js";
-import { emitAdminActivityNotification } from "../../../utils/adminActivityNotifications.js";
+import { emitAdminActivityNotification } from "../../../utils/adminActivity.js";
 import {
   Briefcase,
   Search,

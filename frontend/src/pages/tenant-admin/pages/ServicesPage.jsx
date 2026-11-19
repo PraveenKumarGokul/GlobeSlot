@@ -80,10 +80,15 @@ export default function ServicesPage() {
     setLoading(true);
     setLoadError("");
     try {
-      const [response, workspaceResponse] = await Promise.all([
+      const results = await Promise.allSettled([
         serviceService.getAll(),
-        tenantService.getCurrent().catch(() => null),
+        tenantService.getCurrent(),
       ]);
+
+      const response = results[0]?.status === "fulfilled" ? results[0].value : null;
+      const workspaceResponse = results[1]?.status === "fulfilled" ? results[1].value : null;
+
+      if (!response) throw results[0]?.reason || new Error("Could not load services from this workspace.");
       const list = getServices(response.data);
       if (!list) throw new Error("Unexpected services response.");
       setServices(list);
