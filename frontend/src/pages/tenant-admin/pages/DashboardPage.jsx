@@ -258,7 +258,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const workspaceTitle =
     workspace?.name || user?.tenantName || user?.tenant?.name || "Tenant Admin Workspace";
-  const roleLabel = user?.roleLabel || "Tenant Admin";
+  const adminName = user?.name || user?.fullName || user?.displayName || "Tenant Admin";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [dateRange, setDateRange] = useState("week");
@@ -446,7 +446,7 @@ export default function DashboardPage() {
             </span>
             <span className="max-w-full truncate rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">{workspaceTitle}</span>
           </div>
-          <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">Welcome, {roleLabel}</h1>
+          <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">Welcome, {adminName}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">Your appointment and operations overview for {monthLabel}.</p>
         </div>
 
