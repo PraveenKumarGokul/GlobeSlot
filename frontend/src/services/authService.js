@@ -6,6 +6,7 @@ export const authService = {
   sync: (payload) => api.post('/auth/sync', payload),
   me: () => api.get('/auth/me'),
   updateCustomerProfile: (payload) => api.put('/auth/profile', payload),
+  updateCurrentProfile: (payload) => api.put('/auth/profile', payload),
   getConfig: () => api.get('/auth/config'),
   getSignupOptions: () => api.get('/auth/signup-options'),
   getPlatformBranding: () => api.get('/auth/branding'),

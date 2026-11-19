@@ -8,6 +8,9 @@ import {
   Mail,
   MapPin,
   Phone,
+  Pencil,
+  Save,
+  X,
   RotateCw,
   ShieldCheck,
   UserRound,
@@ -60,6 +63,10 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(false);
   const [workspace, setWorkspace] = useState(null);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({ fullName: "", phone: "" });
 
   const name =
     user?.name ||
@@ -116,6 +123,7 @@ export default function ProfilePage() {
       }
 
       setUser(currentUser);
+      setProfileForm({ fullName: currentUser.fullName || currentUser.name || "", phone: currentUser.phone || "" });
       setWorkspace(currentWorkspace);
       try {
         localStorage.setItem("globeslot_user", JSON.stringify(currentUser));
@@ -137,6 +145,32 @@ export default function ProfilePage() {
   useEffect(() => {
     Promise.resolve().then(refreshProfile);
   }, [refreshProfile]);
+  const startEditing = () => {
+    setProfileForm({ fullName: name === "Workspace Administrator" ? "" : name, phone: user?.phone || "" });
+    setError("");
+    setSuccess("");
+    setIsEditing(true);
+  };
+
+  const saveAccountProfile = async (event) => {
+    event.preventDefault();
+    setSavingProfile(true);
+    setError("");
+    setSuccess("");
+    try {
+      const response = await authService.updateCurrentProfile({ fullName: profileForm.fullName.trim(), phone: profileForm.phone.trim() });
+      const updatedUser = response.data?.user || response.data;
+      setUser(updatedUser);
+      setProfileForm({ fullName: updatedUser.fullName || updatedUser.name || "", phone: updatedUser.phone || "" });
+      try { localStorage.setItem("globeslot_user", JSON.stringify(updatedUser)); } catch { /* Keep the update in React state if storage is unavailable. */ }
+      setIsEditing(false);
+      setSuccess("Your profile has been updated.");
+    } catch (saveError) {
+      setError(saveError.response?.data?.message || saveError.response?.data?.error?.message || saveError.message || "Could not save your profile.");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   return (
     <div className="tenant-admin-profile mx-auto max-w-[1240px] space-y-6 pb-8">
@@ -156,8 +190,14 @@ export default function ProfilePage() {
           />
           {loading ? "Refreshing…" : "Refresh profile"}
         </button>
+        {!isEditing && (
+          <button type="button" onClick={startEditing} className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800">
+            <Pencil className="h-4 w-4" aria-hidden="true" /> Edit profile
+          </button>
+        )}
       </PageHeader>
 
+      {success && <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{success}</div>}
       {error && (
         <div
           role="alert"
@@ -253,20 +293,27 @@ export default function ProfilePage() {
               </p>
             </div>
           </div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <ProfileDetail icon={UserRound} label="Full name" value={name} />
-            <ProfileDetail icon={Mail} label="Account email" value={email} />
-            <ProfileDetail
-              icon={ShieldCheck}
-              label="Workspace role"
-              value={role}
-            />
-            <ProfileDetail
-              icon={Clock3}
-              label="Account ID"
-              value={accountId || "Not available"}
-            />
-          </div>
+          {isEditing ? (
+            <form onSubmit={saveAccountProfile} className="mt-5 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="space-y-1.5 text-sm font-medium text-slate-700">Full name<input required maxLength={120} autoComplete="name" value={profileForm.fullName} onChange={(event) => setProfileForm((current) => ({ ...current, fullName: event.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100" /></label>
+                <label className="space-y-1.5 text-sm font-medium text-slate-700">Phone number<input type="tel" maxLength={30} autoComplete="tel" value={profileForm.phone} onChange={(event) => setProfileForm((current) => ({ ...current, phone: event.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100" /></label>
+              </div>
+              <div className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">Account email: <span className="font-semibold text-slate-800">{email}</span>. Contact support to change the sign-in email.</div>
+              <div className="flex justify-end gap-2">
+                <button type="button" disabled={savingProfile} onClick={() => setIsEditing(false)} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"><X className="h-4 w-4" aria-hidden="true" /> Cancel</button>
+                <button type="submit" disabled={savingProfile} className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-wait disabled:opacity-60"><Save className="h-4 w-4" aria-hidden="true" />{savingProfile ? "Saving…" : "Save profile"}</button>
+              </div>
+            </form>
+          ) : (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <ProfileDetail icon={UserRound} label="Full name" value={name} />
+              <ProfileDetail icon={Mail} label="Account email" value={email} />
+              <ProfileDetail icon={Phone} label="Phone number" value={user?.phone} />
+              <ProfileDetail icon={ShieldCheck} label="Workspace role" value={role} />
+              <ProfileDetail icon={Clock3} label="Account ID" value={accountId || "Not available"} />
+            </div>
+          )}
         </section>
 
         <aside className="space-y-6">
