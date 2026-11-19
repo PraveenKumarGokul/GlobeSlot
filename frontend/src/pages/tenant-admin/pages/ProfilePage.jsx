@@ -17,8 +17,10 @@ import {
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import StoredImage from "../../../components/common/StoredImage.jsx";
+import ImageUploadWidget from "../../../components/common/ImageUploadWidget.jsx";
 import { useAuth } from "../../../hooks/useAuth.js";
 import authService from "../../../services/authService.js";
+import imageService from "../../../services/imageService.js";
 import tenantService from "../../../services/tenantService.js";
 
 function initialsFor(name) {
@@ -74,6 +76,7 @@ export default function ProfilePage() {
     user?.displayName ||
     "Workspace Administrator";
   const email = user?.email || "Email not provided";
+  const profilePhoto = user?.avatarUrl || user?.avatar || user?.photoURL || "";
   const role = displayRole(user);
   const accountId = user?.id || user?.uid || user?.firebaseUid;
   const workspaceName =
@@ -172,6 +175,27 @@ export default function ProfilePage() {
     }
   };
 
+  const refreshProfilePhoto = async () => {
+    const response = await authService.me();
+    const currentUser = response.data?.user || response.data;
+    if (!currentUser || typeof currentUser !== "object") {
+      throw new Error("The account service did not return your updated profile.");
+    }
+    setUser(currentUser);
+    try {
+      localStorage.setItem("globeslot_user", JSON.stringify(currentUser));
+    } catch {
+      // Keep the refreshed profile in React state for this session.
+    }
+    setSuccess("Profile photo saved to your account.");
+  };
+
+  const removeProfilePhoto = async () => {
+    const imageId = profilePhoto.match(/\/images\/([^/?]+)\/raw/)?.[1];
+    if (imageId) await imageService.deleteImage(imageId);
+    await refreshProfilePhoto();
+  };
+
   return (
     <div className="tenant-admin-profile mx-auto max-w-[1240px] space-y-6 pb-8">
       <PageHeader
@@ -257,11 +281,11 @@ export default function ProfilePage() {
           </div>
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-xs sm:p-5">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15 text-lg font-bold text-white ring-1 ring-white/25">
-                {initialsFor(name) || (
-                  <UserRound className="h-5 w-5" aria-hidden="true" />
-                )}
-              </span>
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/15 text-lg font-bold text-white ring-1 ring-white/25">
+                {profilePhoto ? (
+                  <StoredImage imageRef={profilePhoto} alt={`${name} profile`} className="h-full w-full object-cover" />
+                ) : initialsFor(name) || <UserRound className="h-5 w-5" aria-hidden="true" />}
+              </div>
               <div className="min-w-0">
                 <p className="mt-0.5 truncate font-semibold text-white">{name}</p>
                 <p className="truncate text-sm text-violet-100">{email}</p>
@@ -292,6 +316,23 @@ export default function ProfilePage() {
                 Identity linked to your secure sign-in.
               </p>
             </div>
+          </div>
+          <div className="mt-5 rounded-2xl border border-slate-100 bg-slate-50/60 p-4">
+            <ImageUploadWidget
+              key={profilePhoto || "no-profile-photo"}
+              label="Profile photo"
+              description="Upload a photo for your Tenant Admin account (JPEG, PNG, WebP, or SVG; up to 2 MB)."
+              currentImage={profilePhoto}
+              category="avatar"
+              entityType="USER"
+              entityId={accountId}
+              tenantId={workspace?.id || user?.tenantId}
+              replaceExisting
+              disabled={loading || !accountId}
+              previewClassName="h-20 w-20 rounded-full object-cover"
+              onImageUploaded={refreshProfilePhoto}
+              onImageRemoved={removeProfilePhoto}
+            />
           </div>
           {isEditing ? (
             <form onSubmit={saveAccountProfile} className="mt-5 space-y-4">

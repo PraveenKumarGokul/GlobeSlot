@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowUpRight,
   Building2,
@@ -134,6 +134,8 @@ function UsageMeter({ label, current, limit, icon: Icon }) {
 
 export default function BillingPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const selectedPlanId = searchParams.get("planId");
   const [paymentSearch, setPaymentSearch] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("All payments");
   const [billing, setBilling] = useState(null);
@@ -342,6 +344,12 @@ export default function BillingPage() {
         </button>
       </PageHeader>
 
+      {selectedPlanId && (
+        <div className="rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900" role="status">
+          Your selected plan is highlighted below. Review it and choose the plan button to continue to secure checkout.
+        </div>
+      )}
+
       {loadError && (
         <div
           role="alert"
@@ -396,7 +404,7 @@ export default function BillingPage() {
               const isCurrentPlan = subscription?.planId === availablePlan.id;
 
               return (
-                <article key={availablePlan.id} className="flex flex-col rounded-2xl border border-slate-200 p-5">
+                <article key={availablePlan.id} className={`flex flex-col rounded-2xl border p-5 ${selectedPlanId === availablePlan.id ? "border-violet-500 bg-violet-50/40 ring-2 ring-violet-200" : "border-slate-200"}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="text-lg font-bold text-slate-900">{availablePlan.name}</h3>
@@ -408,6 +416,9 @@ export default function BillingPage() {
                       <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
                         Current plan
                       </span>
+                    )}
+                    {selectedPlanId === availablePlan.id && !isCurrentPlan && (
+                      <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-700">Selected</span>
                     )}
                   </div>
 

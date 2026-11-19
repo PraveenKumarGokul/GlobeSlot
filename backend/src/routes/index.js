@@ -463,6 +463,54 @@ router.use((req, res, next) => {
   next();
 });
 
+router.get("/public/plans", async (req, res, next) => {
+  try {
+    const records = await prisma.plan.findMany({
+      select: {
+        id: true,
+        name: true,
+        pricePaise: true,
+        billingInterval: true,
+        staffLimit: true,
+        branchLimit: true,
+        monthlyBookingLimit: true,
+        features: true,
+        isActive: true,
+      },
+      orderBy: [{ pricePaise: "asc" }, { name: "asc" }],
+    });
+
+    const plans = records.map((plan) => {
+      const meta = plan.features && typeof plan.features === "object" && !Array.isArray(plan.features)
+        ? plan.features
+        : {};
+      const features = Array.isArray(meta.featuresList)
+        ? meta.featuresList.filter((item) => typeof item === "string" && item.trim())
+        : Array.isArray(plan.features)
+          ? plan.features.filter((item) => typeof item === "string" && item.trim())
+          : [];
+      return {
+        id: plan.id,
+        name: plan.name,
+        description: typeof meta.description === "string" ? meta.description : "",
+        pricePaise: plan.pricePaise,
+        billingInterval: plan.billingInterval,
+        currency: "INR",
+        staffLimit: plan.staffLimit,
+        branchLimit: plan.branchLimit,
+        monthlyBookingLimit: plan.monthlyBookingLimit,
+        features,
+        popular: Boolean(meta.popular),
+        isActive: plan.isActive,
+      };
+    });
+
+    res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    res.json({ plans });
+  } catch (error) {
+    next(error);
+  }
+});
 router.use("/admin", adminRoutes);
 router.use("/super-admin", superAdminRoutes);
 router.use("/tenants", adminTenantRoutes);

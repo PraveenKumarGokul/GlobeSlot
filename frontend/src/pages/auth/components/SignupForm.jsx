@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { Loader2, AlertCircle, ChevronDown, Check } from 'lucide-react'
 import { BrandLogo } from '../../../components/common/index.js'
 import { signupWithEmailPassword, signupWithGoogle, getErrorMessage } from '../../../lib/utils.js'
@@ -14,8 +14,11 @@ const ROLES = [
 
 export default function SignupForm() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const selectedPlanId = searchParams.get('planId')
+  const selectedPlanName = searchParams.get('planName')
   const { platformBranding } = useThemeContext()
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'CUSTOMER' })
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: selectedPlanId ? 'TENANT_ADMIN' : 'CUSTOMER' })
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
@@ -80,7 +83,9 @@ export default function SignupForm() {
         form.password,
         form.role
       )
-      navigate('/dashboard')
+      navigate(selectedPlanId && form.role === 'TENANT_ADMIN'
+        ? `/tenant-admin/billing?planId=${encodeURIComponent(selectedPlanId)}`
+        : '/dashboard')
     } catch (err) {
       setErrorMsg(getErrorMessage(err))
     } finally {
@@ -124,6 +129,13 @@ export default function SignupForm() {
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#FCE7F0]">{platformBranding.platformName || 'Globeslot'}</h2>
           <p className="text-xs text-slate-500 dark:text-[#D2AFC1] mt-0.5">Create your scheduling workspace</p>
         </div>
+
+        {selectedPlanId && (
+          <div className="mb-3 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-xs text-violet-900 dark:border-[#603149] dark:bg-[#2B1922] dark:text-[#F0DCE6]">
+            {selectedPlanName ? `You selected the ${selectedPlanName} plan. ` : 'You selected a plan. '}
+            Create a Tenant Admin account to continue; you can review and activate the plan from Billing.
+          </div>
+        )}
 
         {errorMsg && (
           <div className="flex items-center gap-2 p-2.5 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl mb-3">

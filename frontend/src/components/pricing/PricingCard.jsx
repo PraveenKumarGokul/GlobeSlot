@@ -1,78 +1,66 @@
 import { Check, ArrowRight } from 'lucide-react'
 
-export default function PricingCard({ plan, isYearly, isLastOnMd }) {
-  const price = isYearly ? plan.yearlyPrice : plan.monthlyPrice
-  const billingInfo = isYearly
-    ? `$${plan.yearlyTotal} billed yearly · USD`
-    : 'Billed monthly · USD'
+function formatCurrency(value, currency) {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+
+function planFeatures(plan) {
+  if (Array.isArray(plan.features) && plan.features.length) return plan.features
+  return [
+    plan.staffLimit ? `${plan.staffLimit} staff members` : null,
+    plan.branchLimit ? `${plan.branchLimit} branches` : null,
+    plan.monthlyBookingLimit ? `${Number(plan.monthlyBookingLimit).toLocaleString()} bookings per month` : null,
+  ].filter(Boolean)
+}
+
+export default function PricingCard({ plan, isLastOnMd }) {
+  const currency = plan.currency || 'INR'
+  const price = Number(plan.pricePaise || 0) / 100
+  const billingPeriod = String(plan.billingInterval || 'MONTHLY').toUpperCase() === 'YEARLY' ? 'year' : 'month'
+  const features = planFeatures(plan)
+  const available = plan.isActive !== false
 
   return (
-    <div
-      className={`relative rounded-2xl sm:rounded-3xl p-7 sm:p-9 flex flex-col justify-between transition-all duration-300 h-full ${
-        isLastOnMd
-          ? 'md:col-span-2 lg:col-span-1 md:max-w-md md:w-full md:mx-auto lg:max-w-none'
-          : ''
-      } ${
-        plan.popular
-          ? 'bg-soft-bg dark:bg-[#2B1922] text-primary-text dark:text-[#FCE7F0] border-2 border-accent-violet shadow-xl shadow-black/10 lg:-translate-y-2'
-          : 'bg-white dark:bg-[#1F1219] text-primary-text dark:text-[#FCE7F0] border border-border-std dark:border-[#472B39] shadow-lg shadow-slate-200/50 dark:shadow-black/20'
-      }`}
-    >
-      {plan.popular && (
-        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-primary-violet text-white text-[11px] font-bold uppercase tracking-wider px-3.5 py-1 rounded-full shadow-md select-none">
-          MOST POPULAR
-        </div>
-      )}
+    <article className={`relative h-full rounded-2xl p-7 shadow-lg transition-all duration-300 sm:rounded-3xl sm:p-9 ${
+      isLastOnMd ? 'md:col-span-2 md:mx-auto md:w-full md:max-w-md lg:col-span-1 lg:max-w-none' : ''
+    } ${plan.popular
+      ? 'border-2 border-accent-violet bg-soft-bg text-primary-text shadow-xl shadow-black/10 dark:bg-[#2B1922] dark:text-[#FCE7F0] lg:-translate-y-2'
+      : 'border border-border-std bg-white text-primary-text shadow-slate-200/50 dark:border-[#472B39] dark:bg-[#1F1219] dark:text-[#FCE7F0] dark:shadow-black/20'
+    }`}>
+      {plan.popular && available && <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-primary-violet px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-md">Most popular</div>}
 
-      <div className="flex flex-col flex-1">
-        <div className="text-center pb-6 border-b border-border-std dark:border-[#472B39]">
-          <h3 className="text-xl sm:text-2xl font-bold text-primary-text dark:text-[#FCE7F0]">
-            {plan.name}
-          </h3>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-[#D2AFC1] mt-2 leading-relaxed min-h-11 sm:min-h-12">
-            {plan.description}
-          </p>
+      <div className="flex h-full flex-col">
+        <div className="border-b border-border-std pb-6 text-center dark:border-[#472B39]">
+          <h3 className="text-xl font-bold text-primary-text dark:text-[#FCE7F0] sm:text-2xl">{plan.name}</h3>
+          {!available && <span className="mt-2 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-[#382631] dark:text-[#D2AFC1]">Currently unavailable</span>}
+          {plan.description && <p className="mt-2 min-h-11 text-xs leading-relaxed text-slate-500 dark:text-[#D2AFC1] sm:min-h-12 sm:text-sm">{plan.description}</p>}
           <div className="mt-5 flex items-baseline justify-center gap-1">
-            <span className="text-4xl sm:text-5xl font-black text-primary-text dark:text-[#FCE7F0] tracking-tight">
-              ${price}
-            </span>
-            <span className="text-sm font-medium text-slate-500 dark:text-[#D2AFC1]">
-              / month
-            </span>
+            <span className="text-4xl font-black tracking-tight text-primary-text dark:text-[#FCE7F0] sm:text-5xl">{formatCurrency(price, currency)}</span>
+            <span className="text-sm font-medium text-slate-500 dark:text-[#D2AFC1]">/ {billingPeriod}</span>
           </div>
-          <span className="inline-block mt-1 text-[11px] font-medium text-slate-500 dark:text-[#D2AFC1] min-h-4.5">
-            {billingInfo}
-          </span>
+          <span className="mt-1 inline-block min-h-4.5 text-[11px] font-medium text-slate-500 dark:text-[#D2AFC1]">Billed {billingPeriod === 'year' ? 'yearly' : 'monthly'} · {currency}</span>
         </div>
 
-        <ul className="flex-1 py-6 space-y-3.5 text-left">
-          {plan.features.map((feature) => (
-            <li
-              key={feature}
-              className="flex items-start gap-2.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-[#F0DCE6] leading-snug"
-            >
-              <Check className="w-4 h-4 text-primary-violet dark:text-[#E879A5] shrink-0 mt-0.5 stroke-[2.5]" />
-              <span>{feature}</span>
-            </li>
-          ))}
+        <ul className="flex-1 space-y-3.5 py-6 text-left">
+          {features.map((feature) => <li key={feature} className="flex items-start gap-2.5 text-xs font-medium leading-snug text-slate-700 dark:text-[#F0DCE6] sm:text-sm">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 stroke-[2.5] text-primary-violet dark:text-[#E879A5]" /><span>{feature}</span>
+          </li>)}
         </ul>
-      </div>
 
-      <div className="pt-4">
-        <a
-          href={plan.ctaHref}
-          className={`w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 group ${
-            plan.popular
-              ? 'bg-primary-violet hover:bg-primary-hover text-white shadow-md shadow-black/20 active:scale-[0.99]'
-              : 'bg-primary-violet dark:bg-[#472337] hover:bg-primary-hover dark:hover:bg-[#603149] text-white shadow-sm active:scale-[0.99]'
-          }`}
-        >
-          <span>{plan.ctaText}</span>
-          {plan.hasArrow && (
-            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-          )}
-        </a>
+        {available ? (
+          <a href={`/signup?planId=${encodeURIComponent(plan.id)}&planName=${encodeURIComponent(plan.name)}`} className={`group mt-auto flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-all active:scale-[0.99] ${plan.popular ? 'bg-primary-violet text-white shadow-md shadow-black/20 hover:bg-primary-hover' : 'bg-primary-violet text-white shadow-sm hover:bg-primary-hover dark:bg-[#472337] dark:hover:bg-[#603149]'}`}>
+            <span>Choose {plan.name}</span><ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </a>
+        ) : (
+          <button type="button" disabled className="mt-auto w-full cursor-not-allowed rounded-xl bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-500 dark:bg-[#382631] dark:text-[#A98296]">
+            Not available for signup
+          </button>
+        )}
       </div>
-    </div>
+    </article>
   )
 }
