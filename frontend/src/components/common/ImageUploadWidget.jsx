@@ -2,6 +2,15 @@ import { useState, useRef } from 'react'
 import { Upload, X, Loader2, AlertCircle, CheckCircle } from 'lucide-react'
 import imageService from '../../services/imageService.js'
 import StoredImage from './StoredImage.jsx'
+function getUploadErrorMessage(error, fallback) {
+  const apiError = error?.response?.data?.error
+  return (
+    (typeof apiError === 'string' ? apiError : apiError?.message) ||
+    error?.response?.data?.message ||
+    error?.message ||
+    fallback
+  )
+}
 
 export default function ImageUploadWidget({
   currentImage = '',
@@ -66,14 +75,14 @@ export default function ImageUploadWidget({
 
       const imageId = result?.id
       if (!imageId) throw new Error('The image service did not return a stored image ID.')
-      const finalUrl = result.url || `/api/images/${imageId}/raw`
+      const finalUrl = result.rawUrl || `/api/images/${imageId}/raw`
       setPreview(finalUrl)
       if (typeof onImageUploaded === 'function') {
         await onImageUploaded(result)
       }
       setSuccessMessage('Image uploaded successfully.')
     } catch (err) {
-      const msg = err.response?.data?.message || err.response?.data?.error || err.message || 'Image upload failed.'
+      const msg = getUploadErrorMessage(err, 'Image upload failed.')
       setErrorMessage(msg)
       setPreview(currentImage || '')
     } finally {
@@ -92,7 +101,7 @@ export default function ImageUploadWidget({
       setPreview('')
       if (fileInputRef.current) fileInputRef.current.value = ''
     } catch (err) {
-      const msg = err.response?.data?.message || err.response?.data?.error || err.message || 'Image removal failed.'
+      const msg = getUploadErrorMessage(err, 'Image removal failed.')
       setErrorMessage(msg)
     }
   }

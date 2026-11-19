@@ -141,7 +141,7 @@ export default function SettingsPage() {
                 replaceExisting={true}
                 disabled={loading || saving}
                 onImageUploaded={(result) => {
-                  const finalUrl = result?.url || (result?.id ? `/api/images/${result.id}/raw` : "");
+                  const finalUrl = result?.rawUrl || (result?.id ? `/api/images/${result.id}/raw` : "");
                   return saveWorkspaceLogo(finalUrl);
                 }}
                 onImageRemoved={() => saveWorkspaceLogo("")}

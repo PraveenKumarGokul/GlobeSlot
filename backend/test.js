@@ -3,22 +3,17 @@ require("dotenv").config();
 const { Pool } = require("pg");
 const { performance } = require("perf_hooks");
 
-// ==========================================
-// BENCHMARK CONFIGURATION
-// ==========================================
+
 
 const TOTAL_REQUESTS = 100;
 const CONCURRENCY = 100;
 
-// Maximum connections opened by this Node.js process.
-// Start with 20-50, then increase gradually.
+
 const MAX_POOL_CONNECTIONS = Number(process.env.MAX_POOL_CONNECTIONS || 50);
 
 const CONNECTION_TIMEOUT = 15000;
 
-// ==========================================
-// POSTGRESQL CONNECTION POOL
-// ==========================================
+
 
 if (!process.env.DATABASE_URL) {
   console.error("DATABASE_URL is missing in .env");
@@ -53,9 +48,7 @@ pool.on("error", (error) => {
   console.error("\nUnexpected pool error:", error);
 });
 
-// ==========================================
-// BENCHMARK STATISTICS
-// ==========================================
+
 
 const results = [];
 
@@ -85,9 +78,7 @@ function format(value) {
   return Number(value).toFixed(2);
 }
 
-// ==========================================
-// INDIVIDUAL DATABASE REQUEST
-// ==========================================
+
 
 async function testConnection(id) {
   const start = performance.now();
@@ -139,9 +130,7 @@ async function testConnection(id) {
   }
 }
 
-// ==========================================
-// PROGRESS REPORT
-// ==========================================
+
 
 function showProgress() {
   const percentage = (completed / TOTAL_REQUESTS) * 100;
@@ -151,9 +140,7 @@ function showProgress() {
   );
 }
 
-// ==========================================
-// MAIN BENCHMARK
-// ==========================================
+
 
 async function main() {
   console.log("\n==========================================");
@@ -166,7 +153,7 @@ async function main() {
 
   console.log("------------------------------------------");
 
-  // Verify database connectivity first.
+ 
   console.log("\nChecking Neon connection...\n");
 
   try {
@@ -193,7 +180,7 @@ async function main() {
 
   const benchmarkStart = performance.now();
 
-  // Bounded worker pool: creates only CONCURRENCY workers.
+ 
   let nextRequest = 0;
 
   const workerCount = Math.min(CONCURRENCY, TOTAL_REQUESTS);
@@ -300,9 +287,7 @@ async function main() {
     );
   }
 
-  // ========================================
-  // SHUTDOWN
-  // ========================================
+ 
 
   console.log("Closing PostgreSQL connection pool...");
 
