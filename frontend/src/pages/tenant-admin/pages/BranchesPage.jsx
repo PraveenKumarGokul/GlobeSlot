@@ -119,16 +119,6 @@ function addressForInput(branch) {
     .join(", ");
 }
 
-function branchSetupItems(branch) {
-  const hours = Array.isArray(branch.operatingHours) ? branch.operatingHours : [];
-  return [
-    { label: "Opening hours", complete: hours.length === 7 && hours.some((day) => day.isOpen) },
-    { label: "Address", complete: addressOf(branch) !== "Address not listed" },
-    { label: "Phone", complete: Boolean(branch.phone || branch.phoneNumber) },
-    { label: "Time zone", complete: Boolean(branch.timezone) },
-  ];
-}
-
 function statusOf(branch) {
   const status = String(branch.status || "ACTIVE").toLowerCase();
   if (status === "onboarding") return "Onboarding";
@@ -624,9 +614,6 @@ export default function BranchesPage() {
             {filtered.map((branch, index) => {
               const isHoursSaved = Array.isArray(branch.operatingHours) && branch.operatingHours.length === 7;
               const hoursHaveChanged = !isHoursSaved || JSON.stringify(Object.values(hoursDraft)) !== JSON.stringify(Object.values(readHours(branch.operatingHours)));
-              const setupItems = branchSetupItems(branch);
-              const completedSetupItems = setupItems.filter((item) => item.complete).length;
-              const setupProgress = Math.round((completedSetupItems / setupItems.length) * 100);
               return (
               <article
                 key={branch.id || index}
@@ -686,24 +673,6 @@ export default function BranchesPage() {
                   <div className="flex items-center gap-2 text-xs text-slate-600">
                     <CalendarDays className="h-4 w-4 shrink-0 text-violet-600" aria-hidden="true" />
                     <span>{(branch.closures || []).length} closure date{(branch.closures || []).length === 1 ? "" : "s"} listed</span>
-                  </div>
-                </div>
-                <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs font-semibold text-slate-800">Setup readiness</p>
-                    <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${completedSetupItems === setupItems.length ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
-                      {completedSetupItems}/{setupItems.length} complete
-                    </span>
-                  </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white">
-                    <div className={`h-full rounded-full transition-all ${completedSetupItems === setupItems.length ? "bg-emerald-500" : "bg-violet-600"}`} style={{ width: `${setupProgress}%` }} />
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500">
-                    {setupItems.map((item) => (
-                      <span key={item.label} className={item.complete ? "text-emerald-700" : "text-amber-700"}>
-                        {item.complete ? "✓" : "○"} {item.label}
-                      </span>
-                    ))}
                   </div>
                 </div>
                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
