@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "test": "node src/tests/profile-images.integration.test.js",
+    "test": "vitest run",
+    "test:integration": "node src/tests/profile-images.integration.test.js",
+    "benchmark:load": "node src/tests/load-benchmark.js",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
     "postinstall": "prisma generate"
@@ -33,6 +35,8 @@
     "razorpay": "^2.9.8"
   },
   "devDependencies": {
-    "prisma": "^7.10.1"
+    "@vitest/coverage-v8": "^5.1.1",
+    "prisma": "^7.10.1",
+    "vitest": "^5.1.1"
   }
 }

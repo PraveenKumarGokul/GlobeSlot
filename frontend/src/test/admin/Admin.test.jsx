@@ -33,18 +33,27 @@ describe('Admin Module', () => {
 
   describe('DashboardPage', () => {
     it('renders admin welcome header and summary controls', () => {
+      vi.spyOn(api, 'get').mockResolvedValue({
+        data: {
+          data: {
+            metrics: { totalTenants: 15 },
+            tenants: [],
+          },
+        },
+      })
+
       render(
         <MemoryRouter initialEntries={['/admin/dashboard']}>
           <DashboardPage />
         </MemoryRouter>
       )
 
-      expect(screen.getByRole('heading', { name: /Sarah Connor/i })).toBeInTheDocument()
-      expect(screen.getByText('Sync Data')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: /Welcome, Admin/i })).toBeInTheDocument()
+      expect(screen.getByText(/Platform Operator/i)).toBeInTheDocument()
     })
 
-    it('syncs live dashboard data when sync data button is clicked', async () => {
-      vi.spyOn(api, 'get').mockResolvedValue({
+    it('syncs live dashboard data when sync data is triggered', async () => {
+      const getSpy = vi.spyOn(api, 'get').mockResolvedValue({
         data: {
           data: {
             metrics: {
@@ -70,11 +79,8 @@ describe('Admin Module', () => {
         </MemoryRouter>
       )
 
-      const syncBtn = screen.getByRole('button', { name: /Sync Data/i })
-      fireEvent.click(syncBtn)
-
       await waitFor(() => {
-        expect(api.get).toHaveBeenCalledWith('/admin/dashboard-overview')
+        expect(getSpy).toHaveBeenCalledWith('/admin/dashboard-overview')
       })
     })
 
@@ -89,11 +95,9 @@ describe('Admin Module', () => {
         </MemoryRouter>
       )
 
-      const syncBtn = screen.getByRole('button', { name: /Sync Data/i })
-      fireEvent.click(syncBtn)
-
       await waitFor(() => {
         expect(screen.getByText(/Network gateway failure/i)).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: /Retry Sync/i })).toBeInTheDocument()
       })
     })
   })

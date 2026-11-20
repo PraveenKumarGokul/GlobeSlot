@@ -54,7 +54,7 @@ The Globeslot landing page is architected as a modular, responsive, and conversi
 
 - `reception.png`: Borderless squircle reception desk artwork featured in the Benefits section.
 - `reminder.png`: Calendar reminder schedule preview with smoothed rounded corners in the Solutions section.
-- `favicon.svg` & `icons.svg`: Vector branding icons and favicon assets.
+- `favicon.svg`: Vector favicon asset.
 
 ---
 

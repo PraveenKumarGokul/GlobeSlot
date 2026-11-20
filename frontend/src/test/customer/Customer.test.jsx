@@ -101,6 +101,9 @@ describe('Customer Module', () => {
     ]
 
     beforeEach(() => {
+      vi.spyOn(appointmentService, 'getCustomerAppointments').mockResolvedValue({
+        data: { appointments: mockBookings },
+      })
       vi.spyOn(appointmentService, 'getAll').mockResolvedValue({
         data: { appointments: mockBookings },
       })

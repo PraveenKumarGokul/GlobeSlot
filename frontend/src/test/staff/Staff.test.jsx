@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import DashboardPage from '../../pages/staff/pages/DashboardPage.jsx'
 import AppointmentsPage from '../../pages/staff/pages/AppointmentsPage.jsx'
 import appointmentService from '../../services/appointmentService.js'
+import staffService from '../../services/staffService.js'
 import * as useAuthHook from '../../hooks/useAuth.js'
 
 describe('Staff Module', () => {
@@ -22,10 +23,44 @@ describe('Staff Module', () => {
       loading: false,
       isAuthenticated: true,
     })
+    vi.spyOn(staffService, 'getDashboardOverview').mockResolvedValue({
+      data: {
+        success: true,
+        appointments: [
+          {
+            id: 'APP-1',
+            customer: { name: 'Sarah Jenkins', email: 'sarah@example.com', initials: 'SJ' },
+            service: 'Dental Cleaning',
+            time: '10:00 AM',
+            status: 'Confirmed',
+            station: 'Room 3',
+          },
+          {
+            id: 'APP-2',
+            customer: { name: 'David Miller', email: 'david@example.com', initials: 'DM' },
+            service: 'Checkup',
+            time: '11:00 AM',
+            status: 'Completed',
+            station: 'Room 1',
+          },
+        ],
+        nextAppointments: [
+          {
+            id: 'APP-1',
+            customer: { name: 'Sarah Jenkins', email: 'sarah@example.com', initials: 'SJ' },
+            service: 'Dental Cleaning',
+            time: '10:00 AM',
+            status: 'Confirmed',
+            station: 'Room 3',
+          },
+        ],
+        staff: { shiftHours: '9:00 AM - 5:00 PM' },
+      },
+    })
   })
 
   describe('DashboardPage', () => {
-    it('renders staff welcome banner and appointments agenda', () => {
+    it('renders staff welcome banner and appointments agenda', async () => {
       render(
         <MemoryRouter>
           <DashboardPage />
@@ -33,20 +68,26 @@ describe('Staff Module', () => {
       )
 
       expect(screen.getByRole('heading', { name: /Sophie/i })).toBeInTheDocument()
-      expect(screen.getAllByText('Sarah Jenkins').length).toBeGreaterThan(0)
+      await waitFor(() => {
+        expect(screen.getAllByText('Sarah Jenkins').length).toBeGreaterThan(0)
+      })
     })
 
-    it('filters agenda when switching appointment filter tabs', () => {
+    it('filters agenda when switching appointment filter tabs', async () => {
       render(
         <MemoryRouter>
           <DashboardPage />
         </MemoryRouter>
       )
 
+      await waitFor(() => {
+        expect(screen.getAllByText('Sarah Jenkins').length).toBeGreaterThan(0)
+      })
+
       const completedTab = screen.getByRole('button', { name: /Completed/i })
       fireEvent.click(completedTab)
 
-      expect(screen.getAllByText(/Completed/i).length).toBeGreaterThan(0)
+      expect(screen.getAllByText('David Miller').length).toBeGreaterThan(0)
     })
   })
 

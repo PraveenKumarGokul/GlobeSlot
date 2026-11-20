@@ -63,4 +63,5 @@ export function CustomerRoutes() {
   )
 }
 
+export { default as CustomerGuard } from './components/CustomerGuard.jsx'
 export default CustomerRoutes
