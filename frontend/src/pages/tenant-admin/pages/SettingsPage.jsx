@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Building2, Check, RotateCw, Save } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
+import LoadingState from "../components/LoadingState.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import ImageUploadWidget from "../../../components/common/ImageUploadWidget.jsx";
 import tenantService from "../../../services/tenantService.js";
@@ -127,7 +128,7 @@ export default function SettingsPage() {
           <div><h2 className="font-semibold text-slate-900">Business profile</h2><p className="mt-1 text-sm text-slate-500">These details are saved to the tenant workspace.</p></div>
         </div>
 
-        {loading ? <p className="py-8 text-sm text-slate-500">Loading organization details…</p> : (
+        {loading ? <LoadingState message="Loading organization details..." /> : (
           <div className="mt-5 space-y-6">
             <div className="rounded-2xl border border-slate-100 bg-slate-50/50 p-4">
               <ImageUploadWidget

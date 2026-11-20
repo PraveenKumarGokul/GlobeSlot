@@ -18,6 +18,10 @@ import {
   X,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
+import StatCard from "../components/StatCard.jsx";
+import StatusBadge from "../components/StatusBadge.jsx";
+import EmptyState from "../components/EmptyState.jsx";
+import LoadingState from "../components/LoadingState.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import branchService from "../../../services/branchService.js";
 
@@ -130,44 +134,6 @@ function statusOf(branch) {
   if (status === "onboarding") return "Onboarding";
   if (status === "suspended") return "Suspended";
   return status === "active" ? "Active" : status;
-}
-
-function StatusBadge({ status }) {
-  const label = statusOf({ status });
-  const classes =
-    label === "Active"
-      ? "bg-emerald-50 text-emerald-700"
-      : label === "Onboarding"
-        ? "bg-amber-50 text-amber-700"
-        : "bg-slate-100 text-slate-600";
-  const dot =
-    label === "Active"
-      ? "bg-emerald-500"
-      : label === "Onboarding"
-        ? "bg-amber-500"
-        : "bg-slate-400";
-  return (
-    <span
-      className={
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold " +
-        classes
-      }
-    >
-      <span className={"h-1.5 w-1.5 rounded-full " + dot} />
-      {label}
-    </span>
-  );
-}
-
-function StatCard({ icon: Icon, label, value, note }) {
-  return (
-    <article className="grid min-w-24 content-start justify-items-start gap-1 rounded-xl border border-white/20 bg-white/10 p-3 sm:p-3.5 backdrop-blur-xs">
-      <Icon className="h-4 w-4 text-violet-100" aria-hidden="true" />
-      <strong className="mt-1 text-xl font-bold text-white sm:text-2xl">{value}</strong>
-      <span className="branch-stat-muted text-[11px] font-medium text-violet-100">{label}</span>
-      <span className="branch-stat-muted text-[10px] text-violet-200/90">{note}</span>
-    </article>
-  );
 }
 
 export default function BranchesPage() {
@@ -567,10 +533,10 @@ export default function BranchesPage() {
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-violet-100 sm:text-base">Keep branch addresses and operating status easy to find as your workspace grows.</p>
         </div>
         <div className="relative grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Branch summary">
-          <StatCard icon={Building2} label="Total branches" value={loading || loadError ? "—" : branches.length} note="In this workspace" />
-          <StatCard icon={CheckCircle2} label="Active locations" value={loading || loadError ? "—" : activeCount} note="Currently operating" />
-          <StatCard icon={Clock3} label="Onboarding" value={loading || loadError ? "—" : onboardingCount} note="Preparing to open" />
-          <StatCard icon={Globe2} label="Cities covered" value={loading || loadError ? "—" : cityCount} note="Across your locations" />
+          <StatCard icon={Building2} label="Total branches" value={branches.length} loading={loading || !!loadError} note="In this workspace" />
+          <StatCard icon={CheckCircle2} label="Active locations" value={activeCount} loading={loading || !!loadError} note="Currently operating" />
+          <StatCard icon={Clock3} label="Onboarding" value={onboardingCount} loading={loading || !!loadError} note="Preparing to open" />
+          <StatCard icon={Globe2} label="Cities covered" value={cityCount} loading={loading || !!loadError} note="Across your locations" />
         </div>
       </section>
 

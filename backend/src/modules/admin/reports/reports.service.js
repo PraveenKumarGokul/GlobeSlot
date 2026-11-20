@@ -38,7 +38,7 @@ function verifyReportsPermission(user) {
   return { role, permissions };
 }
 
-function getAdminTenantScope(user) {
+function getTenantScope(user) {
   const role = (user?.role || "").toUpperCase();
   const platformOwnership =
     user?.adminProfile?.platformOwnership || user?.platformOwnership || "Global Platform Operations";
@@ -51,7 +51,7 @@ function getAdminTenantScope(user) {
 }
 
 async function getAllowedBusinessIds(user) {
-  const { isGlobal, platformOwnership } = getAdminTenantScope(user);
+  const { isGlobal, platformOwnership } = getTenantScope(user);
   if (isGlobal) {
     return null; // Global access
   }

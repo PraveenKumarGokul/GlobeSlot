@@ -49,7 +49,7 @@ function mapBusinessTypeToCategory(type) {
   return "Service Desks";
 }
 
-function getAdminTenantScope(user) {
+function getTenantScope(user) {
   const role = (user?.role || "").toUpperCase();
   const platformOwnership =
     user?.adminProfile?.platformOwnership || user?.platformOwnership || "Global Platform Operations";
@@ -62,7 +62,7 @@ function getAdminTenantScope(user) {
 }
 
 async function getAllowedBusinesses(user) {
-  const { isGlobal, platformOwnership } = getAdminTenantScope(user);
+  const { isGlobal, platformOwnership } = getTenantScope(user);
   if (isGlobal) {
     const all = await prisma.business.findMany({
       where: { status: "ACTIVE" },

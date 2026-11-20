@@ -12,8 +12,8 @@ import FAQSection from "../components/faq/FAQSection.jsx";
 
 import { authRoutes } from "../pages/auth/routes.jsx";
 import { SuperAdminRoutes } from "../pages/super-admin/routes.jsx";
-import AdminRoutes from "../pages/admin/routes.jsx";
-import { tenantAdminRoutes } from "../pages/tenant-admin/routes.jsx";
+import { Routes as AdminRoutes } from "../pages/admin/routes.jsx";
+import { TenantAdminRoutes } from "../pages/tenant-admin/routes.jsx";
 import StaffRoutes from "../pages/staff/routes.jsx";
 import CustomerRoutes from "../pages/customer/routes.jsx";
 
@@ -99,7 +99,7 @@ export function AppRouter() {
       {authRoutes}
       {SuperAdminRoutes()}
       {AdminRoutes()}
-      {tenantAdminRoutes}
+      {TenantAdminRoutes()}
       {StaffRoutes()}
       {CustomerRoutes()}
 

@@ -1,9 +1,8 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import DashboardLayout from '../components/layout/DashboardLayout.jsx'
-import adminNavigation from '../pages/admin/navigation.js'
 import { useAuth } from '../hooks/useAuth.js'
 
-export default function AdminLayout({ user, onLogout, items }) {
+export default function AdminLayout({ user, onLogout, items = [] }) {
   const location = useLocation()
   const { user: authUser } = useAuth()
 
@@ -32,7 +31,7 @@ export default function AdminLayout({ user, onLogout, items }) {
     ? activeUser.permissions
     : (Array.isArray(activeUser?.adminProfile?.permissions) ? activeUser.adminProfile.permissions : [])
 
-  const defaultNav = items || adminNavigation
+  const defaultNav = items
 
   const navItems = defaultNav.flatMap((entry) => (entry.items ? entry.items : [entry])).filter((item) => {
     if (!item || !item.path) return false
@@ -43,7 +42,7 @@ export default function AdminLayout({ user, onLogout, items }) {
     if (p.includes('/settings')) return false
     if (permissions.length === 0) return true
     if (p.includes('/tenants')) return permissions.some((x) => x.toLowerCase().includes('tenant'))
-    if (p.includes('/users') || p.includes('/roles-permissions')) return permissions.some((x) => x.toLowerCase().includes('user'))
+    if (p.includes('/users')) return permissions.some((x) => x.toLowerCase().includes('user'))
     if (p.includes('/subscriptions') || p.includes('/billing')) return permissions.some((x) => x.toLowerCase().includes('billing') || x.toLowerCase().includes('subscription'))
     if (p.includes('/analytics')) return permissions.some((x) => x.toLowerCase().includes('analytic') || x.toLowerCase().includes('report'))
     if (p.includes('/monitoring')) return permissions.some((x) => x.toLowerCase().includes('monitor') || x.toLowerCase().includes('system'))

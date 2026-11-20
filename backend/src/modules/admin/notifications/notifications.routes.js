@@ -8,7 +8,7 @@ router.use(firebaseAuthMiddleware);
 
 router.get("/", controller.listNotifications);
 router.get("/stream", controller.streamNotifications);
-router.post("/admin-activity", controller.createAdminActivityNotification);
+router.post("/admin-activity", controller.createActivityNotification);
 router.put("/read", controller.markAllNotificationsAsRead);
 router.patch("/:id/read", controller.markNotificationAsRead);
 router.delete("/:id", controller.deleteNotification);

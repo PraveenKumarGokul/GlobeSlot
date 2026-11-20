@@ -1,18 +1,27 @@
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   CheckCircle2,
   Clock,
   CalendarCheck,
   Users,
   BarChart3,
-  Info,
-  X,
-  Activity,
   Layers,
   Loader2,
 } from "lucide-react";
 import staffService from "../../../services/staffService.js";
+import PageHeader from "../components/PageHeader.jsx";
+import StatCard from "../components/StatCard.jsx";
+import AlertBanner from "../components/AlertBanner.jsx";
+import LoadingState from "../components/LoadingState.jsx";
+
+const TIMEFRAME_OPTIONS = [
+  { value: "This Week", label: "This Week" },
+  { value: "This Month", label: "This Month" },
+  { value: "Last Month", label: "Last Month" },
+  { value: "This Quarter", label: "This Quarter" },
+  { value: "Year to Date", label: "Year to Date" },
+];
 
 const ICON_MAP = {
   CalendarCheck,
@@ -21,58 +30,55 @@ const ICON_MAP = {
   Users,
 };
 
+const INITIAL_KPIS = [
+  {
+    title: "Service Volume",
+    value: "0",
+    change: "+0% vs last period",
+    isPositive: true,
+    caption: "Completed appointments",
+    iconName: "CalendarCheck",
+    iconBg: "bg-blue-50",
+    iconColor: "text-blue-600",
+  },
+  {
+    title: "Completion Rate",
+    value: "—",
+    change: "+0% vs benchmark",
+    isPositive: true,
+    caption: "0 of 0 scheduled bookings",
+    iconName: "CheckCircle2",
+    iconBg: "bg-emerald-50",
+    iconColor: "text-emerald-600",
+  },
+  {
+    title: "Schedule Punctuality",
+    value: "—",
+    change: "+0.5% on-time starts",
+    isPositive: true,
+    caption: "Schedule adherence score",
+    iconName: "Clock",
+    iconBg: "bg-amber-50",
+    iconColor: "text-amber-600",
+  },
+  {
+    title: "Client Retention",
+    value: "0.0%",
+    change: "+0% repeat bookings",
+    isPositive: true,
+    caption: "Clients returning within period",
+    iconName: "Users",
+    iconBg: "bg-purple-50",
+    iconColor: "text-purple-600",
+  },
+];
+
 export default function PerformancePage() {
   const [timeframe, setTimeframe] = useState("This Month");
   const [isLoading, setIsLoading] = useState(true);
   const [feedback, setFeedback] = useState(null);
 
-  const [kpiCards, setKpiCards] = useState([
-    {
-      title: "Service Volume",
-      value: "0",
-      change: "+0% vs last period",
-      isPositive: true,
-      caption: "Completed appointments",
-      iconName: "CalendarCheck",
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-600",
-      statusClass: "bg-blue-50 text-blue-700 border-blue-200",
-    },
-    {
-      title: "Completion Rate",
-      value: "—",
-      change: "+0% vs benchmark",
-      isPositive: true,
-      caption: "0 of 0 scheduled bookings",
-      iconName: "CheckCircle2",
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-600",
-      statusClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-    {
-      title: "Schedule Punctuality",
-      value: "—",
-      change: "+0.5% on-time starts",
-      isPositive: true,
-      caption: "Schedule adherence score",
-      iconName: "Clock",
-      iconBg: "bg-amber-50",
-      iconColor: "text-amber-600",
-      statusClass: "bg-amber-50 text-amber-700 border-amber-200",
-    },
-    {
-      title: "Client Retention",
-      value: "0.0%",
-      change: "+0% repeat bookings",
-      isPositive: true,
-      caption: "Clients returning within period",
-      iconName: "Users",
-      iconBg: "bg-purple-50",
-      iconColor: "text-purple-600",
-      statusClass: "bg-purple-50 text-purple-700 border-purple-200",
-    },
-  ]);
-
+  const [kpiCards, setKpiCards] = useState(INITIAL_KPIS);
   const [monthlyData, setMonthlyData] = useState([]);
   const [weeklyBreakdown, setWeeklyBreakdown] = useState([]);
   const [serviceDistribution, setServiceDistribution] = useState([]);
@@ -99,7 +105,10 @@ export default function PerformancePage() {
     } catch (err) {
       setFeedback({
         type: "warning",
-        message: err?.response?.data?.error?.message || err?.message || "Failed to load performance metrics.",
+        message:
+          err?.response?.data?.error?.message ||
+          err?.message ||
+          "Failed to load performance metrics.",
       });
     } finally {
       setIsLoading(false);
@@ -110,147 +119,117 @@ export default function PerformancePage() {
     void Promise.resolve().then(fetchPerformance);
   }, [fetchPerformance]);
 
-  const maxMonthlyAppointments = Math.max(
-    1,
-    ...monthlyData.map((m) => m.appointments || 0),
-    10
+  const maxMonthlyAppointments = useMemo(
+    () =>
+      Math.max(
+        1,
+        ...monthlyData.map((m) => m.appointments || 0),
+        10
+      ),
+    [monthlyData]
   );
 
-  const maxWeeklySessions = Math.max(
-    1,
-    ...weeklyBreakdown.map((w) => w.sessions || 0),
-    10
+  const maxWeeklySessions = useMemo(
+    () =>
+      Math.max(
+        1,
+        ...weeklyBreakdown.map((w) => w.sessions || 0),
+        10
+      ),
+    [weeklyBreakdown]
   );
 
   return (
     <div className="staff-performance space-y-6 sm:space-y-7">
       {feedback && (
-        <div
-          className={`p-4 rounded-xl border text-xs sm:text-sm flex items-center justify-between shadow-2xs transition-all ${
-            feedback.type === "success"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-              : "bg-blue-50 border-blue-200 text-blue-800"
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <Info className="w-4 h-4 shrink-0" />
-            <span className="font-semibold">{feedback.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="p-1 rounded hover:bg-black/5 cursor-pointer"
-            aria-label="Dismiss feedback"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <AlertBanner
+          type={feedback.type}
+          message={feedback.message}
+          onDismiss={() => setFeedback(null)}
+        />
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            My Performance Analytics
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-xl">
-            Visual graphs and quantitative trends tracking appointment velocity, completion rates, and operational efficiency.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <ThemedSelect
-            value={timeframe}
-            onChange={(val) => setTimeframe(val)}
-            options={[
-              { value: "This Week", label: "This Week" },
-              { value: "This Month", label: "This Month" },
-              { value: "Last 3 Months", label: "Last 3 Months" },
-              { value: "Year to Date", label: "Year to Date" },
-            ]}
-            buttonClassName="h-9 w-38 justify-between text-xs font-semibold"
-          />
-        </div>
-      </div>
+      <PageHeader
+        title="My Performance Analytics"
+        subtitle="Track clinical delivery velocity, schedule punctuality, service distribution, and patient satisfaction ratings."
+        actions={
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-slate-500 hidden sm:inline">
+              Period:
+            </span>
+            <ThemedSelect
+              value={timeframe}
+              onChange={(val) => setTimeframe(val)}
+              options={TIMEFRAME_OPTIONS}
+              buttonClassName="h-9 min-w-36 justify-between text-xs"
+            />
+          </div>
+        }
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {kpiCards.map((card, idx) => {
-          const Icon = ICON_MAP[card.iconName] || CalendarCheck;
+          const Icon = ICON_MAP[card.iconName] || BarChart3;
           return (
-            <div
+            <StatCard
               key={idx}
-              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    {card.title}
-                  </p>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1">
-                    {isLoading ? "..." : card.value}
-                  </h3>
-                </div>
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg} ${card.iconColor}`}
-                >
-                  <Icon className="w-5 h-5" />
-                </div>
-              </div>
-            </div>
+              title={card.title}
+              value={card.value}
+              caption={card.caption}
+              change={card.change}
+              isPositive={card.isPositive}
+              icon={Icon}
+              iconBg={card.iconBg}
+              iconColor={card.iconColor}
+            />
           );
         })}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
               <h3 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-blue-600" />
-                <span>Monthly Appointment Volume & Trajectory</span>
+                <span>Monthly Appointment Throughput</span>
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Session volume delivered month-over-month compared against target capacity.
+                Total consultations rendered per calendar month.
               </p>
             </div>
-            <div className="flex items-center gap-3 text-xs">
-              <span className="flex items-center gap-1.5 font-medium text-slate-600">
-                <span className="w-3 h-3 rounded-sm bg-blue-600 inline-block" />
-                <span>Completed Sessions</span>
-              </span>
-              <span className="flex items-center gap-1.5 font-medium text-slate-600">
-                <span className="w-3 h-3 rounded-sm bg-slate-200 inline-block" />
-                <span>Capacity Headroom</span>
-              </span>
-            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 w-fit">
+              Monthly Trend
+            </span>
           </div>
 
           {isLoading ? (
-            <div className="h-64 flex items-center justify-center">
-              <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-            </div>
+            <LoadingState label="Loading monthly throughput..." />
           ) : monthlyData.length === 0 ? (
-            <div className="h-64 flex flex-col items-center justify-center text-slate-400 text-xs">
-              <BarChart3 className="w-8 h-8 text-slate-300 mb-1" />
-              <span>No monthly appointment records found.</span>
+            <div className="h-56 flex flex-col items-center justify-center text-slate-400 text-xs">
+              <span>No completed consultation volume data recorded.</span>
             </div>
           ) : (
-            <div className="h-64 flex items-end justify-between gap-3 sm:gap-6 pt-6 pb-2 px-2">
+            <div className="h-56 flex items-end justify-between gap-2 pt-8 pb-2 px-2">
               {monthlyData.map((item, idx) => {
                 const heightPercent = Math.round(
                   ((item.appointments || 0) / maxMonthlyAppointments) * 100
                 );
                 return (
-                  <div key={idx} className="flex-1 flex flex-col items-center gap-2 group h-full justify-end">
+                  <div
+                    key={idx}
+                    className="flex-1 flex flex-col items-center gap-2 group h-full justify-end"
+                  >
                     <span className="text-[11px] font-bold text-slate-800 opacity-0 group-hover:opacity-100 transition-opacity">
                       {item.appointments}
                     </span>
-                    <div className="w-full max-w-10.5 bg-slate-100 rounded-t-xl overflow-hidden flex flex-col justify-end h-full">
+                    <div className="w-full max-w-10 bg-slate-100 rounded-t-lg overflow-hidden flex flex-col justify-end h-full">
                       <div
-                        className="bg-blue-600 group-hover:bg-blue-700 transition-all rounded-t-xl w-full"
-                        style={{ height: `${Math.max(4, heightPercent)}%` }}
+                        className="bg-blue-600 group-hover:bg-blue-700 transition-all rounded-t-lg w-full"
+                        style={{ height: `${Math.max(6, heightPercent)}%` }}
                       />
                     </div>
-                    <span className="text-xs font-semibold text-slate-600">
+                    <span className="text-xs font-medium text-slate-500">
                       {item.month}
                     </span>
                   </div>
@@ -259,111 +238,81 @@ export default function PerformancePage() {
             </div>
           )}
 
-          <div className="pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-            <div>
-              <span className="text-slate-400 block">Avg. Monthly Volume</span>
-              <span className="text-sm font-bold text-slate-900 mt-0.5 block">
-                {monthlyData.length > 0
-                  ? (
-                      monthlyData.reduce((acc, m) => acc + (m.appointments || 0), 0) /
-                      monthlyData.length
-                    ).toFixed(1)
-                  : "0"}{" "}
-                Bookings
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400 block">Peak Performance</span>
-              <span className="text-sm font-bold text-emerald-600 mt-0.5 block">
-                {Math.max(0, ...monthlyData.map((m) => m.appointments || 0))} Sessions
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400 block">Quarterly Growth</span>
-                  <span className="text-sm font-bold text-blue-600 mt-0.5 block">
-                    {monthlyData.length > 1 && monthlyData.at(-2).appointments > 0
-                      ? `${(((monthlyData.at(-1).appointments - monthlyData.at(-2).appointments) / monthlyData.at(-2).appointments) * 100).toFixed(1)}%`
-                      : "—"}
-                  </span>
-            </div>
-            <div>
-              <span className="text-slate-400 block">Capacity Target</span>
-              <span className="text-sm font-bold text-slate-900 mt-0.5 block">Not configured</span>
-            </div>
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" />
+              <span>Completed Sessions</span>
+            </span>
+            <span className="text-slate-400">Target: 30 sessions / month</span>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-6">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
           <div className="border-b border-slate-100 pb-3">
             <h3 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
               <Layers className="w-4 h-4 text-purple-600" />
               <span>Service Distribution</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Breakdown across assigned service categories.
+              Breakdown across assigned treatment types.
             </p>
           </div>
 
           {isLoading ? (
-            <div className="h-48 flex items-center justify-center">
-              <Loader2 className="w-5 h-5 animate-spin text-purple-600" />
-            </div>
+            <LoadingState label="Loading service distribution..." />
           ) : serviceDistribution.length === 0 ? (
-            <div className="h-48 flex flex-col items-center justify-center text-slate-400 text-xs">
-              <Layers className="w-6 h-6 text-slate-300 mb-1" />
-              <span>No service distribution data available.</span>
+            <div className="py-12 text-center text-slate-400 text-xs">
+              No service delivery statistics available.
             </div>
           ) : (
-            <div className="space-y-4">
-              {serviceDistribution.map((svc, i) => (
-                <div key={i} className="space-y-1.5">
+            <div className="space-y-3.5 pt-2">
+              {serviceDistribution.map((item, idx) => (
+                <div key={idx} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-800">{svc.name}</span>
+                    <span className="font-semibold text-slate-800 truncate max-w-45">
+                      {item.service}
+                    </span>
                     <span className="font-bold text-slate-900">
-                      {svc.count} ({svc.percentage}%)
+                      {item.count}{" "}
+                      <span className="text-[11px] font-normal text-slate-400">
+                        ({item.percentage}%)
+                      </span>
                     </span>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                  <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                     <div
-                      className={`${svc.color || "bg-blue-600"} h-2.5 rounded-full transition-all`}
-                      style={{ width: `${Math.max(2, svc.percentage)}%` }}
+                      className={`h-2 rounded-full ${
+                        idx === 0
+                          ? "bg-blue-600"
+                          : idx === 1
+                          ? "bg-purple-600"
+                          : idx === 2
+                          ? "bg-emerald-600"
+                          : "bg-amber-500"
+                      }`}
+                      style={{ width: `${item.percentage}%` }}
                     />
                   </div>
                 </div>
               ))}
             </div>
           )}
-
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-2 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-slate-700">Primary Offering:</span>
-              <span className="font-bold text-blue-700">
-                {serviceDistribution[0]?.name || "—"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-slate-700">Service Coverage:</span>
-              <span className="font-bold text-emerald-700">
-                {serviceDistribution.length} Assigned Services
-              </span>
-            </div>
-          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-5">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
           <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                <Activity className="w-4 h-4 text-emerald-600" />
-                <span>Quality & Adherence Trendlines</span>
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>Completion vs. Punctuality Adherence</span>
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Monthly completion and schedule punctuality scores.
+                Monthly quality benchmark comparisons.
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
               {kpiCards[1]?.value || "—"} Completion
             </span>
           </div>
@@ -379,20 +328,35 @@ export default function PerformancePage() {
           ) : (
             <div className="space-y-3.5">
               {monthlyData.map((item, idx) => (
-                <div key={idx} className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 space-y-2">
+                <div
+                  key={idx}
+                  className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 space-y-2"
+                >
                   <div className="flex items-center justify-between text-xs font-semibold">
-                    <span className="text-slate-900">{item.month} {item.year || 2026}</span>
+                    <span className="text-slate-900">
+                      {item.month} {item.year || 2026}
+                    </span>
                     <div className="flex items-center gap-4 text-slate-600">
-                      <span className="text-blue-700">{item.completion}% Completion</span>
-                      <span className="text-emerald-700">{item.onTime == null ? "—" : `${item.onTime}% On-Time`}</span>
+                      <span className="text-blue-700">
+                        {item.completion}% Completion
+                      </span>
+                      <span className="text-emerald-700">
+                        {item.onTime == null ? "—" : `${item.onTime}% On-Time`}
+                      </span>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                      <div className="bg-blue-600 h-1.5 rounded-full" style={{ width: `${item.completion}%` }} />
+                      <div
+                        className="bg-blue-600 h-1.5 rounded-full"
+                        style={{ width: `${item.completion}%` }}
+                      />
                     </div>
                     <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                      <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${item.onTime || 0}%` }} />
+                      <div
+                        className="bg-emerald-500 h-1.5 rounded-full"
+                        style={{ width: `${item.onTime || 0}%` }}
+                      />
                     </div>
                   </div>
                 </div>
@@ -428,7 +392,10 @@ export default function PerformancePage() {
                   ((dayItem.sessions || 0) / maxWeeklySessions) * 100
                 );
                 return (
-                  <div key={i} className="flex-1 flex flex-col items-center gap-2 group h-full justify-end">
+                  <div
+                    key={i}
+                    className="flex-1 flex flex-col items-center gap-2 group h-full justify-end"
+                  >
                     <span className="text-[11px] font-bold text-slate-800 opacity-0 group-hover:opacity-100 transition-opacity">
                       {dayItem.sessions}
                     </span>
@@ -439,7 +406,12 @@ export default function PerformancePage() {
                             ? "bg-emerald-500 group-hover:bg-emerald-600"
                             : "bg-transparent"
                         }`}
-                        style={{ height: `${Math.max(dayItem.sessions > 0 ? 6 : 0, hPercent)}%` }}
+                        style={{
+                          height: `${Math.max(
+                            dayItem.sessions > 0 ? 6 : 0,
+                            hPercent
+                          )}%`,
+                        }}
                       />
                     </div>
                     <span className="text-xs font-semibold text-slate-600">

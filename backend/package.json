@@ -8,8 +8,7 @@
     "test": "node src/tests/profile-images.integration.test.js",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
-    "postinstall": "prisma generate",
-    "predev": "npm run prisma:generate"
+    "postinstall": "prisma generate"
   },
   "keywords": [],
   "author": "",

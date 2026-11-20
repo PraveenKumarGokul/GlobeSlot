@@ -20,8 +20,6 @@ router.use("/admins", adminsRoutes);
 router.use("/admin-management", adminsRoutes);
 router.use("/users", usersRoutes);
 router.use("/user-management", usersRoutes);
-router.use("/roles", usersRoutes);
-router.use("/roles-permissions", usersRoutes);
 router.use("/tenants", tenantManagementRoutes);
 router.use("/tenant-management", tenantManagementRoutes);
 router.use("/subscription-plans", subscriptionPlansRoutes);

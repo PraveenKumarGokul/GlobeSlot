@@ -12,6 +12,9 @@ import {
   MapPin,
 } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
+import StatusBadge from "../components/StatusBadge.jsx";
+import EmptyState from "../components/EmptyState.jsx";
+import LoadingState from "../components/LoadingState.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import appointmentService from "../../../services/appointmentService.js";
 import staffService from "../../../services/staffService.js";
@@ -527,13 +530,7 @@ export default function AppointmentsPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold text-slate-900">{client(a)}</h3>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusStyle(a)}`}
-                    >
-                      {String(
-                        a.status || a.state || "Status unavailable",
-                      ).replaceAll("_", " ")}
-                    </span>
+                    <StatusBadge status={statusOf(a)} label={String(a.status || a.state || "Status unavailable").replaceAll("_", " ")} />
                   </div>
                   <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-500">
                     <span className="inline-flex items-center gap-1.5">

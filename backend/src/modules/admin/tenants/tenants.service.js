@@ -22,7 +22,7 @@ function checkTenantPermission(user) {
   return { role, permissions };
 }
 
-function getAdminTenantScope(user) {
+function getTenantScope(user) {
   const role = (user?.role || "").toUpperCase();
   const platformOwnership =
     user?.adminProfile?.platformOwnership || user?.platformOwnership || "Global Platform Operations";
@@ -165,7 +165,7 @@ function mapBusinessToTenant(b) {
 
 async function getTenants(user, query = {}) {
   checkTenantPermission(user);
-  const { isGlobal, platformOwnership } = getAdminTenantScope(user);
+  const { isGlobal, platformOwnership } = getTenantScope(user);
 
   const whereConditions = [];
 
@@ -251,7 +251,7 @@ async function getTenants(user, query = {}) {
 
 async function getTenantById(id, user) {
   checkTenantPermission(user);
-  const { isGlobal, platformOwnership } = getAdminTenantScope(user);
+  const { isGlobal, platformOwnership } = getTenantScope(user);
 
   const business = await prisma.business.findUnique({
     where: { id },
@@ -363,7 +363,7 @@ async function createTenant(data, user) {
 
 async function updateTenant(id, data, user) {
   const { role, permissions } = checkTenantPermission(user);
-  const { isGlobal, platformOwnership } = getAdminTenantScope(user);
+  const { isGlobal, platformOwnership } = getTenantScope(user);
 
   const existing = await prisma.business.findUnique({
     where: { id },

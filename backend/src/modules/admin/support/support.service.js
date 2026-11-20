@@ -22,7 +22,7 @@ function formatRelativeTime(date) {
   return past.toLocaleDateString("en-US", { month: "short", day: "2-digit" });
 }
 
-function getAdminTenantScope(user) {
+function getTenantScope(user) {
   const role = (user?.role || "").toUpperCase();
   const platformOwnership =
     user?.adminProfile?.platformOwnership || user?.platformOwnership || "Global Platform Operations";
@@ -35,7 +35,7 @@ function getAdminTenantScope(user) {
 }
 
 async function getAllowedBusinesses(user) {
-  const { isGlobal, platformOwnership } = getAdminTenantScope(user);
+  const { isGlobal, platformOwnership } = getTenantScope(user);
   if (isGlobal) {
     const all = await prisma.business.findMany({
       where: { status: "ACTIVE" },
@@ -113,7 +113,7 @@ async function findTicketByIdOrCode(identifier) {
   });
 }
 
-async function getAdminOperators(user) {
+async function getOperators(user) {
   const { isGlobal, allowedIds } = await getAllowedBusinesses(user);
 
   let adminWhere = {
@@ -328,7 +328,7 @@ async function getSupportTickets(user, query = {}) {
         select: { createdAt: true, resolvedAt: true },
         take: 20,
       }),
-      getAdminOperators(user),
+      getOperators(user),
     ]);
 
   // Calculate dynamic average resolution time
@@ -826,6 +826,6 @@ module.exports = {
   updateTicketStatus,
   addTicketResponse,
   escalateTicket,
-  getAdminOperators,
+  getOperators,
   getAllowedBusinesses,
 };

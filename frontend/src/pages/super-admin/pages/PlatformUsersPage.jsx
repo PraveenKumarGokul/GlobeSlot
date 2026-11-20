@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { useLocation, useNavigate } from "react-router-dom";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import authService from "../../../services/authService.js";
 import {
@@ -179,13 +178,6 @@ export default function PlatformUsersPage() {
   const [toastMessage, setToastMessage] = useState("");
   const [isToastError, setIsToastError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const location = useLocation();
-  const navigate = useNavigate();
-  const isSubAdmin = location.pathname.startsWith("/admin");
-  const activeTab = location.pathname.includes("/roles-permissions")
-    ? "roles"
-    : "users";
 
   const [newUserForm, setNewUserForm] = useState({
     name: "",
@@ -1190,205 +1182,7 @@ export default function PlatformUsersPage() {
           document.body,
         )}
 
-      {isSubAdmin && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
-          <button
-            type="button"
-            onClick={() => navigate("/admin/users")}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              activeTab === "users"
-                ? "bg-brand-700 text-white shadow-xs"
-                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            User Management ({users.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("/admin/roles-permissions")}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              activeTab === "roles"
-                ? "bg-brand-700 text-white shadow-xs"
-                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            Role &amp; Permission Overview
-          </button>
-        </div>
-      )}
-
-      {activeTab === "roles" && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-50 text-brand-700">
-                    Governance &amp; Delegation
-                  </span>
-                  <span className="text-xs text-slate-400 font-mono">
-                    Assigned by Super Admin
-                  </span>
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 mt-1">
-                  Admin Role &amp; Permission Overview
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-                  Authorized permissions and operational scope granted to
-                  administrator accounts. Unauthorized elevation, Super Admin
-                  account creation, and security overrides are restricted.
-                </p>
-              </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/50 text-xs font-semibold">
-                <ShieldCheck className="w-4 h-4" />
-                <span>Account Verified &amp; Active</span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-slate-400 uppercase font-bold text-[10px] block">
-                  Role Designation
-                </span>
-                <span className="font-bold text-slate-900 text-sm">
-                  Platform Admin
-                </span>
-                <span className="text-[11px] text-slate-500 block mt-0.5">
-                  Operates under Super Admin supervision
-                </span>
-              </div>
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-slate-400 uppercase font-bold text-[10px] block">
-                  Assigned Scope
-                </span>
-                <span className="font-bold text-slate-900 text-sm">
-                  Global Platform Operations
-                </span>
-                <span className="text-[11px] text-slate-500 block mt-0.5">
-                  Multi-tenant management enabled
-                </span>
-              </div>
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-slate-400 uppercase font-bold text-[10px] block">
-                  Active Policies
-                </span>
-                <span className="font-bold text-emerald-600 text-sm">
-                  7 Assigned Policies
-                </span>
-                <span className="text-[11px] text-slate-500 block mt-0.5">
-                  Full operational visibility
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
-            <h3 className="text-sm font-bold text-slate-900">
-              Delegated Permission Matrix (Read-Only)
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {[
-                {
-                  name: "Manage Tenants",
-                  desc: "Provision tenant workspaces, review onboarding applications, and update lifecycle statuses.",
-                  granted: true,
-                },
-                {
-                  name: "Manage Users",
-                  desc: "View user rosters, check account statuses, and manage team member access.",
-                  granted: true,
-                },
-                {
-                  name: "Billing & Subscriptions",
-                  desc: "Monitor tenant subscription tiers, payment receipts, and invoicing records.",
-                  granted: true,
-                },
-                {
-                  name: "Platform Analytics",
-                  desc: "View operational growth curves, volume metrics, and summary statistics.",
-                  granted: true,
-                },
-                {
-                  name: "System Monitoring",
-                  desc: "Inspect real-time API latency, service health, and cluster telemetry.",
-                  granted: true,
-                },
-                {
-                  name: "Audit Logs Access",
-                  desc: "Review chronological activity history, security timestamps, and administrative logs.",
-                  granted: true,
-                },
-                {
-                  name: "Support Desk Access",
-                  desc: "Handle customer support tickets, responder assignments, and inquiries.",
-                  granted: true,
-                },
-                {
-                  name: "Modify Global Security Settings",
-                  desc: "Root certificate updates, authentication provider credentials, and global keys.",
-                  granted: false,
-                },
-              ].map((perm, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-xl border border-slate-100 hover:border-slate-200 transition-colors flex items-start justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-900 text-xs">
-                        {perm.name}
-                      </span>
-                      {perm.granted ? (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
-                          Assigned
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">
-                          Super Admin Only
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                      {perm.desc}
-                    </p>
-                  </div>
-                  <div
-                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
-                      perm.granted
-                        ? "bg-emerald-50 text-emerald-600"
-                        : "bg-slate-100 text-slate-400"
-                    }`}
-                  >
-                    {perm.granted ? (
-                      <CheckCircle2 className="w-4 h-4" />
-                    ) : (
-                      <Lock className="w-3.5 h-3.5" />
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 flex items-start gap-3">
-            <Shield className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <span className="font-bold block">
-                Security &amp; Privilege Integrity Policy
-              </span>
-              <p className="text-amber-800 mt-0.5 leading-relaxed">
-                As an Admin, your actions operate under the assigned Super Admin
-                authority. Modifying global security configurations, generating
-                Super Admin accounts, or changing root system policies requires
-                authorization by your platform administrator.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === "users" && (
-        <>
+      <>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
@@ -1754,8 +1548,7 @@ export default function PlatformUsersPage() {
               </div>
             )}
           </div>
-        </>
-      )}
+      </>
     </div>
   );
 }

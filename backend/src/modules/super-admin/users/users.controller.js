@@ -139,51 +139,6 @@ async function deleteUser(req, res, next) {
   }
 }
 
-async function getRolesAndPermissions(req, res, next) {
-  try {
-    const result = await usersService.getRolesAndPermissions();
-    res.json(result);
-  } catch (err) {
-    next(err);
-  }
-}
-
-async function getRoles(req, res, next) {
-  try {
-    const result = await usersService.getRoles(req.user);
-    res.json(result);
-  } catch (err) {
-    next(err);
-  }
-}
-
-async function createRole(req, res, next) {
-  try {
-    const result = await usersService.createRole(req.body, req.user);
-    res.status(201).json(result);
-  } catch (err) {
-    next(err);
-  }
-}
-
-async function updateRole(req, res, next) {
-  try {
-    const result = await usersService.updateRole(req.params.id, req.body, req.user);
-    res.json(result);
-  } catch (err) {
-    next(err);
-  }
-}
-
-async function deleteRole(req, res, next) {
-  try {
-    const result = await usersService.deleteRole(req.params.id, req.user);
-    res.json(result);
-  } catch (err) {
-    next(err);
-  }
-}
-
 module.exports = {
   getUsers,
   getUserById,
@@ -193,10 +148,5 @@ module.exports = {
   updateUserTenant,
   updateUserStatus,
   deleteUser,
-  getRolesAndPermissions,
-  getRoles,
-  createRole,
-  updateRole,
-  deleteRole,
 };
 

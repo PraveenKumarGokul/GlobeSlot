@@ -38,12 +38,12 @@ function normalizeActionUrl(actionUrl, role) {
   const r = String(role || '').toUpperCase()
   const adminRoutes = [
     '/admin/dashboard', '/admin/tenants', '/admin/users',
-    '/admin/roles-permissions', '/admin/services', '/admin/subscriptions',
+    '/admin/services', '/admin/subscriptions',
     '/admin/analytics', '/admin/monitoring', '/admin/support', '/admin/announcements', '/admin/profile'
   ]
   const superAdminRoutes = [
     '/super-admin/dashboard', '/super-admin/tenants', '/super-admin/admins', '/super-admin/users',
-    '/super-admin/roles-permissions', '/super-admin/subscriptions', '/super-admin/billing',
+    '/super-admin/subscriptions', '/super-admin/billing',
     '/super-admin/appointments', '/super-admin/announcements', '/super-admin/analytics',
     '/super-admin/settings', '/super-admin/support', '/super-admin/profile', '/admin/services'
   ]
@@ -82,7 +82,7 @@ function destinationForRole(entityType, role, actionUrl) {
     if (type.includes('REQUEST') || type.includes('TENANT')) return '/super-admin/tenants'
     if (type.includes('ANNOUNCEMENT')) return '/super-admin/announcements'
     if (type.includes('SUBSCRIPTION')) return '/super-admin/subscriptions'
-    if (type.includes('ROLE') || type.includes('PERMISSION')) return '/super-admin/roles-permissions'
+    if (type.includes('ROLE') || type.includes('PERMISSION')) return '/super-admin/users'
     if (type.includes('USER') || type.includes('ADMIN')) return '/super-admin/users'
     if (type.includes('BILLING') || type.includes('PAYMENT')) return '/super-admin/billing'
     if (type.includes('APPOINTMENT')) return '/super-admin/appointments'
@@ -93,7 +93,7 @@ function destinationForRole(entityType, role, actionUrl) {
   if (r === 'ADMIN') {
     if (type.includes('REQUEST')) return '/admin/tenants'
     if (type.includes('TENANT')) return '/admin/tenants'
-    if (type.includes('ROLE') || type.includes('PERMISSION')) return '/admin/roles-permissions'
+    if (type.includes('ROLE') || type.includes('PERMISSION')) return '/admin/users'
     if (type.includes('USER') || type.includes('ADMIN')) return '/admin/users'
     if (type.includes('SERVICE')) return '/admin/services'
     if (type.includes('SUBSCRIPTION') || type.includes('BILLING') || type.includes('PAYMENT')) return '/admin/subscriptions'

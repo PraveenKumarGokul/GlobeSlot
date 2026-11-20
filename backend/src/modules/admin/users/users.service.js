@@ -78,7 +78,7 @@ function verifyUserManagementPermission(user) {
   return { role, permissions };
 }
 
-function getAdminTenantScope(user) {
+function getTenantScope(user) {
   const role = (user?.role || "").toUpperCase();
   const platformOwnership =
     user?.adminProfile?.platformOwnership || user?.platformOwnership || "Global Platform Operations";
@@ -152,7 +152,7 @@ function formatUser(u) {
   };
 }
 
-function verifyAdminTargetAccess(requester, targetUser, isGlobal, platformOwnership) {
+function verifyTargetAccess(requester, targetUser, isGlobal, platformOwnership) {
   const requesterRole = (requester?.role || "").toUpperCase();
   const targetRole = (targetUser?.role || "").toUpperCase();
 
@@ -185,7 +185,7 @@ function verifyAdminTargetAccess(requester, targetUser, isGlobal, platformOwners
 
 async function getUsers(requester, query = {}) {
   verifyUserManagementPermission(requester);
-  const { isGlobal, platformOwnership } = getAdminTenantScope(requester);
+  const { isGlobal, platformOwnership } = getTenantScope(requester);
 
   let whereConditions = [];
 
@@ -279,7 +279,7 @@ async function getUsers(requester, query = {}) {
 
 async function getUserById(id, requester) {
   verifyUserManagementPermission(requester);
-  const { isGlobal, platformOwnership } = getAdminTenantScope(requester);
+  const { isGlobal, platformOwnership } = getTenantScope(requester);
 
   const user = await prisma.user.findUnique({
     where: { id },
@@ -298,14 +298,14 @@ async function getUserById(id, requester) {
     throw err;
   }
 
-  verifyAdminTargetAccess(requester, user, isGlobal, platformOwnership);
+  verifyTargetAccess(requester, user, isGlobal, platformOwnership);
 
   return formatUser(user);
 }
 
 async function createUser(data = {}, requester) {
   const { role: requesterRole } = verifyUserManagementPermission(requester);
-  const { isGlobal, platformOwnership } = getAdminTenantScope(requester);
+  const { isGlobal, platformOwnership } = getTenantScope(requester);
 
   const requestedRole = parseLabelToRole(data.role);
 
@@ -457,7 +457,7 @@ async function createUser(data = {}, requester) {
 
 async function updateUser(id, data = {}, requester) {
   verifyUserManagementPermission(requester);
-  const { isGlobal, platformOwnership } = getAdminTenantScope(requester);
+  const { isGlobal, platformOwnership } = getTenantScope(requester);
 
   const existing = await prisma.user.findUnique({
     where: { id },
@@ -476,7 +476,7 @@ async function updateUser(id, data = {}, requester) {
     throw err;
   }
 
-  verifyAdminTargetAccess(requester, existing, isGlobal, platformOwnership);
+  verifyTargetAccess(requester, existing, isGlobal, platformOwnership);
 
   const updateData = {};
   if (data.name && typeof data.name === "string") updateData.fullName = data.name.trim();
@@ -519,7 +519,7 @@ async function updateUser(id, data = {}, requester) {
 
 async function updateUserStatus(id, body = {}, requester) {
   verifyUserManagementPermission(requester);
-  const { isGlobal, platformOwnership } = getAdminTenantScope(requester);
+  const { isGlobal, platformOwnership } = getTenantScope(requester);
 
   const existing = await prisma.user.findUnique({
     where: { id },
@@ -538,7 +538,7 @@ async function updateUserStatus(id, body = {}, requester) {
     throw err;
   }
 
-  verifyAdminTargetAccess(requester, existing, isGlobal, platformOwnership);
+  verifyTargetAccess(requester, existing, isGlobal, platformOwnership);
 
   let nextActive = existing.isActive;
   let nextStatus = existing.adminProfile?.status || "ACTIVE";
@@ -593,7 +593,7 @@ async function updateUserStatus(id, body = {}, requester) {
 
 async function deleteUser(id, requester) {
   verifyUserManagementPermission(requester);
-  const { isGlobal, platformOwnership } = getAdminTenantScope(requester);
+  const { isGlobal, platformOwnership } = getTenantScope(requester);
 
   if (requester.id === id) {
     const err = new Error("You cannot delete your own account.");
@@ -618,7 +618,7 @@ async function deleteUser(id, requester) {
     throw err;
   }
 
-  verifyAdminTargetAccess(requester, existing, isGlobal, platformOwnership);
+  verifyTargetAccess(requester, existing, isGlobal, platformOwnership);
 
   if (existing.firebaseUuid) {
     try {

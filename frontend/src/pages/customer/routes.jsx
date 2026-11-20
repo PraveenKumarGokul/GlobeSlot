@@ -2,6 +2,20 @@ import { lazy, Suspense } from 'react'
 import { Route, Navigate } from 'react-router-dom'
 import CustomerLayout from '../../layouts/CustomerLayout.jsx'
 import CustomerGuard from './components/CustomerGuard.jsx'
+import { Calendar, CalendarPlus, CreditCard, Grid, HelpCircle, LayoutDashboard, MapPin, Settings } from 'lucide-react'
+
+const customerNavigation = [
+  { label: 'Dashboard', path: '/customer', icon: LayoutDashboard },
+  { label: 'Book an Appointment', path: '/customer/new-appointment', icon: CalendarPlus },
+  { label: 'My Appointments', path: '/customer/bookings', icon: Calendar },
+  { label: 'Browse Services', path: '/customer/services', icon: Grid },
+  { label: 'Payment History', path: '/customer/history', icon: CreditCard },
+  { label: 'Saved Addresses', path: '/customer/addresses', icon: MapPin },
+  { label: 'Account Settings', path: '/customer/settings', icon: Settings },
+  { label: 'Help & Support', path: '/customer/support', icon: HelpCircle },
+]
+
+const customerBottomNavigation = []
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'))
 const BookingsPage = lazy(() => import('./pages/BookingsPage.jsx'))
@@ -26,7 +40,7 @@ export function CustomerRoutes() {
     <Route path="/customer" element={<CustomerGuard />}>
       <Route
         element={
-          <CustomerLayout>
+          <CustomerLayout items={customerNavigation} bottomItems={customerBottomNavigation}>
             <Suspense fallback={<CustomerPageFallback />} />
           </CustomerLayout>
         }

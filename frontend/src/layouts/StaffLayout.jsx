@@ -1,9 +1,8 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import DashboardLayout from '../components/layout/DashboardLayout.jsx'
-import staffNavigation from '../pages/staff/navigation.js'
 import { useAuth } from '../hooks/useAuth.js'
 
-export default function StaffLayout({ user, onLogout, items = staffNavigation }) {
+export default function StaffLayout({ user, onLogout, items = [] }) {
   const location = useLocation()
   const { user: authUser } = useAuth()
   const activeUser = user || authUser

@@ -51,7 +51,7 @@ function getRouteForMutation(path, role) {
     return { entity: "Tenant", route: isSuperAdmin ? "/super-admin/tenants" : "/admin/tenants" };
   }
   if (/\/roles?(?:\/|$)|\/permissions?(?:\/|$)/.test(path)) {
-    return { entity: "User access", route: isSuperAdmin ? "/super-admin/roles-permissions" : "/admin/roles-permissions" };
+    return { entity: "User access", route: "/admin/users" };
   }
   if (/\/super-admin\/admins?(?:\/|$)|^\/admins?(?:\/|$)/.test(path)) {
     return { entity: "Admin account", route: "/super-admin/admins" };

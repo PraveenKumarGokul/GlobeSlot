@@ -2,21 +2,43 @@ import { lazy, Suspense } from "react";
 import { Route, Navigate, Outlet } from "react-router-dom";
 import AdminLayout from "../../layouts/AdminLayout.jsx";
 import { useAuth } from "../../hooks/useAuth.js";
-import { Loader2 } from "lucide-react";
+import {
+  BarChart3,
+  Briefcase,
+  Building2,
+  CalendarDays,
+  CreditCard,
+  LayoutDashboard,
+  LifeBuoy,
+  Loader2,
+  Megaphone,
+  Users,
+} from "lucide-react";
 
-const AdminDashboardPage = lazy(() => import("./pages/AdminDashboardPage.jsx"));
-const AdminTenantsPage = lazy(() => import("./pages/AdminTenantsPage.jsx"));
-const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage.jsx"));
-const AdminRolesPermissionsPage = lazy(() => import("./pages/AdminRolesPermissionsPage.jsx"));
-const AdminServicesPage = lazy(() => import("./pages/AdminServicesPage.jsx"));
-const AdminSubscriptionsPage = lazy(() => import("./pages/AdminSubscriptionsPage.jsx"));
-const AdminReportsPage = lazy(() => import("./pages/AdminReportsPage.jsx"));
-const AdminMonitoringPage = lazy(() => import("./pages/AdminMonitoringPage.jsx"));
-const AdminSupportPage = lazy(() => import("./pages/AdminSupportPage.jsx"));
-const AdminAnnouncementsPage = lazy(() => import("./pages/AdminAnnouncementsPage.jsx"));
-const AdminProfilePage = lazy(() => import("./pages/AdminProfilePage.jsx"));
+const adminNavigation = [
+  { label: "Dashboard", path: "/admin", icon: LayoutDashboard },
+  { label: "Tenant Management", path: "/admin/tenants", icon: Building2 },
+  { label: "User Management", path: "/admin/users", icon: Users },
+  { label: "Appointment Monitoring", path: "/admin/appointments", icon: CalendarDays },
+  { label: "Service Management", path: "/admin/services", icon: Briefcase },
+  { label: "Subscription Monitoring", path: "/admin/subscriptions", icon: CreditCard },
+  { label: "Reports & Analytics", path: "/admin/analytics", icon: BarChart3 },
+  { label: "Announcements", path: "/admin/announcements", icon: Megaphone },
+  { label: "Support & Helpdesk", path: "/admin/support", icon: LifeBuoy },
+];
 
-function AdminPageFallback() {
+const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
+const TenantsPage = lazy(() => import("./pages/TenantsPage.jsx"));
+const UsersPage = lazy(() => import("./pages/UsersPage.jsx"));
+const ServicesPage = lazy(() => import("./pages/ServicesPage.jsx"));
+const SubscriptionsPage = lazy(() => import("./pages/SubscriptionsPage.jsx"));
+const ReportsPage = lazy(() => import("./pages/ReportsPage.jsx"));
+const MonitoringPage = lazy(() => import("./pages/MonitoringPage.jsx"));
+const SupportPage = lazy(() => import("./pages/SupportPage.jsx"));
+const AnnouncementsPage = lazy(() => import("./pages/AnnouncementsPage.jsx"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage.jsx"));
+
+function PageFallback() {
   return (
     <div className="flex items-center justify-center min-h-[50vh] p-8 text-slate-400">
       <div className="flex items-center gap-2.5">
@@ -27,7 +49,7 @@ function AdminPageFallback() {
   );
 }
 
-export function AdminGuard() {
+export function Guard() {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (!user) return <Navigate to="/login" replace />;
@@ -56,7 +78,7 @@ export function AdminGuard() {
   return <Outlet />;
 }
 
-export function AdminPermissionGuard({ requiredPermission }) {
+export function PermissionGuard({ requiredPermission }) {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (!user) return <Navigate to="/login" replace />;
@@ -91,62 +113,61 @@ export function AdminPermissionGuard({ requiredPermission }) {
   return <Outlet />;
 }
 
-export function AdminRoutes() {
+export function Routes() {
   return (
-    <Route path="/admin" element={<AdminGuard />}>
-      <Route element={<AdminLayout />}>
-        <Route index element={<Suspense fallback={<AdminPageFallback />}><AdminDashboardPage /></Suspense>} />
-        <Route path="dashboard" element={<Suspense fallback={<AdminPageFallback />}><AdminDashboardPage /></Suspense>} />
+    <Route path="/admin" element={<Guard />}>
+      <Route element={<AdminLayout items={adminNavigation} />}>
+        <Route index element={<Suspense fallback={<PageFallback />}><DashboardPage /></Suspense>} />
+        <Route path="dashboard" element={<Suspense fallback={<PageFallback />}><DashboardPage /></Suspense>} />
         <Route
-          element={<AdminPermissionGuard requiredPermission="Manage Tenants" />}
+          element={<PermissionGuard requiredPermission="Manage Tenants" />}
         >
-          <Route path="tenants" element={<Suspense fallback={<AdminPageFallback />}><AdminTenantsPage /></Suspense>} />
-          <Route path="services" element={<Suspense fallback={<AdminPageFallback />}><AdminServicesPage /></Suspense>} />
+          <Route path="tenants" element={<Suspense fallback={<PageFallback />}><TenantsPage /></Suspense>} />
+          <Route path="services" element={<Suspense fallback={<PageFallback />}><ServicesPage /></Suspense>} />
         </Route>
         <Route
           element={
-            <AdminPermissionGuard requiredPermission="Manage Platform Users" />
+            <PermissionGuard requiredPermission="Manage Platform Users" />
           }
         >
-          <Route path="users" element={<Suspense fallback={<AdminPageFallback />}><AdminUsersPage /></Suspense>} />
-          <Route path="roles-permissions" element={<Suspense fallback={<AdminPageFallback />}><AdminRolesPermissionsPage /></Suspense>} />
+          <Route path="users" element={<Suspense fallback={<PageFallback />}><UsersPage /></Suspense>} />
         </Route>
         <Route
           element={
-            <AdminPermissionGuard requiredPermission="Billing & Subscriptions" />
+            <PermissionGuard requiredPermission="Billing & Subscriptions" />
           }
         >
-          <Route path="subscriptions" element={<Suspense fallback={<AdminPageFallback />}><AdminSubscriptionsPage /></Suspense>} />
+          <Route path="subscriptions" element={<Suspense fallback={<PageFallback />}><SubscriptionsPage /></Suspense>} />
         </Route>
         <Route
           element={
-            <AdminPermissionGuard requiredPermission="Platform Analytics" />
+            <PermissionGuard requiredPermission="Platform Analytics" />
           }
         >
-          <Route path="analytics" element={<Suspense fallback={<AdminPageFallback />}><AdminReportsPage /></Suspense>} />
+          <Route path="analytics" element={<Suspense fallback={<PageFallback />}><ReportsPage /></Suspense>} />
         </Route>
         <Route
           element={
-            <AdminPermissionGuard requiredPermission="System Monitoring" />
+            <PermissionGuard requiredPermission="System Monitoring" />
           }
         >
-          <Route path="monitoring" element={<Suspense fallback={<AdminPageFallback />}><AdminMonitoringPage /></Suspense>} />
-          <Route path="appointments" element={<Suspense fallback={<AdminPageFallback />}><AdminMonitoringPage /></Suspense>} />
+          <Route path="monitoring" element={<Suspense fallback={<PageFallback />}><MonitoringPage /></Suspense>} />
+          <Route path="appointments" element={<Suspense fallback={<PageFallback />}><MonitoringPage /></Suspense>} />
         </Route>
         <Route
           element={
-            <AdminPermissionGuard requiredPermission="Customer Support" />
+            <PermissionGuard requiredPermission="Customer Support" />
           }
         >
-          <Route path="support" element={<Suspense fallback={<AdminPageFallback />}><AdminSupportPage /></Suspense>} />
-          <Route path="notifications" element={<Suspense fallback={<AdminPageFallback />}><AdminSupportPage /></Suspense>} />
+          <Route path="support" element={<Suspense fallback={<PageFallback />}><SupportPage /></Suspense>} />
+          <Route path="notifications" element={<Suspense fallback={<PageFallback />}><SupportPage /></Suspense>} />
         </Route>
-        <Route path="announcements" element={<Suspense fallback={<AdminPageFallback />}><AdminAnnouncementsPage /></Suspense>} />
-        <Route path="profile" element={<Suspense fallback={<AdminPageFallback />}><AdminProfilePage /></Suspense>} />
+        <Route path="announcements" element={<Suspense fallback={<PageFallback />}><AnnouncementsPage /></Suspense>} />
+        <Route path="profile" element={<Suspense fallback={<PageFallback />}><ProfilePage /></Suspense>} />
         <Route path="settings" element={<Navigate to="/admin" replace />} />
       </Route>
     </Route>
   );
 }
 
-export default AdminRoutes;
+export default Routes;

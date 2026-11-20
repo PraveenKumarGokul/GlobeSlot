@@ -1,6 +1,5 @@
-import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { useLocation, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth.js";
 import staffService from "../../../services/staffService.js";
 import appointmentService from "../../../services/appointmentService.js";
@@ -10,24 +9,19 @@ import {
   CheckCircle2,
   FileText,
   ArrowUpRight,
-  Plus,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Globe,
-  X,
   Mail,
-  Search,
-  XCircle,
-  Info,
-  Eye,
-  Trash2,
-  RotateCcw,
 } from "lucide-react";
+import StatCard from "../components/StatCard.jsx";
+import Modal from "../components/Modal.jsx";
+import StatusBadge from "../components/StatusBadge.jsx";
+
+const TAB_OPTIONS = ["All Appointments", "Upcoming", "Completed"];
 
 export default function DashboardPage() {
-  const location = useLocation();
-  const isLeaveRequests = location.pathname.includes("leave-requests");
   const { user } = useAuth();
   const staffName = user?.name || user?.fullName || "Staff";
 
@@ -39,7 +33,6 @@ export default function DashboardPage() {
   const [backendOverview, setBackendOverview] = useState(null);
   const [isDashboardLoading, setIsDashboardLoading] = useState(true);
   const [nextAppointments, setNextAppointments] = useState([]);
-
   const [appointments, setAppointments] = useState([]);
 
   const fetchDashboardData = useCallback(async () => {
@@ -60,7 +53,6 @@ export default function DashboardPage() {
         }
       }
     } catch {
-      // Graceful fallback to initial state on network/auth initialization
     } finally {
       setIsDashboardLoading(false);
     }
@@ -83,57 +75,69 @@ export default function DashboardPage() {
     return () => window.clearInterval(timer);
   }, [fetchDashboardData]);
 
-  const upcomingList = nextAppointments.length
-    ? nextAppointments
-    : appointments.filter((a) =>
-        ["Confirmed", "In Progress", "Pending", "Rescheduled"].includes(a.status),
-      );
+  const upcomingList = useMemo(() => {
+    return nextAppointments.length
+      ? nextAppointments
+      : appointments.filter((a) =>
+          ["Confirmed", "In Progress", "Pending", "Rescheduled"].includes(a.status)
+        );
+  }, [nextAppointments, appointments]);
+
   const currentNext = upcomingList[currentNextIndex] || upcomingList[0];
 
-  const filteredAppointments = appointments.filter((app) => {
-    if (activeFilter === "Upcoming")
-      return app.status === "In Progress" || app.status === "Confirmed";
-    if (activeFilter === "Completed") return app.status === "Completed";
-    return true;
-  });
+  const filteredAppointments = useMemo(() => {
+    return appointments.filter((app) => {
+      if (activeFilter === "Upcoming")
+        return app.status === "In Progress" || app.status === "Confirmed";
+      if (activeFilter === "Completed") return app.status === "Completed";
+      return true;
+    });
+  }, [appointments, activeFilter]);
 
-  const completedCount = appointments.filter(
-    (a) => a.status === "Completed",
-  ).length;
-  const inProgressCount = appointments.filter(
-    (a) => a.status === "In Progress",
-  ).length;
-  const upcomingCount = appointments.filter(
-    (a) => a.status === "Confirmed",
-  ).length;
+  const completedCount = useMemo(
+    () => appointments.filter((a) => a.status === "Completed").length,
+    [appointments]
+  );
+  const inProgressCount = useMemo(
+    () => appointments.filter((a) => a.status === "In Progress").length,
+    [appointments]
+  );
+  const upcomingCount = useMemo(
+    () => appointments.filter((a) => a.status === "Confirmed").length,
+    [appointments]
+  );
   const remainingCount = inProgressCount + upcomingCount;
+
   const greeting =
     clockNow.getHours() < 12
       ? "Good Morning"
       : clockNow.getHours() < 17
-        ? "Good Afternoon"
-        : "Good Evening";
+      ? "Good Afternoon"
+      : "Good Evening";
+
   const shiftHours = backendOverview?.staff?.shiftHours || "—";
 
-  const handleCompleteAppointment = async (id) => {
-    setAppointments((prev) =>
-      prev.map((app) =>
-        app.id === id ? { ...app, status: "Completed" } : app,
-      ),
-    );
-    if (selectedDetailApp?.id === id) {
-      setSelectedDetailApp((prev) =>
-        prev ? { ...prev, status: "Completed" } : null,
+  const handleCompleteAppointment = useCallback(
+    async (id) => {
+      setAppointments((prev) =>
+        prev.map((app) =>
+          app.id === id ? { ...app, status: "Completed" } : app
+        )
       );
-    }
+      if (selectedDetailApp?.id === id) {
+        setSelectedDetailApp((prev) =>
+          prev ? { ...prev, status: "Completed" } : null
+        );
+      }
 
-    try {
-      await appointmentService.updateStaffAppointmentStatus(id, "COMPLETED");
-      fetchDashboardData();
-    } catch {
-      // Local state already updated
-    }
-  };
+      try {
+        await appointmentService.updateStaffAppointmentStatus(id, "COMPLETED");
+        fetchDashboardData();
+      } catch {
+      }
+    },
+    [selectedDetailApp, fetchDashboardData]
+  );
 
   const statCards = useMemo(() => {
     if (backendOverview?.statCards && Array.isArray(backendOverview.statCards)) {
@@ -152,7 +156,6 @@ export default function DashboardPage() {
         icon: Calendar,
         iconBg: "bg-blue-50",
         iconColor: "text-blue-600",
-        statusClass: "bg-blue-50 text-blue-700 border-blue-200",
       },
       {
         title: "Upcoming Appointments",
@@ -162,7 +165,6 @@ export default function DashboardPage() {
         icon: CalendarDays,
         iconBg: "bg-indigo-50",
         iconColor: "text-indigo-600",
-        statusClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
       },
       {
         title: "Completed Appointments",
@@ -172,7 +174,6 @@ export default function DashboardPage() {
         icon: CheckCircle2,
         iconBg: "bg-emerald-50",
         iconColor: "text-emerald-600",
-        statusClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
       },
       {
         title: "Pending Leave Requests",
@@ -182,7 +183,6 @@ export default function DashboardPage() {
         icon: FileText,
         iconBg: "bg-amber-50",
         iconColor: "text-amber-600",
-        statusClass: "bg-amber-50 text-amber-700 border-amber-200",
       },
     ];
   }, [backendOverview, appointments.length, completedCount, inProgressCount, remainingCount]);
@@ -199,1174 +199,12 @@ export default function DashboardPage() {
       selectedDateOffset === 0
         ? "Today"
         : selectedDateOffset === -1
-          ? "Yesterday"
-          : selectedDateOffset === 1
-            ? "Tomorrow"
-            : null;
+        ? "Yesterday"
+        : selectedDateOffset === 1
+        ? "Tomorrow"
+        : null;
     return dayLabel ? `${dayLabel}, ${formattedDate}` : formattedDate;
   }, [clockNow, selectedDateOffset]);
-
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case "Completed":
-        return "bg-emerald-50 text-emerald-700 border-emerald-200";
-      case "In Progress":
-        return "bg-blue-50 text-blue-700 border-blue-200";
-      default:
-        return "bg-white text-slate-700 border-slate-200";
-    }
-  };
-
-  const [leaveRequestsData, setLeaveRequestsData] = useState([
-    {
-      id: "LR-2026-088",
-      type: "Annual Leave",
-      startDate: "2026-11-14",
-      endDate: "2026-11-16",
-      dates: "Nov 14, 2026 – Nov 16, 2026",
-      days: 3,
-      daysLabel: "3 days",
-      appliedOn: "Oct 24, 2026",
-      reason: "Annual family reunion and personal travel out of state.",
-      status: "Pending",
-      supervisor: "Dr. Harrison Vance",
-      managerNote: "Awaiting departmental holiday rotation sign-off.",
-      emergencyContact: "Mark Martin (Brother) • +1 (555) 345-6789",
-    },
-    {
-      id: "LR-2026-085",
-      type: "Casual Leave",
-      startDate: "2026-11-04",
-      endDate: "2026-11-04",
-      dates: "Nov 04, 2026 – Nov 04, 2026",
-      days: 1,
-      daysLabel: "1 day",
-      appliedOn: "Oct 22, 2026",
-      reason:
-        "Personal banking and local government administrative documentation.",
-      status: "Pending",
-      supervisor: "Dr. Harrison Vance",
-      managerNote:
-        "Pending station coverage confirmation with afternoon shift.",
-      emergencyContact: "Self (Cell phone active)",
-    },
-    {
-      id: "LR-2026-079",
-      type: "Sick Leave",
-      startDate: "2026-10-12",
-      endDate: "2026-10-14",
-      dates: "Oct 12, 2026 – Oct 14, 2026",
-      days: 3,
-      daysLabel: "3 days",
-      appliedOn: "Oct 12, 2026",
-      reason:
-        "Acute seasonal influenza and fever. Medical fitness certificate provided.",
-      status: "Approved",
-      supervisor: "Dr. Harrison Vance",
-      managerNote: "Medical documentation verified and approved on Oct 12.",
-      emergencyContact: "Clinic Helpline / Home phone",
-    },
-    {
-      id: "LR-2026-071",
-      type: "Casual Leave",
-      startDate: "2026-09-22",
-      endDate: "2026-09-22",
-      dates: "Sep 22, 2026 – Sep 22, 2026",
-      days: 1,
-      daysLabel: "1 day",
-      appliedOn: "Sep 18, 2026",
-      reason: "Family school orientation and personal errands.",
-      status: "Approved",
-      supervisor: "Dr. Harrison Vance",
-      managerNote: "Approved. Shift swapped with Nurse Rachel B.",
-      emergencyContact: "David Martin (Spouse) • +1 (555) 789-0123",
-    },
-    {
-      id: "LR-2026-064",
-      type: "Emergency Leave",
-      startDate: "2026-09-05",
-      endDate: "2026-09-06",
-      dates: "Sep 05, 2026 – Sep 06, 2026",
-      days: 2,
-      daysLabel: "2 days",
-      appliedOn: "Sep 05, 2026",
-      reason:
-        "Urgent domestic pipeline leakage and electrical contractor emergency repairs.",
-      status: "Approved",
-      supervisor: "Dr. Harrison Vance",
-      managerNote: "Retroactive emergency authorization granted.",
-      emergencyContact: "Self • +1 (555) 456-7890",
-    },
-    {
-      id: "LR-2026-058",
-      type: "Annual Leave",
-      startDate: "2026-08-10",
-      endDate: "2026-08-15",
-      dates: "Aug 10, 2026 – Aug 15, 2026",
-      days: 6,
-      daysLabel: "6 days",
-      appliedOn: "Jul 15, 2026",
-      reason: "Summer vacation and wellness retreat with family.",
-      status: "Approved",
-      supervisor: "Dr. Harrison Vance",
-      managerNote:
-        "Approved in advance. Station B-12 covered by rotating team.",
-      emergencyContact: "David Martin • +1 (555) 789-0123",
-    },
-    {
-      id: "LR-2026-050",
-      type: "Sick Leave",
-      startDate: "2026-07-28",
-      endDate: "2026-07-28",
-      dates: "Jul 28, 2026 – Jul 28, 2026",
-      days: 1,
-      daysLabel: "1 day",
-      appliedOn: "Jul 28, 2026",
-      reason: "Wisdom tooth extraction procedure and outpatient recovery.",
-      status: "Approved",
-      supervisor: "Dr. Harrison Vance",
-      managerNote: "Approved with dental clinic doctor note.",
-      emergencyContact: "Self • +1 (555) 456-7890",
-    },
-    {
-      id: "LR-2026-042",
-      type: "Casual Leave",
-      startDate: "2026-07-02",
-      endDate: "2026-07-04",
-      dates: "Jul 02, 2026 – Jul 04, 2026",
-      days: 3,
-      daysLabel: "3 days",
-      appliedOn: "Jun 29, 2026",
-      reason: "Extended weekend trip prior to July holiday rush.",
-      status: "Rejected",
-      supervisor: "Dr. Harrison Vance",
-      managerNote:
-        "Peak clinic appointment demand during holiday period; minimum quorum required.",
-      emergencyContact: "Self • +1 (555) 456-7890",
-    },
-    {
-      id: "LR-2026-035",
-      type: "Annual Leave",
-      startDate: "2026-06-12",
-      endDate: "2026-06-16",
-      dates: "Jun 12, 2026 – Jun 16, 2026",
-      days: 5,
-      daysLabel: "5 days",
-      appliedOn: "Jun 01, 2026",
-      reason: "Pre-scheduled overseas family conference.",
-      status: "Approved",
-      supervisor: "Dr. Harrison Vance",
-      managerNote: "Approved. Schedule blocked in advance.",
-      emergencyContact: "Overseas Roaming +1 (555) 456-7890",
-    },
-    {
-      id: "LR-2026-029",
-      type: "Casual Leave",
-      startDate: "2026-05-18",
-      endDate: "2026-05-19",
-      dates: "May 18, 2026 – May 19, 2026",
-      days: 2,
-      daysLabel: "2 days",
-      appliedOn: "May 17, 2026",
-      reason: "Attending regional healthcare symposium.",
-      status: "Rejected",
-      supervisor: "Dr. Harrison Vance",
-      managerNote:
-        "Application submitted under 24 hours prior without emergency justification.",
-      emergencyContact: "Self • +1 (555) 456-7890",
-    },
-  ]);
-
-  const [leaveSearch, setLeaveSearch] = useState("");
-  const [leaveStatusFilter, setLeaveStatusFilter] = useState("All Statuses");
-  const [leaveTypeFilter, setLeaveTypeFilter] = useState("All Types");
-  const [leaveDateFilter, setLeaveDateFilter] = useState("All Dates");
-  const [leavePage, setLeavePage] = useState(1);
-  const [showApplyModal, setShowApplyModal] = useState(false);
-  const [selectedLeaveDetail, setSelectedLeaveDetail] = useState(null);
-  const [leaveFeedback, setLeaveFeedback] = useState(null);
-  const [newLeaveForm, setNewLeaveForm] = useState({
-    type: "Annual Leave",
-    startDate: "",
-    endDate: "",
-    reason: "",
-    emergencyContact: "",
-  });
-
-  const leaveTotalCount = leaveRequestsData.length;
-  const leavePendingCount = leaveRequestsData.filter(
-    (r) => r.status === "Pending",
-  ).length;
-  const leaveApprovedCount = leaveRequestsData.filter(
-    (r) => r.status === "Approved",
-  ).length;
-  const leaveRejectedCount = leaveRequestsData.filter(
-    (r) => r.status === "Rejected",
-  ).length;
-
-  const filteredLeaveRequests = useMemo(() => {
-    return leaveRequestsData.filter((req) => {
-      if (
-        leaveStatusFilter !== "All Statuses" &&
-        req.status !== leaveStatusFilter
-      ) {
-        return false;
-      }
-      if (leaveTypeFilter !== "All Types" && req.type !== leaveTypeFilter) {
-        return false;
-      }
-      if (leaveDateFilter !== "All Dates") {
-        if (leaveDateFilter === "Oct 2026" && !req.appliedOn.includes("Oct"))
-          return false;
-        if (leaveDateFilter === "Sep 2026" && !req.appliedOn.includes("Sep"))
-          return false;
-        if (leaveDateFilter === "Aug 2026" && !req.appliedOn.includes("Aug"))
-          return false;
-        if (leaveDateFilter === "Jul 2026" && !req.appliedOn.includes("Jul"))
-          return false;
-        if (
-          leaveDateFilter === "Earlier 2026" &&
-          (req.appliedOn.includes("Oct") ||
-            req.appliedOn.includes("Sep") ||
-            req.appliedOn.includes("Aug") ||
-            req.appliedOn.includes("Jul"))
-        )
-          return false;
-      }
-      if (leaveSearch.trim()) {
-        const query = leaveSearch.toLowerCase();
-        const matchesId = req.id.toLowerCase().includes(query);
-        const matchesType = req.type.toLowerCase().includes(query);
-        const matchesReason = req.reason.toLowerCase().includes(query);
-        const matchesDates = req.dates.toLowerCase().includes(query);
-        const matchesNote = req.managerNote
-          ? req.managerNote.toLowerCase().includes(query)
-          : false;
-        return (
-          matchesId ||
-          matchesType ||
-          matchesReason ||
-          matchesDates ||
-          matchesNote
-        );
-      }
-      return true;
-    });
-  }, [
-    leaveRequestsData,
-    leaveSearch,
-    leaveStatusFilter,
-    leaveTypeFilter,
-    leaveDateFilter,
-  ]);
-
-  const leavePageSize = 6;
-  const leaveTotalPages = Math.max(
-    1,
-    Math.ceil(filteredLeaveRequests.length / leavePageSize),
-  );
-  const paginatedLeaveRequests = useMemo(() => {
-    const start = (leavePage - 1) * leavePageSize;
-    return filteredLeaveRequests.slice(start, start + leavePageSize);
-  }, [filteredLeaveRequests, leavePage]);
-
-  const handleApplyLeaveSubmit = (e) => {
-    e.preventDefault();
-    if (
-      !newLeaveForm.startDate ||
-      !newLeaveForm.endDate ||
-      !newLeaveForm.reason.trim()
-    ) {
-      return;
-    }
-
-    const start = new Date(newLeaveForm.startDate);
-    const end = new Date(newLeaveForm.endDate);
-    if (end < start) {
-      setLeaveFeedback({
-        type: "warning",
-        message: "End date cannot be prior to start date.",
-      });
-      return;
-    }
-
-    const diffDays = Math.max(
-      1,
-      Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1,
-    );
-    const startMonth = start.toLocaleString("default", { month: "short" });
-    const endMonth = end.toLocaleString("default", { month: "short" });
-    const startDay = String(start.getDate()).padStart(2, "0");
-    const endDay = String(end.getDate()).padStart(2, "0");
-    const startYear = start.getFullYear();
-    const endYear = end.getFullYear();
-
-    const datesLabel =
-      start.getTime() === end.getTime()
-        ? `${startMonth} ${startDay}, ${startYear}`
-        : `${startMonth} ${startDay}, ${startYear} – ${endMonth} ${endDay}, ${endYear}`;
-
-    const newReqId = `LR-2026-0${Math.floor(100 + Math.random() * 900)}`;
-    const newEntry = {
-      id: newReqId,
-      type: newLeaveForm.type,
-      startDate: newLeaveForm.startDate,
-      endDate: newLeaveForm.endDate,
-      dates: datesLabel,
-      days: diffDays,
-      daysLabel: `${diffDays} ${diffDays === 1 ? "day" : "days"}`,
-      appliedOn: "Today, Oct 29, 2026",
-      reason: newLeaveForm.reason.trim(),
-      status: "Pending",
-      supervisor: "Dr. Harrison Vance",
-      managerNote:
-        "Submitted just now. Pending initial supervisor queue evaluation.",
-      emergencyContact:
-        newLeaveForm.emergencyContact.trim() || "Self (Phone active)",
-    };
-
-    setLeaveRequestsData((prev) => [newEntry, ...prev]);
-    setShowApplyModal(false);
-    setNewLeaveForm({
-      type: "Annual Leave",
-      startDate: "",
-      endDate: "",
-      reason: "",
-      emergencyContact: "",
-    });
-    setLeaveFeedback({
-      type: "success",
-      message: `Leave request ${newReqId} submitted successfully and routed for supervisor review.`,
-    });
-    setLeavePage(1);
-  };
-
-  const handleWithdrawLeave = (reqId) => {
-    setLeaveRequestsData((prev) => prev.filter((r) => r.id !== reqId));
-    if (selectedLeaveDetail?.id === reqId) {
-      setSelectedLeaveDetail(null);
-    }
-    setLeaveFeedback({
-      type: "info",
-      message: `Leave request ${reqId} has been successfully withdrawn.`,
-    });
-  };
-
-  const handleResetLeaveFilters = () => {
-    setLeaveSearch("");
-    setLeaveStatusFilter("All Statuses");
-    setLeaveTypeFilter("All Types");
-    setLeaveDateFilter("All Dates");
-    setLeavePage(1);
-  };
-
-  const isLeaveFiltered =
-    leaveSearch.trim() !== "" ||
-    leaveStatusFilter !== "All Statuses" ||
-    leaveTypeFilter !== "All Types" ||
-    leaveDateFilter !== "All Dates";
-
-  const leaveSummaryCards = [
-    {
-      title: "Total Requests",
-      value: String(leaveTotalCount),
-      caption: "All-time submissions",
-      badge: `${leaveTotalCount} recorded`,
-      icon: FileText,
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-600",
-      statusClass: "bg-blue-50 text-blue-700 border-blue-200",
-    },
-    {
-      title: "Pending Requests",
-      value: String(leavePendingCount),
-      caption: "Awaiting admin review",
-      badge: `${leavePendingCount} in review`,
-      icon: Clock,
-      iconBg: "bg-amber-50",
-      iconColor: "text-amber-600",
-      statusClass: "bg-amber-50 text-amber-700 border-amber-200",
-      pulse: leavePendingCount > 0,
-    },
-    {
-      title: "Approved Leaves",
-      value: String(leaveApprovedCount),
-      caption: "Confirmed time off",
-      badge: "Authorized",
-      icon: CheckCircle2,
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-600",
-      statusClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
-    {
-      title: "Rejected Requests",
-      value: String(leaveRejectedCount),
-      caption: "Declined applications",
-      badge: "Not approved",
-      icon: XCircle,
-      iconBg: "bg-rose-50",
-      iconColor: "text-rose-600",
-      statusClass: "bg-rose-50 text-rose-700 border-rose-200",
-    },
-  ];
-
-  const getLeaveStatusBadgeClass = (status) => {
-    switch (status) {
-      case "Approved":
-        return "bg-emerald-50 text-emerald-700 border-emerald-200";
-      case "Pending":
-        return "bg-amber-50 text-amber-700 border-amber-200";
-      case "Rejected":
-        return "bg-rose-50 text-rose-700 border-rose-200";
-      default:
-        return "bg-slate-100 text-slate-700 border-slate-200";
-    }
-  };
-
-  const getLeaveTypeBadgeClass = (type) => {
-    switch (type) {
-      case "Annual Leave":
-        return "bg-blue-50 text-blue-700 border-blue-200";
-      case "Sick Leave":
-        return "bg-rose-50 text-rose-700 border-rose-200";
-      case "Casual Leave":
-        return "bg-purple-50 text-purple-700 border-purple-200";
-      case "Emergency Leave":
-        return "bg-amber-50 text-amber-700 border-amber-200";
-      default:
-        return "bg-slate-100 text-slate-700 border-slate-200";
-    }
-  };
-
-  if (isLeaveRequests) {
-    return (
-      <div className="space-y-6 sm:space-y-7">
-        {leaveFeedback && (
-          <div
-            className={`p-4 rounded-xl border text-xs sm:text-sm flex items-center justify-between shadow-2xs transition-all ${
-              leaveFeedback.type === "success"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                : leaveFeedback.type === "warning"
-                  ? "bg-amber-50 border-amber-200 text-amber-800"
-                  : "bg-blue-50 border-blue-200 text-blue-800"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <Info className="w-4 h-4 shrink-0" />
-              <span className="font-semibold">{leaveFeedback.message}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setLeaveFeedback(null)}
-              className="p-1 rounded hover:bg-black/5 cursor-pointer"
-              aria-label="Dismiss feedback"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Leave Requests
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
-              Submit and track leave applications, review approval statuses, and
-              manage your scheduled time-off balances.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0 self-start md:self-auto">
-            <button
-              type="button"
-              onClick={() => setShowApplyModal(true)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-medium text-xs sm:text-sm hover:bg-blue-700 shadow-sm transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Apply for Leave</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          {leaveSummaryCards.map((card, idx) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={idx}
-                className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between space-y-3"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      {card.title}
-                    </p>
-                    <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1">
-                      {card.value}
-                    </h3>
-                  </div>
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg} ${card.iconColor}`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-slate-500 font-medium truncate">
-                    {card.caption}
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 border ${card.statusClass}`}
-                  >
-                    {card.pulse && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                    )}
-                    {card.badge}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">
-                Current Leave Balances
-              </h2>
-              <p className="text-xs text-slate-500">
-                Allocated allowances for the calendar year 2026
-              </p>
-            </div>
-            <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100 self-start sm:self-auto">
-              Active Contract &bull; Staff Level 2
-            </span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
-              <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-                Annual Leave
-              </p>
-              <div className="flex items-baseline gap-1.5 mt-1">
-                <span className="text-xl font-bold text-slate-900">10</span>
-                <span className="text-xs text-slate-400">/ 18 days left</span>
-              </div>
-              <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
-                <div
-                  className="bg-blue-600 h-full rounded-full"
-                  style={{ width: "55%" }}
-                />
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
-              <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-                Sick Leave
-              </p>
-              <div className="flex items-baseline gap-1.5 mt-1">
-                <span className="text-xl font-bold text-slate-900">4</span>
-                <span className="text-xs text-slate-400">/ 10 days left</span>
-              </div>
-              <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
-                <div
-                  className="bg-rose-500 h-full rounded-full"
-                  style={{ width: "40%" }}
-                />
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
-              <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-                Casual Leave
-              </p>
-              <div className="flex items-baseline gap-1.5 mt-1">
-                <span className="text-xl font-bold text-slate-900">3</span>
-                <span className="text-xs text-slate-400">/ 6 days left</span>
-              </div>
-              <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
-                <div
-                  className="bg-purple-500 h-full rounded-full"
-                  style={{ width: "50%" }}
-                />
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
-              <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-                Compensatory Off
-              </p>
-              <div className="flex items-baseline gap-1.5 mt-1">
-                <span className="text-xl font-bold text-slate-900">2</span>
-                <span className="text-xs text-slate-400">days earned</span>
-              </div>
-              <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2.5 overflow-hidden">
-                <div
-                  className="bg-emerald-500 h-full rounded-full"
-                  style={{ width: "100%" }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-          <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h2 className="font-bold text-slate-900 text-base sm:text-lg tracking-tight">
-                  Leave Request History
-                </h2>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">
-                  {filteredLeaveRequests.length}{" "}
-                  {filteredLeaveRequests.length === 1 ? "request" : "requests"}
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Search, filter, and track approval feedback across all submitted
-                applications.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 self-start lg:self-auto">
-              {isLeaveFiltered && (
-                <button
-                  type="button"
-                  onClick={handleResetLeaveFilters}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset Filters</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-5 bg-slate-50/50 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={leaveSearch}
-                onChange={(e) => {
-                  setLeaveSearch(e.target.value);
-                  setLeavePage(1);
-                }}
-                placeholder="Search by ID, reason, or notes..."
-                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-900 placeholder:text-slate-400"
-              />
-              {leaveSearch && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLeaveSearch("");
-                    setLeavePage(1);
-                  }}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <ThemedSelect
-              value={leaveStatusFilter}
-              onChange={(val) => {
-                setLeaveStatusFilter(val);
-                setLeavePage(1);
-              }}
-              options={[
-                { value: "All Statuses", label: "All Statuses" },
-                { value: "Pending", label: "Pending" },
-                { value: "Approved", label: "Approved" },
-                { value: "Rejected", label: "Rejected" },
-              ]}
-              buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
-            />
-
-            <ThemedSelect
-              value={leaveTypeFilter}
-              onChange={(val) => {
-                setLeaveTypeFilter(val);
-                setLeavePage(1);
-              }}
-              options={[
-                { value: "All Types", label: "All Leave Types" },
-                { value: "Annual Leave", label: "Annual Leave" },
-                { value: "Sick Leave", label: "Sick Leave" },
-                { value: "Casual Leave", label: "Casual Leave" },
-                { value: "Emergency Leave", label: "Emergency Leave" },
-              ]}
-              buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
-            />
-
-            <ThemedSelect
-              value={leaveDateFilter}
-              onChange={(val) => {
-                setLeaveDateFilter(val);
-                setLeavePage(1);
-              }}
-              options={[
-                { value: "All Dates", label: "All Date Periods" },
-                { value: "Oct 2026", label: "October 2026" },
-                { value: "Sep 2026", label: "September 2026" },
-                { value: "Aug 2026", label: "August 2026" },
-                { value: "Jul 2026", label: "July 2026" },
-                { value: "Earlier 2026", label: "Earlier in 2026" },
-              ]}
-              buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
-            />
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm border-collapse min-w-190">
-              <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 font-semibold text-[11px] uppercase tracking-wider">
-                  <th className="py-3 px-4 sm:px-6">Request ID</th>
-                  <th className="py-3 px-4">Leave Type</th>
-                  <th className="py-3 px-4">Duration & Dates</th>
-                  <th className="py-3 px-4">Applied On</th>
-                  <th className="py-3 px-4 max-w-xs">Reason</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 sm:px-6 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {paginatedLeaveRequests.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-12 px-6 text-center">
-                      <div className="max-w-sm mx-auto flex flex-col items-center justify-center space-y-3">
-                        <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
-                          <FileText className="w-6 h-6" />
-                        </div>
-                        <h3 className="font-bold text-slate-900 text-sm">
-                          No leave requests found
-                        </h3>
-                        <p className="text-xs text-slate-500 text-center">
-                          We could not find any leave records matching your
-                          current search terms or filter selection.
-                        </p>
-                        {isLeaveFiltered && (
-                          <button
-                            type="button"
-                            onClick={handleResetLeaveFilters}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors cursor-pointer mt-1"
-                          >
-                            <RotateCcw className="w-3.5 h-3.5" />
-                            <span>Reset Filters</span>
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  paginatedLeaveRequests.map((req) => (
-                    <tr
-                      key={req.id}
-                      className="hover:bg-slate-50/70 transition-colors group"
-                    >
-                      <td className="py-3.5 px-4 sm:px-6">
-                        <span className="font-mono text-xs font-semibold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">
-                          {req.id}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getLeaveTypeBadgeClass(
-                            req.type,
-                          )}`}
-                        >
-                          {req.type}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div>
-                          <p className="font-medium text-slate-900 text-xs sm:text-sm">
-                            {req.dates}
-                          </p>
-                          <span className="text-[11px] font-semibold text-slate-500">
-                            {req.daysLabel}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 text-slate-600 text-xs sm:text-sm whitespace-nowrap">
-                        {req.appliedOn}
-                      </td>
-                      <td className="py-3.5 px-4 max-w-xs">
-                        <p
-                          className="text-xs text-slate-600 truncate"
-                          title={req.reason}
-                        >
-                          {req.reason}
-                        </p>
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getLeaveStatusBadgeClass(
-                            req.status,
-                          )}`}
-                        >
-                          {req.status === "Approved" && (
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          )}
-                          {req.status === "Pending" && (
-                            <Clock className="w-3 h-3 text-amber-600 animate-pulse" />
-                          )}
-                          {req.status === "Rejected" && (
-                            <XCircle className="w-3 h-3 text-rose-600" />
-                          )}
-                          <span>{req.status}</span>
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedLeaveDetail(req)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-blue-600 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 transition-colors cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>View Details</span>
-                          </button>
-                          {req.status === "Pending" && (
-                            <button
-                              type="button"
-                              onClick={() => handleWithdrawLeave(req.id)}
-                              title="Withdraw request"
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="p-4 sm:px-6 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
-            <div>
-              {filteredLeaveRequests.length > 0 ? (
-                <span>
-                  Showing{" "}
-                  <strong className="text-slate-900 font-semibold">
-                    {(leavePage - 1) * leavePageSize + 1}
-                  </strong>{" "}
-                  to{" "}
-                  <strong className="text-slate-900 font-semibold">
-                    {Math.min(
-                      leavePage * leavePageSize,
-                      filteredLeaveRequests.length,
-                    )}
-                  </strong>{" "}
-                  of{" "}
-                  <strong className="text-slate-900 font-semibold">
-                    {filteredLeaveRequests.length}
-                  </strong>{" "}
-                  requests
-                </span>
-              ) : (
-                <span>No records to show</span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 self-end sm:self-auto">
-              <button
-                type="button"
-                disabled={leavePage <= 1}
-                onClick={() => setLeavePage((p) => Math.max(1, p - 1))}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Previous</span>
-              </button>
-
-              <span className="px-2 font-semibold text-slate-700">
-                {leavePage} / {leaveTotalPages}
-              </span>
-
-              <button
-                type="button"
-                disabled={leavePage >= leaveTotalPages}
-                onClick={() =>
-                  setLeavePage((p) => Math.min(leaveTotalPages, p + 1))
-                }
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-              >
-                <span>Next</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {showApplyModal && (
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95">
-              <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold text-slate-900 text-base">
-                    Apply for Leave
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Submit your scheduled absence for supervisor approval.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowApplyModal(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <form
-                onSubmit={handleApplyLeaveSubmit}
-                className="p-6 space-y-4 text-xs sm:text-sm"
-              >
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
-                    Leave Type <span className="text-rose-500">*</span>
-                  </label>
-                  <ThemedSelect
-                    value={newLeaveForm.type}
-                    onChange={(val) =>
-                      setNewLeaveForm({ ...newLeaveForm, type: val })
-                    }
-                    options={[
-                      { value: "Annual Leave", label: "Annual Leave (10 days remaining)" },
-                      { value: "Sick Leave", label: "Sick Leave (4 days remaining)" },
-                      { value: "Casual Leave", label: "Casual Leave (3 days remaining)" },
-                      { value: "Emergency Leave", label: "Emergency Leave" },
-                    ]}
-                    buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
-                      Start Date <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={newLeaveForm.startDate}
-                      onChange={(e) =>
-                        setNewLeaveForm({
-                          ...newLeaveForm,
-                          startDate: e.target.value,
-                        })
-                      }
-                      className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
-                      End Date <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={newLeaveForm.endDate}
-                      onChange={(e) =>
-                        setNewLeaveForm({
-                          ...newLeaveForm,
-                          endDate: e.target.value,
-                        })
-                      }
-                      className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
-                    Reason / Justification{" "}
-                    <span className="text-rose-500">*</span>
-                  </label>
-                  <textarea
-                    rows={3}
-                    required
-                    value={newLeaveForm.reason}
-                    onChange={(e) =>
-                      setNewLeaveForm({
-                        ...newLeaveForm,
-                        reason: e.target.value,
-                      })
-                    }
-                    placeholder="Provide context or description for this time-off request..."
-                    className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
-                    Contact During Absence / Handover
-                  </label>
-                  <input
-                    type="text"
-                    value={newLeaveForm.emergencyContact}
-                    onChange={(e) =>
-                      setNewLeaveForm({
-                        ...newLeaveForm,
-                        emergencyContact: e.target.value,
-                      })
-                    }
-                    placeholder="e.g. Spouse +1 (555) 000-0000 or Shift coverage notes"
-                    className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  />
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowApplyModal(false)}
-                    className="px-4 py-2 rounded-xl border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors shadow-sm cursor-pointer"
-                  >
-                    Submit Request
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {selectedLeaveDetail && (
-          <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95">
-              <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-xs font-semibold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
-                    {selectedLeaveDetail.id}
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getLeaveStatusBadgeClass(
-                      selectedLeaveDetail.status,
-                    )}`}
-                  >
-                    {selectedLeaveDetail.status}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedLeaveDetail(null)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="p-6 space-y-4 text-xs sm:text-sm">
-                <div>
-                  <h3 className="font-bold text-slate-900 text-base">
-                    {selectedLeaveDetail.type} Application
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Submitted on {selectedLeaveDetail.appliedOn} by Sophie
-                    Martin (ST-4402)
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-                  <div>
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase">
-                      Duration
-                    </span>
-                    <p className="font-bold text-slate-900 mt-0.5">
-                      {selectedLeaveDetail.daysLabel}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase">
-                      Dates
-                    </span>
-                    <p className="font-medium text-slate-900 mt-0.5">
-                      {selectedLeaveDetail.dates}
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                    Application Reason
-                  </span>
-                  <p className="p-3 bg-slate-50/70 rounded-xl text-slate-700 leading-relaxed border border-slate-100">
-                    {selectedLeaveDetail.reason}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                    Supervisor Review & Notes
-                  </span>
-                  <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-100 space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-blue-900">
-                        {selectedLeaveDetail.supervisor}
-                      </span>
-                      <span className="text-blue-700 font-medium">
-                        Station Lead
-                      </span>
-                    </div>
-                    <p className="text-xs text-blue-800 leading-relaxed">
-                      {selectedLeaveDetail.managerNote}
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                    Contact During Absence
-                  </span>
-                  <p className="text-xs text-slate-600">
-                    {selectedLeaveDetail.emergencyContact}
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                  {selectedLeaveDetail.status === "Pending" ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleWithdrawLeave(selectedLeaveDetail.id)
-                      }
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Withdraw Request</span>
-                    </button>
-                  ) : (
-                    <div />
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedLeaveDetail(null)}
-                    className="px-4 py-2 rounded-xl bg-slate-900 text-white font-medium text-xs sm:text-sm hover:bg-slate-800 transition-colors cursor-pointer"
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
 
   return (
     <div className="staff-dashboard space-y-6 sm:space-y-8">
@@ -1377,7 +215,8 @@ export default function DashboardPage() {
               {greeting}, {staffName}
             </h1>
             <p className="text-xs sm:text-sm text-white/85 mt-1 max-w-2xl">
-              You have {appointments.length} {appointments.length === 1 ? "appointment" : "appointments"} scheduled for today across your assigned stations.
+              You have {appointments.length}{" "}
+              {appointments.length === 1 ? "appointment" : "appointments"} scheduled for today across your assigned stations.
             </p>
           </div>
           <div className="inline-flex items-center gap-3 self-start sm:self-auto rounded-xl border border-white/25 bg-white/15 px-4 py-3 shadow-sm backdrop-blur-sm">
@@ -1385,7 +224,9 @@ export default function DashboardPage() {
               <Clock className="h-5 w-5" />
             </span>
             <span className="flex flex-col">
-              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/75">Your shift</span>
+              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/75">
+                Your shift
+              </span>
               <span className="text-sm font-semibold text-white">{shiftHours}</span>
             </span>
           </div>
@@ -1393,38 +234,17 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {statCards.map((card, idx) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={idx}
-              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between space-y-3"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    {card.title}
-                  </p>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1">
-                    {card.value}
-                  </h3>
-                </div>
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg} ${card.iconColor}`}
-                >
-                  <Icon className="w-5 h-5" />
-                </div>
-              </div>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-end text-xs">
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 border ${card.statusClass}`}
-                >
-                  {card.badge}
-                </span>
-              </div>
-            </div>
-          );
-        })}
+        {statCards.map((card, idx) => (
+          <StatCard
+            key={idx}
+            title={card.title}
+            value={card.value}
+            caption={card.caption}
+            icon={card.icon}
+            iconBg={card.iconBg}
+            iconColor={card.iconColor}
+          />
+        ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1467,7 +287,9 @@ export default function DashboardPage() {
                         (() => {
                           try {
                             const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-                            const short = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" })
+                            const short = new Intl.DateTimeFormat(undefined, {
+                              timeZoneName: "short",
+                            })
                               .formatToParts(new Date())
                               .find((p) => p.type === "timeZoneName")?.value;
                             return short ? `${tz} (${short})` : tz;
@@ -1481,16 +303,14 @@ export default function DashboardPage() {
               </div>
 
               <div className="flex items-center justify-between gap-3 pt-0.5">
-                <div className="flex items-center gap-1 p-1 bg-slate-100/70 dark:bg-[#2B1922] rounded-xl border border-transparent dark:border-[#472B39]">
-                  {["All Appointments", "Upcoming", "Completed"].map((tab) => {
+                <div className="flex items-center gap-1 p-1 bg-slate-100/70 rounded-xl border border-slate-200/60">
+                  {TAB_OPTIONS.map((tab) => {
                     const count =
                       tab === "All Appointments"
                         ? appointments.length
                         : tab === "Upcoming"
-                          ? appointments.filter((a) => a.status !== "Completed")
-                              .length
-                          : appointments.filter((a) => a.status === "Completed")
-                              .length;
+                        ? appointments.filter((a) => a.status !== "Completed").length
+                        : appointments.filter((a) => a.status === "Completed").length;
                     const isActive = activeFilter === tab;
                     return (
                       <button
@@ -1499,8 +319,8 @@ export default function DashboardPage() {
                         onClick={() => setActiveFilter(tab)}
                         className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                           isActive
-                            ? "bg-[#FFF7FA] dark:bg-[#E879A5] text-[#472337] dark:text-[#190D14] shadow-2xs"
-                            : "text-slate-600 dark:text-[#D2AFC1] hover:text-slate-900 dark:hover:text-[#FCE7F0] hover:bg-white/60 dark:hover:bg-[#36202C]"
+                            ? "bg-white text-slate-900 shadow-2xs"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
                         }`}
                       >
                         {tab} ({count})
@@ -1536,16 +356,16 @@ export default function DashboardPage() {
                       <td className="py-3.5 pl-6 pr-3">
                         <div className="flex items-center gap-3">
                           <div
-                            className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${app.customer.color}`}
+                            className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${app.customer?.color || "bg-blue-100 text-blue-700"}`}
                           >
-                            {app.customer.initials}
+                            {app.customer?.initials || "CU"}
                           </div>
                           <div className="min-w-0">
                             <p className="font-semibold text-slate-900 text-xs sm:text-sm truncate">
-                              {app.customer.name}
+                              {app.customer?.name || "Customer"}
                             </p>
                             <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                              {app.customer.email}
+                              {app.customer?.email}
                             </p>
                           </div>
                         </div>
@@ -1568,14 +388,7 @@ export default function DashboardPage() {
                         </p>
                       </td>
                       <td className="py-3.5 px-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${getStatusBadge(app.status)}`}
-                        >
-                          {app.status === "In Progress" && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
-                          )}
-                          {app.status}
-                        </span>
+                        <StatusBadge status={app.status} />
                       </td>
                       <td className="py-3.5 pl-3 pr-6 whitespace-nowrap text-right">
                         <button
@@ -1592,7 +405,6 @@ export default function DashboardPage() {
               </table>
             </div>
           </div>
-
         </div>
 
         <div className="space-y-6">
@@ -1613,7 +425,7 @@ export default function DashboardPage() {
                     disabled={upcomingList.length < 2 || isDashboardLoading}
                     onClick={() =>
                       setCurrentNextIndex((prev) =>
-                        prev > 0 ? prev - 1 : upcomingList.length - 1,
+                        prev > 0 ? prev - 1 : upcomingList.length - 1
                       )
                     }
                     className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
@@ -1626,7 +438,7 @@ export default function DashboardPage() {
                     disabled={upcomingList.length < 2 || isDashboardLoading}
                     onClick={() =>
                       setCurrentNextIndex((prev) =>
-                        prev < upcomingList.length - 1 ? prev + 1 : 0,
+                        prev < upcomingList.length - 1 ? prev + 1 : 0
                       )
                     }
                     className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
@@ -1645,7 +457,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {currentNext && (
+            {currentNext ? (
               <div className="space-y-4">
                 <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-100 space-y-3">
                   <div className="flex items-center justify-between">
@@ -1658,13 +470,13 @@ export default function DashboardPage() {
                   </div>
                   <div className="flex items-center gap-3">
                     <div
-                      className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs ${currentNext.customer.color}`}
+                      className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs ${currentNext.customer?.color || "bg-blue-100 text-blue-700"}`}
                     >
-                      {currentNext.customer.initials}
+                      {currentNext.customer?.initials || "CU"}
                     </div>
                     <div className="min-w-0">
                       <p className="font-bold text-slate-900 text-sm truncate">
-                        {currentNext.customer.name}
+                        {currentNext.customer?.name || "Customer"}
                       </p>
                       <p className="text-xs text-slate-500 truncate">
                         {currentNext.service}
@@ -1699,8 +511,7 @@ export default function DashboardPage() {
                   </button>
                 </div>
               </div>
-            )}
-            {!currentNext && (
+            ) : (
               <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
                 {isDashboardLoading
                   ? "Loading your upcoming appointments…"
@@ -1708,108 +519,84 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
-
         </div>
       </div>
 
-      {selectedDetailApp && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
-                  Appointment Details
+      <Modal
+        isOpen={Boolean(selectedDetailApp)}
+        onClose={() => setSelectedDetailApp(null)}
+        title={selectedDetailApp?.id}
+        subtitle="Appointment Details"
+        badge={
+          selectedDetailApp ? (
+            <StatusBadge status={selectedDetailApp.status} />
+          ) : null
+        }
+        maxWidth="max-w-md"
+        footer={
+          <div className="flex items-center gap-2 w-full">
+            {selectedDetailApp?.status !== "Completed" && (
+              <button
+                type="button"
+                onClick={() => handleCompleteAppointment(selectedDetailApp.id)}
+                className="flex-1 py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors text-center cursor-pointer shadow-xs"
+              >
+                Mark Completed
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedDetailApp(null)}
+              className="flex-1 py-2 px-3 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-colors text-center cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+        }
+      >
+        {selectedDetailApp && (
+          <div className="space-y-3 text-xs">
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div
+                className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${selectedDetailApp.customer?.color || "bg-blue-100 text-blue-700"}`}
+              >
+                {selectedDetailApp.customer?.initials || "CU"}
+              </div>
+              <div className="min-w-0">
+                <p className="font-bold text-slate-900 text-sm">
+                  {selectedDetailApp.customer?.name || "Customer"}
+                </p>
+                <p className="text-slate-400 flex items-center gap-1 mt-0.5">
+                  <Mail className="w-3 h-3" />
+                  <span>{selectedDetailApp.customer?.email}</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2">
+              <div className="flex items-center justify-between py-1 border-b border-slate-100">
+                <span className="text-slate-500 font-medium">Service</span>
+                <span className="font-semibold text-slate-900">
+                  {selectedDetailApp.service}
                 </span>
-                <h3 className="text-lg font-bold text-slate-900">
-                  {selectedDetailApp.id}
-                </h3>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedDetailApp(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
-                aria-label="Close modal"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${selectedDetailApp.customer.color}`}
-                >
-                  {selectedDetailApp.customer.initials}
-                </div>
-                <div className="min-w-0">
-                  <p className="font-bold text-slate-900 text-sm">
-                    {selectedDetailApp.customer.name}
-                  </p>
-                  <p className="text-slate-400 flex items-center gap-1 mt-0.5">
-                    <Mail className="w-3 h-3" />
-                    <span>{selectedDetailApp.customer.email}</span>
-                  </p>
-                </div>
+              <div className="flex items-center justify-between py-1 border-b border-slate-100">
+                <span className="text-slate-500 font-medium">Scheduled Time</span>
+                <span className="font-semibold text-slate-900">
+                  {selectedDetailApp.time} ({selectedDetailApp.duration})
+                </span>
               </div>
-
-              <div className="space-y-2 pt-2">
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">Service</span>
-                  <span className="font-semibold text-slate-900">
-                    {selectedDetailApp.service}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">
-                    Scheduled Time
-                  </span>
-                  <span className="font-semibold text-slate-900">
-                    {selectedDetailApp.time} ({selectedDetailApp.duration})
-                  </span>
-                </div>
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">Location</span>
-                  <span
-                    className="font-semibold text-slate-900"
-                    dangerouslySetInnerHTML={{
-                      __html: selectedDetailApp.location,
-                    }}
-                  />
-                </div>
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-slate-500 font-medium">Status</span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadge(selectedDetailApp.status)}`}
-                  >
-                    {selectedDetailApp.status}
-                  </span>
-                </div>
+              <div className="flex items-center justify-between py-1 border-b border-slate-100">
+                <span className="text-slate-500 font-medium">Location</span>
+                <span
+                  className="font-semibold text-slate-900"
+                  dangerouslySetInnerHTML={{ __html: selectedDetailApp.location }}
+                />
               </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-100 flex items-center gap-2">
-              {selectedDetailApp.status !== "Completed" && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleCompleteAppointment(selectedDetailApp.id)
-                  }
-                  className="flex-1 py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors text-center cursor-pointer shadow-xs"
-                >
-                  Mark Completed
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setSelectedDetailApp(null)}
-                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-colors text-center cursor-pointer"
-              >
-                Close
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

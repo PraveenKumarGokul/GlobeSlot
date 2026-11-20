@@ -6,13 +6,13 @@ const router = express.Router();
 
 router.use(firebaseAuthMiddleware);
 router.use(firebaseAuthMiddleware.requireRoles("SUPER_ADMIN", "ADMIN"));
+router.param("id", (req, res, next, id) => {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return res.status(404).json({ success: false, message: "User not found." });
+  }
+  return next();
+});
 
-router.get("/meta", usersController.getRolesAndPermissions);
-router.get("/roles-permissions", usersController.getRolesAndPermissions);
-router.get("/roles", usersController.getRoles);
-router.post("/roles", usersController.createRole);
-router.put("/roles/:id", usersController.updateRole);
-router.delete("/roles/:id", usersController.deleteRole);
 router.get("/", usersController.getUsers);
 router.post("/", usersController.createUser);
 router.get("/:id", usersController.getUserById);

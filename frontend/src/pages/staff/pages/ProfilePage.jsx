@@ -21,11 +21,18 @@ import {
   Lock,
   Camera,
   Trash2,
-  AlertCircle,
   RefreshCw,
   Loader2,
-  AlertTriangle,
 } from "lucide-react";
+import PageHeader from "../components/PageHeader.jsx";
+import AlertBanner from "../components/AlertBanner.jsx";
+
+const GENDER_OPTIONS = [
+  { value: "Female", label: "Female" },
+  { value: "Male", label: "Male" },
+  { value: "Non-Binary", label: "Non-Binary" },
+  { value: "Prefer not to say", label: "Prefer not to say" },
+];
 
 const emptyProfileData = {
   avatarUrl: null,
@@ -62,6 +69,13 @@ const emptyProfileData = {
     tenure: "",
   },
 };
+
+function renderValueOrEmpty(val) {
+  if (val === null || val === undefined || String(val).trim() === "") {
+    return <span className="text-slate-400 italic font-normal">Not provided</span>;
+  }
+  return val;
+}
 
 export default function ProfilePage() {
   const fileInputRef = useRef(null);
@@ -105,7 +119,7 @@ export default function ProfilePage() {
         void 0;
       }
     },
-    [authUser, setUser],
+    [authUser, setUser]
   );
 
   const applyRemoteUser = useCallback(
@@ -122,7 +136,7 @@ export default function ProfilePage() {
       setEditFormData(normalized);
       syncHeaderAvatar(normalized.avatarUrl);
     },
-    [syncHeaderAvatar],
+    [syncHeaderAvatar]
   );
 
   const fetchProfile = useCallback(
@@ -149,7 +163,7 @@ export default function ProfilePage() {
         if (!silent) setIsRefreshing(false);
       }
     },
-    [applyRemoteUser],
+    [applyRemoteUser]
   );
 
   useEffect(() => {
@@ -158,66 +172,59 @@ export default function ProfilePage() {
 
   useEffect(() => {
     void Promise.resolve().then(() => fetchProfile(false));
-    const refreshProfile = () => {
-      if (document.visibilityState === "visible" && !isEditingRef.current)
-        fetchProfile(true);
-    };
-    const timer = window.setInterval(refreshProfile, 60_000);
-    window.addEventListener("focus", refreshProfile);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refreshProfile);
-    };
   }, [fetchProfile]);
-  const handleStartEdit = () => {
+
+  const handleStartEdit = useCallback(() => {
     setEditFormData({ ...profile });
     setErrors({});
     setIsEditing(true);
-  };
+  }, [profile]);
 
-  const handleCancelEdit = () => {
+  const handleCancelEdit = useCallback(() => {
     setEditFormData({ ...profile });
     setErrors({});
     setIsEditing(false);
-  };
+    setFeedback(null);
+  }, [profile]);
 
   const handleImageChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (
-      !["image/jpeg", "image/png", "image/webp", "image/svg+xml"].includes(
-        file.type,
-      )
-    ) {
+
+    if (!file.type.match(/^image\/(png|jpeg|webp)$/)) {
       setFeedback({
         type: "error",
-        message: "Please select a valid image file (PNG, JPG, WebP, SVG).",
+        message: "Only PNG, JPEG, or WEBP images are supported.",
       });
       return;
     }
+
     if (file.size > 2 * 1024 * 1024) {
       setFeedback({
         type: "error",
-        message: "Profile images must be 2 MB or smaller.",
+        message: "Image file size exceeds the 2 MB limit.",
       });
       return;
     }
-    try {
-      setFeedback({ type: "info", message: "Uploading image..." });
-      const uploadRes = await imageService.uploadImage(file, {
-        category: "avatar",
-        entityType: "STAFF_PROFILE",
-        entityId: profile?.staffProfileId || null,
-        tenantId: profile?.businessId || null,
-        replaceExisting: true,
-      });
-      if (!uploadRes?.id)
-        throw new Error("The image service did not return a stored image ID.");
 
-      const avatarRef = uploadRes.url || `/api/images/${uploadRes.id}/raw`;
+    try {
+      const uploadRes = await imageService.uploadImage(file, {
+        category: "staff-profile",
+      });
+      const avatarRef =
+        uploadRes?.data?.image?.id ||
+        uploadRes?.image?.id ||
+        uploadRes?.id ||
+        uploadRes?.data?.id;
+
+      if (!avatarRef) {
+        throw new Error("Invalid response received from image storage.");
+      }
+
       const profileRes = await api.put("/staff/profile", {
         avatarUrl: avatarRef,
       });
+
       const updatedProfile = profileRes.data?.data || profileRes.data;
       const savedAvatar = updatedProfile?.avatarUrl || avatarRef;
       setProfile((current) => ({ ...current, avatarUrl: savedAvatar }));
@@ -236,7 +243,7 @@ export default function ProfilePage() {
     }
   };
 
-  const handleRemovePhoto = () => {
+  const handleRemovePhoto = useCallback(() => {
     setEditFormData((prev) => ({ ...prev, avatarUrl: null }));
     setIsEditing(true);
     setFeedback({
@@ -244,7 +251,8 @@ export default function ProfilePage() {
       message: "Photo removed from the form. Save changes to apply it.",
     });
     if (fileInputRef.current) fileInputRef.current.value = "";
-  };
+  }, []);
+
   const validate = () => {
     const newErrors = {};
 
@@ -336,14 +344,6 @@ export default function ProfilePage() {
       setIsSaving(false);
     }
   };
-  const renderValueOrEmpty = (val) => {
-    if (val === null || val === undefined || String(val).trim() === "") {
-      return (
-        <span className="text-slate-400 italic font-normal">Not provided</span>
-      );
-    }
-    return val;
-  };
 
   const avatarInitials = profile.fullName
     .trim()
@@ -386,105 +386,76 @@ export default function ProfilePage() {
       />
 
       {feedback && (
-        <div
-          className={`p-4 rounded-xl border text-xs sm:text-sm flex items-center justify-between shadow-2xs transition-all ${
-            feedback.type === "success"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-              : feedback.type === "warning"
-                ? "bg-amber-50 border-amber-200 text-amber-800"
-                : "bg-rose-50 border-rose-200 text-rose-800"
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            {feedback.type === "success" && (
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-            )}
-            {feedback.type === "warning" && (
-              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
-            )}
-            {feedback.type === "error" && (
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-            )}
-            <span className="font-semibold">{feedback.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="p-1 rounded hover:bg-black/5 cursor-pointer"
-            aria-label="Dismiss feedback"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <AlertBanner
+          type={feedback.type}
+          message={feedback.message}
+          onDismiss={() => setFeedback(null)}
+        />
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            My Profile
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Manage your personal credentials, contact details, station
-            assignments, and professional certification records.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => fetchProfile(false)}
-            disabled={isRefreshing || isSaving}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
-            title="Refresh profile from backend"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-blue-600" : "text-slate-500"}`}
-            />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-
-          {isEditing ? (
-            <>
-              <button
-                type="button"
-                onClick={handleCancelEdit}
-                disabled={isSaving}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <X className="w-3.5 h-3.5" />
-                <span>Cancel</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveEdit}
-                disabled={isSaving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-70"
-              >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Saving...</span>
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-3.5 h-3.5" />
-                    <span>Save Changes</span>
-                  </>
-                )}
-              </button>
-            </>
-          ) : (
+      <PageHeader
+        title="My Profile"
+        subtitle="Manage your personal credentials, contact details, station assignments, and professional certification records."
+        actions={
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={handleStartEdit}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-xs sm:text-sm font-semibold shadow-2xs transition-colors cursor-pointer"
+              onClick={() => fetchProfile(false)}
+              disabled={isRefreshing || isSaving}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+              title="Refresh profile from backend"
             >
-              <Edit3 className="w-4 h-4" />
-              <span>Edit Profile</span>
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${
+                  isRefreshing ? "animate-spin text-blue-600" : "text-slate-500"
+                }`}
+              />
+              <span className="hidden sm:inline">Refresh</span>
             </button>
-          )}
-        </div>
-      </div>
+
+            {isEditing ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleCancelEdit}
+                  disabled={isSaving}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Cancel</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveEdit}
+                  disabled={isSaving}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-70"
+                >
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-3.5 h-3.5" />
+                      <span>Save Changes</span>
+                    </>
+                  )}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={handleStartEdit}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-xs sm:text-sm font-semibold shadow-2xs transition-colors cursor-pointer"
+              >
+                <Edit3 className="w-4 h-4" />
+                <span>Edit Profile</span>
+              </button>
+            )}
+          </div>
+        }
+      />
 
       <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-7 shadow-2xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -540,16 +511,14 @@ export default function ProfilePage() {
                   <span>{renderValueOrEmpty(profile.companyLocation)}</span>
                 </span>
                 {(isEditing ? editFormData.avatarUrl : profile.avatarUrl) && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handleRemovePhoto}
-                      className="text-rose-600 hover:text-rose-700 font-semibold cursor-pointer inline-flex items-center gap-1"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Remove Photo</span>
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={handleRemovePhoto}
+                    className="text-rose-600 hover:text-rose-700 font-semibold cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Remove Photo</span>
+                  </button>
                 )}
               </div>
             </div>
@@ -713,15 +682,7 @@ export default function ProfilePage() {
                           gender: val,
                         })
                       }
-                      options={[
-                        { value: "Female", label: "Female" },
-                        { value: "Male", label: "Male" },
-                        { value: "Non-Binary", label: "Non-Binary" },
-                        {
-                          value: "Prefer not to say",
-                          label: "Prefer not to say",
-                        },
-                      ]}
+                      options={GENDER_OPTIONS}
                       buttonClassName="mt-1 h-9 w-full justify-between text-xs sm:text-sm"
                     />
                     {errors.gender && (
@@ -840,8 +801,7 @@ export default function ProfilePage() {
                   Contact Information
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Official email, phone channels, residential address, and
-                  postal details.
+                  Official email, phone channels, residential address, and postal details.
                 </p>
               </div>
             </div>
@@ -907,7 +867,7 @@ export default function ProfilePage() {
                         onChange={(e) =>
                           setEditFormData({
                             ...editFormData,
-                            phone: e.target.value,
+                            phone,
                           })
                         }
                         className={`w-full min-w-0 flex-1 px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
@@ -947,22 +907,12 @@ export default function ProfilePage() {
                         address: e.target.value,
                       })
                     }
-                    className={`mt-1 w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
-                      errors.address
-                        ? "border-rose-300 focus:ring-rose-500/20"
-                        : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
-                    }`}
+                    className="mt-1 w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   />
-                  {errors.address && (
-                    <p className="text-[11px] text-rose-500 font-medium mt-1">
-                      {errors.address}
-                    </p>
-                  )}
                 </div>
               ) : (
-                <p className="font-semibold text-slate-900 mt-1 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>{renderValueOrEmpty(profile.address)}</span>
+                <p className="font-semibold text-slate-900 mt-1">
+                  {renderValueOrEmpty(profile.address)}
                 </p>
               )}
             </div>
@@ -983,17 +933,8 @@ export default function ProfilePage() {
                           city: e.target.value,
                         })
                       }
-                      className={`mt-1 w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
-                        errors.city
-                          ? "border-rose-300 focus:ring-rose-500/20"
-                          : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
-                      }`}
+                      className="mt-1 w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     />
-                    {errors.city && (
-                      <p className="text-[11px] text-rose-500 font-medium mt-1">
-                        {errors.city}
-                      </p>
-                    )}
                   </div>
                 ) : (
                   <p className="font-semibold text-slate-900 mt-1">
@@ -1017,17 +958,8 @@ export default function ProfilePage() {
                           state: e.target.value,
                         })
                       }
-                      className={`mt-1 w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
-                        errors.state
-                          ? "border-rose-300 focus:ring-rose-500/20"
-                          : "border-slate-300 focus:ring-blue-500/20 focus:border-blue-500"
-                      }`}
+                      className="mt-1 w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     />
-                    {errors.state && (
-                      <p className="text-[11px] text-rose-500 font-medium mt-1">
-                        {errors.state}
-                      </p>
-                    )}
                   </div>
                 ) : (
                   <p className="font-semibold text-slate-900 mt-1">
@@ -1084,8 +1016,7 @@ export default function ProfilePage() {
                   Professional & Employment Information
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Official employee record, managerial hierarchy, and employment
-                  credentials.
+                  Official employee record, managerial hierarchy, and employment credentials.
                 </p>
               </div>
             </div>
@@ -1219,8 +1150,7 @@ export default function ProfilePage() {
         {isEditing && (
           <div className="p-4 sm:p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
-              Review your modified contact and personal details above. Click
-              Save Changes to apply updates.
+              Review your modified contact and personal details above. Click Save Changes to apply updates.
             </p>
             <div className="flex items-center gap-2.5 self-end sm:self-auto shrink-0">
               <button

@@ -6,24 +6,73 @@ import {
   Clock,
   CheckCircle2,
   Activity,
-  Search,
   ChevronLeft,
   ChevronRight,
   MapPin,
   Video,
   X,
-  RotateCcw,
-  ChevronDown,
   ExternalLink,
   XCircle,
   RefreshCw,
   User,
   Check,
-  Info,
   Eye,
   Copy,
-  AlertTriangle,
 } from 'lucide-react'
+import PageHeader from '../components/PageHeader.jsx'
+import StatCard from '../components/StatCard.jsx'
+import AlertBanner from '../components/AlertBanner.jsx'
+import Modal from '../components/Modal.jsx'
+import Pagination from '../components/Pagination.jsx'
+import StatusBadge from '../components/StatusBadge.jsx'
+import EmptyState from '../components/EmptyState.jsx'
+import LoadingState from '../components/LoadingState.jsx'
+
+const DATE_FILTER_OPTIONS = [
+  { value: 'All Dates', label: 'All Dates' },
+  { value: 'Today', label: 'Today' },
+  { value: 'Tomorrow', label: 'Tomorrow' },
+  { value: 'This Week', label: 'This Week' },
+]
+
+const STATUS_FILTER_OPTIONS = [
+  { value: 'All Statuses', label: 'All Statuses' },
+  { value: 'In Progress', label: 'In Progress' },
+  { value: 'Confirmed', label: 'Confirmed' },
+  { value: 'Completed', label: 'Completed' },
+  { value: 'Rescheduled', label: 'Rescheduled' },
+  { value: 'Cancelled', label: 'Cancelled' },
+  { value: 'Pending', label: 'Pending' },
+]
+
+const MODE_FILTER_OPTIONS = [
+  { value: 'All Modes', label: 'All Modes' },
+  { value: 'In-Person', label: 'In-Person (Clinic)' },
+  { value: 'Video Call', label: 'Video Call' },
+]
+
+const RESCHEDULE_TIME_OPTIONS = [
+  { value: '09:00 AM - 09:30 AM', label: '09:00 AM - 09:30 AM' },
+  { value: '10:00 AM - 10:30 AM', label: '10:00 AM - 10:30 AM' },
+  { value: '11:30 AM - 12:00 PM', label: '11:30 AM - 12:00 PM' },
+  { value: '02:00 PM - 02:30 PM', label: '02:00 PM - 02:30 PM' },
+  { value: '03:30 PM - 04:00 PM', label: '03:30 PM - 04:00 PM' },
+]
+
+const CANCEL_REASON_OPTIONS = [
+  { value: 'Customer schedule conflict', label: 'Customer schedule conflict' },
+  { value: 'Staff emergency / illness', label: 'Staff emergency / illness' },
+  { value: 'Clinic maintenance / station reallocation', label: 'Clinic maintenance / station reallocation' },
+  { value: 'Duplicate booking entry', label: 'Duplicate booking entry' },
+]
+
+const DEFAULT_SERVICES = [
+  'Clinical Consultation',
+  'Periodic Health Screening',
+  'Wellness Consultation',
+  'Diagnostic Ultrasound',
+  'Physical Therapy',
+]
 
 export default function AppointmentsPage() {
   const [appointments, setAppointments] = useState([])
@@ -167,11 +216,11 @@ export default function AppointmentsPage() {
     }
   }, [fetchAppointments])
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     fetchAppointments(true)
-  }
+  }, [fetchAppointments])
 
-  const handleViewAppointmentDetails = async (app) => {
+  const handleViewAppointmentDetails = useCallback(async (app) => {
     setActiveMenuId(null)
     try {
       const res = await appointmentService.getStaffAppointmentById(app.id)
@@ -180,9 +229,9 @@ export default function AppointmentsPage() {
     } catch {
       setSelectedAppointment(app)
     }
-  }
+  }, [])
 
-  const handleCompleteAppointment = async (id) => {
+  const handleCompleteAppointment = useCallback(async (id) => {
     const target = appointments.find((a) => a.id === id)
     setActionLoadingId(id)
 
@@ -212,9 +261,9 @@ export default function AppointmentsPage() {
     } finally {
       setActionLoadingId(null)
     }
-  }
+  }, [appointments, selectedAppointment, fetchAppointments])
 
-  const handleMarkInProgress = async (id) => {
+  const handleMarkInProgress = useCallback(async (id) => {
     const target = appointments.find((a) => a.id === id)
     setActionLoadingId(id)
 
@@ -244,9 +293,9 @@ export default function AppointmentsPage() {
     } finally {
       setActionLoadingId(null)
     }
-  }
+  }, [appointments, selectedAppointment, fetchAppointments])
 
-  const handleConfirmAppointment = async (id) => {
+  const handleConfirmAppointment = useCallback(async (id) => {
     const target = appointments.find((a) => a.id === id)
     setActionLoadingId(id)
 
@@ -276,9 +325,9 @@ export default function AppointmentsPage() {
     } finally {
       setActionLoadingId(null)
     }
-  }
+  }, [appointments, selectedAppointment, fetchAppointments])
 
-  const handleConfirmCancel = async () => {
+  const handleConfirmCancel = useCallback(async () => {
     if (!cancelModalApp) return
     const id = cancelModalApp.id
     setActionLoadingId(id)
@@ -318,9 +367,9 @@ export default function AppointmentsPage() {
     } finally {
       setActionLoadingId(null)
     }
-  }
+  }, [cancelModalApp, cancelReason, selectedAppointment, fetchAppointments])
 
-  const handleConfirmReschedule = async () => {
+  const handleConfirmReschedule = useCallback(async () => {
     if (!rescheduleModalApp) return
     const id = rescheduleModalApp.id
     setActionLoadingId(id)
@@ -373,30 +422,30 @@ export default function AppointmentsPage() {
     } finally {
       setActionLoadingId(null)
     }
-  }
+  }, [rescheduleModalApp, rescheduleDate, rescheduleTime, selectedAppointment, fetchAppointments])
 
-  const handleCopyMeetingLink = (link) => {
+  const handleCopyMeetingLink = useCallback((link) => {
     if (link) {
       navigator.clipboard.writeText(link)
       setActiveMenuId(null)
       setFeedback({ type: 'info', message: 'Meeting URL copied to clipboard.' })
     }
-  }
+  }, [])
 
-  const handleJoinMeeting = (link) => {
+  const handleJoinMeeting = useCallback((link) => {
     if (link) {
       window.open(link, '_blank', 'noopener,noreferrer')
     }
-  }
+  }, [])
 
-  const handleResetFilters = () => {
+  const handleResetFilters = useCallback(() => {
     setSearchQuery('')
     setDateFilter('All Dates')
     setStatusFilter('All Statuses')
     setServiceFilter('All Services')
     setModeFilter('All Modes')
     setCurrentPage(1)
-  }
+  }, [])
 
   const isFiltered =
     searchQuery.trim() !== '' ||
@@ -418,58 +467,46 @@ export default function AppointmentsPage() {
   const completedCount =
     summary?.completedCount ?? appointments.filter((a) => a.status === 'Completed').length
 
-  const summaryCards = [
-    {
-      title: 'Total Appointments',
-      value: String(totalCount),
-      caption: 'Assigned customer bookings',
-      badge: `${totalCount} records`,
-      icon: Calendar,
-      iconBg: 'bg-blue-50',
-      iconColor: 'text-blue-600',
-      statusClass: 'bg-blue-50 text-blue-700 border-blue-200'
-    },
-    {
-      title: 'Upcoming',
-      value: String(upcomingCount),
-      caption: 'Next scheduled sessions',
-      badge: `${upcomingCount} queued`,
-      icon: Clock,
-      iconBg: 'bg-indigo-50',
-      iconColor: 'text-indigo-600',
-      statusClass: 'bg-indigo-50 text-indigo-700 border-indigo-200'
-    },
-    {
-      title: 'In Progress',
-      value: String(inProgressCount),
-      caption: 'Active consultations',
-      badge: 'Live Session',
-      pulse: inProgressCount > 0,
-      icon: Activity,
-      iconBg: 'bg-amber-50',
-      iconColor: 'text-amber-600',
-      statusClass: 'bg-amber-50 text-amber-700 border-amber-200'
-    },
-    {
-      title: 'Completed',
-      value: String(completedCount),
-      caption: 'Successfully finalized visits',
-      badge: 'Finished',
-      icon: CheckCircle2,
-      iconBg: 'bg-emerald-50',
-      iconColor: 'text-emerald-600',
-      statusClass: 'bg-emerald-50 text-emerald-700 border-emerald-200'
-    }
-  ]
+  const summaryCards = useMemo(
+    () => [
+      {
+        title: 'Total Appointments',
+        value: String(totalCount),
+        caption: 'Assigned customer bookings',
+        icon: Calendar,
+        iconBg: 'bg-blue-50',
+        iconColor: 'text-blue-600',
+      },
+      {
+        title: 'Upcoming',
+        value: String(upcomingCount),
+        caption: 'Next scheduled sessions',
+        icon: Clock,
+        iconBg: 'bg-indigo-50',
+        iconColor: 'text-indigo-600',
+      },
+      {
+        title: 'In Progress',
+        value: String(inProgressCount),
+        caption: 'Active consultations',
+        icon: Activity,
+        iconBg: 'bg-amber-50',
+        iconColor: 'text-amber-600',
+      },
+      {
+        title: 'Completed',
+        value: String(completedCount),
+        caption: 'Successfully finalized visits',
+        icon: CheckCircle2,
+        iconBg: 'bg-emerald-50',
+        iconColor: 'text-emerald-600',
+      },
+    ],
+    [totalCount, upcomingCount, inProgressCount, completedCount]
+  )
 
   const serviceOptions = useMemo(() => {
-    const serviceSet = new Set([
-      'Clinical Consultation',
-      'Periodic Health Screening',
-      'Wellness Consultation',
-      'Diagnostic Ultrasound',
-      'Physical Therapy',
-    ])
+    const serviceSet = new Set(DEFAULT_SERVICES)
     appointments.forEach((a) => {
       if (a.service) serviceSet.add(a.service)
     })
@@ -480,25 +517,6 @@ export default function AppointmentsPage() {
   }, [appointments])
 
   const totalPages = pagination?.totalPages || Math.max(1, Math.ceil(appointments.length / pageSize))
-
-  const getStatusBadgeClass = (status) => {
-    switch (status) {
-      case 'Completed':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200'
-      case 'In Progress':
-        return 'bg-amber-50 text-amber-700 border-amber-200'
-      case 'Confirmed':
-        return 'bg-blue-50 text-blue-700 border-blue-200'
-      case 'Cancelled':
-        return 'bg-rose-50 text-rose-700 border-rose-200'
-      case 'Rescheduled':
-        return 'bg-accent-500/10 text-accent-600 border-accent-500/30'
-      case 'Pending':
-        return 'bg-yellow-50 text-yellow-700 border-yellow-200'
-      default:
-        return 'bg-slate-100 text-slate-700 border-slate-200'
-    }
-  }
 
   const calendarDays = useMemo(() => {
     const now = new Date()
@@ -548,116 +566,54 @@ export default function AppointmentsPage() {
   return (
     <div className="staff-appointments space-y-6 sm:space-y-7">
       {feedback && (
-        <div
-          className={`p-4 rounded-xl border text-xs sm:text-sm flex items-center justify-between shadow-2xs transition-all ${
-            feedback.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : feedback.type === 'info'
-              ? 'bg-blue-50 border-blue-200 text-blue-800'
-              : feedback.type === 'warning'
-              ? 'bg-amber-50 border-amber-200 text-amber-800'
-              : 'bg-rose-50 border-rose-200 text-rose-800'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            {feedback.type === 'success' && <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />}
-            {feedback.type === 'info' && <Info className="w-4 h-4 shrink-0 text-blue-600" />}
-            {feedback.type === 'warning' && <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />}
-            {feedback.type === 'error' && <XCircle className="w-4 h-4 shrink-0 text-rose-600" />}
-            <span className="font-semibold">{feedback.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="p-1 rounded hover:bg-black/5 cursor-pointer"
-            aria-label="Dismiss feedback"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <AlertBanner
+          type={feedback.type}
+          message={feedback.message}
+          onDismiss={() => setFeedback(null)}
+        />
       )}
 
       {error && (
-        <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-xs sm:text-sm text-rose-800 flex items-center justify-between shadow-2xs">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
-            <span className="font-semibold">{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => fetchAppointments(false)}
-            className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition-colors cursor-pointer"
-          >
-            Retry
-          </button>
-        </div>
+        <AlertBanner
+          type="error"
+          message={error}
+          onDismiss={() => setError(null)}
+        />
       )}
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            My Appointments
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Manage assigned customer appointments, review booking details, and update session statuses.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 shrink-0 self-start md:self-auto">
+      <PageHeader
+        title="My Appointments"
+        subtitle="Manage assigned customer appointments, review booking details, and update session statuses."
+        actions={
           <button
             type="button"
             onClick={handleRefresh}
             disabled={isRefreshing || isLoading}
             className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-blue-600' : 'text-slate-500'}`} />
-            <span>Refresh</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-blue-600' : 'text-slate-400'}`} />
+            <span className="hidden sm:inline">Refresh Data</span>
           </button>
+        }
+      />
 
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {summaryCards.map((card, idx) => {
-          const Icon = card.icon
-          return (
-            <div
-              key={idx}
-              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between space-y-3"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    {card.title}
-                  </p>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1">
-                    {card.value}
-                  </h3>
-                </div>
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg} ${card.iconColor}`}
-                >
-                  <Icon className="w-5 h-5" />
-                </div>
-              </div>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-slate-500 font-medium truncate">{card.caption}</span>
-                <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 border ${card.statusClass}`}
-                >
-                  {card.pulse && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />}
-                  {card.badge}
-                </span>
-              </div>
-            </div>
-          )
-        })}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {summaryCards.map((card, idx) => (
+          <StatCard
+            key={idx}
+            title={card.title}
+            value={card.value}
+            caption={card.caption}
+            icon={card.icon}
+            iconBg={card.iconBg}
+            iconColor={card.iconColor}
+          />
+        ))}
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div className="p-4 sm:p-5 bg-slate-50/50 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="relative lg:col-span-1">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
@@ -666,7 +622,7 @@ export default function AppointmentsPage() {
                 setCurrentPage(1)
               }}
               placeholder="Search customer, ID, service..."
-              className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-900 placeholder:text-slate-400"
+              className="w-full px-3.5 py-2 text-xs sm:text-sm bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-900 placeholder:text-slate-400"
             />
             {searchQuery && (
               <button
@@ -688,12 +644,7 @@ export default function AppointmentsPage() {
               setDateFilter(val)
               setCurrentPage(1)
             }}
-            options={[
-              { value: 'All Dates', label: 'All Dates' },
-              { value: 'Today', label: 'Today' },
-              { value: 'Tomorrow', label: 'Tomorrow' },
-              { value: 'This Week', label: 'This Week' },
-            ]}
+            options={DATE_FILTER_OPTIONS}
             buttonClassName="h-8 w-full justify-between text-xs sm:text-sm"
           />
 
@@ -703,15 +654,7 @@ export default function AppointmentsPage() {
               setStatusFilter(val)
               setCurrentPage(1)
             }}
-            options={[
-              { value: 'All Statuses', label: 'All Statuses' },
-              { value: 'In Progress', label: 'In Progress' },
-              { value: 'Confirmed', label: 'Confirmed' },
-              { value: 'Completed', label: 'Completed' },
-              { value: 'Rescheduled', label: 'Rescheduled' },
-              { value: 'Cancelled', label: 'Cancelled' },
-              { value: 'Pending', label: 'Pending' },
-            ]}
+            options={STATUS_FILTER_OPTIONS}
             buttonClassName="h-8 w-full justify-between text-xs sm:text-sm"
           />
 
@@ -725,43 +668,19 @@ export default function AppointmentsPage() {
             buttonClassName="h-8 w-full justify-between text-xs sm:text-sm"
           />
 
-          <div className="relative flex items-center gap-2">
-            <div className="relative flex-1">
-              <ThemedSelect
-                value={modeFilter}
-                onChange={(val) => {
-                  setModeFilter(val)
-                  setCurrentPage(1)
-                }}
-                options={[
-                  { value: 'All Modes', label: 'All Modes' },
-                  { value: 'In-Person', label: 'In-Person (Clinic)' },
-                  { value: 'Video Call', label: 'Video Call' },
-                ]}
-                buttonClassName="h-8 w-full justify-between text-xs sm:text-sm"
-              />
-            </div>
-
-            {isFiltered && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                title="Reset all filters"
-                className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors shrink-0 cursor-pointer"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+          <ThemedSelect
+            value={modeFilter}
+            onChange={(val) => {
+              setModeFilter(val)
+              setCurrentPage(1)
+            }}
+            options={MODE_FILTER_OPTIONS}
+            buttonClassName="h-8 w-full justify-between text-xs sm:text-sm"
+          />
         </div>
 
         {isLoading ? (
-          <div className="p-8 space-y-4 animate-pulse">
-            <div className="h-10 bg-slate-100 rounded-xl w-full" />
-            <div className="h-14 bg-slate-50 rounded-xl w-full" />
-            <div className="h-14 bg-slate-50 rounded-xl w-full" />
-            <div className="h-14 bg-slate-50 rounded-xl w-full" />
-          </div>
+          <LoadingState label="Loading appointments..." />
         ) : viewMode === 'list' ? (
           <div>
             <div className="overflow-x-visible min-h-95">
@@ -779,26 +698,14 @@ export default function AppointmentsPage() {
                 <tbody className="divide-y divide-slate-100">
                   {appointments.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-12 px-6 text-center">
-                        <div className="max-w-sm mx-auto flex flex-col items-center justify-center space-y-3">
-                          <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
-                            <Calendar className="w-6 h-6" />
-                          </div>
-                          <h3 className="font-bold text-slate-900 text-sm">No appointments found</h3>
-                          <p className="text-xs text-slate-500 text-center">
-                            No appointment records match your current filter settings or search query.
-                          </p>
-                          {isFiltered && (
-                            <button
-                              type="button"
-                              onClick={handleResetFilters}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors cursor-pointer mt-1"
-                            >
-                              <RotateCcw className="w-3.5 h-3.5" />
-                              <span>Reset Filters</span>
-                            </button>
-                          )}
-                        </div>
+                      <td colSpan={6}>
+                        <EmptyState
+                          icon={Calendar}
+                          title="No appointments found"
+                          description="No appointment records match your current filter settings or search query."
+                          onReset={isFiltered ? handleResetFilters : null}
+                          resetLabel="Reset Filters"
+                        />
                       </td>
                     </tr>
                   ) : (
@@ -831,122 +738,106 @@ export default function AppointmentsPage() {
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td className="py-3.5 px-4">
                           <div>
-                            <p className="font-semibold text-slate-900 text-xs sm:text-sm">{app.timeRange || app.time}</p>
-                            <p className="text-[11px] text-slate-500">{app.dateFormatted || app.date}</p>
+                            <p className="font-medium text-slate-800 text-xs sm:text-sm">{app.dateFormatted}</p>
+                            <p className="text-[11px] text-slate-500 font-mono mt-0.5">{app.timeRange}</p>
                           </div>
                         </td>
 
                         <td className="py-3.5 px-4">
-                          <div>
-                            <div className="flex items-center gap-1.5">
+                          <div className="space-y-1">
+                            <span className="text-xs font-semibold text-slate-700 flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5 text-slate-400" />
+                              {app.duration}
+                            </span>
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
                               {app.mode === 'Video Call' ? (
                                 <Video className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                               ) : (
-                                <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                                <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                               )}
-                              <span className="text-xs font-semibold text-slate-800">{app.duration}</span>
-                              <span className="text-slate-300">&bull;</span>
-                              <span className="text-xs text-slate-600 truncate max-w-42.5">{app.mode}</span>
+                              <span className="truncate max-w-44">{app.location}</span>
                             </div>
-                            <p className="text-[11px] text-slate-400 truncate max-w-55 mt-0.5">
-                              {app.location}
-                            </p>
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadgeClass(
-                              app.status
-                            )}`}
-                          >
-                            {app.status === 'Completed' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
-                            {app.status === 'In Progress' && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />}
-                            {app.status === 'Confirmed' && <Clock className="w-3 h-3 text-blue-600" />}
-                            {app.status === 'Cancelled' && <XCircle className="w-3 h-3 text-rose-600" />}
-                            {app.status === 'Rescheduled' && <Clock className="w-3 h-3 text-accent-600" />}
-                            {app.status === 'Pending' && <Clock className="w-3 h-3 text-yellow-600" />}
-                            <span>{app.status}</span>
-                          </span>
+                        <td className="py-3.5 px-4">
+                          <StatusBadge status={app.status} />
                         </td>
 
-                        <td className="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">
-                          <div className="relative inline-block text-left overflow-action-container">
+                        <td className="py-3.5 px-4 sm:px-6 text-right">
+                          <div className="flex items-center justify-end gap-1.5 relative overflow-action-container">
+                            {app.status === 'In Progress' && (
+                              <button
+                                type="button"
+                                onClick={() => handleCompleteAppointment(app.id)}
+                                disabled={actionLoadingId === app.id}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span className="hidden sm:inline">Complete</span>
+                              </button>
+                            )}
+
+                            {app.status === 'Confirmed' && (
+                              <button
+                                type="button"
+                                onClick={() => handleMarkInProgress(app.id)}
+                                disabled={actionLoadingId === app.id}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                              >
+                                <Activity className="w-3.5 h-3.5" />
+                                <span className="hidden sm:inline">Start</span>
+                              </button>
+                            )}
+
+                            {app.status === 'Pending' && (
+                              <button
+                                type="button"
+                                onClick={() => handleConfirmAppointment(app.id)}
+                                disabled={actionLoadingId === app.id}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span className="hidden sm:inline">Confirm</span>
+                              </button>
+                            )}
+
                             <button
                               type="button"
-                              onClick={() => setActiveMenuId(activeMenuId === app.id ? null : app.id)}
-                              disabled={actionLoadingId === app.id}
-                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
-                                activeMenuId === app.id
-                                  ? 'border-blue-600 bg-blue-50 text-blue-700 ring-2 ring-blue-600/20'
-                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs'
-                              }`}
-                              aria-label={`Actions for ${app.customer?.name || app.id}`}
+                              onClick={() => handleViewAppointmentDetails(app)}
+                              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                              title="View Full Details"
                             >
-                              <span>{actionLoadingId === app.id ? 'Updating...' : 'Actions'}</span>
-                              <ChevronDown
-                                className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                                  activeMenuId === app.id ? 'rotate-180 text-blue-600' : ''
-                                }`}
-                              />
+                              <Eye className="w-4 h-4" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setActiveMenuId(activeMenuId === app.id ? null : app.id)
+                              }}
+                              className={`p-1.5 rounded-lg border border-slate-200 transition-colors cursor-pointer ${
+                                activeMenuId === app.id
+                                  ? 'bg-blue-50 text-blue-600 border-blue-200'
+                                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                              }`}
+                            >
+                              <ChevronRight className="w-4 h-4" />
                             </button>
 
                             {activeMenuId === app.id && (
                               <div
-                                className="absolute right-0 top-full mt-1.5 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs text-left animate-in fade-in zoom-in-95"
+                                onClick={(e) => e.stopPropagation()}
+                                className="absolute right-0 top-full mt-1.5 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-40 text-xs animate-in fade-in zoom-in-95"
                               >
-                                <button
-                                  type="button"
-                                  onClick={() => handleViewAppointmentDetails(app)}
-                                  className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
-                                >
-                                  <Eye className="w-3.5 h-3.5 text-slate-400" />
-                                  <span>View Details</span>
-                                </button>
-
-                                {app.status === 'Pending' && (
+                                {app.mode === 'Video Call' && app.meetingLink && (
                                   <button
                                     type="button"
-                                    onClick={() => handleConfirmAppointment(app.id)}
-                                    className="w-full px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
-                                  >
-                                    <Check className="w-3.5 h-3.5 text-blue-600" />
-                                    <span>Confirm Booking</span>
-                                  </button>
-                                )}
-
-                                {app.status === 'In Progress' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCompleteAppointment(app.id)}
-                                    className="w-full px-3.5 py-2 text-left text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
-                                  >
-                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                    <span>Mark as Completed</span>
-                                  </button>
-                                )}
-
-                                {app.status === 'Confirmed' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleMarkInProgress(app.id)}
-                                    className="w-full px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
-                                  >
-                                    <Activity className="w-3.5 h-3.5 text-blue-600" />
-                                    <span>Start Consultation</span>
-                                  </button>
-                                )}
-
-                                {app.mode === 'Video Call' && (app.status === 'In Progress' || app.status === 'Confirmed' || app.status === 'Rescheduled') && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      handleJoinMeeting(app.meetingLink)
-                                      setActiveMenuId(null)
-                                    }}
-                                    className="w-full px-3.5 py-2 text-left text-blue-700 hover:bg-blue-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
+                                    onClick={() => handleJoinMeeting(app.meetingLink)}
+                                    className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
                                   >
                                     <ExternalLink className="w-3.5 h-3.5 text-blue-600" />
                                     <span>Join Video Room</span>
@@ -985,9 +876,9 @@ export default function AppointmentsPage() {
                                         setRescheduleModalApp(app)
                                         setActiveMenuId(null)
                                       }}
-                                      className="w-full px-3.5 py-2 text-left text-accent-600 hover:bg-accent-500/10 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
+                                      className="w-full px-3.5 py-2 text-left text-blue-600 hover:bg-blue-50 flex items-center gap-2.5 font-medium transition-colors cursor-pointer"
                                     >
-                                      <Calendar className="w-3.5 h-3.5 text-accent-600" />
+                                      <Calendar className="w-3.5 h-3.5 text-blue-600" />
                                       <span>Reschedule Booking</span>
                                     </button>
                                     <button
@@ -1014,64 +905,20 @@ export default function AppointmentsPage() {
               </table>
             </div>
 
-            <div className="p-4 sm:px-6 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
-              <div>
-                {pagination?.totalCount > 0 ? (
-                  <span>
-                    Showing{' '}
-                    <strong className="text-slate-900 font-semibold">
-                      {(currentPage - 1) * pageSize + 1}
-                    </strong>{' '}
-                    to{' '}
-                    <strong className="text-slate-900 font-semibold">
-                      {Math.min(currentPage * pageSize, pagination.totalCount)}
-                    </strong>{' '}
-                    of{' '}
-                    <strong className="text-slate-900 font-semibold">
-                      {pagination.totalCount}
-                    </strong>{' '}
-                    appointments
-                  </span>
-                ) : (
-                  <span>No records to show</span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 self-end sm:self-auto">
-                <button
-                  type="button"
-                  disabled={currentPage <= 1 || isLoading}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>Previous</span>
-                </button>
-
-                <span className="px-2 font-semibold text-slate-700">
-                  {currentPage} / {totalPages}
-                </span>
-
-                <button
-                  type="button"
-                  disabled={currentPage >= totalPages || isLoading}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+              totalItems={pagination?.totalCount}
+              pageSize={pageSize}
+              itemLabel="appointments"
+            />
           </div>
         ) : (
-          <div className="p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-900">Weekly Schedule</h3>
-                <span className="text-xs text-slate-500">{weekLabel}</span>
-              </div>
-              <div className="flex items-center gap-2">
+          <div className="p-4 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <span className="text-xs sm:text-sm font-bold text-slate-900">{weekLabel}</span>
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setWeekOffset((w) => w - 1)}
@@ -1148,362 +995,298 @@ export default function AppointmentsPage() {
         )}
       </div>
 
-      {selectedAppointment && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-xl w-full overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="font-mono text-xs font-semibold text-slate-800 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-200">
-                  {selectedAppointment.id}
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadgeClass(
-                    selectedAppointment.status
-                  )}`}
-                >
-                  {selectedAppointment.status}
-                </span>
+      <Modal
+        isOpen={Boolean(selectedAppointment)}
+        onClose={() => setSelectedAppointment(null)}
+        title={selectedAppointment?.service || 'Appointment Details'}
+        subtitle={selectedAppointment?.id}
+        badge={
+          selectedAppointment ? (
+            <StatusBadge status={selectedAppointment.status} />
+          ) : null
+        }
+        footer={
+          selectedAppointment ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+              <div className="flex items-center gap-2">
+                {selectedAppointment.status === 'In Progress' && (
+                  <button
+                    type="button"
+                    onClick={() => handleCompleteAppointment(selectedAppointment.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-sm cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Complete</span>
+                  </button>
+                )}
+
+                {selectedAppointment.status === 'Confirmed' && (
+                  <button
+                    type="button"
+                    onClick={() => handleMarkInProgress(selectedAppointment.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm cursor-pointer"
+                  >
+                    <Activity className="w-3.5 h-3.5" />
+                    <span>Start Consultation</span>
+                  </button>
+                )}
+
+                {selectedAppointment.meetingLink && (
+                  <button
+                    type="button"
+                    onClick={() => handleJoinMeeting(selectedAppointment.meetingLink)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-colors cursor-pointer"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Join Room</span>
+                  </button>
+                )}
+
+                {selectedAppointment.status !== 'Completed' && selectedAppointment.status !== 'Cancelled' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRescheduleModalApp(selectedAppointment)
+                      setSelectedAppointment(null)
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
+                  >
+                    <Calendar className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Reschedule</span>
+                  </button>
+                )}
               </div>
+
               <button
                 type="button"
                 onClick={() => setSelectedAppointment(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-slate-900 text-white font-medium text-xs sm:text-sm hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                Close
               </button>
             </div>
-
-            <div className="p-6 space-y-4 text-xs sm:text-sm">
-              <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${selectedAppointment.customer?.color || 'bg-blue-100 text-blue-700'}`}
-                  >
-                    {selectedAppointment.customer?.initials || 'CU'}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-                      {selectedAppointment.customer?.name || 'Customer'}
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      {selectedAppointment.customer?.email} &bull; {selectedAppointment.customer?.phone}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedCustomer(selectedAppointment.customer)
-                    setSelectedAppointment(null)
-                  }}
-                  className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
-                >
-                  Full Profile
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 p-3.5 bg-slate-50/80 rounded-xl border border-slate-100">
-                <div>
-                  <span className="text-[11px] font-semibold text-slate-400 uppercase">Service Offered</span>
-                  <p className="font-bold text-slate-900 mt-0.5">{selectedAppointment.service}</p>
-                  <p className="text-[11px] text-slate-500">{selectedAppointment.category}</p>
-                </div>
-                <div>
-                  <span className="text-[11px] font-semibold text-slate-400 uppercase">Appointment Mode</span>
-                  <p className="font-semibold text-slate-900 mt-0.5">{selectedAppointment.mode}</p>
-                  <p className="text-[11px] text-slate-500">{selectedAppointment.duration}</p>
-                </div>
-                <div>
-                  <span className="text-[11px] font-semibold text-slate-400 uppercase">Assigned Schedule</span>
-                  <p className="font-semibold text-slate-900 mt-0.5">{selectedAppointment.timeRange}</p>
-                  <p className="text-[11px] text-slate-500">{selectedAppointment.dateFormatted}</p>
-                </div>
-                <div>
-                  <span className="text-[11px] font-semibold text-slate-400 uppercase">Location / Channel</span>
-                  <p className="font-medium text-slate-900 mt-0.5 truncate">{selectedAppointment.location}</p>
-                  {selectedAppointment.meetingLink && (
-                    <button
-                      type="button"
-                      onClick={() => handleCopyMeetingLink(selectedAppointment.meetingLink)}
-                      className="text-[11px] text-blue-600 hover:underline inline-flex items-center gap-1 mt-0.5"
-                    >
-                      <Copy className="w-3 h-3" />
-                      <span>Copy link</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                  Clinical Session Notes
-                </span>
-                <p className="p-3 bg-slate-50/70 rounded-xl text-slate-700 leading-relaxed border border-slate-100">
-                  {selectedAppointment.notes || 'No specific clinical notes for this session.'}
-                </p>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  {selectedAppointment.status === 'In Progress' && (
-                    <button
-                      type="button"
-                      onClick={() => handleCompleteAppointment(selectedAppointment.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-sm cursor-pointer"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Complete Appointment</span>
-                    </button>
-                  )}
-
-                  {selectedAppointment.status === 'Confirmed' && (
-                    <button
-                      type="button"
-                      onClick={() => handleMarkInProgress(selectedAppointment.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm cursor-pointer"
-                    >
-                      <Activity className="w-3.5 h-3.5" />
-                      <span>Start Consultation</span>
-                    </button>
-                  )}
-
-                  {selectedAppointment.meetingLink && (
-                    <button
-                      type="button"
-                      onClick={() => handleJoinMeeting(selectedAppointment.meetingLink)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-colors cursor-pointer"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Join Online Meeting</span>
-                    </button>
-                  )}
-
-                  {selectedAppointment.status !== 'Completed' && selectedAppointment.status !== 'Cancelled' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRescheduleModalApp(selectedAppointment)
-                        setSelectedAppointment(null)
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
-                    >
-                      <Calendar className="w-3.5 h-3.5 text-accent-600" />
-                      <span>Reschedule</span>
-                    </button>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedAppointment(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-900 text-white font-medium text-xs sm:text-sm hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {selectedCustomer && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-slate-900 text-base">Customer Details</h3>
-                <p className="text-xs text-slate-500 mt-0.5">{selectedCustomer.id}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedCustomer(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4 text-xs sm:text-sm">
-              <div className="flex items-center gap-3.5">
+          ) : null
+        }
+      >
+        {selectedAppointment && (
+          <>
+            <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-100">
+              <div className="flex items-center gap-3">
                 <div
-                  className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 ${selectedCustomer.color || 'bg-blue-100 text-blue-700'}`}
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${selectedAppointment.customer?.color || 'bg-blue-100 text-blue-700'}`}
                 >
-                  {selectedCustomer.initials || 'CU'}
+                  {selectedAppointment.customer?.initials || 'CU'}
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-900 text-base">{selectedCustomer.name}</h4>
-                  <p className="text-xs text-slate-500">{selectedCustomer.email}</p>
+                  <h4 className="font-bold text-slate-900 text-base">{selectedAppointment.customer?.name}</h4>
+                  <p className="text-xs text-slate-500">{selectedAppointment.customer?.phone || selectedAppointment.customer?.email}</p>
                 </div>
-              </div>
-
-              <div className="space-y-2.5 pt-2">
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-500 font-medium">Telephone</span>
-                  <span className="font-semibold text-slate-900">{selectedCustomer.phone}</span>
-                </div>
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-500 font-medium">Customer Since</span>
-                  <span className="font-semibold text-slate-900">{selectedCustomer.registeredSince}</span>
-                </div>
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-500 font-medium">Total Clinic Visits</span>
-                  <span className="font-semibold text-blue-600">{selectedCustomer.totalVisits || 1} appointments</span>
-                </div>
-                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-500 font-medium">Preferred Mode</span>
-                  <span className="font-semibold text-slate-900">{selectedCustomer.preferredMode}</span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-500 font-medium block text-[11px] uppercase">Emergency Contact</span>
-                  <span className="font-semibold text-slate-900 block mt-0.5">{selectedCustomer.emergencyContact}</span>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end">
-                <button
-                  type="button"
-                  onClick={() => setSelectedCustomer(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-900 text-white font-medium text-xs sm:text-sm hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  Done
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {rescheduleModalApp && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-slate-900 text-base">Reschedule Appointment</h3>
-                <p className="text-xs text-slate-500 mt-0.5">{rescheduleModalApp.id} &bull; {rescheduleModalApp.customer?.name}</p>
               </div>
               <button
                 type="button"
-                onClick={() => setRescheduleModalApp(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                onClick={() => {
+                  setSelectedCustomer(selectedAppointment.customer)
+                  setSelectedAppointment(null)
+                }}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-white transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                Full Profile
               </button>
             </div>
 
-            <div className="p-6 space-y-4 text-xs sm:text-sm">
+            <div className="grid grid-cols-2 gap-3 p-3.5 bg-slate-50/80 rounded-xl border border-slate-100">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
-                  New Appointment Date
-                </label>
-                <input
-                  type="date"
-                  value={rescheduleDate}
-                  onChange={(e) => setRescheduleDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                />
+                <span className="text-[11px] font-semibold text-slate-400 uppercase">Service Offered</span>
+                <p className="font-bold text-slate-900 mt-0.5">{selectedAppointment.service}</p>
+                <p className="text-[11px] text-slate-500">{selectedAppointment.category}</p>
               </div>
-
               <div>
-                <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
-                  Available Time Slot
-                </label>
-                <ThemedSelect
-                  value={rescheduleTime}
-                  onChange={(val) => setRescheduleTime(val)}
-                  options={[
-                    { value: '09:00 AM - 09:30 AM', label: '09:00 AM - 09:30 AM' },
-                    { value: '10:00 AM - 10:30 AM', label: '10:00 AM - 10:30 AM' },
-                    { value: '11:30 AM - 12:00 PM', label: '11:30 AM - 12:00 PM' },
-                    { value: '02:00 PM - 02:30 PM', label: '02:00 PM - 02:30 PM' },
-                    { value: '03:30 PM - 04:00 PM', label: '03:30 PM - 04:00 PM' },
-                  ]}
-                  buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
-                />
+                <span className="text-[11px] font-semibold text-slate-400 uppercase">Appointment Mode</span>
+                <p className="font-semibold text-slate-900 mt-0.5">{selectedAppointment.mode}</p>
+                <p className="text-[11px] text-slate-500">{selectedAppointment.duration}</p>
               </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setRescheduleModalApp(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmReschedule}
-                  disabled={actionLoadingId === rescheduleModalApp.id}
-                  className="px-4 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors shadow-sm cursor-pointer disabled:opacity-50"
-                >
-                  {actionLoadingId === rescheduleModalApp.id ? 'Rescheduling...' : 'Confirm Reschedule'}
-                </button>
+              <div>
+                <span className="text-[11px] font-semibold text-slate-400 uppercase">Assigned Schedule</span>
+                <p className="font-semibold text-slate-900 mt-0.5">{selectedAppointment.timeRange}</p>
+                <p className="text-[11px] text-slate-500">{selectedAppointment.dateFormatted}</p>
+              </div>
+              <div>
+                <span className="text-[11px] font-semibold text-slate-400 uppercase">Location / Channel</span>
+                <p className="font-medium text-slate-900 mt-0.5 truncate">{selectedAppointment.location}</p>
+                {selectedAppointment.meetingLink && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopyMeetingLink(selectedAppointment.meetingLink)}
+                    className="text-[11px] text-blue-600 hover:underline inline-flex items-center gap-1 mt-0.5"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>Copy link</span>
+                  </button>
+                )}
               </div>
             </div>
-          </div>
-        </div>
-      )}
 
-      {cancelModalApp && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-slate-900 text-base">Cancel Appointment</h3>
-                <p className="text-xs text-slate-500 mt-0.5">{cancelModalApp.id} &bull; {cancelModalApp.customer?.name}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCancelModalApp(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4 text-xs sm:text-sm">
-              <p className="text-slate-600 leading-relaxed">
-                Are you sure you want to cancel this booking? This will free the station time slot in the booking schedule.
+            <div>
+              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+                Clinical Session Notes
+              </span>
+              <p className="p-3 bg-slate-50/70 rounded-xl text-slate-700 leading-relaxed border border-slate-100">
+                {selectedAppointment.notes || 'No specific clinical notes for this session.'}
               </p>
+            </div>
+          </>
+        )}
+      </Modal>
 
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
-                  Reason for Cancellation
-                </label>
-                <ThemedSelect
-                  value={cancelReason}
-                  onChange={(val) => setCancelReason(val)}
-                  options={[
-                    { value: 'Customer schedule conflict', label: 'Customer schedule conflict' },
-                    { value: 'Staff emergency / illness', label: 'Staff emergency / illness' },
-                    { value: 'Clinic maintenance / station reallocation', label: 'Clinic maintenance / station reallocation' },
-                    { value: 'Duplicate booking entry', label: 'Duplicate booking entry' },
-                  ]}
-                  buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
-                />
+      <Modal
+        isOpen={Boolean(selectedCustomer)}
+        onClose={() => setSelectedCustomer(null)}
+        title="Customer Details"
+        subtitle={selectedCustomer?.id}
+        maxWidth="max-w-md"
+        footer={
+          <button
+            type="button"
+            onClick={() => setSelectedCustomer(null)}
+            className="px-4 py-2 rounded-xl bg-slate-900 text-white font-medium text-xs sm:text-sm hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            Done
+          </button>
+        }
+      >
+        {selectedCustomer && (
+          <>
+            <div className="flex items-center gap-3.5">
+              <div
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 ${selectedCustomer.color || 'bg-blue-100 text-blue-700'}`}
+              >
+                {selectedCustomer.initials || 'CU'}
               </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setCancelModalApp(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  Keep Appointment
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmCancel}
-                  disabled={actionLoadingId === cancelModalApp.id}
-                  className="px-4 py-2 rounded-xl bg-rose-600 text-white font-medium hover:bg-rose-700 transition-colors shadow-sm cursor-pointer disabled:opacity-50"
-                >
-                  {actionLoadingId === cancelModalApp.id ? 'Cancelling...' : 'Confirm Cancellation'}
-                </button>
+              <div>
+                <h4 className="font-bold text-slate-900 text-base">{selectedCustomer.name}</h4>
+                <p className="text-xs text-slate-500">{selectedCustomer.email}</p>
               </div>
             </div>
+
+            <div className="space-y-2.5 pt-2">
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-slate-500 font-medium">Telephone</span>
+                <span className="font-semibold text-slate-900">{selectedCustomer.phone}</span>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-slate-500 font-medium">Patient History</span>
+                <span className="font-semibold text-blue-600">{selectedCustomer.totalVisits || 1} appointments</span>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-slate-500 font-medium">Preferred Mode</span>
+                <span className="font-semibold text-slate-900">{selectedCustomer.preferredMode}</span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-slate-500 font-medium block text-[11px] uppercase">Emergency Contact</span>
+                <span className="font-semibold text-slate-900 block mt-0.5">{selectedCustomer.emergencyContact}</span>
+              </div>
+            </div>
+          </>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(rescheduleModalApp)}
+        onClose={() => setRescheduleModalApp(null)}
+        title="Reschedule Appointment"
+        subtitle={`${rescheduleModalApp?.id || ''} • ${rescheduleModalApp?.customer?.name || ''}`}
+        maxWidth="max-w-md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setRescheduleModalApp(null)}
+              className="px-4 py-2 rounded-xl border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-xs sm:text-sm"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmReschedule}
+              disabled={actionLoadingId === rescheduleModalApp?.id}
+              className="px-4 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors shadow-sm cursor-pointer disabled:opacity-50 text-xs sm:text-sm"
+            >
+              {actionLoadingId === rescheduleModalApp?.id ? 'Rescheduling...' : 'Confirm Reschedule'}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
+              New Appointment Date
+            </label>
+            <input
+              type="date"
+              value={rescheduleDate}
+              onChange={(e) => setRescheduleDate(e.target.value)}
+              className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
+              Available Time Slot
+            </label>
+            <ThemedSelect
+              value={rescheduleTime}
+              onChange={(val) => setRescheduleTime(val)}
+              options={RESCHEDULE_TIME_OPTIONS}
+              buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
+            />
           </div>
         </div>
-      )}
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(cancelModalApp)}
+        onClose={() => setCancelModalApp(null)}
+        title="Cancel Appointment"
+        subtitle={`${cancelModalApp?.id || ''} • ${cancelModalApp?.customer?.name || ''}`}
+        maxWidth="max-w-md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setCancelModalApp(null)}
+              className="px-4 py-2 rounded-xl border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-xs sm:text-sm"
+            >
+              Keep Appointment
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmCancel}
+              disabled={actionLoadingId === cancelModalApp?.id}
+              className="px-4 py-2 rounded-xl bg-rose-600 text-white font-medium hover:bg-rose-700 transition-colors shadow-sm cursor-pointer disabled:opacity-50 text-xs sm:text-sm"
+            >
+              {actionLoadingId === cancelModalApp?.id ? 'Cancelling...' : 'Confirm Cancellation'}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-slate-600 leading-relaxed text-xs sm:text-sm">
+            Are you sure you want to cancel this booking? This will free the station time slot in the booking schedule.
+          </p>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1.5 text-xs">
+              Reason for Cancellation
+            </label>
+            <ThemedSelect
+              value={cancelReason}
+              onChange={(val) => setCancelReason(val)}
+              options={CANCEL_REASON_OPTIONS}
+              buttonClassName="h-10 w-full justify-between text-xs sm:text-sm"
+            />
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

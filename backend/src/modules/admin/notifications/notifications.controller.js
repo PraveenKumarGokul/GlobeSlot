@@ -15,7 +15,7 @@ async function listNotifications(req, res, next) {
   }
 }
 
-async function createAdminActivityNotification(req, res, next) {
+async function createActivityNotification(req, res, next) {
   try {
     const role = String(req.user?.role || req.user?.user?.role || "").toUpperCase();
     if (role !== "ADMIN" && role !== "SUPER_ADMIN") {
@@ -28,14 +28,14 @@ async function createAdminActivityNotification(req, res, next) {
     }
 
     const { title, message, actionUrl, entityType, category, severity, metadata } = req.body || {};
-    const validAdminDestination = role === "ADMIN"
+    const validDestination = role === "ADMIN"
       ? actionUrl?.startsWith("/admin/")
       : actionUrl?.startsWith("/super-admin/") || actionUrl === "/admin/services";
     const isSafeActionUrl = typeof actionUrl === "string" &&
       actionUrl.startsWith("/") &&
       !actionUrl.startsWith("//") &&
       !actionUrl.includes("..") &&
-      validAdminDestination;
+      validDestination;
 
     if (!title || typeof title !== "string" || !message || typeof message !== "string" || !isSafeActionUrl) {
       return res.status(400).json({ message: "A title, message, and valid admin destination are required." });
@@ -120,7 +120,7 @@ function streamNotifications(req, res) {
 
 module.exports = {
   listNotifications,
-  createAdminActivityNotification,
+  createActivityNotification,
   markNotificationAsRead,
   markAllNotificationsAsRead,
   deleteNotification,

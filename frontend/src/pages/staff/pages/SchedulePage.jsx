@@ -1,5 +1,5 @@
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import staffService from '../../../services/staffService.js'
 import {
@@ -11,22 +11,43 @@ import {
   Unlock,
   ChevronLeft,
   ChevronRight,
-  Plus,
-  X,
-  Info,
   Sparkles,
-  RefreshCw,
-  Check,
-  AlertTriangle,
-  RotateCcw,
   CalendarPlus,
-  Trash2,
   ExternalLink,
   Mail,
   Phone,
   ArrowRight,
-  MapPin
+  MapPin,
+  AlertTriangle
 } from 'lucide-react'
+import PageHeader from '../components/PageHeader.jsx'
+import StatCard from '../components/StatCard.jsx'
+import AlertBanner from '../components/AlertBanner.jsx'
+import Modal from '../components/Modal.jsx'
+import StatusBadge from '../components/StatusBadge.jsx'
+
+const BUFFER_TIME_OPTIONS = [
+  { value: '5', label: '5 Minutes' },
+  { value: '10', label: '10 Minutes (Standard)' },
+  { value: '15', label: '15 Minutes' },
+  { value: '20', label: '20 Minutes' },
+]
+
+const ADVANCE_WINDOW_OPTIONS = [
+  { value: '7', label: '7 Days Ahead' },
+  { value: '14', label: '14 Days Ahead (Recommended)' },
+  { value: '30', label: '30 Days Ahead' },
+  { value: '60', label: '60 Days Ahead' },
+]
+
+const BLOCK_REASON_OPTIONS = [
+  { value: 'Staff Meeting / Case Review', label: 'Staff Meeting / Case Review' },
+  { value: 'Equipment Sterilization & Maintenance', label: 'Equipment Sterilization & Maintenance' },
+  { value: 'Personal Break / Doctor Visit', label: 'Personal Break / Doctor Visit' },
+  { value: 'Administrative Documentation Time', label: 'Administrative Documentation Time' },
+]
+
+const WEEK_DAYS_HEADER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 function getLocalDateKey(date = new Date()) {
   const year = date.getFullYear()
@@ -66,7 +87,7 @@ export default function SchedulePage() {
   const [validationError, setValidationError] = useState(null)
   const [isProcessing, setIsProcessing] = useState(false)
 
-  const [slotDuration, setSlotDuration] = useState('30')
+  const [slotDuration] = useState('30')
   const [bufferTime, setBufferTime] = useState('10')
   const [advanceWindow, setAdvanceWindow] = useState('14')
   const [autoConfirm, setAutoConfirm] = useState(true)
@@ -83,7 +104,7 @@ export default function SchedulePage() {
   const [slotEnd, setSlotEnd] = useState('14:45')
   const [slotTitle, setSlotTitle] = useState('Open Consultation Slot')
   const [pendingDayOffToggle, setPendingDayOffToggle] = useState(null)
-  const [schedulePreferences, setSchedulePreferences] = useState({ slotDuration: 30 })
+  const [schedulePreferences] = useState({ slotDuration: 30 })
   const [staffProfile, setStaffProfile] = useState(null)
   const [availabilityWindow, setAvailabilityWindow] = useState([])
   const [hasLoadedSchedule, setHasLoadedSchedule] = useState(false)
@@ -117,7 +138,6 @@ export default function SchedulePage() {
         const todayIndex = payload.calendarWeek.findIndex((day) => day.isToday)
         setSelectedDayIndex(selectedIndex >= 0 ? selectedIndex : Math.max(0, todayIndex))
       }
-      if (payload?.preferences) setSchedulePreferences(payload.preferences)
       if (payload?.staffProfile) setStaffProfile(payload.staffProfile)
       setAvailabilityWindow(upcomingWeeks.flatMap((weekRes) => {
         const week = weekRes.data?.data || weekRes.data
@@ -154,43 +174,61 @@ export default function SchedulePage() {
     }
   }, [loadScheduleData])
 
-  const activeDaysCount = daysSchedule.filter((d) => d.enabled).length
-
-  let totalWeeklyHours = 0
-  daysSchedule.forEach((d) => {
-    if (d.enabled && d.start && d.end) {
-      const [sH, sM] = d.start.split(':').map(Number)
-      const [eH, eM] = d.end.split(':').map(Number)
-      const shiftHrs = (eH + eM / 60) - (sH + sM / 60)
-
-      let totalBreakHrs = 0
-      d.breaks.forEach((b) => {
-        const [bSh, bSm] = b.start.split(':').map(Number)
-        const [bEh, bEm] = b.end.split(':').map(Number)
-        const bHrs = (bEh + bEm / 60) - (bSh + bSm / 60)
-        if (bHrs > 0) totalBreakHrs += bHrs
-      })
-
-      totalWeeklyHours += Math.max(0, shiftHrs - totalBreakHrs)
-    }
-  })
-
-  const availableSlotsCount = calendarWeek.reduce(
-    (acc, day) => acc + day.events.filter((e) => e.type === 'available').length,
-    0
+  const activeDaysCount = useMemo(
+    () => daysSchedule.filter((d) => d.enabled).length,
+    [daysSchedule]
   )
 
-  const bookedSlotsCount = calendarWeek.reduce(
-    (acc, day) => acc + day.events.filter((e) => e.type === 'appointment').length,
-    0
+  const totalWeeklyHours = useMemo(() => {
+    let total = 0
+    daysSchedule.forEach((d) => {
+      if (d.enabled && d.start && d.end) {
+        const [sH, sM] = d.start.split(':').map(Number)
+        const [eH, eM] = d.end.split(':').map(Number)
+        const shiftHrs = (eH + eM / 60) - (sH + sM / 60)
+
+        let totalBreakHrs = 0
+        d.breaks.forEach((b) => {
+          const [bSh, bSm] = b.start.split(':').map(Number)
+          const [bEh, bEm] = b.end.split(':').map(Number)
+          const bHrs = (bEh + bEm / 60) - (bSh + bSm / 60)
+          if (bHrs > 0) totalBreakHrs += bHrs
+        })
+
+        total += Math.max(0, shiftHrs - totalBreakHrs)
+      }
+    })
+    return total
+  }, [daysSchedule])
+
+  const availableSlotsCount = useMemo(
+    () =>
+      calendarWeek.reduce(
+        (acc, day) => acc + day.events.filter((e) => e.type === 'available').length,
+        0
+      ),
+    [calendarWeek]
   )
 
-  const blockedSlotsCount = calendarWeek.reduce(
-    (acc, day) => acc + day.events.filter((e) => e.type === 'blocked').length,
-    0
+  const bookedSlotsCount = useMemo(
+    () =>
+      calendarWeek.reduce(
+        (acc, day) => acc + day.events.filter((e) => e.type === 'appointment').length,
+        0
+      ),
+    [calendarWeek]
   )
 
-  const nextAvailableSlot = (() => {
+  const blockedSlotsCount = useMemo(
+    () =>
+      calendarWeek.reduce(
+        (acc, day) => acc + day.events.filter((e) => e.type === 'blocked').length,
+        0
+      ),
+    [calendarWeek]
+  )
+
+  const nextAvailableSlot = useMemo(() => {
     if (!hasLoadedSchedule) return null
     const today = getLocalDateKey()
     const now = new Date()
@@ -232,23 +270,23 @@ export default function SchedulePage() {
       }
     }
     return null
-  })()
+  }, [hasLoadedSchedule, schedulePreferences.slotDuration, availabilityWindow, daysSchedule, staffProfile?.station])
 
-  const showFeedbackMessage = (msg, type = 'success') => {
-    setFeedback({ msg, type })
+  const showFeedbackMessage = useCallback((message, type = 'success') => {
+    setFeedback({ message, type })
     setTimeout(() => {
       setFeedback(null)
     }, 4500)
-  }
+  }, [])
 
-  const handleDayFieldChange = (idx, field, value) => {
+  const handleDayFieldChange = useCallback((idx, field, value) => {
     setValidationError(null)
     setDaysSchedule((prev) =>
       prev.map((item, i) => (i === idx ? { ...item, [field]: value } : item))
     )
-  }
+  }, [])
 
-  const handleToggleDay = (idx) => {
+  const handleToggleDay = useCallback((idx) => {
     const targetDay = daysSchedule[idx]
     if (targetDay.enabled) {
       const matchingCalendarDay = calendarWeek.find((d) => d.day === targetDay.dayKey)
@@ -263,17 +301,17 @@ export default function SchedulePage() {
     }
 
     handleDayFieldChange(idx, 'enabled', !targetDay.enabled)
-  }
+  }, [daysSchedule, calendarWeek, handleDayFieldChange])
 
-  const handleConfirmDayOffToggle = () => {
+  const handleConfirmDayOffToggle = useCallback(() => {
     if (!pendingDayOffToggle) return
     const { idx, dayName } = pendingDayOffToggle
     handleDayFieldChange(idx, 'enabled', false)
     setPendingDayOffToggle(null)
     showFeedbackMessage(`${dayName} marked as Day Off. Existing appointments are retained for rescheduling (session state).`, 'warning')
-  }
+  }, [pendingDayOffToggle, handleDayFieldChange, showFeedbackMessage])
 
-  const handleAddBreak = (dayIdx) => {
+  const handleAddBreak = useCallback((dayIdx) => {
     setValidationError(null)
     const newBreak = {
       id: `b-${Date.now()}`,
@@ -286,9 +324,9 @@ export default function SchedulePage() {
         i === dayIdx ? { ...d, breaks: [...d.breaks, newBreak] } : d
       )
     )
-  }
+  }, [])
 
-  const handleRemoveBreak = (dayIdx, breakId) => {
+  const handleRemoveBreak = useCallback((dayIdx, breakId) => {
     setValidationError(null)
     setDaysSchedule((prev) =>
       prev.map((d, i) =>
@@ -297,9 +335,9 @@ export default function SchedulePage() {
           : d
       )
     )
-  }
+  }, [])
 
-  const handleBreakChange = (dayIdx, breakId, field, value) => {
+  const handleBreakChange = useCallback((dayIdx, breakId, field, value) => {
     setValidationError(null)
     setDaysSchedule((prev) =>
       prev.map((d, i) =>
@@ -313,9 +351,9 @@ export default function SchedulePage() {
           : d
       )
     )
-  }
+  }, [])
 
-  const handleSaveWorkingHours = async () => {
+  const handleSaveWorkingHours = useCallback(async () => {
     for (const d of daysSchedule) {
       if (d.enabled) {
         if (d.start >= d.end) {
@@ -347,17 +385,17 @@ export default function SchedulePage() {
     } finally {
       setIsProcessing(false)
     }
-  }
+  }, [daysSchedule, showFeedbackMessage, loadScheduleData])
 
-  const handleSavePreferences = () => {
+  const handleSavePreferences = useCallback(() => {
     setIsProcessing(true)
     setTimeout(() => {
       setIsProcessing(false)
       showFeedbackMessage(`Availability preferences updated: ${slotDuration}m slots, ${bufferTime}m buffer, ${advanceWindow} days window.`)
     }, 300)
-  }
+  }, [slotDuration, bufferTime, advanceWindow, showFeedbackMessage])
 
-  const handleConfirmBlockTime = async () => {
+  const handleConfirmBlockTime = useCallback(async () => {
     if (blockStart >= blockEnd) {
       setValidationError(`Invalid block time range: Start (${blockStart}) must be earlier than End (${blockEnd}).`)
       return
@@ -398,9 +436,9 @@ export default function SchedulePage() {
     } finally {
       setIsProcessing(false)
     }
-  }
+  }, [blockStart, blockEnd, calendarWeek, blockDate, blockReason, showFeedbackMessage, loadScheduleData])
 
-  const handleConfirmAddSlot = () => {
+  const handleConfirmAddSlot = useCallback(() => {
     if (slotStart >= slotEnd) {
       setValidationError(`Invalid slot time range: Start (${slotStart}) must be earlier than End (${slotEnd}).`)
       return
@@ -445,9 +483,9 @@ export default function SchedulePage() {
     setValidationError(null)
     setShowAddSlotModal(false)
     showFeedbackMessage(`New available slot added on ${slotDate} (${slotStart} - ${slotEnd}).`)
-  }
+  }, [slotStart, slotEnd, calendarWeek, slotDate, slotTitle, showFeedbackMessage])
 
-  const handleRemoveBlockedSlot = (eventId) => {
+  const handleRemoveBlockedSlot = useCallback((eventId) => {
     setCalendarWeek((prev) =>
       prev.map((day) => ({
         ...day,
@@ -456,23 +494,31 @@ export default function SchedulePage() {
     )
     setSelectedEvent(null)
     showFeedbackMessage('Blocked period removed and slot reopened in schedule (session state).')
-  }
+  }, [showFeedbackMessage])
 
   const formatDateLabel = (dateKey, options = { month: 'short', day: '2-digit', year: 'numeric' }) => {
     if (!dateKey) return ''
     const date = new Date(`${dateKey}T12:00:00`)
     return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(undefined, options)
   }
+
   const calendarWeekLabel = calendarWeek.length
     ? `${formatDateLabel(calendarWeek[0].fullDate)} - ${formatDateLabel(calendarWeek[calendarWeek.length - 1].fullDate)}`
     : (isScheduleLoading ? 'Loading schedule…' : 'No schedule dates')
 
   const currentSelectedDay = calendarWeek[selectedDayIndex] || calendarWeek[0]
-  const selectedScheduleDay = daysSchedule.find((day) => day.dayKey === (currentSelectedDay?.dayKey || currentSelectedDay?.day))
-  const selectedBreaks = selectedScheduleDay?.breaks || []
-  const weeklyShift = daysSchedule.find((day) => day.enabled && day.start && day.end)
-  const selectedMonthDate = new Date(`${selectedDate.slice(0, 7)}-01T12:00:00`)
-  const selectedMonthLabel = selectedMonthDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  const weeklyShift = useMemo(
+    () => daysSchedule.find((day) => day.enabled && day.start && day.end),
+    [daysSchedule]
+  )
+  const selectedMonthDate = useMemo(
+    () => new Date(`${selectedDate.slice(0, 7)}-01T12:00:00`),
+    [selectedDate]
+  )
+  const selectedMonthLabel = useMemo(
+    () => selectedMonthDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+    [selectedMonthDate]
+  )
   const monthStartOffset = (selectedMonthDate.getDay() + 6) % 7
   const monthDayCount = new Date(selectedMonthDate.getFullYear(), selectedMonthDate.getMonth() + 1, 0).getDate()
 
@@ -490,90 +536,58 @@ export default function SchedulePage() {
   return (
     <div className="staff-schedule space-y-6 sm:space-y-7">
       {feedback && (
-        <div
-          className={`p-4 rounded-xl border text-xs sm:text-sm flex items-center justify-between shadow-2xs transition-all ${
-            feedback.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : feedback.type === 'warning'
-              ? 'bg-amber-50 border-amber-200 text-amber-800'
-              : 'bg-blue-50 border-blue-200 text-blue-800'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <Info className="w-4 h-4 shrink-0" />
-            <span className="font-semibold">{feedback.msg}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="p-1 rounded hover:bg-black/5 cursor-pointer"
-            aria-label="Dismiss feedback"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <AlertBanner
+          type={feedback.type}
+          message={feedback.message}
+          onDismiss={() => setFeedback(null)}
+        />
       )}
 
       {validationError && (
-        <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs sm:text-sm flex items-center justify-between shadow-2xs">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span className="font-semibold">{validationError}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setValidationError(null)}
-            className="p-1 rounded hover:bg-black/5 cursor-pointer"
-            aria-label="Dismiss error"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <AlertBanner
+          type="error"
+          message={validationError}
+          onDismiss={() => setValidationError(null)}
+        />
       )}
 
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-      
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            Schedule & Availability
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Configure your regular shift hours, block off personal or operational time, and manage real-time appointment availability across your assigned clinic stations.
-          </p>
-        </div>
+      <PageHeader
+        title="Schedule & Availability"
+        subtitle="Configure your regular shift hours, block off personal or operational time, and manage real-time appointment availability across your assigned clinic stations."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setValidationError(null)
+                setShowAddSlotModal(true)
+              }}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+            >
+              <CalendarPlus className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Add Availability</span>
+            </button>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start lg:self-auto">
-          <button
-            type="button"
-            onClick={() => {
-              setValidationError(null)
-              setShowAddSlotModal(true)
-            }}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-          >
-            <CalendarPlus className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Add Availability</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              const now = new Date()
-              const start = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15
-              setBlockDate(getLocalDateKey(now))
-              setBlockStart(formatTimeInput(start))
-              setBlockEnd(formatTimeInput(start + 60))
-              setBlockReason('Staff Break')
-              setValidationError(null)
-              setShowBlockModal(true)
-            }}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-          >
-            <Coffee className="w-3.5 h-3.5 text-amber-600" />
-            <span>Start Break</span>
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date()
+                const start = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15
+                setBlockDate(getLocalDateKey(now))
+                setBlockStart(formatTimeInput(start))
+                setBlockEnd(formatTimeInput(start + 60))
+                setBlockReason('Staff Break')
+                setValidationError(null)
+                setShowBlockModal(true)
+              }}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+            >
+              <Coffee className="w-3.5 h-3.5 text-amber-600" />
+              <span>Start Break</span>
+            </button>
+          </>
+        }
+      />
 
       <div className="p-4 rounded-2xl bg-linear-to-r from-blue-50/90 via-indigo-50/60 to-slate-50 border border-blue-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-3">
@@ -608,87 +622,39 @@ export default function SchedulePage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-3">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Working Days</p>
-              <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1">
-                {activeDaysCount} Days / Wk
-              </h3>
-            </div>
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-blue-50 text-blue-600">
-              <CalendarDays className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium truncate">{activeDaysCount} configured working days</span>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-blue-50 text-blue-700 border-blue-200">
-              Active schedule
-            </span>
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-3">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Weekly Working Hours</p>
-              <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1">
-                {totalWeeklyHours.toFixed(1)} hrs
-              </h3>
-            </div>
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-indigo-50 text-indigo-600">
-              <Clock className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium truncate">{weeklyShift ? `${weeklyShift.start} - ${weeklyShift.end} typical shift` : 'No working shifts configured'}</span>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-indigo-50 text-indigo-700 border-indigo-200">
-              Net bookable
-            </span>
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-3">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Booked vs Available</p>
-              <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1">
-                {bookedSlotsCount} / {availableSlotsCount}
-              </h3>
-            </div>
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-emerald-50 text-emerald-600">
-              <CalendarCheck className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium truncate">{bookedSlotsCount} booked sessions</span>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200">
-              Open to clients
-            </span>
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-3">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Blocked Periods</p>
-              <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-1">
-                {blockedSlotsCount} blocks
-              </h3>
-            </div>
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-amber-50 text-amber-600">
-              <Lock className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium truncate">Lunch breaks & briefings</span>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-amber-50 text-amber-700 border-amber-200">
-              Protected time
-            </span>
-          </div>
-        </div>
+        <StatCard
+          title="Working Days"
+          value={`${activeDaysCount} Days / Wk`}
+          caption={`${activeDaysCount} configured working days`}
+          icon={CalendarDays}
+          iconBg="bg-blue-50"
+          iconColor="text-blue-600"
+        />
+        <StatCard
+          title="Weekly Working Hours"
+          value={`${totalWeeklyHours.toFixed(1)} hrs`}
+          caption={weeklyShift ? `${weeklyShift.start} - ${weeklyShift.end} typical shift` : 'No working shifts configured'}
+          icon={Clock}
+          iconBg="bg-indigo-50"
+          iconColor="text-indigo-600"
+        />
+        <StatCard
+          title="Booked vs Available"
+          value={`${bookedSlotsCount} / ${availableSlotsCount}`}
+          caption={`${bookedSlotsCount} booked sessions`}
+          icon={CalendarCheck}
+          iconBg="bg-emerald-50"
+          iconColor="text-emerald-600"
+        />
+        <StatCard
+          title="Blocked Periods"
+          value={`${blockedSlotsCount} blocks`}
+          caption="Lunch breaks & briefings"
+          icon={Lock}
+          iconBg="bg-amber-50"
+          iconColor="text-amber-600"
+        />
       </div>
-
 
       {activeTab === 'calendar' && (
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden space-y-4">
@@ -782,7 +748,7 @@ export default function SchedulePage() {
           </div>
 
           <div className="px-4 sm:px-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-[#2B1922] border border-slate-100 dark:border-[#472B39] text-xs text-slate-600 dark:text-[#D2AFC1]">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-100 text-xs text-slate-600">
               <div className="flex flex-wrap items-center gap-4">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
@@ -805,7 +771,7 @@ export default function SchedulePage() {
                   <span>Days Off</span>
                 </span>
               </div>
-              <span className="text-[11px] text-slate-400 dark:text-[#A98296] font-medium">
+              <span className="text-[11px] text-slate-400 font-medium">
                 Legend & Colors
               </span>
             </div>
@@ -826,180 +792,161 @@ export default function SchedulePage() {
               ) : calendarWeek.length === 0 ? (
                 <div className="py-12 text-center text-sm text-slate-500">No schedule data is available for this date.</div>
               ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 min-w-190 lg:min-w-0">
-                {calendarWeek.map((day, idx) => (
-                  <div
-                    key={idx}
-                    onClick={() => setSelectedDayIndex(idx)}
-                    className={`schedule-week-day rounded-2xl border p-3 flex flex-col justify-between min-h-95 transition-all cursor-pointer ${day.isToday ? 'schedule-week-day-today' : ''} ${day.isOff ? 'schedule-week-day-off' : ''} ${
-                      day.isToday
-                        ? 'bg-blue-50/40 border-blue-300 ring-2 ring-blue-500/15 shadow-xs'
-                        : day.isOff
-                        ? 'bg-slate-50/70 border-slate-200/60'
-                        : 'bg-white border-slate-200/80 shadow-2xs hover:border-slate-300'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
-                        <div>
-                          <span
-                            className={`text-[11px] font-bold uppercase tracking-wider ${
-                              day.isToday ? 'text-blue-700' : 'text-slate-400'
-                            }`}
-                          >
-                            {day.day}
-                          </span>
-                          <p
-                            className={`text-base font-bold leading-tight mt-0.5 ${
-                              day.isToday ? 'text-blue-900' : 'text-slate-800'
-                            }`}
-                          >
-                            {day.dateNum}
-                          </p>
-                        </div>
-
-                        {day.isToday ? (
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-600 text-white">
-                            Today
-                          </span>
-                        ) : day.isOff ? (
-                          <span className="text-[10px] font-semibold text-slate-400">Day Off</span>
-                        ) : (
-                          <span className="text-[10px] font-semibold text-slate-500">
-                            {day.events.length} items
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-2.5 space-y-2">
-                        {day.isOff ? (
-                          <div className="py-12 text-center text-slate-400 text-xs space-y-1">
-                            <p className="font-semibold text-slate-500">Day Off</p>
-                            <p className="text-[11px]">Clinic Closed</p>
-                          </div>
-                        ) : day.events.length === 0 ? (
-                          <div className="py-8 text-center text-slate-400 text-xs">
-                            No events scheduled
-                          </div>
-                        ) : (
-                          day.events.map((ev) => (
-                            <div
-                              key={ev.id}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setSelectedEvent(ev)
-                              }}
-                              className={`schedule-week-event schedule-week-event-${ev.type} p-2.5 rounded-xl border text-left space-y-1 transition-all hover:shadow-xs cursor-pointer ${
-                                ev.type === 'break'
-                                  ? 'bg-amber-50/70 border-amber-200/80 text-amber-900'
-                                  : ev.type === 'blocked'
-                                  ? 'bg-rose-50/70 border-rose-200/80 text-rose-900'
-                                  : ev.type === 'available'
-                                  ? 'bg-emerald-50/70 border-emerald-200/80 text-emerald-900'
-                                  : 'bg-white border-slate-200 text-slate-800'
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 min-w-190 lg:min-w-0">
+                  {calendarWeek.map((day, idx) => (
+                    <div
+                      key={idx}
+                      onClick={() => setSelectedDayIndex(idx)}
+                      className={`schedule-week-day rounded-2xl border p-3 flex flex-col justify-between min-h-95 transition-all cursor-pointer ${day.isToday ? 'schedule-week-day-today' : ''} ${day.isOff ? 'schedule-week-day-off' : ''} ${
+                        day.isToday
+                          ? 'bg-blue-50/40 border-blue-300 ring-2 ring-blue-500/15 shadow-xs'
+                          : day.isOff
+                          ? 'bg-slate-50/70 border-slate-200/60'
+                          : 'bg-white border-slate-200/80 shadow-2xs hover:border-slate-300'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                          <div>
+                            <span
+                              className={`text-[11px] font-bold uppercase tracking-wider ${
+                                day.isToday ? 'text-blue-700' : 'text-slate-400'
                               }`}
                             >
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="schedule-week-event-time text-[10px] font-bold text-slate-700 bg-white/80 px-1.5 py-0.5 rounded border border-slate-200/60 truncate">
-                                  {ev.time}
-                                </span>
-                                <span
-                                  className={`schedule-week-event-badge text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${getEventBadgeClass(
-                                    ev
-                                  )}`}
-                                >
-                                  {ev.type === 'break'
-                                    ? 'Break'
-                                    : ev.type === 'blocked'
-                                    ? 'Blocked'
-                                    : ev.type === 'available'
-                                    ? 'Open'
-                                    : ev.status}
-                                </span>
-                              </div>
+                              {day.day}
+                            </span>
+                            <p
+                              className={`text-base font-bold leading-tight mt-0.5 ${
+                                day.isToday ? 'text-blue-900' : 'text-slate-800'
+                              }`}
+                            >
+                              {day.dateNum}
+                            </p>
+                          </div>
 
-                              <p className="text-xs font-bold truncate">
-                                {ev.customer || ev.title}
-                              </p>
+                          {day.isToday ? (
+                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-600 text-white">
+                              Today
+                            </span>
+                          ) : day.isOff ? (
+                            <span className="text-[10px] font-semibold text-slate-400">Day Off</span>
+                          ) : (
+                            <span className="text-[10px] font-semibold text-slate-500">
+                              {day.events.length} items
+                            </span>
+                          )}
+                        </div>
 
-                              <p className="text-[10px] text-slate-500 truncate">
-                                {ev.service || ev.details}
-                              </p>
+                        <div className="mt-2.5 space-y-2">
+                          {day.isOff ? (
+                            <div className="py-12 text-center text-slate-400 text-xs space-y-1">
+                              <p className="font-semibold text-slate-500">Day Off</p>
+                              <p className="text-[11px]">Clinic Closed</p>
                             </div>
-                          ))
-                        )}
+                          ) : day.events.length === 0 ? (
+                            <div className="py-8 text-center text-slate-400 text-xs">
+                              No events scheduled
+                            </div>
+                          ) : (
+                            day.events.map((ev) => (
+                              <div
+                                key={ev.id}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setSelectedEvent(ev)
+                                }}
+                                className={`schedule-week-event schedule-week-event-${ev.type} p-2.5 rounded-xl border text-left space-y-1 transition-all hover:shadow-xs cursor-pointer ${
+                                  ev.type === 'break'
+                                    ? 'bg-amber-50/70 border-amber-200/80 text-amber-900'
+                                    : ev.type === 'blocked'
+                                    ? 'bg-rose-50/70 border-rose-200/80 text-rose-900'
+                                    : ev.type === 'available'
+                                    ? 'bg-emerald-50/70 border-emerald-200/80 text-emerald-900'
+                                    : 'bg-white border-slate-200 text-slate-800'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="schedule-week-event-time text-[10px] font-bold text-slate-700 bg-white/80 px-1.5 py-0.5 rounded border border-slate-200/60 truncate">
+                                    {ev.time}
+                                  </span>
+                                  <span
+                                    className={`schedule-week-event-badge text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${getEventBadgeClass(
+                                      ev
+                                    )}`}
+                                  >
+                                    {ev.type === 'break'
+                                      ? 'Break'
+                                      : ev.type === 'blocked'
+                                      ? 'Blocked'
+                                      : ev.type === 'available'
+                                      ? 'Open'
+                                      : ev.status}
+                                  </span>
+                                </div>
+
+                                <p className="text-xs font-bold truncate">
+                                  {ev.customer || ev.title}
+                                </p>
+
+                                <p className="text-[10px] text-slate-500 truncate">
+                                  {ev.service || ev.details}
+                                </p>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="pt-2.5 border-t border-slate-100 text-[10px] text-slate-400 text-center font-medium">
+                        {day.hours}
                       </div>
                     </div>
-
-                    <div className="pt-2.5 border-t border-slate-100 text-[10px] text-slate-400 text-center font-medium">
-                      {day.hours}
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
               )}
             </div>
           )}
 
           {calendarView === 'day' && currentSelectedDay && (
             <div className="p-4 sm:p-5 pt-0 space-y-4">
-              <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50/80 border border-slate-200/80">
                 <div>
-                  <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider">
-                    Day Schedule Detail
-                  </span>
-                  <h3 className="text-lg font-bold text-slate-900">
-                    {currentSelectedDay.dayName}, {formatDateLabel(currentSelectedDay.fullDate)}
+                  <h3 className="font-bold text-slate-900 text-base">
+                    {currentSelectedDay.fullDate} &bull; {currentSelectedDay.day}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Shift Hours: {currentSelectedDay.hours || 'Day off'}
-                    {selectedScheduleDay?.station ? ` • ${selectedScheduleDay.station}` : ''}
-                    {selectedBreaks.length ? ` • Break: ${selectedBreaks.map((item) => `${item.start} - ${item.end}`).join(', ')}` : ''}
+                    Operating shift: {currentSelectedDay.hours} &bull; {currentSelectedDay.events.length} schedule entries
                   </p>
                 </div>
-
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDayIndex((prev) => Math.max(0, prev - 1))}
-                    disabled={selectedDayIndex === 0}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                  >
-                    Previous Day
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDayIndex((prev) => Math.min(calendarWeek.length - 1, prev + 1))}
-                    disabled={selectedDayIndex === calendarWeek.length - 1}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                  >
-                    Next Day
-                  </button>
+                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                    {currentSelectedDay.isOff ? 'Day Off' : 'Working Day'}
+                  </span>
                 </div>
               </div>
 
-              <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
+              <div className="space-y-3">
                 {currentSelectedDay.events.length === 0 ? (
-                  <div className="p-12 text-center text-slate-400 text-xs">
-                    No appointments or scheduled hours on this date.
+                  <div className="py-12 text-center text-slate-400 text-xs">
+                    No sessions or blocked slots on this day.
                   </div>
                 ) : (
                   currentSelectedDay.events.map((ev) => (
                     <div
                       key={ev.id}
                       onClick={() => setSelectedEvent(ev)}
-                      className="p-4 sm:p-5 hover:bg-slate-50/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer"
+                      className="p-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50/60 shadow-2xs transition-all flex items-center justify-between gap-4 cursor-pointer"
                     >
-                      <div className="flex items-start gap-3.5">
+                      <div className="flex items-center gap-3.5 min-w-0">
                         <div
                           className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                             ev.type === 'break'
-                              ? 'bg-amber-100 text-amber-700'
+                              ? 'bg-amber-50 text-amber-600'
                               : ev.type === 'blocked'
-                              ? 'bg-rose-100 text-rose-700'
+                              ? 'bg-rose-50 text-rose-600'
                               : ev.type === 'available'
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : 'bg-blue-100 text-blue-700'
+                              ? 'bg-emerald-50 text-emerald-600'
+                              : 'bg-blue-50 text-blue-600'
                           }`}
                         >
                           {ev.type === 'break' ? (
@@ -1074,7 +1021,7 @@ export default function SchedulePage() {
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
-                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+                {WEEK_DAYS_HEADER.map((d) => (
                   <div key={d} className="text-center font-bold text-xs uppercase text-slate-400 py-2">
                     {d}
                   </div>
@@ -1130,197 +1077,6 @@ export default function SchedulePage() {
         </div>
       )}
 
-      {activeTab === 'hours' && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 sm:p-6 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                Weekly Working Hours Configuration
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Set shift start times, end times, working days, and manage multiple break periods from Monday to Sunday.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  setValidationError(null)
-                  await loadScheduleData()
-                  showFeedbackMessage('Schedule reloaded from your saved settings.')
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reload Saved Schedule</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveWorkingHours}
-                disabled={isProcessing}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold shadow-2xs cursor-pointer disabled:opacity-50"
-              >
-                {isProcessing ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Check className="w-3.5 h-3.5" />
-                )}
-                <span>Save Schedule</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {daysSchedule.map((dayItem, idx) => (
-              <div
-                key={dayItem.dayKey}
-                className={`p-4 sm:p-5 rounded-2xl border transition-all ${
-                  dayItem.enabled
-                    ? 'bg-white border-slate-200/90 shadow-2xs'
-                    : 'bg-slate-50/70 border-slate-200/60 opacity-80'
-                }`}
-              >
-                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 text-xs">
-                  <div className="flex items-center gap-3 min-w-42.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleDay(idx)}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        dayItem.enabled ? 'bg-blue-600' : 'bg-slate-200'
-                      }`}
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
-                          dayItem.enabled ? 'translate-x-4' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
-
-                    <div>
-                      <p className={`font-bold text-sm ${dayItem.enabled ? 'text-slate-900' : 'text-slate-500'}`}>
-                        {dayItem.dayName}
-                      </p>
-                      <span className={`text-[11px] font-semibold ${dayItem.enabled ? 'text-emerald-600' : 'text-slate-400'}`}>
-                        {dayItem.enabled ? 'Working Day' : 'Day Off'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {dayItem.enabled ? (
-                    <div className="flex-1 space-y-3">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                        <div>
-                          <label className="block text-[11px] text-slate-500 font-semibold mb-1">Shift Start</label>
-                          <input
-                            type="time"
-                            value={dayItem.start}
-                            onChange={(e) => handleDayFieldChange(idx, 'start', e.target.value)}
-                            className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-blue-600 outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] text-slate-500 font-semibold mb-1">Shift End</label>
-                          <input
-                            type="time"
-                            value={dayItem.end}
-                            onChange={(e) => handleDayFieldChange(idx, 'end', e.target.value)}
-                            className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-blue-600 outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-100 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                            Break Periods ({dayItem.breaks.length})
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleAddBreak(idx)}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
-                          >
-                            <Plus className="w-3 h-3" />
-                            <span>Add Break</span>
-                          </button>
-                        </div>
-
-                        {dayItem.breaks.map((b) => (
-                          <div key={b.id} className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1">
-                            <input
-                              type="text"
-                              value={b.name}
-                              onChange={(e) => handleBreakChange(idx, b.id, 'name', e.target.value)}
-                              placeholder="Break Name"
-                              className="px-2.5 py-1 rounded-lg border border-slate-200 text-[11px] font-medium text-slate-800 bg-white min-w-30 focus:ring-2 focus:ring-blue-600 outline-none"
-                            />
-                            <div className="flex items-center gap-1.5">
-                              <input
-                                type="time"
-                                value={b.start}
-                                onChange={(e) => handleBreakChange(idx, b.id, 'start', e.target.value)}
-                                className="px-2 py-1 rounded-lg border border-slate-200 text-[11px] text-slate-800 bg-white focus:ring-2 focus:ring-blue-600 outline-none"
-                              />
-                              <span className="text-slate-400 text-xs">-</span>
-                              <input
-                                type="time"
-                                value={b.end}
-                                onChange={(e) => handleBreakChange(idx, b.id, 'end', e.target.value)}
-                                className="px-2 py-1 rounded-lg border border-slate-200 text-[11px] text-slate-800 bg-white focus:ring-2 focus:ring-blue-600 outline-none"
-                              />
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveBreak(idx, b.id)}
-                              className="p-1 rounded text-slate-400 hover:text-rose-600 cursor-pointer ml-auto"
-                              aria-label="Remove break"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex-1 text-slate-400 text-xs italic py-2">
-                      Staff member is marked as Day Off. No appointments can be booked on this day.
-                    </div>
-                  )}
-
-                  <div className="text-right min-w-30 pt-1">
-                    <span className="text-xs font-bold text-slate-800 block">
-                      {dayItem.enabled ? `${dayItem.start} - ${dayItem.end}` : 'Day Off'}
-                    </span>
-                    {dayItem.enabled && (
-                      <span className="text-[11px] text-slate-500 font-medium block mt-0.5">
-                        {dayItem.breaks.length > 0 ? `${dayItem.breaks[0].start} - ${dayItem.breaks[0].end}` : 'No breaks'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2 text-slate-600">
-              <Info className="w-4 h-4 text-blue-600 shrink-0" />
-              <span>
-                Shift hours and break periods are saved to your staff profile and applied to online booking availability.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleSaveWorkingHours}
-              disabled={isProcessing}
-              className="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-colors cursor-pointer shadow-2xs self-start sm:self-auto disabled:opacity-50"
-            >
-              Save Weekly Schedule
-            </button>
-          </div>
-        </div>
-      )}
-
       {activeTab === 'preferences' && (
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 sm:p-6 space-y-5">
           <div className="pb-4 border-b border-slate-100">
@@ -1334,33 +1090,12 @@ export default function SchedulePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
-              <label className="block font-bold text-slate-900">Appointment Duration</label>
-              <p className="text-slate-500 text-[11px]">Default consultation block allocated for incoming bookings.</p>
-              <ThemedSelect
-                value={slotDuration}
-                onChange={(val) => setSlotDuration(val)}
-                options={[
-                  { value: '15', label: '15 Minutes' },
-                  { value: '30', label: '30 Minutes (Recommended)' },
-                  { value: '45', label: '45 Minutes (Extended Review)' },
-                  { value: '60', label: '60 Minutes (Full Evaluation)' },
-                ]}
-                buttonClassName="h-10 w-full justify-between text-xs"
-              />
-            </div>
-
-            <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
               <label className="block font-bold text-slate-900">Buffer Time Between Sessions</label>
               <p className="text-slate-500 text-[11px]">Protected rest and room preparation time between customer slots.</p>
               <ThemedSelect
                 value={bufferTime}
                 onChange={(val) => setBufferTime(val)}
-                options={[
-                  { value: '5', label: '5 Minutes' },
-                  { value: '10', label: '10 Minutes (Standard)' },
-                  { value: '15', label: '15 Minutes' },
-                  { value: '20', label: '20 Minutes' },
-                ]}
+                options={BUFFER_TIME_OPTIONS}
                 buttonClassName="h-10 w-full justify-between text-xs"
               />
             </div>
@@ -1371,12 +1106,7 @@ export default function SchedulePage() {
               <ThemedSelect
                 value={advanceWindow}
                 onChange={(val) => setAdvanceWindow(val)}
-                options={[
-                  { value: '7', label: '7 Days Ahead' },
-                  { value: '14', label: '14 Days Ahead (Recommended)' },
-                  { value: '30', label: '30 Days Ahead' },
-                  { value: '60', label: '60 Days Ahead' },
-                ]}
+                options={ADVANCE_WINDOW_OPTIONS}
                 buttonClassName="h-10 w-full justify-between text-xs"
               />
             </div>
@@ -1413,277 +1143,273 @@ export default function SchedulePage() {
         </div>
       )}
 
-      {showBlockModal && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <Lock className="w-5 h-5 text-amber-600" />
-                <h3 className="text-base font-bold text-slate-900">Block Specific Time Range</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
+      <Modal
+        isOpen={showBlockModal}
+        onClose={() => {
+          setValidationError(null)
+          setShowBlockModal(false)
+        }}
+        title="Block Specific Time Range"
+        subtitle="Lock out an hour or period from customer online booking for meetings, personal breaks, or administrative reviews."
+        icon={Lock}
+        iconBg="bg-amber-50"
+        iconColor="text-amber-600"
+        maxWidth="max-w-md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setValidationError(null)
+                setShowBlockModal(false)
+              }}
+              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmBlockTime}
+              className="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 shadow-2xs transition-colors cursor-pointer"
+            >
+              Confirm Block
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Target Date</label>
+            <input
+              type="date"
+              value={blockDate}
+              onChange={(e) => {
+                setValidationError(null)
+                setBlockDate(e.target.value)
+              }}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Start Time</label>
+              <input
+                type="time"
+                value={blockStart}
+                onChange={(e) => {
                   setValidationError(null)
-                  setShowBlockModal(false)
+                  setBlockStart(e.target.value)
                 }}
-                className="p-1 rounded text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
+              />
             </div>
 
-            <p className="text-xs text-slate-500">
-              Lock out an hour or period from customer online booking for meetings, personal breaks, or administrative reviews.
-            </p>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Target Date</label>
-                <input
-                  type="date"
-                  value={blockDate}
-                  onChange={(e) => {
-                    setValidationError(null)
-                    setBlockDate(e.target.value)
-                  }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Start Time</label>
-                  <input
-                    type="time"
-                    value={blockStart}
-                    onChange={(e) => {
-                      setValidationError(null)
-                      setBlockStart(e.target.value)
-                    }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">End Time</label>
-                  <input
-                    type="time"
-                    value={blockEnd}
-                    onChange={(e) => {
-                      setValidationError(null)
-                      setBlockEnd(e.target.value)
-                    }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Reason for Blocking</label>
-                <ThemedSelect
-                  value={blockReason}
-                  onChange={(val) => setBlockReason(val)}
-                  options={[
-                    { value: 'Staff Meeting / Case Review', label: 'Staff Meeting / Case Review' },
-                    { value: 'Equipment Sterilization & Maintenance', label: 'Equipment Sterilization & Maintenance' },
-                    { value: 'Personal Break / Doctor Visit', label: 'Personal Break / Doctor Visit' },
-                    { value: 'Administrative Documentation Time', label: 'Administrative Documentation Time' },
-                  ]}
-                  buttonClassName="h-10 w-full justify-between text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">End Time</label>
+              <input
+                type="time"
+                value={blockEnd}
+                onChange={(e) => {
                   setValidationError(null)
-                  setShowBlockModal(false)
+                  setBlockEnd(e.target.value)
                 }}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmBlockTime}
-                className="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 shadow-2xs transition-colors cursor-pointer"
-              >
-                Confirm Block
-              </button>
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
+              />
             </div>
           </div>
-        </div>
-      )}
 
-      {showAddSlotModal && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <CalendarPlus className="w-5 h-5 text-emerald-600" />
-                <h3 className="text-base font-bold text-slate-900">Add Open Availability Slot</h3>
-              </div>
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Reason for Blocking</label>
+            <ThemedSelect
+              value={blockReason}
+              onChange={(val) => setBlockReason(val)}
+              options={BLOCK_REASON_OPTIONS}
+              buttonClassName="h-10 w-full justify-between text-xs"
+            />
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={showAddSlotModal}
+        onClose={() => {
+          setValidationError(null)
+          setShowAddSlotModal(false)
+        }}
+        title="Add Open Availability Slot"
+        subtitle="Create an extra bookable consultation slot on a designated working day for customer appointments."
+        icon={CalendarPlus}
+        iconBg="bg-emerald-50"
+        iconColor="text-emerald-600"
+        maxWidth="max-w-md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setValidationError(null)
+                setShowAddSlotModal(false)
+              }}
+              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmAddSlot}
+              className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-2xs transition-colors cursor-pointer"
+            >
+              Add Availability
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Slot Date</label>
+            <input
+              type="date"
+              value={slotDate}
+              onChange={(e) => {
+                setValidationError(null)
+                setSlotDate(e.target.value)
+              }}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Start Time</label>
+              <input
+                type="time"
+                value={slotStart}
+                onChange={(e) => {
+                  setValidationError(null)
+                  setSlotStart(e.target.value)
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">End Time</label>
+              <input
+                type="time"
+                value={slotEnd}
+                onChange={(e) => {
+                  setValidationError(null)
+                  setSlotEnd(e.target.value)
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Slot Description</label>
+            <input
+              type="text"
+              value={slotTitle}
+              onChange={(e) => setSlotTitle(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
+            />
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(pendingDayOffToggle)}
+        onClose={() => setPendingDayOffToggle(null)}
+        title={`Mark ${pendingDayOffToggle?.dayName} as Day Off?`}
+        subtitle="Confirmation required"
+        icon={AlertTriangle}
+        iconBg="bg-amber-50"
+        iconColor="text-amber-600"
+        maxWidth="max-w-md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setPendingDayOffToggle(null)}
+              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+            >
+              Keep Working Day
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmDayOffToggle}
+              className="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 shadow-2xs transition-colors cursor-pointer"
+            >
+              Proceed & Mark Day Off
+            </button>
+          </>
+        }
+      >
+        <p className="text-xs text-slate-600 leading-relaxed">
+          <strong>{pendingDayOffToggle?.dayName}</strong> currently has{' '}
+          <strong className="text-slate-900">{pendingDayOffToggle?.count} scheduled appointment(s)</strong>.
+          Marking this day off will remove working hours and block new client bookings, but existing appointments will remain on file until rescheduled or cancelled.
+        </p>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(selectedEvent)}
+        onClose={() => setSelectedEvent(null)}
+        title={selectedEvent?.customer || selectedEvent?.title}
+        subtitle={
+          selectedEvent?.type === 'break'
+            ? 'Break Period'
+            : selectedEvent?.type === 'blocked'
+            ? 'Blocked Schedule Slot'
+            : selectedEvent?.type === 'available'
+            ? 'Open Consultation Slot'
+            : 'Scheduled Appointment Details'
+        }
+        badge={
+          selectedEvent ? (
+            <StatusBadge status={selectedEvent.status || selectedEvent.type} />
+          ) : null
+        }
+        maxWidth="max-w-md"
+        footer={
+          <div className="flex items-center justify-between gap-2 w-full">
+            {selectedEvent?.type === 'blocked' ? (
+              <button
+                type="button"
+                onClick={() => handleRemoveBlockedSlot(selectedEvent.id)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer"
+              >
+                <Unlock className="w-3.5 h-3.5" />
+                <span>Unblock Slot</span>
+              </button>
+            ) : selectedEvent?.type === 'appointment' ? (
               <button
                 type="button"
                 onClick={() => {
-                  setValidationError(null)
-                  setShowAddSlotModal(false)
+                  setSelectedEvent(null)
+                  navigate('/staff/appointments')
                 }}
-                className="p-1 rounded text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold shadow-2xs cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>View in Appointments</span>
               </button>
-            </div>
+            ) : null}
 
-            <p className="text-xs text-slate-500">
-              Create an extra bookable consultation slot on a designated working day for customer appointments.
-            </p>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Slot Date</label>
-                <input
-                  type="date"
-                  value={slotDate}
-                  onChange={(e) => {
-                    setValidationError(null)
-                    setSlotDate(e.target.value)
-                  }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Start Time</label>
-                  <input
-                    type="time"
-                    value={slotStart}
-                    onChange={(e) => {
-                      setValidationError(null)
-                      setSlotStart(e.target.value)
-                    }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">End Time</label>
-                  <input
-                    type="time"
-                    value={slotEnd}
-                    onChange={(e) => {
-                      setValidationError(null)
-                      setSlotEnd(e.target.value)
-                    }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Slot Description</label>
-                <input
-                  type="text"
-                  value={slotTitle}
-                  onChange={(e) => setSlotTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 text-xs focus:ring-2 focus:ring-blue-600 outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setValidationError(null)
-                  setShowAddSlotModal(false)
-                }}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmAddSlot}
-                className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 shadow-2xs transition-colors cursor-pointer"
-              >
-                Add Availability
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedEvent(null)}
+              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer ml-auto"
+            >
+              Close
+            </button>
           </div>
-        </div>
-      )}
-
-      {pendingDayOffToggle && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Mark {pendingDayOffToggle.dayName} as Day Off?</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Confirmation required</p>
-              </div>
-            </div>
-
-            <p className="text-xs text-slate-600 leading-relaxed">
-              <strong>{pendingDayOffToggle.dayName}</strong> currently has{' '}
-              <strong className="text-slate-900">{pendingDayOffToggle.count} scheduled appointment(s)</strong>.
-              Marking this day off will remove working hours and block new client bookings, but existing appointments will remain on file until rescheduled or cancelled.
-            </p>
-
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingDayOffToggle(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-              >
-                Keep Working Day
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDayOffToggle}
-                className="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 shadow-2xs transition-colors cursor-pointer"
-              >
-                Proceed & Mark Day Off
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {selectedEvent && (
-        <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
-                  {selectedEvent.type === 'break'
-                    ? 'Break Period'
-                    : selectedEvent.type === 'blocked'
-                    ? 'Blocked Schedule Slot'
-                    : selectedEvent.type === 'available'
-                    ? 'Open Consultation Slot'
-                    : 'Scheduled Appointment Details'}
-                </span>
-                <h3 className="text-base font-bold text-slate-900">
-                  {selectedEvent.customer || selectedEvent.title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedEvent(null)}
-                className="p-1 rounded text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+        }
+      >
+        {selectedEvent && (
+          <div className="space-y-3 text-xs">
             {selectedEvent.type === 'appointment' && (
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-3 text-xs">
                 <div
@@ -1725,13 +1451,7 @@ export default function SchedulePage() {
               {selectedEvent.status && (
                 <div className="flex items-center justify-between py-1">
                   <span className="text-slate-500 font-medium">Status</span>
-                  <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getEventBadgeClass(
-                      selectedEvent
-                    )}`}
-                  >
-                    {selectedEvent.status}
-                  </span>
+                  <StatusBadge status={selectedEvent.status} />
                 </div>
               )}
               {selectedEvent.location && (
@@ -1763,42 +1483,9 @@ export default function SchedulePage() {
                 </div>
               )}
             </div>
-
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-              {selectedEvent.type === 'blocked' ? (
-                <button
-                  type="button"
-                  onClick={() => handleRemoveBlockedSlot(selectedEvent.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer"
-                >
-                  <Unlock className="w-3.5 h-3.5" />
-                  <span>Unblock Slot</span>
-                </button>
-              ) : selectedEvent.type === 'appointment' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedEvent(null)
-                    navigate('/staff/appointments')
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold shadow-2xs cursor-pointer"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>View in My Appointments</span>
-                </button>
-              ) : null}
-
-              <button
-                type="button"
-                onClick={() => setSelectedEvent(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer ml-auto"
-              >
-                Close
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, CalendarDays, CheckCircle2, Download, IndianRupee, RotateCw, TrendingUp, Users } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
+import LoadingState from "../components/LoadingState.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import appointmentService from "../../../services/appointmentService.js";
 
@@ -186,7 +187,7 @@ export default function ReportsPage() {
       </section>
 
       {loadError && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Reports could not be loaded. {loadError}</p>}
-      {loading ? <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading reports…</p> : <>
+      {loading ? <LoadingState message="Loading reports..." /> : <>
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <Metric label="Bookings" value={report.records.length} detail={PERIODS.find((item) => item.value === period)?.label} icon={CalendarDays} />
           <Metric label="Completed" value={report.completed.length} detail="Successfully completed" icon={CheckCircle2} />

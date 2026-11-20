@@ -19,7 +19,6 @@ const customerSupportController = require("../modules/customer/support/support.c
 const authController = require("../modules/auth/auth.controller");
 const usersController = require("../modules/super-admin/users/users.controller");
 const adminUsersController = require("../modules/admin/users/users.controller");
-const adminRolesPermissionsController = require("../modules/admin/roles-permissions/roles-permissions.controller");
 const firebaseAuthMiddleware = require("../middlewares/firebase-auth.middleware");
 
 const router = Router();
@@ -241,11 +240,6 @@ router.get("/admin/users/:id", firebaseAuthMiddleware, adminUsersController.getU
 router.put("/admin/users/:id", firebaseAuthMiddleware, adminUsersController.updateUser);
 router.patch("/admin/users/:id/status", firebaseAuthMiddleware, adminUsersController.updateUserStatus);
 router.delete("/admin/users/:id", firebaseAuthMiddleware, adminUsersController.deleteUser);
-
-router.get("/admin/roles-permissions/overview", firebaseAuthMiddleware, adminRolesPermissionsController.getOverview);
-router.get("/admin/roles-permissions/modules", firebaseAuthMiddleware, adminRolesPermissionsController.getModules);
-router.get("/admin/roles-permissions/roles/:id", firebaseAuthMiddleware, adminRolesPermissionsController.getRoleDetails);
-router.get("/admin/roles-permissions", firebaseAuthMiddleware, adminRolesPermissionsController.getOverview);
 
 router.get("/admin/dashboard-overview", firebaseAuthMiddleware, async (req, res, next) => {
   try {

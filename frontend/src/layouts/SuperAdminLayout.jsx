@@ -1,9 +1,8 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import DashboardLayout from '../components/layout/DashboardLayout.jsx'
-import superAdminNavigation, { adminDashboardNavigation } from '../pages/super-admin/navigation.js'
 import { useAuth } from '../hooks/useAuth.js'
 
-export default function SuperAdminLayout({ user, onLogout, items }) {
+export default function SuperAdminLayout({ user, onLogout, items = [], adminItems = [] }) {
   const location = useLocation()
   const { user: authUser } = useAuth()
 
@@ -34,7 +33,7 @@ export default function SuperAdminLayout({ user, onLogout, items }) {
     ? activeUser.permissions
     : (Array.isArray(activeUser?.adminProfile?.permissions) ? activeUser.adminProfile.permissions : [])
 
-  const defaultNav = isSubAdmin ? adminDashboardNavigation : (items || superAdminNavigation)
+  const defaultNav = isSubAdmin ? adminItems : items
 
   const navItems = isSubAdmin
     ? defaultNav.flatMap((entry) => (entry.items ? entry.items : [entry])).filter((item) => {
@@ -46,7 +45,7 @@ export default function SuperAdminLayout({ user, onLogout, items }) {
         if (p.includes('/settings')) return false
         if (permissions.length === 0) return true
         if (p.includes('/tenants')) return permissions.some((x) => x.toLowerCase().includes('tenant'))
-        if (p.includes('/users') || p.includes('/roles-permissions')) return permissions.some((x) => x.toLowerCase().includes('user'))
+        if (p.includes('/users')) return permissions.some((x) => x.toLowerCase().includes('user'))
         if (p.includes('/subscriptions') || p.includes('/billing')) return permissions.some((x) => x.toLowerCase().includes('billing') || x.toLowerCase().includes('subscription'))
         if (p.includes('/analytics')) return permissions.some((x) => x.toLowerCase().includes('analytic') || x.toLowerCase().includes('report'))
         if (p.includes('/monitoring')) return permissions.some((x) => x.toLowerCase().includes('monitor') || x.toLowerCase().includes('system'))
@@ -60,7 +59,7 @@ export default function SuperAdminLayout({ user, onLogout, items }) {
         delete rest.badge
         return rest
       })
-    : (items || superAdminNavigation).map((item) => {
+    : items.map((item) => {
         const rest = { ...item }
         delete rest.badge
         return rest

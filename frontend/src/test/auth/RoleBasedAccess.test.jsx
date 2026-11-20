@@ -2,9 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { SuperAdminGuard } from '../../pages/super-admin/routes.jsx'
-import { AdminGuard, AdminPermissionGuard } from '../../pages/admin/routes.jsx'
+import { Guard as OperatorGuard, PermissionGuard as OperatorPermissionGuard } from '../../pages/admin/routes.jsx'
 import { TenantAdminGuard } from '../../pages/tenant-admin/routes.jsx'
-import StaffGuard from '../../pages/staff/components/StaffGuard.jsx'
+import StaffGuard from '../../pages/staff/components/Guard.jsx'
 import { CustomerGuard } from '../../pages/customer/routes.jsx'
 import * as useAuthHook from '../../hooks/useAuth.js'
 
@@ -66,14 +66,14 @@ describe('Role-Based Route Guards', () => {
     })
   })
 
-  describe('AdminGuard and AdminPermissionGuard', () => {
+  describe('Operator and permission guards', () => {
     it('redirects unauthenticated user to login', () => {
       vi.spyOn(useAuthHook, 'useAuth').mockReturnValue({
         user: null,
         loading: false,
         isAuthenticated: false,
       })
-      renderWithRouter(AdminGuard)
+      renderWithRouter(OperatorGuard)
       expect(screen.getByText('Login Page')).toBeInTheDocument()
     })
 
@@ -83,7 +83,7 @@ describe('Role-Based Route Guards', () => {
         loading: false,
         isAuthenticated: true,
       })
-      renderWithRouter(AdminGuard)
+      renderWithRouter(OperatorGuard)
       expect(screen.getByText('Login Page')).toBeInTheDocument()
     })
 
@@ -93,28 +93,28 @@ describe('Role-Based Route Guards', () => {
         loading: false,
         isAuthenticated: true,
       })
-      renderWithRouter(AdminGuard)
+      renderWithRouter(OperatorGuard)
       expect(screen.getByText('Protected Content')).toBeInTheDocument()
     })
 
-    it('blocks admin without required permission in AdminPermissionGuard', () => {
+    it('blocks admin without required permission in PermissionGuard', () => {
       vi.spyOn(useAuthHook, 'useAuth').mockReturnValue({
         user: { role: 'ADMIN', permissions: ['Manage Tenants'] },
         loading: false,
         isAuthenticated: true,
       })
-      renderWithRouter(AdminPermissionGuard, ['/protected'], { requiredPermission: 'System Monitoring' })
+      renderWithRouter(OperatorPermissionGuard, ['/protected'], { requiredPermission: 'System Monitoring' })
       expect(screen.getByText('Admin Dashboard')).toBeInTheDocument()
       expect(screen.queryByText('Protected Content')).not.toBeInTheDocument()
     })
 
-    it('allows admin with required permission in AdminPermissionGuard', () => {
+    it('allows admin with required permission in PermissionGuard', () => {
       vi.spyOn(useAuthHook, 'useAuth').mockReturnValue({
         user: { role: 'ADMIN', permissions: ['System Monitoring'] },
         loading: false,
         isAuthenticated: true,
       })
-      renderWithRouter(AdminPermissionGuard, ['/protected'], { requiredPermission: 'System Monitoring' })
+      renderWithRouter(OperatorPermissionGuard, ['/protected'], { requiredPermission: 'System Monitoring' })
       expect(screen.getByText('Protected Content')).toBeInTheDocument()
     })
   })
@@ -161,7 +161,7 @@ describe('Role-Based Route Guards', () => {
     })
   })
 
-  describe('StaffGuard', () => {
+  describe('Staff guard', () => {
     it('allows STAFF user to access protected staff content', () => {
       vi.spyOn(useAuthHook, 'useAuth').mockReturnValue({
         user: { role: 'STAFF', email: 'staff@test.com' },

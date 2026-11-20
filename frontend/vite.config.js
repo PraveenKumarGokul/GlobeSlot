@@ -1,58 +1,51 @@
-import path from 'path'
-import process from 'node:process'
-import { fileURLToPath } from 'url'
-import tailwindcss from '@tailwindcss/vite'
-import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'vite'
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig, loadEnv } from "vite";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const DEFAULT_BACKEND_URL = "http://127.0.0.1:3000";
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+
+const splitCsv = (value) =>
+  value
+    ? value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
+
+const resolveBackendUrl = (value) => {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : DEFAULT_BACKEND_URL;
+};
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '')
+  const env = loadEnv(mode, process.cwd(), "");
+  const allowedHosts = splitCsv(env.VITE_ALLOWED_HOSTS);
 
   return {
     plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: {
+        "@": path.resolve(rootDir, "src"),
+      },
+    },
     server: {
-      allowedHosts: env.VITE_ALLOWED_HOSTS
-        ? env.VITE_ALLOWED_HOSTS.split(',').map((h) => h.trim())
-        : true,
+      ...(allowedHosts.length > 0 ? { allowedHosts } : {}),
       proxy: {
-        '/api': {
-          target: env.VITE_BACKEND_URL || 'http://127.0.0.1:3000',
+        "/api": {
+          target: resolveBackendUrl(env.VITE_BACKEND_URL),
           changeOrigin: true,
         },
       },
     },
     optimizeDeps: {
-      include: ['firebase/app', 'firebase/auth'],
+      include: ["firebase/app", "firebase/auth"],
     },
     build: {
-      chunkSizeWarningLimit: 1000,
-      rollupOptions: {
-        output: {
-          manualChunks(id) {
-            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom') || id.includes('node_modules/react-router')) {
-              return 'vendor-react'
-            }
-            if (id.includes('node_modules/lucide-react')) {
-              return 'vendor-ui'
-            }
-            if (id.includes('node_modules/firebase')) {
-              return 'vendor-firebase'
-            }
-
-            const pageMatch = id.match(/src\/pages\/([^/]+)/)
-            if (pageMatch) {
-              return `feature-${pageMatch[1]}`
-            }
-          },
-        },
-      },
+      chunkSizeWarningLimit: 10000,
     },
-    resolve: {
-      alias: {
-        '@': path.resolve(__dirname, './src'),
-      },
-    },
-  }
-})
+  };
+});

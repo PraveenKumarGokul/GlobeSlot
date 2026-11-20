@@ -122,7 +122,7 @@ async function escalateTicket(req, res, next) {
 
 async function listOperators(req, res, next) {
   try {
-    const operators = await supportService.getAdminOperators(req.user);
+    const operators = await supportService.getOperators(req.user);
     res.json({
       success: true,
       data: operators,

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import AdminDashboardPage from '../../pages/admin/pages/AdminDashboardPage.jsx'
-import AdminUsersPage from '../../pages/admin/pages/AdminUsersPage.jsx'
+import DashboardPage from '../../pages/admin/pages/DashboardPage.jsx'
+import UsersPage from '../../pages/admin/pages/UsersPage.jsx'
 import api from '../../services/api.js'
 import * as useAuthHook from '../../hooks/useAuth.js'
 
@@ -31,11 +31,11 @@ describe('Admin Module', () => {
     })
   })
 
-  describe('AdminDashboardPage', () => {
+  describe('DashboardPage', () => {
     it('renders admin welcome header and summary controls', () => {
       render(
         <MemoryRouter initialEntries={['/admin/dashboard']}>
-          <AdminDashboardPage />
+          <DashboardPage />
         </MemoryRouter>
       )
 
@@ -66,7 +66,7 @@ describe('Admin Module', () => {
 
       render(
         <MemoryRouter initialEntries={['/admin/dashboard']}>
-          <AdminDashboardPage />
+          <DashboardPage />
         </MemoryRouter>
       )
 
@@ -85,7 +85,7 @@ describe('Admin Module', () => {
 
       render(
         <MemoryRouter initialEntries={['/admin/dashboard']}>
-          <AdminDashboardPage />
+          <DashboardPage />
         </MemoryRouter>
       )
 
@@ -98,11 +98,11 @@ describe('Admin Module', () => {
     })
   })
 
-  describe('AdminUsersPage', () => {
+  describe('UsersPage', () => {
     it('renders users table and search filter', () => {
       render(
         <MemoryRouter>
-          <AdminUsersPage />
+          <UsersPage />
         </MemoryRouter>
       )
 
@@ -113,7 +113,7 @@ describe('Admin Module', () => {
     it('opens add user modal dialog when clicking add user button', () => {
       render(
         <MemoryRouter>
-          <AdminUsersPage />
+          <UsersPage />
         </MemoryRouter>
       )
 
