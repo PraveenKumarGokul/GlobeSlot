@@ -33,7 +33,7 @@ function periodEnd(startDate, interval) {
 
 async function getPlans(req, res, next) {
   try {
-    const plans = await prisma.plan.findMany({
+    const records = await prisma.plan.findMany({
       where: { isActive: true },
       select: {
         id: true,
@@ -48,6 +48,15 @@ async function getPlans(req, res, next) {
       orderBy: [{ pricePaise: "asc" }, { name: "asc" }],
     });
 
+    const plans = records.map((plan) => {
+      const meta = plan.features && typeof plan.features === "object" && !Array.isArray(plan.features)
+        ? plan.features
+        : {};
+      const monthlyPrice = plan.pricePaise / 100;
+      const annualPrice = Number(meta.annualPrice ?? monthlyPrice * 10);
+      return { ...plan, monthlyPrice, annualPrice, annualPricePaise: Math.round(annualPrice * 100) };
+    });
+
     const checkoutReady = Boolean(
       process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET,
     );
@@ -57,9 +66,9 @@ async function getPlans(req, res, next) {
   }
 }
 
-async function activatePlan(businessId, plan) {
+async function activatePlan(businessId, plan, billingInterval = plan.billingInterval) {
   const now = new Date();
-  const end = periodEnd(now, plan.billingInterval);
+  const end = periodEnd(now, billingInterval);
 
   return prisma.$transaction(async (tx) => {
     const current = await tx.subscription.findFirst({
@@ -75,6 +84,7 @@ async function activatePlan(businessId, plan) {
           where: { id: current.id },
           data: {
             planId: plan.id,
+            billingInterval,
             status: "ACTIVE",
             currentPeriodStart: now,
             currentPeriodEnd: end,
@@ -85,6 +95,7 @@ async function activatePlan(businessId, plan) {
           data: {
             businessId,
             planId: plan.id,
+            billingInterval,
             status: "ACTIVE",
             currentPeriodStart: now,
             currentPeriodEnd: end,
@@ -106,15 +117,25 @@ async function createCheckout(req, res, next) {
       where: { id: planId, isActive: true },
     });
     if (!plan) throw requestError(404, "That plan is not available.");
-    if (!Number.isInteger(plan.pricePaise) || plan.pricePaise < 0) {
+    const requestedInterval = String(req.body?.billingInterval || plan.billingInterval).toUpperCase();
+    if (!["MONTHLY", "YEARLY"].includes(requestedInterval)) {
+      throw requestError(400, "Choose monthly or yearly billing to continue.");
+    }
+    const meta = plan.features && typeof plan.features === "object" && !Array.isArray(plan.features)
+      ? plan.features
+      : {};
+    const monthlyPricePaise = plan.pricePaise;
+    const annualPricePaise = Math.round(Number(meta.annualPrice ?? (monthlyPricePaise / 100) * 10) * 100);
+    const amountPaise = requestedInterval === "YEARLY" ? annualPricePaise : monthlyPricePaise;
+    if (!Number.isSafeInteger(amountPaise) || amountPaise < 0) {
       throw requestError(400, "The selected plan has an invalid price.");
     }
 
-    if (plan.pricePaise === 0) {
-      const subscription = await activatePlan(req.tenant.business.id, plan);
+    if (amountPaise === 0) {
+      const subscription = await activatePlan(req.tenant.business.id, plan, requestedInterval);
       await recordTenantActivity(prisma, req, {
         action: "ACTIVATED", entityType: "SUBSCRIPTION", entityId: subscription.id,
-        summary: `Activated the ${plan.name} plan.`, details: { planId: plan.id, amountPaise: 0 },
+        summary: `Activated the ${plan.name} plan.`, details: { planId: plan.id, amountPaise: 0, billingInterval: requestedInterval },
       });
       return res.json({ status: "ACTIVE", planName: plan.name });
     }
@@ -124,7 +145,8 @@ async function createCheckout(req, res, next) {
       data: {
         businessId: req.tenant.business.id,
         planId: plan.id,
-        amountPaise: plan.pricePaise,
+        billingInterval: requestedInterval,
+        amountPaise,
       },
     });
     try {
@@ -145,7 +167,7 @@ async function createCheckout(req, res, next) {
       });
       await recordTenantActivity(prisma, req, {
         action: "CHECKOUT_STARTED", entityType: "BILLING_CHECKOUT", entityId: checkout.id,
-        summary: `Started checkout for the ${plan.name} plan.`, details: { planId: plan.id, orderId: order.id, amountPaise: checkout.amountPaise },
+        summary: `Started ${requestedInterval.toLowerCase()} checkout for the ${plan.name} plan.`, details: { planId: plan.id, orderId: order.id, amountPaise: checkout.amountPaise, billingInterval: requestedInterval },
       });
 
       return res.status(201).json({
@@ -154,7 +176,7 @@ async function createCheckout(req, res, next) {
         amountPaise: checkout.amountPaise,
         currency: checkout.currency,
         planName: plan.name,
-        billingInterval: plan.billingInterval,
+        billingInterval: checkout.billingInterval,
         keyId: process.env.RAZORPAY_KEY_ID,
         checkoutMode: "RAZORPAY_TEST",
       });
@@ -258,7 +280,7 @@ async function verifyRazorpayCheckout(req, res, next) {
           where: { id: checkout.id },
           data: { status: "PAID" },
         });
-        const billingPeriodEnd = periodEnd(paidAt, checkout.plan.billingInterval);
+        const billingPeriodEnd = periodEnd(paidAt, checkout.billingInterval);
         await tx.invoice.upsert({
           where: { invoiceNumber: `INV-${paymentId}` },
           create: {
@@ -266,7 +288,7 @@ async function verifyRazorpayCheckout(req, res, next) {
             businessId: req.tenant.business.id,
             subscriptionId: alreadyRecorded.subscriptionId,
             planName: checkout.plan.name,
-            billingCycle: checkout.plan.billingInterval === "YEARLY" ? "Annual" : "Monthly",
+            billingCycle: checkout.billingInterval === "YEARLY" ? "Annual" : "Monthly",
             amount: checkout.amountPaise / 100,
             tax: 0,
             discount: 0,
@@ -285,7 +307,7 @@ async function verifyRazorpayCheckout(req, res, next) {
         return;
       }
 
-      const periodEndAt = periodEnd(paidAt, checkout.plan.billingInterval);
+      const periodEndAt = periodEnd(paidAt, checkout.billingInterval);
       const current = await tx.subscription.findFirst({
         where: {
           businessId: req.tenant.business.id,
@@ -299,6 +321,7 @@ async function verifyRazorpayCheckout(req, res, next) {
             where: { id: current.id },
             data: {
               planId: checkout.planId,
+              billingInterval: checkout.billingInterval,
               status: "ACTIVE",
               currentPeriodStart: paidAt,
               currentPeriodEnd: periodEndAt,
@@ -309,6 +332,7 @@ async function verifyRazorpayCheckout(req, res, next) {
             data: {
               businessId: req.tenant.business.id,
               planId: checkout.planId,
+              billingInterval: checkout.billingInterval,
               status: "ACTIVE",
               currentPeriodStart: paidAt,
               currentPeriodEnd: periodEndAt,
@@ -337,7 +361,7 @@ async function verifyRazorpayCheckout(req, res, next) {
           businessId: req.tenant.business.id,
           subscriptionId: subscription.id,
           planName: checkout.plan.name,
-          billingCycle: checkout.plan.billingInterval === "YEARLY" ? "Annual" : "Monthly",
+          billingCycle: checkout.billingInterval === "YEARLY" ? "Annual" : "Monthly",
           amount: checkout.amountPaise / 100,
           tax: 0,
           discount: 0,

@@ -359,6 +359,7 @@ model Subscription {
   id                     String             @id @default(uuid()) @db.Uuid
   businessId             String             @map("business_id") @db.Uuid
   planId                 String             @map("plan_id") @db.Uuid
+  billingInterval        BillingInterval    @default(MONTHLY) @map("billing_interval")
   status                 SubscriptionStatus
   providerSubscriptionId String?            @unique @map("provider_subscription") @db.VarChar
   currentPeriodStart     DateTime?          @map("current_period_start")
@@ -395,6 +396,7 @@ model PlanCheckout {
   id              String        @id @default(uuid()) @db.Uuid
   businessId      String        @map("business_id") @db.Uuid
   planId          String        @map("plan_id") @db.Uuid
+  billingInterval BillingInterval @default(MONTHLY) @map("billing_interval")
   providerOrderId String?       @unique @map("provider_order_id") @db.VarChar
   amountPaise     Int           @map("amount_paise")
   currency        String        @default("INR") @db.VarChar

@@ -123,12 +123,14 @@ function resolveMonthlyRevenue(subscription) {
   if (!subscription || !subscription.plan || !subscription.plan.pricePaise) {
     return 0;
   }
-  const paise = subscription.plan.pricePaise;
-  const interval = subscription.plan.billingInterval;
+  const plan = subscription.plan;
+  const interval = subscription.billingInterval || plan.billingInterval;
   if (interval === "YEARLY") {
-    return Math.round(paise / 100 / 12);
+    const meta = plan.features && typeof plan.features === "object" ? plan.features : {};
+    const annualPrice = Number(meta.annualPrice ?? ((plan.pricePaise / 100) * 10));
+    return Math.round(annualPrice / 12);
   }
-  return Math.round(paise / 100);
+  return Math.round(plan.pricePaise / 100);
 }
 
 function calculateTrend(currentVal, previousVal) {
@@ -222,11 +224,13 @@ async function getAnalyticsData(user, query = {}) {
             orderBy: { currentPeriodEnd: "desc" },
             select: {
               id: true,
+              billingInterval: true,
               plan: {
                 select: {
                   name: true,
                   pricePaise: true,
                   billingInterval: true,
+                  features: true,
                 },
               },
             },

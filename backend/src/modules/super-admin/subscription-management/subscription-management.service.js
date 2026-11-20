@@ -43,7 +43,7 @@ function formatSubscription(sub, business) {
 
   const feat = plan.features && typeof plan.features === "object" ? plan.features : {};
   const monthlyPrice = feat.monthlyPrice !== undefined ? Number(feat.monthlyPrice) : (plan.pricePaise ? Math.round(plan.pricePaise / 100) : 149);
-  const isAnnual = plan.billingInterval === "YEARLY" || String(sub.providerSubscriptionId || "").includes("annual");
+  const isAnnual = (sub.billingInterval || plan.billingInterval) === "YEARLY" || String(sub.providerSubscriptionId || "").includes("annual");
   const billingCycle = isAnnual ? "Annual" : "Monthly";
   const amount = isAnnual ? (feat.annualPrice || monthlyPrice * 10) : monthlyPrice;
 
@@ -128,6 +128,7 @@ async function ensureDefaultSubscriptions() {
         data: {
           businessId: b.id,
           planId: chosenPlan.id,
+          billingInterval: chosenPlan.billingInterval,
           status,
           currentPeriodStart: now,
           currentPeriodEnd: oneYearLater,
@@ -263,6 +264,7 @@ async function updateSubscription(id, data) {
   }
 
   let planId = existing.planId;
+  let billingInterval = existing.billingInterval || existing.plan.billingInterval;
   if (data.plan) {
     const foundPlan = await prisma.plan.findFirst({
       where: {
@@ -272,11 +274,16 @@ async function updateSubscription(id, data) {
         ],
       },
     });
-    if (foundPlan) planId = foundPlan.id;
+    if (foundPlan) {
+      planId = foundPlan.id;
+      billingInterval = foundPlan.billingInterval;
+    }
   }
+  if (data.billingCycle) billingInterval = String(data.billingCycle).toLowerCase().startsWith("annual") ? "YEARLY" : "MONTHLY";
 
   const updatePayload = {};
   if (planId) updatePayload.planId = planId;
+  if (billingInterval) updatePayload.billingInterval = billingInterval;
   if (data.subscriptionStatus) {
     updatePayload.status = mapStatusToEnum(data.subscriptionStatus);
   }
@@ -364,6 +371,7 @@ async function changePlan(id, { plan, planName, billingCycle }) {
     where: { id: existing.id },
     data: {
       planId: targetPlan.id,
+      billingInterval: existing.billingInterval || targetPlan.billingInterval,
       status: "ACTIVE",
     },
     include: {

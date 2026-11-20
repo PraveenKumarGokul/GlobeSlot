@@ -548,7 +548,7 @@ async function getBilling(req, res) {
     }),
     prisma.planCheckout.findMany({
       where: { businessId },
-      include: { plan: { select: { name: true, billingInterval: true } } },
+      include: { plan: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
       take: 10,
     }),
@@ -559,6 +559,7 @@ async function getBilling(req, res) {
       ? {
           id: subscription.id,
           planId: subscription.planId,
+          billingInterval: subscription.billingInterval,
           status: subscription.status,
           currentPeriodStart: subscription.currentPeriodStart,
           currentPeriodEnd: subscription.currentPeriodEnd,
@@ -585,7 +586,7 @@ async function getBilling(req, res) {
       id: checkout.id,
       orderId: checkout.providerOrderId,
       planName: checkout.plan.name,
-      billingInterval: checkout.plan.billingInterval,
+      billingInterval: checkout.billingInterval,
       amountPaise: checkout.amountPaise,
       currency: checkout.currency,
       status: checkout.cancelledAt ? "CANCELLED" : checkout.status,
@@ -612,6 +613,7 @@ async function getPaymentHistory(req, res) {
       status: payment.status,
       paidAt: payment.paidAt,
       planName: payment.subscription.plan.name,
+      billingInterval: payment.subscription.billingInterval,
     })),
   });
 }

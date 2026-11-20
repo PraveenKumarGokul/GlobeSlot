@@ -136,6 +136,7 @@ export default function BillingPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const selectedPlanId = searchParams.get("planId");
+  const selectedBillingInterval = searchParams.get("billingInterval") === "YEARLY" ? "YEARLY" : "MONTHLY";
   const [paymentSearch, setPaymentSearch] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("All payments");
   const [billing, setBilling] = useState(null);
@@ -196,7 +197,10 @@ export default function BillingPage() {
     setPaymentError("");
 
     try {
-      const response = await paymentService.createCheckout({ planId: selectedPlan.id });
+      const billingInterval = selectedPlanId
+        ? selectedBillingInterval
+        : selectedPlan.billingInterval || "MONTHLY";
+      const response = await paymentService.createCheckout({ planId: selectedPlan.id, billingInterval });
       const checkout = response.data;
 
       if (checkout.status === "ACTIVE") {
@@ -346,7 +350,7 @@ export default function BillingPage() {
 
       {selectedPlanId && (
         <div className="rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900" role="status">
-          Your selected plan is highlighted below. Review it and choose the plan button to continue to secure checkout.
+          Your {selectedBillingInterval === "YEARLY" ? "yearly" : "monthly"} plan selection is highlighted below. Review it and choose the plan button to continue to secure checkout.
         </div>
       )}
 
@@ -402,14 +406,24 @@ export default function BillingPage() {
           <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {plans.map((availablePlan) => {
               const isCurrentPlan = subscription?.planId === availablePlan.id;
+              const isSelectedPlan = selectedPlanId === availablePlan.id;
+              const cardBillingInterval = isSelectedPlan
+                ? selectedBillingInterval
+                : availablePlan.billingInterval || "MONTHLY";
+              const planMeta = availablePlan.features && typeof availablePlan.features === "object" && !Array.isArray(availablePlan.features)
+                ? availablePlan.features
+                : {};
+              const cardPrice = cardBillingInterval === "YEARLY"
+                ? Number(planMeta.annualPrice ?? availablePlan.annualPrice ?? (Number(availablePlan.pricePaise || 0) / 100) * 10)
+                : Number(availablePlan.pricePaise || 0) / 100;
 
               return (
-                <article key={availablePlan.id} className={`flex flex-col rounded-2xl border p-5 ${selectedPlanId === availablePlan.id ? "border-violet-500 bg-violet-50/40 ring-2 ring-violet-200" : "border-slate-200"}`}>
+                <article key={availablePlan.id} className={`flex flex-col rounded-2xl border p-5 ${isSelectedPlan ? "border-violet-500 bg-violet-50/40 ring-2 ring-violet-200" : "border-slate-200"}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="text-lg font-bold text-slate-900">{availablePlan.name}</h3>
                       <p className="mt-1 text-sm text-slate-500">
-                        {String(availablePlan.billingInterval).toLowerCase()} billing period
+                        {cardBillingInterval === "YEARLY" ? "Yearly" : "Monthly"} billing period
                       </p>
                     </div>
                     {isCurrentPlan && (
@@ -417,15 +431,15 @@ export default function BillingPage() {
                         Current plan
                       </span>
                     )}
-                    {selectedPlanId === availablePlan.id && !isCurrentPlan && (
+                    {isSelectedPlan && !isCurrentPlan && (
                       <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-700">Selected</span>
                     )}
                   </div>
 
                   <p className="mt-5 text-3xl font-bold text-slate-900">
-                    {formatMoney(Number(availablePlan.pricePaise || 0) / 100)}
+                    {formatMoney(cardPrice)}
                     <span className="ml-1 text-sm font-medium text-slate-500">
-                      / {String(availablePlan.billingInterval).toLowerCase()}
+                      / {cardBillingInterval === "YEARLY" ? "year" : "month"}
                     </span>
                   </p>
 
@@ -450,6 +464,8 @@ export default function BillingPage() {
                   >
                     {checkoutPlanId === availablePlan.id
                       ? "Opening Razorpay checkout…"
+                      : isSelectedPlan && selectedBillingInterval === "YEARLY"
+                        ? "Choose annual plan"
                       : isCurrentPlan
                         ? "Renew this plan"
                         : subscription

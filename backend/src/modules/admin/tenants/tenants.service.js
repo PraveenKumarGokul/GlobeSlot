@@ -137,7 +137,7 @@ function mapBusinessToTenant(b) {
     subscription: {
       id: sub?.id || "sub-default",
       planName: `${planName} Tier`,
-      billingCycle: sub?.plan?.billingInterval === "YEARLY" ? "Annual" : "Monthly",
+      billingCycle: (sub?.billingInterval || sub?.plan?.billingInterval) === "YEARLY" ? "Annual" : "Monthly",
       renewalDate,
       monthlyValue: planPrice,
       status: sub?.status === "ACTIVE" ? "Active" : "Active",
@@ -463,13 +463,14 @@ async function updateTenant(id, data, user) {
     if (existingSub) {
       await prisma.subscription.update({
         where: { id: existingSub.id },
-        data: { planId: targetPlan.id },
+        data: { planId: targetPlan.id, billingInterval: targetPlan.billingInterval },
       });
     } else {
       await prisma.subscription.create({
         data: {
           businessId: id,
           planId: targetPlan.id,
+          billingInterval: targetPlan.billingInterval,
           status: "ACTIVE",
           currentPeriodStart: new Date(),
           currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),

@@ -1,4 +1,4 @@
-export default function PricingHeader() {
+export default function PricingHeader({ isYearly, setIsYearly }) {
   return (
     <div className="mx-auto mb-12 max-w-3xl text-center sm:mb-16">
       <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[#472337] dark:text-[#E879A5] sm:text-sm">
@@ -10,6 +10,10 @@ export default function PricingHeader() {
       <p className="mx-auto max-w-2xl text-base leading-relaxed text-slate-600 dark:text-[#D2AFC1] sm:text-lg">
         Compare the active subscription plans and billing periods configured for your workspace.
       </p>
+      <div className="mt-7 inline-flex items-center rounded-full border border-border-std bg-soft-bg p-1 shadow-sm dark:border-[#472B39] dark:bg-[#2B1922]" role="group" aria-label="Billing period">
+        <button type="button" onClick={() => setIsYearly(false)} aria-pressed={!isYearly} className={`cursor-pointer rounded-full px-5 py-2 text-sm font-semibold transition ${!isYearly ? 'bg-white text-primary-violet shadow-sm dark:bg-[#472337] dark:text-white' : 'text-slate-600 dark:text-[#D2AFC1]'}`}>Monthly</button>
+        <button type="button" onClick={() => setIsYearly(true)} aria-pressed={isYearly} className={`cursor-pointer rounded-full px-5 py-2 text-sm font-semibold transition ${isYearly ? 'bg-white text-primary-violet shadow-sm dark:bg-[#472337] dark:text-white' : 'text-slate-600 dark:text-[#D2AFC1]'}`}>Yearly</button>
+      </div>
     </div>
   )
 }

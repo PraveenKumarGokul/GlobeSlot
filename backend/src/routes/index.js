@@ -483,11 +483,16 @@ router.get("/public/plans", async (req, res, next) => {
         : Array.isArray(plan.features)
           ? plan.features.filter((item) => typeof item === "string" && item.trim())
           : [];
+      const monthlyPrice = plan.pricePaise / 100;
+      const annualPrice = Number(meta.annualPrice ?? monthlyPrice * 10);
       return {
         id: plan.id,
         name: plan.name,
         description: typeof meta.description === "string" ? meta.description : "",
         pricePaise: plan.pricePaise,
+        monthlyPrice,
+        annualPrice,
+        annualPricePaise: Math.round(annualPrice * 100),
         billingInterval: plan.billingInterval,
         currency: "INR",
         staffLimit: plan.staffLimit,

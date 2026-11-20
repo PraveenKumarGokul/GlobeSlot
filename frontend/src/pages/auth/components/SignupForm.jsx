@@ -17,6 +17,7 @@ export default function SignupForm() {
   const [searchParams] = useSearchParams()
   const selectedPlanId = searchParams.get('planId')
   const selectedPlanName = searchParams.get('planName')
+  const selectedBillingInterval = searchParams.get('billingInterval') === 'YEARLY' ? 'YEARLY' : 'MONTHLY'
   const { platformBranding } = useThemeContext()
   const [form, setForm] = useState({ name: '', email: '', password: '', role: selectedPlanId ? 'TENANT_ADMIN' : 'CUSTOMER' })
   const [loading, setLoading] = useState(false)
@@ -84,7 +85,7 @@ export default function SignupForm() {
         form.role
       )
       navigate(selectedPlanId && form.role === 'TENANT_ADMIN'
-        ? `/tenant-admin/billing?planId=${encodeURIComponent(selectedPlanId)}`
+        ? `/tenant-admin/billing?planId=${encodeURIComponent(selectedPlanId)}&billingInterval=${selectedBillingInterval}`
         : '/dashboard')
     } catch (err) {
       setErrorMsg(getErrorMessage(err))
@@ -132,7 +133,7 @@ export default function SignupForm() {
 
         {selectedPlanId && (
           <div className="mb-3 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-xs text-violet-900 dark:border-[#603149] dark:bg-[#2B1922] dark:text-[#F0DCE6]">
-            {selectedPlanName ? `You selected the ${selectedPlanName} plan. ` : 'You selected a plan. '}
+            {selectedPlanName ? `You selected the ${selectedPlanName} plan with ${selectedBillingInterval === 'YEARLY' ? 'yearly' : 'monthly'} billing. ` : 'You selected a plan. '}
             Create a Tenant Admin account to continue; you can review and activate the plan from Billing.
           </div>
         )}

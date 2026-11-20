@@ -123,7 +123,7 @@ function formatSubscription(sub, business) {
     ? Number(feat.monthlyPrice)
     : (plan.pricePaise ? Math.round(plan.pricePaise / 100) : (displayPlan === "Starter" ? 49 : displayPlan === "Enterprise" ? 499 : 149));
 
-  const isAnnual = plan.billingInterval === "YEARLY" || String(sub.providerSubscriptionId || "").includes("annual");
+  const isAnnual = (sub.billingInterval || plan.billingInterval) === "YEARLY" || String(sub.providerSubscriptionId || "").includes("annual");
   const billingCycle = isAnnual ? "Annual" : "Monthly";
   const numericAmount = isAnnual ? (feat.annualPrice || monthlyPrice * 10) : monthlyPrice;
   const amount = `$${numericAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

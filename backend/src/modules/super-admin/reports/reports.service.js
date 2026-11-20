@@ -37,8 +37,10 @@ function resolveMonthlyRevenue(subscription) {
   if (!subscription || !subscription.plan || !subscription.plan.pricePaise) {
     return 0;
   }
-  const monthlyPaise = subscription.plan.billingInterval === "YEARLY"
-    ? subscription.plan.pricePaise / 12
+  const billingInterval = subscription.billingInterval || subscription.plan.billingInterval;
+  const annualPricePaise = Math.round(Number(subscription.plan.features?.annualPrice ?? (subscription.plan.pricePaise / 100) * 10) * 100);
+  const monthlyPaise = billingInterval === "YEARLY"
+    ? annualPricePaise / 12
     : subscription.plan.pricePaise;
   return Number((monthlyPaise / 100).toFixed(2));
 }

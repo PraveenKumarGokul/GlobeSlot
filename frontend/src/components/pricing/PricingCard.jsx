@@ -17,10 +17,12 @@ function planFeatures(plan) {
   ].filter(Boolean)
 }
 
-export default function PricingCard({ plan, isLastOnMd }) {
+export default function PricingCard({ plan, isYearly, isLastOnMd }) {
   const currency = plan.currency || 'INR'
-  const price = Number(plan.pricePaise || 0) / 100
-  const billingPeriod = String(plan.billingInterval || 'MONTHLY').toUpperCase() === 'YEARLY' ? 'year' : 'month'
+  const monthlyPrice = Number(plan.monthlyPrice ?? Number(plan.pricePaise || 0) / 100)
+  const annualPrice = Number(plan.annualPrice ?? monthlyPrice * 10)
+  const price = isYearly ? annualPrice : monthlyPrice
+  const billingPeriod = isYearly ? 'year' : 'month'
   const features = planFeatures(plan)
   const available = plan.isActive !== false
 
@@ -52,7 +54,7 @@ export default function PricingCard({ plan, isLastOnMd }) {
         </ul>
 
         {available ? (
-          <a href={`/signup?planId=${encodeURIComponent(plan.id)}&planName=${encodeURIComponent(plan.name)}`} className={`group mt-auto flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-all active:scale-[0.99] ${plan.popular ? 'bg-primary-violet text-white shadow-md shadow-black/20 hover:bg-primary-hover' : 'bg-primary-violet text-white shadow-sm hover:bg-primary-hover dark:bg-[#472337] dark:hover:bg-[#603149]'}`}>
+          <a href={`/signup?planId=${encodeURIComponent(plan.id)}&planName=${encodeURIComponent(plan.name)}&billingInterval=${isYearly ? 'YEARLY' : 'MONTHLY'}`} className={`group mt-auto flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-all active:scale-[0.99] ${plan.popular ? 'bg-primary-violet text-white shadow-md shadow-black/20 hover:bg-primary-hover' : 'bg-primary-violet text-white shadow-sm hover:bg-primary-hover dark:bg-[#472337] dark:hover:bg-[#603149]'}`}>
             <span>Choose {plan.name}</span><ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </a>
         ) : (
