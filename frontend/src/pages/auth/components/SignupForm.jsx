@@ -112,7 +112,7 @@ export default function SignupForm() {
   }
 
   return (
-    <div className="relative flex-1 bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 h-full overflow-hidden">
+    <div className="relative flex-1 bg-[#F8FAFC] dark:bg-[#140C11] flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 h-full overflow-hidden">
       <div className="lg:hidden w-full max-w-105 mb-2.5 flex items-center justify-between">
         <Link to="/" className="inline-flex items-center gap-2">
           <div className="w-7 h-7 shrink-0">

@@ -2,30 +2,40 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <title>Globeslot</title>
-    <meta name="description" content="Global appointment ticketing. UTC-based. Locally understood. Bring your locations, appointment tickets, and UTC schedules together with Globeslot." />
-    <meta name="theme-color" content="#472337" />
-    <meta property="og:title" content="Globeslot — Global Appointment Ticketing &amp; UTC Scheduling" />
-    <meta property="og:description" content="Global appointment ticketing. UTC-based. Locally understood. Bring your locations, appointment tickets, and UTC schedules together with Globeslot." />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Globeslot" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
-      (function() {
+      (() => {
         try {
-          var raw = localStorage.getItem('globeslot_user');
-          if (raw) {
-            var user = JSON.parse(raw);
-            var id = user.id || user.uid || user.email || user.firebaseUuid || (user.user && (user.user.id || user.user.uid || user.user.email));
-            var theme = user.theme || (user.preferences && user.preferences.theme) || (id ? localStorage.getItem('globeslot_theme_' + id) : null);
-            if (theme === 'dark') {
-              document.documentElement.classList.add('dark');
-              document.documentElement.setAttribute('data-theme', 'dark');
-              document.documentElement.style.colorScheme = 'dark';
-            }
+          let theme = localStorage.getItem('globeslot_theme');
+          const rawUser = localStorage.getItem('globeslot_user');
+
+          if (rawUser) {
+            const user = JSON.parse(rawUser);
+            const userId =
+              user.id ||
+              user.uid ||
+              user.email ||
+              user.firebaseUuid ||
+              user.user?.id ||
+              user.user?.uid ||
+              user.user?.email;
+
+            theme =
+              theme ||
+              user.theme ||
+              user.preferences?.theme ||
+              (userId ? localStorage.getItem(`globeslot_theme_${userId}`) : null);
           }
-        } catch (e) {}
+
+          if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.documentElement.style.colorScheme = 'dark';
+          }
+        } catch {}
       })();
     </script>
   </head>

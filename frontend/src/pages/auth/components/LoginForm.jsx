@@ -50,7 +50,7 @@ export default function LoginForm() {
   }
 
   return (
-    <div className="relative flex-1 bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-8 lg:p-12 min-h-screen">
+    <div className="relative flex-1 bg-[#F8FAFC] dark:bg-[#140C11] flex flex-col items-center justify-center p-4 sm:p-8 lg:p-12 min-h-screen">
       <div className="lg:hidden w-full max-w-md mb-4 flex items-center justify-between">
         <Link to="/" className="inline-flex items-center gap-2">
           <div className="w-7 h-7 shrink-0">
@@ -93,7 +93,7 @@ export default function LoginForm() {
           </div>
 
           <div className="mt-4">
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-800 dark:text-[#F0DCE6] mb-1.5">
               Password
             </label>
             <div className="relative">
@@ -103,7 +103,7 @@ export default function LoginForm() {
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 placeholder="Enter your password"
-                className="w-full px-3.5 py-2.5 pr-14 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6D28D9] focus:border-transparent text-slate-900 placeholder:text-slate-400 bg-white transition-all shadow-2xs"
+                className="w-full px-3.5 py-2.5 pr-14 text-sm rounded-xl border border-slate-200 dark:border-[#603149] focus:outline-none focus:ring-2 focus:ring-[#E879A5] focus:border-transparent text-slate-900 dark:text-[#FCE7F0] placeholder:text-slate-400 dark:placeholder:text-[#A98296] bg-white dark:bg-[#2B1922] transition-all shadow-2xs"
               />
               <button
                 type="button"

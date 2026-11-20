@@ -4,6 +4,7 @@ import { api, apiClient } from '../lib/utils.js'
 import authService from '../services/authService.js'
 
 export const ThemeContext = createContext(null)
+const GLOBAL_THEME_KEY = 'globeslot_theme'
 
 const getUserIdentifier = (u) => {
   if (!u) return null
@@ -11,6 +12,12 @@ const getUserIdentifier = (u) => {
 }
 
 const getSavedThemeForUser = (targetUser) => {
+  try {
+    const globalTheme = localStorage.getItem(GLOBAL_THEME_KEY)
+    if (globalTheme === 'dark' || globalTheme === 'light') return globalTheme
+  } catch {
+    /* ignore storage read error */
+  }
   if (!targetUser) return 'light'
   if (targetUser.theme === 'dark' || targetUser.theme === 'light') {
     return targetUser.theme
@@ -36,6 +43,12 @@ const getSavedThemeForUser = (targetUser) => {
 }
 
 function hasSavedThemePreference(targetUser) {
+  try {
+    const globalTheme = localStorage.getItem(GLOBAL_THEME_KEY)
+    if (globalTheme === 'dark' || globalTheme === 'light') return true
+  } catch {
+    /* ignore storage read error */
+  }
   if (!targetUser) return false
   if (targetUser.theme === 'dark' || targetUser.theme === 'light') return true
   if (targetUser.preferences?.theme === 'dark' || targetUser.preferences?.theme === 'light') return true
@@ -157,6 +170,11 @@ export function ThemeProvider({ children }) {
   }, [platformBranding.branding.themeMode, user])
 
   const persistTheme = useCallback((newTheme, targetUser) => {
+    try {
+      localStorage.setItem(GLOBAL_THEME_KEY, newTheme)
+    } catch {
+      /* ignore storage write error */
+    }
     const id = getUserIdentifier(targetUser)
     if (id) {
       try {
@@ -224,6 +242,14 @@ export function ThemeProvider({ children }) {
       fetchRemote
         .then((res) => {
           if (!active) return
+          let hasDevicePreference = false
+          try {
+            const saved = localStorage.getItem(GLOBAL_THEME_KEY)
+            hasDevicePreference = saved === 'dark' || saved === 'light'
+          } catch {
+            /* ignore storage read error */
+          }
+          if (hasDevicePreference) return
           const remoteTheme = res.data?.theme || (res.data?.settings?.darkMode ? 'dark' : null)
           if (remoteTheme === 'dark' || remoteTheme === 'light') {
             themeRef.current = remoteTheme
@@ -266,9 +292,10 @@ export function ThemeProvider({ children }) {
 
     const handleUnauthorizedEvent = () => {
       prevUserIdRef.current = null
-      themeRef.current = 'light'
-      setThemeState('light')
-      if (applyThemeToDom('light')) {
+      const nextTheme = getSavedThemeForUser(null)
+      themeRef.current = nextTheme
+      setThemeState(nextTheme)
+      if (applyThemeToDom(nextTheme)) {
         enableThemeTransition()
       }
     }
