@@ -1,105 +1,87 @@
+const validPriorities = new Set(["HIGH", "NORMAL", "LOW", "CRITICAL"]);
+const validStatuses = new Set(["PUBLISHED", "DRAFT", "SCHEDULED", "ARCHIVED"]);
+const validRecipientRoles = new Set(["ADMIN", "BUSINESS", "STAFF", "CUSTOMER"]);
+
+function validationError(message) {
+  const error = new Error(message);
+  error.statusCode = 400;
+  return error;
+}
+
+function validateSharedFields(body) {
+  const { priority, status, scheduledAt, expiresAt, recipientRoles, selectedTenantIds, target } = body;
+  if (target !== undefined && (typeof target !== "string" || !target.trim() || target.trim().length > 100)) {
+    throw validationError("Target audience must be a valid workspace group.");
+  }
+  if (priority !== undefined && !validPriorities.has(String(priority).toUpperCase())) {
+    throw validationError("Priority must be High, Normal, Low, or Critical.");
+  }
+  if (status !== undefined && !validStatuses.has(String(status).toUpperCase())) {
+    throw validationError("Status must be Published, Draft, Scheduled, or Archived.");
+  }
+  if (scheduledAt && Number.isNaN(Date.parse(scheduledAt))) {
+    throw validationError("Scheduled date and time must be a valid date.");
+  }
+  if (expiresAt && Number.isNaN(Date.parse(expiresAt))) {
+    throw validationError("Expiry date and time must be a valid date.");
+  }
+  if (recipientRoles !== undefined && (!Array.isArray(recipientRoles) || recipientRoles.some((role) => !validRecipientRoles.has(role)))) {
+    throw validationError("Recipient roles must be ADMIN, BUSINESS, STAFF, or CUSTOMER.");
+  }
+  if (selectedTenantIds !== undefined && (!Array.isArray(selectedTenantIds) || selectedTenantIds.some((id) => typeof id !== "string" || !id.trim()))) {
+    throw validationError("Selected workspace identifiers must be valid values.");
+  }
+}
+
 function validateCreateAnnouncement(req, res, next) {
-  const { title, content, priority, status, target, announcementType, scheduledAt, expiresAt, recipientRoles, selectedTenantIds, tenantTargeting } = req.body || {};
+  const { title, content } = req.body || {};
 
   if (!title || typeof title !== "string" || !title.trim()) {
-    const error = new Error("Announcement headline is required and cannot be empty.");
-    error.statusCode = 400;
-    return next(error);
+    return next(validationError("Announcement headline is required and cannot be empty."));
   }
 
   if (title.trim().length > 255) {
-    const error = new Error("Announcement headline cannot exceed 255 characters.");
-    error.statusCode = 400;
-    return next(error);
+    return next(validationError("Announcement headline cannot exceed 255 characters."));
   }
 
   if (!content || typeof content !== "string" || !content.trim()) {
-    const error = new Error("Announcement body content is required and cannot be empty.");
-    error.statusCode = 400;
-    return next(error);
+    return next(validationError("Announcement body content is required and cannot be empty."));
   }
 
-  const validPriorities = ["High", "Normal", "Low", "Critical", "high", "normal", "low", "critical"];
-  if (priority && !validPriorities.includes(priority)) {
-    const error = new Error("Priority must be one of: High, Normal, Low.");
-    error.statusCode = 400;
+  try {
+    validateSharedFields(req.body || {});
+    req.body.title = title.trim();
+    req.body.content = content.trim();
+  } catch (error) {
     return next(error);
   }
-
-  const validStatuses = ["Published", "Draft", "Scheduled", "Archived", "Inactive", "published", "draft", "scheduled", "archived", "inactive"];
-  if (status && !validStatuses.includes(status)) {
-    const error = new Error("Status must be one of: Published, Draft, Scheduled, Archived.");
-    error.statusCode = 400;
-    return next(error);
-  }
-
-  if (scheduledAt && isNaN(Date.parse(scheduledAt))) {
-    const error = new Error("Scheduled date and time must be a valid date.");
-    error.statusCode = 400;
-    return next(error);
-  }
-
-  if (expiresAt && isNaN(Date.parse(expiresAt))) {
-    const error = new Error("Expiry date and time must be a valid date.");
-    error.statusCode = 400;
-    return next(error);
-  }
-
-  req.body.title = title.trim();
-  req.body.content = content.trim();
 
   return next();
 }
 
 function validateUpdateAnnouncement(req, res, next) {
-  const { title, content, priority, status, scheduledAt, expiresAt } = req.body || {};
+  const { title, content } = req.body || {};
 
   if (title !== undefined) {
     if (typeof title !== "string" || !title.trim()) {
-      const error = new Error("Announcement headline cannot be empty.");
-      error.statusCode = 400;
-      return next(error);
+      return next(validationError("Announcement headline cannot be empty."));
     }
     if (title.trim().length > 255) {
-      const error = new Error("Announcement headline cannot exceed 255 characters.");
-      error.statusCode = 400;
-      return next(error);
+      return next(validationError("Announcement headline cannot exceed 255 characters."));
     }
     req.body.title = title.trim();
   }
 
   if (content !== undefined) {
     if (typeof content !== "string" || !content.trim()) {
-      const error = new Error("Announcement body content cannot be empty.");
-      error.statusCode = 400;
-      return next(error);
+      return next(validationError("Announcement body content cannot be empty."));
     }
     req.body.content = content.trim();
   }
 
-  const validPriorities = ["High", "Normal", "Low", "Critical", "high", "normal", "low", "critical"];
-  if (priority && !validPriorities.includes(priority)) {
-    const error = new Error("Priority must be one of: High, Normal, Low.");
-    error.statusCode = 400;
-    return next(error);
-  }
-
-  const validStatuses = ["Published", "Draft", "Scheduled", "Archived", "Inactive", "published", "draft", "scheduled", "archived", "inactive"];
-  if (status && !validStatuses.includes(status)) {
-    const error = new Error("Status must be one of: Published, Draft, Scheduled, Archived.");
-    error.statusCode = 400;
-    return next(error);
-  }
-
-  if (scheduledAt && isNaN(Date.parse(scheduledAt))) {
-    const error = new Error("Scheduled date and time must be a valid date.");
-    error.statusCode = 400;
-    return next(error);
-  }
-
-  if (expiresAt && isNaN(Date.parse(expiresAt))) {
-    const error = new Error("Expiry date and time must be a valid date.");
-    error.statusCode = 400;
+  try {
+    validateSharedFields(req.body || {});
+  } catch (error) {
     return next(error);
   }
 

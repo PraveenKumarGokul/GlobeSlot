@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import authService from "../../../services/authService.js";
 import tenantService from "../../../services/tenantService.js";
+import Pagination from "../components/Pagination.jsx";
 import {
   UserCog,
   Search,
@@ -17,8 +18,6 @@ import {
   RotateCcw,
   Trash2,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   UserCheck,
   UserX,
@@ -29,27 +28,106 @@ import {
 } from "lucide-react";
 
 const AVAILABLE_PERMISSIONS = [
-  { id: "perm_dashboard", label: "Dashboard", desc: "Access platform KPI metrics and real-time dashboard" },
-  { id: "perm_tenants", label: "Tenant Management", desc: "View, onboard, update and oversee tenant organizations" },
-  { id: "perm_users", label: "User Management", desc: "Manage platform users, customer identities and credentials" },
-  { id: "perm_roles", label: "Roles & Permissions", desc: "Review assigned roles, authority levels and permission policies" },
-  { id: "perm_appointments", label: "Appointment Monitoring", desc: "Monitor multi-tenant client bookings and session telemetry" },
-  { id: "perm_subscriptions", label: "Subscription Monitoring", desc: "Oversee recurring billing tiers, renewals and plan upgrades" },
-  { id: "perm_payments", label: "Payment & Transactions", desc: "Inspect multi-tenant transactions, payouts and refunds" },
-  { id: "perm_reports", label: "Reports & Analytics", desc: "Generate and export business intelligence and utilization reports" },
-  { id: "perm_audit", label: "Activity Logs", desc: "Review compliance history and administrator action records" },
-  { id: "perm_announcements", label: "Announcements", desc: "Create and publish operational bulletins and broadcast alerts" },
-  { id: "perm_support", label: "Support & Helpdesk", desc: "Resolve customer and tenant escalation tickets" }
+  {
+    id: "perm_dashboard",
+    label: "Dashboard",
+    desc: "Access platform KPI metrics and real-time dashboard",
+  },
+  {
+    id: "perm_tenants",
+    label: "Tenant Management",
+    desc: "View, onboard, update and oversee tenant organizations",
+  },
+  {
+    id: "perm_users",
+    label: "User Management",
+    desc: "Manage platform users, customer identities and credentials",
+  },
+  {
+    id: "perm_roles",
+    label: "Roles & Permissions",
+    desc: "Review assigned roles, authority levels and permission policies",
+  },
+  {
+    id: "perm_appointments",
+    label: "Appointment Monitoring",
+    desc: "Monitor multi-tenant client bookings and session telemetry",
+  },
+  {
+    id: "perm_subscriptions",
+    label: "Subscription Monitoring",
+    desc: "Oversee recurring billing tiers, renewals and plan upgrades",
+  },
+  {
+    id: "perm_payments",
+    label: "Payment & Transactions",
+    desc: "Inspect multi-tenant transactions, payouts and refunds",
+  },
+  {
+    id: "perm_reports",
+    label: "Reports & Analytics",
+    desc: "Generate and export business intelligence and utilization reports",
+  },
+  {
+    id: "perm_audit",
+    label: "Activity Logs",
+    desc: "Review compliance history and administrator action records",
+  },
+  {
+    id: "perm_announcements",
+    label: "Announcements",
+    desc: "Create and publish operational bulletins and broadcast alerts",
+  },
+  {
+    id: "perm_support",
+    label: "Support & Helpdesk",
+    desc: "Resolve customer and tenant escalation tickets",
+  },
 ];
 
 const DEFAULT_TENANTS = [
-  { id: "TEN-SHNOOR", name: "Shnoor", category: "Workspace", city: "Global Cloud" },
-  { id: "TEN-8841", name: "Wellness Health Clinic", category: "Clinics", city: "San Francisco, CA" },
-  { id: "TEN-8835", name: "Studio North Architecture", category: "Shops", city: "Seattle, WA" },
-  { id: "TEN-8828", name: "Horizon Dental Specialists", category: "Clinics", city: "Austin, TX" },
-  { id: "TEN-8796", name: "Apex Legal Solutions", category: "Service Desks", city: "Chicago, IL" },
-  { id: "TEN-8774", name: "Beacon Veterinary Care", category: "Clinics", city: "Denver, CO" },
-  { id: "TEN-8761", name: "Zenith Therapy Collective", category: "Clinics", city: "Boston, MA" }
+  {
+    id: "TEN-SHNOOR",
+    name: "Shnoor",
+    category: "Workspace",
+    city: "Global Cloud",
+  },
+  {
+    id: "TEN-8841",
+    name: "Wellness Health Clinic",
+    category: "Clinics",
+    city: "San Francisco, CA",
+  },
+  {
+    id: "TEN-8835",
+    name: "Studio North Architecture",
+    category: "Shops",
+    city: "Seattle, WA",
+  },
+  {
+    id: "TEN-8828",
+    name: "Horizon Dental Specialists",
+    category: "Clinics",
+    city: "Austin, TX",
+  },
+  {
+    id: "TEN-8796",
+    name: "Apex Legal Solutions",
+    category: "Service Desks",
+    city: "Chicago, IL",
+  },
+  {
+    id: "TEN-8774",
+    name: "Beacon Veterinary Care",
+    category: "Clinics",
+    city: "Denver, CO",
+  },
+  {
+    id: "TEN-8761",
+    name: "Zenith Therapy Collective",
+    category: "Clinics",
+    city: "Boston, MA",
+  },
 ];
 
 export default function AdminManagementPage() {
@@ -83,7 +161,7 @@ export default function AdminManagementPage() {
     password: "",
     status: "Active",
     assignedTenants: [],
-    permissions: []
+    permissions: [],
   });
 
   const showToast = (message, isError = false) => {
@@ -95,14 +173,19 @@ export default function AdminManagementPage() {
     setIsLoading(true);
     try {
       const res = await authService.getAdmins();
-      const serverAdmins = res?.data?.admins || res?.data?.users || res?.data?.data || res?.data;
+      const serverAdmins =
+        res?.data?.admins || res?.data?.users || res?.data?.data || res?.data;
       if (Array.isArray(serverAdmins)) {
         setAdmins(serverAdmins);
       } else {
         setAdmins([]);
       }
     } catch (err) {
-      showToast(err.response?.data?.message || "Failed to load administrators from server.", true);
+      showToast(
+        err.response?.data?.message ||
+          "Failed to load administrators from server.",
+        true,
+      );
     } finally {
       setIsLoading(false);
     }
@@ -117,9 +200,15 @@ export default function AdminManagementPage() {
           list.map((t) => ({
             id: t.id,
             name: t.name,
-            category: t.category || (t.type ? t.type.charAt(0) + t.type.slice(1).toLowerCase() : "Workspace"),
-            city: t.city || (t.branches?.[0]?.name ? t.branches[0].name : "Primary Location")
-          }))
+            category:
+              t.category ||
+              (t.type
+                ? t.type.charAt(0) + t.type.slice(1).toLowerCase()
+                : "Workspace"),
+            city:
+              t.city ||
+              (t.branches?.[0]?.name ? t.branches[0].name : "Primary Location"),
+          })),
         );
       }
     } catch {
@@ -135,9 +224,18 @@ export default function AdminManagementPage() {
   }, [loadAdmins, loadTenants]);
 
   const totalAdminsCount = admins.length;
-  const activeAdminsCount = useMemo(() => admins.filter((a) => a.status === "Active").length, [admins]);
-  const inactiveAdminsCount = useMemo(() => admins.filter((a) => a.status === "Inactive").length, [admins]);
-  const suspendedAdminsCount = useMemo(() => admins.filter((a) => a.status === "Suspended").length, [admins]);
+  const activeAdminsCount = useMemo(
+    () => admins.filter((a) => a.status === "Active").length,
+    [admins],
+  );
+  const inactiveAdminsCount = useMemo(
+    () => admins.filter((a) => a.status === "Inactive").length,
+    [admins],
+  );
+  const suspendedAdminsCount = useMemo(
+    () => admins.filter((a) => a.status === "Suspended").length,
+    [admins],
+  );
 
   const totalAssignedTenantsCount = useMemo(() => {
     const set = new Set();
@@ -167,7 +265,9 @@ export default function AdminManagementPage() {
   const filteredAdmins = useMemo(() => {
     return admins.filter((admin) => {
       const q = searchQuery.toLowerCase().trim();
-      const adminTenants = Array.isArray(admin.assignedTenants) ? admin.assignedTenants : [];
+      const adminTenants = Array.isArray(admin.assignedTenants)
+        ? admin.assignedTenants
+        : [];
       const matchesSearch =
         !q ||
         (admin.name && admin.name.toLowerCase().includes(q)) ||
@@ -178,11 +278,15 @@ export default function AdminManagementPage() {
         adminTenants.some((t) => t.toLowerCase().includes(q));
 
       const matchesStatus =
-        statusFilter === "ALL" || (admin.status && admin.status.toUpperCase() === statusFilter.toUpperCase());
+        statusFilter === "ALL" ||
+        (admin.status &&
+          admin.status.toUpperCase() === statusFilter.toUpperCase());
 
       const matchesTenant =
         tenantFilter === "ALL" ||
-        adminTenants.some((t) => t.toLowerCase().includes(tenantFilter.toLowerCase()));
+        adminTenants.some((t) =>
+          t.toLowerCase().includes(tenantFilter.toLowerCase()),
+        );
 
       return matchesSearch && matchesStatus && matchesTenant;
     });
@@ -239,12 +343,15 @@ export default function AdminManagementPage() {
         status: newAdminForm.status,
         assignedTenants: newAdminForm.assignedTenants,
         permissions: newAdminForm.permissions,
-        password: password || "TempAdminPass123!"
+        password: password || "TempAdminPass123!",
       });
 
       const created = res?.data?.admin || res?.data?.user;
       if (created) {
-        setAdmins((prev) => [created, ...prev.filter((a) => a.id !== created.id)]);
+        setAdmins((prev) => [
+          created,
+          ...prev.filter((a) => a.id !== created.id),
+        ]);
       } else {
         await loadAdmins();
       }
@@ -258,11 +365,15 @@ export default function AdminManagementPage() {
         password: "",
         status: "Active",
         assignedTenants: [],
-        permissions: []
+        permissions: [],
       });
       showToast(`Admin account provisioned successfully for ${name}`);
     } catch (err) {
-      showToast(err.response?.data?.message || "Failed to create administrator account.", true);
+      showToast(
+        err.response?.data?.message ||
+          "Failed to create administrator account.",
+        true,
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -279,18 +390,25 @@ export default function AdminManagementPage() {
         email: editingAdmin.email.trim(),
         phone: editingAdmin.phone?.trim(),
         title: editingAdmin.title?.trim(),
-        status: editingAdmin.status
+        status: editingAdmin.status,
       });
 
       const updated = res?.data?.admin || res?.data?.user || editingAdmin;
-      setAdmins((prev) => prev.map((a) => (a.id === updated.id ? { ...a, ...updated } : a)));
+      setAdmins((prev) =>
+        prev.map((a) => (a.id === updated.id ? { ...a, ...updated } : a)),
+      );
       if (selectedAdmin?.id === updated.id) {
         setSelectedAdmin((prev) => ({ ...prev, ...updated }));
       }
       setEditingAdmin(null);
-      showToast(`Updated administrative details for ${updated.name || editingAdmin.name}`);
+      showToast(
+        `Updated administrative details for ${updated.name || editingAdmin.name}`,
+      );
     } catch (err) {
-      showToast(err.response?.data?.message || "Failed to update admin profile.", true);
+      showToast(
+        err.response?.data?.message || "Failed to update admin profile.",
+        true,
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -304,7 +422,7 @@ export default function AdminManagementPage() {
     try {
       const res = await authService.reassignTenants(
         tenantReassignAdmin.id,
-        tenantReassignAdmin.assignedTenants
+        tenantReassignAdmin.assignedTenants,
       );
 
       const updated = res?.data?.admin || tenantReassignAdmin;
@@ -312,19 +430,24 @@ export default function AdminManagementPage() {
         prev.map((a) =>
           a.id === tenantReassignAdmin.id
             ? { ...a, assignedTenants: tenantReassignAdmin.assignedTenants }
-            : a
-        )
+            : a,
+        ),
       );
       if (selectedAdmin?.id === tenantReassignAdmin.id) {
         setSelectedAdmin((prev) => ({
           ...prev,
-          assignedTenants: tenantReassignAdmin.assignedTenants
+          assignedTenants: tenantReassignAdmin.assignedTenants,
         }));
       }
       setTenantReassignAdmin(null);
-      showToast(`Tenant workspaces reassigned for ${updated.name || tenantReassignAdmin.name}`);
+      showToast(
+        `Tenant workspaces reassigned for ${updated.name || tenantReassignAdmin.name}`,
+      );
     } catch (err) {
-      showToast(err.response?.data?.message || "Failed to reassign tenant workspaces.", true);
+      showToast(
+        err.response?.data?.message || "Failed to reassign tenant workspaces.",
+        true,
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -338,7 +461,7 @@ export default function AdminManagementPage() {
     try {
       const res = await authService.updateAdminPermissions(
         permissionManageAdmin.id,
-        permissionManageAdmin.permissions
+        permissionManageAdmin.permissions,
       );
 
       const updated = res?.data?.admin || permissionManageAdmin;
@@ -346,19 +469,24 @@ export default function AdminManagementPage() {
         prev.map((a) =>
           a.id === permissionManageAdmin.id
             ? { ...a, permissions: permissionManageAdmin.permissions }
-            : a
-        )
+            : a,
+        ),
       );
       if (selectedAdmin?.id === permissionManageAdmin.id) {
         setSelectedAdmin((prev) => ({
           ...prev,
-          permissions: permissionManageAdmin.permissions
+          permissions: permissionManageAdmin.permissions,
         }));
       }
       setPermissionManageAdmin(null);
-      showToast(`Module permissions updated for ${updated.name || permissionManageAdmin.name}`);
+      showToast(
+        `Module permissions updated for ${updated.name || permissionManageAdmin.name}`,
+      );
     } catch (err) {
-      showToast(err.response?.data?.message || "Failed to update module permissions.", true);
+      showToast(
+        err.response?.data?.message || "Failed to update module permissions.",
+        true,
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -368,7 +496,7 @@ export default function AdminManagementPage() {
     try {
       const res = await authService.updateAdminStatus(adminId, {
         status: targetStatus,
-        isActive: targetStatus === "Active"
+        isActive: targetStatus === "Active",
       });
 
       const updated = res?.data?.admin || res?.data?.user;
@@ -380,18 +508,18 @@ export default function AdminManagementPage() {
               id: `ACT-STATUS-${Date.now()}`,
               action: `Account status updated to ${targetStatus} by Super Admin`,
               target: "Access Control",
-              timestamp: "Just now"
+              timestamp: "Just now",
             },
-            ...(a.activityHistory || [])
+            ...(a.activityHistory || []),
           ];
           return {
             ...a,
             ...(updated || {}),
             status: targetStatus,
             isActive: targetStatus === "Active",
-            activityHistory: updated?.activityHistory || newHistory
+            activityHistory: updated?.activityHistory || newHistory,
           };
-        })
+        }),
       );
 
       if (selectedAdmin?.id === adminId) {
@@ -405,17 +533,20 @@ export default function AdminManagementPage() {
               id: `ACT-STATUS-${Date.now()}`,
               action: `Account status updated to ${targetStatus} by Super Admin`,
               target: "Access Control",
-              timestamp: "Just now"
+              timestamp: "Just now",
             },
-            ...(prev?.activityHistory || [])
-          ]
+            ...(prev?.activityHistory || []),
+          ],
         }));
       }
 
       setConfirmationAction(null);
       showToast(`Admin account marked as ${targetStatus}.`);
     } catch (err) {
-      showToast(err.response?.data?.message || "Failed to update account status.", true);
+      showToast(
+        err.response?.data?.message || "Failed to update account status.",
+        true,
+      );
     }
   };
 
@@ -427,7 +558,11 @@ export default function AdminManagementPage() {
       setConfirmationAction(null);
       showToast("Admin account deleted permanently.");
     } catch (err) {
-      showToast(err.response?.data?.message || "Failed to delete administrator account.", true);
+      showToast(
+        err.response?.data?.message ||
+          "Failed to delete administrator account.",
+        true,
+      );
     }
   };
 
@@ -446,13 +581,20 @@ export default function AdminManagementPage() {
     try {
       const res = await authService.resetAdminPassword(
         resetPasswordAdmin.id,
-        resetPasswordValue.trim()
+        resetPasswordValue.trim(),
       );
       setResetPasswordAdmin(null);
       setResetPasswordValue("");
-      showToast(res?.data?.message || `Password reset successfully for ${resetPasswordAdmin.name}.`);
+      showToast(
+        res?.data?.message ||
+          `Password reset successfully for ${resetPasswordAdmin.name}.`,
+      );
     } catch (err) {
-      showToast(err.response?.data?.message || "Failed to reset administrator password.", true);
+      showToast(
+        err.response?.data?.message ||
+          "Failed to reset administrator password.",
+        true,
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -479,10 +621,10 @@ export default function AdminManagementPage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Admin Management
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             Independently create, manage, assign tenants to, and control the
             permissions of multiple Admin accounts.
           </p>
@@ -965,40 +1107,14 @@ export default function AdminManagementPage() {
           </table>
         </div>
 
-        <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <div>
-            Showing{" "}
-            <strong className="text-slate-700">
-              {filteredAdmins.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}
-            </strong>{" "}
-            to{" "}
-            <strong className="text-slate-700">
-              {Math.min(currentPage * pageSize, filteredAdmins.length)}
-            </strong>{" "}
-            of{" "}
-            <strong className="text-slate-700">{filteredAdmins.length}</strong>{" "}
-            administrators
-          </div>
-
-          <div className="flex items-center gap-1">
-            <button
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 inline mr-1" />
-              Prev
-            </button>
-            <button
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-            >
-              Next
-              <ChevronRight className="w-3.5 h-3.5 inline ml-1" />
-            </button>
-          </div>
-        </div>
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          totalItems={filteredAdmins.length}
+          pageSize={pageSize}
+          itemLabel="administrators"
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {isAddModalOpen &&

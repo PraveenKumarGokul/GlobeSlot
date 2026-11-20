@@ -2,13 +2,13 @@ import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth.js";
 import tenantService from "../../../services/tenantService.js";
+import Pagination from "../components/Pagination.jsx";
 import {
   Activity,
   AlertCircle,
   Building2,
   Calendar,
   CheckCircle2,
-  ChevronLeft,
   ChevronRight,
   CreditCard,
   ExternalLink,
@@ -67,7 +67,6 @@ function buildSmoothLinePath(normalizedPoints) {
   return d;
 }
 
-
 const STATUS_FILTER_OPTIONS = [
   { value: "ALL", label: "All Statuses" },
   { value: "ACTIVE", label: "Active" },
@@ -96,7 +95,9 @@ export default function DashboardPage() {
   const [dashboardGrowth, setDashboardGrowth] = useState([]);
   const [dashboardAppointmentBars, setDashboardAppointmentBars] = useState([]);
   const [dashboardUsers, setDashboardUsers] = useState([]);
-  const [dashboardSubscriptionPlans, setDashboardSubscriptionPlans] = useState([]);
+  const [dashboardSubscriptionPlans, setDashboardSubscriptionPlans] = useState(
+    [],
+  );
   const [dashboardSummary, setDashboardSummary] = useState(null);
   const [selectedTenant, setSelectedTenant] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
@@ -159,7 +160,8 @@ export default function DashboardPage() {
       return dashboardStats.map((s) => ({
         ...s,
         value:
-          s.label?.toLowerCase().includes("revenue") && typeof s.value === "string"
+          s.label?.toLowerCase().includes("revenue") &&
+          typeof s.value === "string"
             ? s.value.replace(/\$/g, "₹").replace(/\bUSD\b/g, "INR")
             : s.value,
         icon: iconMap[s.iconKey] || Building2,
@@ -207,7 +209,6 @@ export default function DashboardPage() {
       setToastMessage("");
     }, 3200);
   };
-
 
   const handleUpdateTenantStatus = async (id, newStatus) => {
     try {
@@ -261,7 +262,8 @@ export default function DashboardPage() {
   );
   const areaPath = useMemo(() => {
     if (!normalizedGrowthPoints.length) return "";
-    const lastX = normalizedGrowthPoints[normalizedGrowthPoints.length - 1].pctX;
+    const lastX =
+      normalizedGrowthPoints[normalizedGrowthPoints.length - 1].pctX;
     const firstX = normalizedGrowthPoints[0].pctX;
     return `${linePath} L ${lastX} 100 L ${firstX} 100 Z`;
   }, [linePath, normalizedGrowthPoints]);
@@ -388,10 +390,10 @@ export default function DashboardPage() {
 
       <div className="dashboard-welcome-banner bg-brand-700 rounded-2xl p-6 sm:p-8 text-white shadow-sm">
         <div className="space-y-2">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-accent-violet">
+          <h2 className="text-xl sm:text-3xl font-bold tracking-tight text-slate-900">
             Welcome, {adminRoleLabel}
           </h2>
-          <p className="text-sm sm:text-base text-white/85 leading-relaxed">
+          <p className="text-sm text-white/85 leading-relaxed">
             Monitor multi-tenant infrastructure, evaluate pending tenant
             onboarding requests, and audit real-time system metrics across all
             clusters.
@@ -488,8 +490,16 @@ export default function DashboardPage() {
                   x2="0"
                   y2="1"
                 >
-                  <stop offset="0%" stopColor="var(--primary-violet)" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="var(--primary-violet)" stopOpacity="0.0" />
+                  <stop
+                    offset="0%"
+                    stopColor="var(--primary-violet)"
+                    stopOpacity="0.25"
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor="var(--primary-violet)"
+                    stopOpacity="0.0"
+                  />
                 </linearGradient>
               </defs>
 
@@ -801,63 +811,15 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
-            <div>
-              Showing{" "}
-              <strong className="text-slate-700">
-                {filteredTenants.length > 0
-                  ? (currentPage - 1) * itemsPerPage + 1
-                  : 0}
-              </strong>{" "}
-              to{" "}
-              <strong className="text-slate-700">
-                {Math.min(currentPage * itemsPerPage, filteredTenants.length)}
-              </strong>{" "}
-              of{" "}
-              <strong className="text-slate-700">
-                {filteredTenants.length}
-              </strong>{" "}
-              tenants
-            </div>
-
-            <div className="flex items-center gap-1 self-end sm:self-auto">
-              <button
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Prev</span>
-              </button>
-
-              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
-                (pageNum) => (
-                  <button
-                    key={pageNum}
-                    onClick={() => setCurrentPage(pageNum)}
-                    className={`px-3 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                      currentPage === pageNum
-                        ? "bg-blue-600 text-white border-blue-600"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    {pageNum}
-                  </button>
-                ),
-              )}
-
-              <button
-                disabled={currentPage >= totalPages}
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
-                }
-                className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <span>Next</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            totalItems={filteredTenants.length}
+            pageSize={itemsPerPage}
+            itemLabel="tenants"
+            onPageChange={setCurrentPage}
+            showPageNumbers
+          />
         </div>
 
         <div className="subscription-overview-card bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 flex flex-col justify-between">
@@ -888,9 +850,7 @@ export default function DashboardPage() {
                     <div key={plan.name} className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
                         <div className="flex items-center gap-2">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full bg-brand-500"
-                          />
+                          <span className="w-2.5 h-2.5 rounded-full bg-brand-500" />
                           <span className="font-semibold text-slate-800">
                             {plan.name}
                           </span>
@@ -1010,78 +970,85 @@ export default function DashboardPage() {
                 <span>Status</span>
               </div>
               <div className="divide-y divide-slate-100">
-            {dashboardUsers.length === 0 ? (
-              <div className="py-12 text-center text-slate-400 text-xs">
-                No platform users found.
-              </div>
-            ) : (
-              dashboardUsers.slice(0, 5).map((u) => (
-                <div
-                  key={u.id}
-                  className="grid grid-cols-[minmax(105px,0.8fr)_minmax(190px,1.6fr)_minmax(110px,0.8fr)_minmax(150px,1.2fr)_minmax(90px,0.6fr)] items-center gap-3 py-3 text-xs"
-                >
-                  <div className="min-w-0 truncate font-mono text-[10px] text-slate-600" title={u.id}>
-                    {u.id || "ID unavailable"}
+                {dashboardUsers.length === 0 ? (
+                  <div className="py-12 text-center text-slate-400 text-xs">
+                    No platform users found.
                   </div>
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-bold flex items-center justify-center text-xs shrink-0">
-                      {(u.name || "U")
-                        .split(/\s+/)
-                        .filter(Boolean)
-                        .slice(0, 2)
-                        .map((part) => part.charAt(0).toUpperCase())
-                        .join("")}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 truncate">
-                        {u.name || "Name not provided"}
+                ) : (
+                  dashboardUsers.slice(0, 5).map((u) => (
+                    <div
+                      key={u.id}
+                      className="grid grid-cols-[minmax(105px,0.8fr)_minmax(190px,1.6fr)_minmax(110px,0.8fr)_minmax(150px,1.2fr)_minmax(90px,0.6fr)] items-center gap-3 py-3 text-xs"
+                    >
+                      <div
+                        className="min-w-0 truncate font-mono text-[10px] text-slate-600"
+                        title={u.id}
+                      >
+                        {u.id || "ID unavailable"}
                       </div>
-                      <div className="text-[11px] text-slate-400 truncate">
-                        {u.email || "Email not available"}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-bold flex items-center justify-center text-xs shrink-0">
+                          {(u.name || "U")
+                            .split(/\s+/)
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((part) => part.charAt(0).toUpperCase())
+                            .join("")}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 truncate">
+                            {u.name || "Name not provided"}
+                          </div>
+                          <div className="text-[11px] text-slate-400 truncate">
+                            {u.email || "Email not available"}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
 
-                  <div className="min-w-0">
-                    <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
-                        u.rawRole === "SUPER_ADMIN"
-                          ? "bg-rose-50 text-rose-700 border-rose-200/60"
-                          : u.rawRole === "ADMIN"
-                            ? "bg-amber-50 text-amber-700 border-amber-200/60"
-                            : u.rawRole === "BUSINESS"
-                              ? "bg-blue-50 text-blue-700 border-blue-200/60"
-                              : u.rawRole === "STAFF"
-                                ? "bg-purple-50 text-purple-700 border-purple-200/60"
-                                : "bg-slate-50 text-slate-700 border-slate-200/60"
-                      }`}
-                    >
-                      {u.role}
-                    </span>
-                  </div>
-                  <div className="min-w-0 truncate text-slate-600" title={u.tenant || "Tenant not assigned"}>
-                    {u.tenant || "Tenant not assigned"}
-                  </div>
-                  <div>
-                    <span
-                      className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
-                        u.status === "Active"
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
-                          : u.status === "Away"
-                            ? "bg-amber-50 text-amber-700 border border-amber-200/60"
-                            : u.status === "Leave"
-                              ? "bg-indigo-50 text-indigo-700 border border-indigo-200/60"
-                              : u.status === "Do Not Disturb" || u.status === "Suspended"
-                                ? "bg-rose-50 text-rose-700 border border-rose-200/60"
-                                : "bg-slate-100 text-slate-700 border border-slate-200"
-                      }`}
-                    >
-                      {u.status}
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
+                      <div className="min-w-0">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                            u.rawRole === "SUPER_ADMIN"
+                              ? "bg-rose-50 text-rose-700 border-rose-200/60"
+                              : u.rawRole === "ADMIN"
+                                ? "bg-amber-50 text-amber-700 border-amber-200/60"
+                                : u.rawRole === "BUSINESS"
+                                  ? "bg-blue-50 text-blue-700 border-blue-200/60"
+                                  : u.rawRole === "STAFF"
+                                    ? "bg-purple-50 text-purple-700 border-purple-200/60"
+                                    : "bg-slate-50 text-slate-700 border-slate-200/60"
+                          }`}
+                        >
+                          {u.role}
+                        </span>
+                      </div>
+                      <div
+                        className="min-w-0 truncate text-slate-600"
+                        title={u.tenant || "Tenant not assigned"}
+                      >
+                        {u.tenant || "Tenant not assigned"}
+                      </div>
+                      <div>
+                        <span
+                          className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
+                            u.status === "Active"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
+                              : u.status === "Away"
+                                ? "bg-amber-50 text-amber-700 border border-amber-200/60"
+                                : u.status === "Leave"
+                                  ? "bg-indigo-50 text-indigo-700 border border-indigo-200/60"
+                                  : u.status === "Do Not Disturb" ||
+                                      u.status === "Suspended"
+                                    ? "bg-rose-50 text-rose-700 border border-rose-200/60"
+                                    : "bg-slate-100 text-slate-700 border border-slate-200"
+                          }`}
+                        >
+                          {u.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>

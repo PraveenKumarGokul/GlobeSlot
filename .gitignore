@@ -20,6 +20,7 @@ pnpm-debug.log*
 
 # Generated files
 backend/src/generated/
+coverage/
 
 # Editor & OS files
 .DS_Store

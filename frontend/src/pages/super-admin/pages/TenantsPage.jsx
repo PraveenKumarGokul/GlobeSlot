@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
+import Pagination from "../components/Pagination.jsx";
 import {
   Building2,
   CheckCircle2,
@@ -12,8 +13,6 @@ import {
   RotateCcw,
   ExternalLink,
   X,
-  ChevronLeft,
-  ChevronRight,
   ChevronDown,
   TrendingUp,
   Download,
@@ -51,7 +50,12 @@ const DATE_FILTER_OPTIONS = [
   { value: "OLDER", label: "Older" },
 ];
 
-const formatCurrency = (value) => new Intl.NumberFormat(undefined, { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value || 0);
+const formatCurrency = (value) =>
+  new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(value || 0);
 
 const MODAL_STATUS_OPTIONS = [
   { value: "Active", label: "Active" },
@@ -103,15 +107,23 @@ export default function TenantsPage() {
     : "tenants";
 
   const [requests, setRequests] = useState([]);
-  const services = useMemo(() => tenants.flatMap((tenant) => (tenant.services || []).map((service) => ({
-    id: service.id,
-    name: service.name,
-    category: tenant.category || "Other",
-    tenant: tenant.name,
-    duration: service.duration || "—",
-    price: Number.isFinite(Number(service.price)) ? Number(service.price) : null,
-    status: service.status || "Inactive",
-  }))), [tenants]);
+  const services = useMemo(
+    () =>
+      tenants.flatMap((tenant) =>
+        (tenant.services || []).map((service) => ({
+          id: service.id,
+          name: service.name,
+          category: tenant.category || "Other",
+          tenant: tenant.name,
+          duration: service.duration || "—",
+          price: Number.isFinite(Number(service.price))
+            ? Number(service.price)
+            : null,
+          status: service.status || "Inactive",
+        })),
+      ),
+    [tenants],
+  );
   const [plans, setPlans] = useState([]);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [requestFilter, setRequestFilter] = useState("ALL");
@@ -150,19 +162,37 @@ export default function TenantsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled([tenantService.getSuperAdminPlans()]).then(([plansResult]) => {
-      if (cancelled) return;
-      if (plansResult.status === "fulfilled") {
-        const rows = plansResult.value?.data?.plans || plansResult.value?.data?.data?.plans || [];
-        const activePlans = rows.filter((p) => p.isActive !== false && p.status !== "Archived");
-        setPlans(activePlans);
-        if (activePlans.length) {
-          setNewTenantData((prev) => ({ ...prev, plan: activePlans.some((p) => p.name === prev.plan) ? prev.plan : activePlans[0].name }));
-          setSelectedNewPlan((prev) => activePlans.some((p) => p.name === prev) ? prev : activePlans[0].name);
+    Promise.allSettled([tenantService.getSuperAdminPlans()]).then(
+      ([plansResult]) => {
+        if (cancelled) return;
+        if (plansResult.status === "fulfilled") {
+          const rows =
+            plansResult.value?.data?.plans ||
+            plansResult.value?.data?.data?.plans ||
+            [];
+          const activePlans = rows.filter(
+            (p) => p.isActive !== false && p.status !== "Archived",
+          );
+          setPlans(activePlans);
+          if (activePlans.length) {
+            setNewTenantData((prev) => ({
+              ...prev,
+              plan: activePlans.some((p) => p.name === prev.plan)
+                ? prev.plan
+                : activePlans[0].name,
+            }));
+            setSelectedNewPlan((prev) =>
+              activePlans.some((p) => p.name === prev)
+                ? prev
+                : activePlans[0].name,
+            );
+          }
         }
-      }
-    });
-    return () => { cancelled = true; };
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleCreateTenant = async (e) => {
@@ -200,10 +230,16 @@ export default function TenantsPage() {
       const ownerMessage = newTenantData.email.trim()
         ? ` The owner can create a Tenant Admin account with ${newTenantData.email.trim()}, verify that email, then sign in.`
         : " Add a real owner email and contact to enable tenant-owner onboarding.";
-      showToast(`Provisioned new tenant: ${created?.name || newTenantData.name}.${ownerMessage}`, "success");
+      showToast(
+        `Provisioned new tenant: ${created?.name || newTenantData.name}.${ownerMessage}`,
+        "success",
+      );
       await fetchTenants();
     } catch (err) {
-      showToast(err?.response?.data?.message || "Failed to create tenant.", "error");
+      showToast(
+        err?.response?.data?.message || "Failed to create tenant.",
+        "error",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -235,8 +271,12 @@ export default function TenantsPage() {
     };
 
     try {
-      const res = await tenantService.updateSuperAdminTenant(editingTenant.id, updatedPayload);
-      const updated = res?.data?.tenant || res?.data?.business || { ...editingTenant, ...updatedPayload };
+      const res = await tenantService.updateSuperAdminTenant(
+        editingTenant.id,
+        updatedPayload,
+      );
+      const updated = res?.data?.tenant ||
+        res?.data?.business || { ...editingTenant, ...updatedPayload };
 
       setTenants((prev) =>
         prev.map((t) => (t.id === editingTenant.id ? updated : t)),
@@ -248,7 +288,10 @@ export default function TenantsPage() {
       showToast(`Updated details for ${updated.name}`, "success");
       await fetchTenants();
     } catch (err) {
-      showToast(err?.response?.data?.message || "Failed to update tenant details.", "error");
+      showToast(
+        err?.response?.data?.message || "Failed to update tenant details.",
+        "error",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -264,13 +307,17 @@ export default function TenantsPage() {
     setIsSubmitting(true);
 
     try {
-      const res = await tenantService.updateSuperAdminTenant(subscriptionTenant.id, {
-        plan: selectedNewPlan,
-      });
-      const updated = res?.data?.tenant || res?.data?.business || {
-        ...subscriptionTenant,
-        plan: selectedNewPlan,
-      };
+      const res = await tenantService.updateSuperAdminTenant(
+        subscriptionTenant.id,
+        {
+          plan: selectedNewPlan,
+        },
+      );
+      const updated = res?.data?.tenant ||
+        res?.data?.business || {
+          ...subscriptionTenant,
+          plan: selectedNewPlan,
+        };
 
       setTenants((prev) =>
         prev.map((t) => (t.id === subscriptionTenant.id ? updated : t)),
@@ -285,7 +332,10 @@ export default function TenantsPage() {
       );
       await fetchTenants();
     } catch (err) {
-      showToast(err?.response?.data?.message || "Failed to update subscription plan.", "error");
+      showToast(
+        err?.response?.data?.message || "Failed to update subscription plan.",
+        "error",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -305,7 +355,10 @@ export default function TenantsPage() {
         showToast(`Deleted tenant: ${tenant.name}`, "success");
         await fetchTenants();
       } catch (err) {
-        showToast(err?.response?.data?.message || "Failed to delete tenant.", "error");
+        showToast(
+          err?.response?.data?.message || "Failed to delete tenant.",
+          "error",
+        );
       } finally {
         setIsSubmitting(false);
         setConfirmationAction(null);
@@ -318,14 +371,13 @@ export default function TenantsPage() {
     if (type === "REACTIVATE" || type === "APPROVE") targetStatus = "Active";
 
     try {
-      const res = await tenantService.updateSuperAdminTenant(tenant.id, { status: targetStatus });
-      const updated = res?.data?.tenant || res?.data?.business || { ...tenant, status: targetStatus };
+      const res = await tenantService.updateSuperAdminTenant(tenant.id, {
+        status: targetStatus,
+      });
+      const updated = res?.data?.tenant ||
+        res?.data?.business || { ...tenant, status: targetStatus };
 
-      setTenants((prev) =>
-        prev.map((t) =>
-          t.id === tenant.id ? updated : t,
-        ),
-      );
+      setTenants((prev) => prev.map((t) => (t.id === tenant.id ? updated : t)));
 
       if (selectedTenant && selectedTenant.id === tenant.id) {
         setSelectedTenant(updated);
@@ -341,7 +393,10 @@ export default function TenantsPage() {
       );
       await fetchTenants();
     } catch (err) {
-      showToast(err?.response?.data?.message || "Failed to update tenant status.", "error");
+      showToast(
+        err?.response?.data?.message || "Failed to update tenant status.",
+        "error",
+      );
     } finally {
       setIsSubmitting(false);
       setConfirmationAction(null);
@@ -386,38 +441,65 @@ export default function TenantsPage() {
     showToast("Exported tenants directory as CSV", "info");
   };
 
-
   const handleApproveRequest = async (reqId) => {
     try {
       await tenantService.approveRequest(reqId);
-      setRequests((prev) => prev.map((r) => r.id === reqId ? { ...r, status: "Approved" } : r));
-      if (selectedRequest?.id === reqId) setSelectedRequest((prev) => prev ? { ...prev, status: "Approved" } : null);
+      setRequests((prev) =>
+        prev.map((r) => (r.id === reqId ? { ...r, status: "Approved" } : r)),
+      );
+      if (selectedRequest?.id === reqId)
+        setSelectedRequest((prev) =>
+          prev ? { ...prev, status: "Approved" } : null,
+        );
       showToast("Tenant request approved.", "success");
       fetchTenants();
     } catch (err) {
-      showToast(err?.response?.data?.error?.message || "Failed to approve tenant request.", "error");
+      showToast(
+        err?.response?.data?.error?.message ||
+          "Failed to approve tenant request.",
+        "error",
+      );
     }
   };
 
   const handleDeclineRequest = async (reqId) => {
     try {
-      await tenantService.rejectRequest(reqId, { reason: "Declined by Super Admin" });
-      setRequests((prev) => prev.map((r) => r.id === reqId ? { ...r, status: "Declined" } : r));
-      if (selectedRequest?.id === reqId) setSelectedRequest((prev) => prev ? { ...prev, status: "Declined" } : null);
+      await tenantService.rejectRequest(reqId, {
+        reason: "Declined by Super Admin",
+      });
+      setRequests((prev) =>
+        prev.map((r) => (r.id === reqId ? { ...r, status: "Declined" } : r)),
+      );
+      if (selectedRequest?.id === reqId)
+        setSelectedRequest((prev) =>
+          prev ? { ...prev, status: "Declined" } : null,
+        );
       showToast("Tenant request declined.", "info");
     } catch (err) {
-      showToast(err?.response?.data?.error?.message || "Failed to decline tenant request.", "error");
+      showToast(
+        err?.response?.data?.error?.message ||
+          "Failed to decline tenant request.",
+        "error",
+      );
     }
   };
 
-  const planOptions = plans.map((plan) => ({ value: plan.name, label: `${plan.name} (${formatCurrency(plan.monthlyPrice)}/mo)` }));
+  const planOptions = plans.map((plan) => ({
+    value: plan.name,
+    label: `${plan.name} (${formatCurrency(plan.monthlyPrice)}/mo)`,
+  }));
   const planFilterOptions = [
     { value: "ALL", label: "All Plans" },
-    ...plans.map((plan) => ({ value: plan.name.toUpperCase(), label: plan.name })),
+    ...plans.map((plan) => ({
+      value: plan.name.toUpperCase(),
+      label: plan.name,
+    })),
   ];
   const serviceCategoryOptions = [
     { value: "ALL", label: "All Categories" },
-    ...Array.from(new Set(services.map((service) => service.category))).map((category) => ({ value: category, label: category })),
+    ...Array.from(new Set(services.map((service) => service.category))).map(
+      (category) => ({ value: category, label: category }),
+    ),
   ];
 
   const handleResetFilters = () => {
@@ -459,13 +541,14 @@ export default function TenantsPage() {
       const now = new Date();
       const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
       const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const matchesDate = dateFilter === "ALL" || (
-        validCreatedDate && (
-          (dateFilter === "THIS_MONTH" && createdDate >= thisMonthStart) ||
-          (dateFilter === "LAST_MONTH" && createdDate >= lastMonthStart && createdDate < thisMonthStart) ||
-          (dateFilter === "OLDER" && createdDate < lastMonthStart)
-        )
-      );
+      const matchesDate =
+        dateFilter === "ALL" ||
+        (validCreatedDate &&
+          ((dateFilter === "THIS_MONTH" && createdDate >= thisMonthStart) ||
+            (dateFilter === "LAST_MONTH" &&
+              createdDate >= lastMonthStart &&
+              createdDate < thisMonthStart) ||
+            (dateFilter === "OLDER" && createdDate < lastMonthStart)));
 
       return matchesSearch && matchesStatus && matchesPlan && matchesDate;
     });
@@ -481,7 +564,10 @@ export default function TenantsPage() {
     {
       label: "Total Tenants",
       value: summary.total.toString(),
-      trend: summary.total === 0 ? "Ready for your first tenant" : "Registered businesses",
+      trend:
+        summary.total === 0
+          ? "Ready for your first tenant"
+          : "Registered businesses",
       trendType: "positive",
       icon: Building2,
       iconBg: "bg-blue-50 text-blue-600",
@@ -489,7 +575,9 @@ export default function TenantsPage() {
     {
       label: "Active Tenants",
       value: summary.active.toString(),
-      trend: summary.total ? `${((summary.active / summary.total) * 100).toFixed(0)}% operational` : "No active tenants",
+      trend: summary.total
+        ? `${((summary.active / summary.total) * 100).toFixed(0)}% operational`
+        : "No active tenants",
       trendType: "positive",
       icon: CheckCircle2,
       iconBg: "bg-emerald-50 text-emerald-600",
@@ -505,7 +593,9 @@ export default function TenantsPage() {
     {
       label: "Suspended Tenants",
       value: summary.suspended.toString(),
-      trend: summary.suspended ? "Policy or billing holds" : "No suspended tenants",
+      trend: summary.suspended
+        ? "Policy or billing holds"
+        : "No suspended tenants",
       trendType: "danger",
       icon: AlertCircle,
       iconBg: "bg-rose-50 text-rose-600",
@@ -544,7 +634,8 @@ export default function TenantsPage() {
             <div className="flex items-start gap-3.5">
               <div
                 className={`p-3 rounded-xl shrink-0 ${
-                  confirmationAction.type === "SUSPEND" || confirmationAction.type === "DELETE"
+                  confirmationAction.type === "SUSPEND" ||
+                  confirmationAction.type === "DELETE"
                     ? "bg-rose-50 text-rose-600"
                     : "bg-blue-50 text-blue-600"
                 }`}
@@ -590,7 +681,8 @@ export default function TenantsPage() {
                   {confirmationAction.type === "DELETE" && (
                     <>
                       Delete <strong>{confirmationAction.tenant.name}</strong> (
-                      {confirmationAction.tenant.id})? This permanently removes the tenant workspace and its tenant data.
+                      {confirmationAction.tenant.id})? This permanently removes
+                      the tenant workspace and its tenant data.
                     </>
                   )}
                 </p>
@@ -611,7 +703,8 @@ export default function TenantsPage() {
                 disabled={isSubmitting}
                 onClick={handleExecuteConfirmation}
                 className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50 ${
-                  confirmationAction.type === "SUSPEND" || confirmationAction.type === "DELETE"
+                  confirmationAction.type === "SUSPEND" ||
+                  confirmationAction.type === "DELETE"
                     ? "bg-rose-600 hover:bg-rose-700"
                     : confirmationAction.type === "APPROVE"
                       ? "bg-emerald-600 hover:bg-emerald-700"
@@ -934,12 +1027,21 @@ export default function TenantsPage() {
                 >
                   <div className="flex items-center justify-between font-semibold">
                     <span className="text-slate-900 text-sm">{plan.name}</span>
-                    <span className="text-slate-700 font-bold">{formatCurrency(plan.monthlyPrice)} / month</span>
+                    <span className="text-slate-700 font-bold">
+                      {formatCurrency(plan.monthlyPrice)} / month
+                    </span>
                   </div>
-                  <p className="text-slate-500 text-[11px] mt-1">{plan.description || `${plan.seats || "Plan"} · ${plan.branchLimit || "—"} branches`}</p>
+                  <p className="text-slate-500 text-[11px] mt-1">
+                    {plan.description ||
+                      `${plan.seats || "Plan"} · ${plan.branchLimit || "—"} branches`}
+                  </p>
                 </button>
               ))}
-              {!plans.length && <p className="text-sm text-slate-500">Subscription plans are unavailable.</p>}
+              {!plans.length && (
+                <p className="text-sm text-slate-500">
+                  Subscription plans are unavailable.
+                </p>
+              )}
             </div>
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2 text-xs">
@@ -1148,7 +1250,6 @@ export default function TenantsPage() {
         </div>
       )}
 
-
       {activeTab === "requests" && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1157,7 +1258,8 @@ export default function TenantsPage() {
                 Tenant Requests & Approvals
               </h2>
               <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-                Review incoming business tenant onboarding requests, verify applicant credentials, and provision authorized workspaces.
+                Review incoming business tenant onboarding requests, verify
+                applicant credentials, and provision authorized workspaces.
               </p>
             </div>
           </div>
@@ -1171,11 +1273,19 @@ export default function TenantsPage() {
                       {selectedRequest.businessName.slice(0, 2).toUpperCase()}
                     </div>
                     <div>
-                      <h3 className="font-bold text-slate-900 text-base">{selectedRequest.businessName}</h3>
-                      <p className="text-xs text-slate-400 font-mono">{selectedRequest.id} &bull; {selectedRequest.submittedAt}</p>
+                      <h3 className="font-bold text-slate-900 text-base">
+                        {selectedRequest.businessName}
+                      </h3>
+                      <p className="text-xs text-slate-400 font-mono">
+                        {selectedRequest.id} &bull;{" "}
+                        {selectedRequest.submittedAt}
+                      </p>
                     </div>
                   </div>
-                  <button onClick={() => setSelectedRequest(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+                  <button
+                    onClick={() => setSelectedRequest(null)}
+                    className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
@@ -1183,25 +1293,35 @@ export default function TenantsPage() {
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                     <span className="text-slate-400">Applicant Contact</span>
-                    <p className="font-semibold text-slate-800">{selectedRequest.contactName}</p>
+                    <p className="font-semibold text-slate-800">
+                      {selectedRequest.contactName}
+                    </p>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                     <span className="text-slate-400">Email Address</span>
-                    <p className="font-semibold text-slate-800">{selectedRequest.email}</p>
+                    <p className="font-semibold text-slate-800">
+                      {selectedRequest.email}
+                    </p>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                     <span className="text-slate-400">Phone Contact</span>
-                    <p className="font-semibold text-slate-800">{selectedRequest.phone}</p>
+                    <p className="font-semibold text-slate-800">
+                      {selectedRequest.phone}
+                    </p>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                     <span className="text-slate-400">Requested Plan</span>
-                    <p className="font-semibold text-blue-600">{selectedRequest.plan}</p>
+                    <p className="font-semibold text-blue-600">
+                      {selectedRequest.plan}
+                    </p>
                   </div>
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1">
                   <span className="text-slate-400">Business Scope & Notes</span>
-                  <p className="text-slate-700 leading-relaxed">{selectedRequest.description}</p>
+                  <p className="text-slate-700 leading-relaxed">
+                    {selectedRequest.description}
+                  </p>
                 </div>
 
                 <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 text-xs">
@@ -1237,23 +1357,37 @@ export default function TenantsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pending Review</span>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Pending Review
+              </span>
               <div className="text-2xl font-bold text-amber-600 mt-2">
                 {requests.filter((r) => r.status === "Pending Review").length}
               </div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">Requires administrative check</span>
+              <span className="text-xs text-slate-400 mt-1 inline-block">
+                Requires administrative check
+              </span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Approved Requests</span>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Approved Requests
+              </span>
               <div className="text-2xl font-bold text-emerald-600 mt-2">
                 {requests.filter((r) => r.status === "Approved").length}
               </div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">Workspaces provisioned</span>
+              <span className="text-xs text-slate-400 mt-1 inline-block">
+                Workspaces provisioned
+              </span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Inquiries</span>
-              <div className="text-2xl font-bold text-slate-900 mt-2">{requests.length}</div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">All time applicant pipeline</span>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Total Inquiries
+              </span>
+              <div className="text-2xl font-bold text-slate-900 mt-2">
+                {requests.length}
+              </div>
+              <span className="text-xs text-slate-400 mt-1 inline-block">
+                All time applicant pipeline
+              </span>
             </div>
           </div>
 
@@ -1297,7 +1431,8 @@ export default function TenantsPage() {
                 <tbody className="divide-y divide-slate-100">
                   {requests
                     .filter((r) => {
-                      if (requestFilter !== "ALL" && r.status !== requestFilter) return false;
+                      if (requestFilter !== "ALL" && r.status !== requestFilter)
+                        return false;
                       if (requestSearch.trim()) {
                         const q = requestSearch.toLowerCase();
                         return (
@@ -1309,25 +1444,40 @@ export default function TenantsPage() {
                       return true;
                     })
                     .map((req) => (
-                      <tr key={req.id} className="hover:bg-slate-50/70 transition-colors">
+                      <tr
+                        key={req.id}
+                        className="hover:bg-slate-50/70 transition-colors"
+                      >
                         <td className="px-4 py-3 font-semibold text-slate-900">
                           <div>{req.businessName}</div>
-                          <div className="text-[11px] text-slate-400 font-normal">{req.category} &bull; {req.domain}</div>
+                          <div className="text-[11px] text-slate-400 font-normal">
+                            {req.category} &bull; {req.domain}
+                          </div>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="text-slate-800 font-medium">{req.contactName}</div>
-                          <div className="text-[11px] text-slate-400">{req.email}</div>
+                          <div className="text-slate-800 font-medium">
+                            {req.contactName}
+                          </div>
+                          <div className="text-[11px] text-slate-400">
+                            {req.email}
+                          </div>
                         </td>
-                        <td className="px-4 py-3 font-medium text-slate-800">{req.plan}</td>
-                        <td className="px-4 py-3 text-slate-500">{req.submittedAt}</td>
+                        <td className="px-4 py-3 font-medium text-slate-800">
+                          {req.plan}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">
+                          {req.submittedAt}
+                        </td>
                         <td className="px-4 py-3 text-center">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            req.status === "Approved"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
-                              : req.status === "Declined"
-                              ? "bg-rose-50 text-rose-700 border border-rose-200/50"
-                              : "bg-amber-50 text-amber-700 border border-amber-200/50"
-                          }`}>
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              req.status === "Approved"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
+                                : req.status === "Declined"
+                                  ? "bg-rose-50 text-rose-700 border border-rose-200/50"
+                                  : "bg-amber-50 text-amber-700 border border-amber-200/50"
+                            }`}
+                          >
                             {req.status}
                           </span>
                         </td>
@@ -1368,37 +1518,63 @@ export default function TenantsPage() {
                 Authorized Service Management
               </h2>
               <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-                Monitor catalog offerings, session pricing, and scheduling availability for assigned organizations.
+                Monitor catalog offerings, session pricing, and scheduling
+                availability for assigned organizations.
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Services</span>
-              <div className="text-2xl font-bold text-slate-900 mt-2">{services.length}</div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">Active catalog entries</span>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Total Services
+              </span>
+              <div className="text-2xl font-bold text-slate-900 mt-2">
+                {services.length}
+              </div>
+              <span className="text-xs text-slate-400 mt-1 inline-block">
+                Active catalog entries
+              </span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Services</span>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Active Services
+              </span>
               <div className="text-2xl font-bold text-emerald-600 mt-2">
                 {services.filter((s) => s.status === "Active").length}
               </div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">Available for booking</span>
+              <span className="text-xs text-slate-400 mt-1 inline-block">
+                Available for booking
+              </span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Average Price</span>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Average Price
+              </span>
               <div className="text-2xl font-bold text-blue-600 mt-2">
                 {services.length
-                  ? formatCurrency(services.reduce((sum, service) => sum + (service.price || 0), 0) / services.length)
+                  ? formatCurrency(
+                      services.reduce(
+                        (sum, service) => sum + (service.price || 0),
+                        0,
+                      ) / services.length,
+                    )
                   : "—"}
               </div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">Across all categories</span>
+              <span className="text-xs text-slate-400 mt-1 inline-block">
+                Across all categories
+              </span>
             </div>
             <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Categories Covered</span>
-              <div className="text-2xl font-bold text-purple-600 mt-2">{new Set(services.map((service) => service.category)).size}</div>
-              <span className="text-xs text-slate-400 mt-1 inline-block">Categories represented in tenant catalogs</span>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Categories Covered
+              </span>
+              <div className="text-2xl font-bold text-purple-600 mt-2">
+                {new Set(services.map((service) => service.category)).size}
+              </div>
+              <span className="text-xs text-slate-400 mt-1 inline-block">
+                Categories represented in tenant catalogs
+              </span>
             </div>
           </div>
 
@@ -1438,7 +1614,11 @@ export default function TenantsPage() {
                 <tbody className="divide-y divide-slate-100">
                   {services
                     .filter((s) => {
-                      if (serviceCategoryFilter !== "ALL" && s.category !== serviceCategoryFilter) return false;
+                      if (
+                        serviceCategoryFilter !== "ALL" &&
+                        s.category !== serviceCategoryFilter
+                      )
+                        return false;
                       if (serviceSearch.trim()) {
                         const q = serviceSearch.toLowerCase();
                         return (
@@ -1450,29 +1630,44 @@ export default function TenantsPage() {
                       return true;
                     })
                     .map((svc) => (
-                      <tr key={svc.id} className="hover:bg-slate-50/70 transition-colors">
+                      <tr
+                        key={svc.id}
+                        className="hover:bg-slate-50/70 transition-colors"
+                      >
                         <td className="px-4 py-3 font-semibold text-slate-900">
                           <div>{svc.name}</div>
-                          <div className="text-[11px] text-slate-400 font-mono font-normal">{svc.id}</div>
+                          <div className="text-[11px] text-slate-400 font-mono font-normal">
+                            {svc.id}
+                          </div>
                         </td>
                         <td className="px-4 py-3">
                           <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold text-[10px]">
                             {svc.category}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-slate-800 font-medium">{svc.tenant}</td>
-                        <td className="px-4 py-3 text-slate-500">{svc.duration}</td>
-                        <td className="px-4 py-3 font-bold text-slate-900">{svc.price === null ? "—" : formatCurrency(svc.price)}</td>
+                        <td className="px-4 py-3 text-slate-800 font-medium">
+                          {svc.tenant}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">
+                          {svc.duration}
+                        </td>
+                        <td className="px-4 py-3 font-bold text-slate-900">
+                          {svc.price === null ? "—" : formatCurrency(svc.price)}
+                        </td>
                         <td className="px-4 py-3 text-center">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            svc.status === "Active"
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-slate-100 text-slate-600"
-                          }`}>
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              svc.status === "Active"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
+                          >
                             {svc.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right text-xs text-slate-400">Tenant managed</td>
+                        <td className="px-4 py-3 text-right text-xs text-slate-400">
+                          Tenant managed
+                        </td>
                       </tr>
                     ))}
                 </tbody>
@@ -1482,497 +1677,464 @@ export default function TenantsPage() {
         </div>
       )}
 
-
       {activeTab === "tenants" && (
-      <>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            Tenant Management
-          </h2>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-            Monitor registered business organizations, provision instances, and
-            manage subscription statuses across clusters.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={fetchTenants}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
-          </button>
-
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 shrink-0 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Tenant</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        {summaryCards.map((card, idx) => {
-          const IconComponent = card.icon;
-          return (
-            <div
-              key={idx}
-              className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  {card.label}
-                </span>
-                <div className={`p-2 rounded-xl ${card.iconBg}`}>
-                  <IconComponent className="w-4.5 h-4.5" />
-                </div>
-              </div>
-
-              <div className="mt-3">
-                <div className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                  {card.value}
-                </div>
-                <div className="flex items-center gap-2 mt-2">
-                  <span
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold ${
-                      card.trendType === "positive"
-                        ? "bg-emerald-50 text-emerald-700"
-                        : card.trendType === "warning"
-                          ? "bg-amber-50 text-amber-700"
-                          : "bg-rose-50 text-rose-700"
-                    }`}
-                  >
-                    {card.trendType === "positive" && (
-                      <TrendingUp className="w-3 h-3" />
-                    )}
-                    {card.trend}
-                  </span>
-                </div>
-              </div>
+        <>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                Tenant Management
+              </h2>
+              <p className="text-sm text-slate-500 mt-1 max-w-3xl">
+                Monitor registered business organizations, provision instances,
+                and manage subscription statuses across clusters.
+              </p>
             </div>
-          );
-        })}
-      </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-        <div>
-          <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative shrink-0">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  placeholder="Filter by name, ID, category..."
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="h-8.5 pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-slate-900 placeholder:text-slate-400 w-44 sm:w-48 lg:w-52 transition-all"
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={fetchTenants}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
                 />
-              </div>
+                <span>Refresh</span>
+              </button>
 
-              <ThemedSelect
-                value={statusFilter}
-                onChange={(val) => {
-                  setStatusFilter(val);
-                  setCurrentPage(1);
-                }}
-                options={STATUS_FILTER_OPTIONS}
-              />
-
-              <ThemedSelect
-                value={planFilter}
-                onChange={(val) => {
-                  setPlanFilter(val);
-                  setCurrentPage(1);
-                }}
-                options={planFilterOptions}
-              />
-
-              <ThemedSelect
-                icon={Calendar}
-                value={dateFilter}
-                onChange={(val) => {
-                  setDateFilter(val);
-                  setCurrentPage(1);
-                }}
-                options={DATE_FILTER_OPTIONS}
-              />
+              <button
+                onClick={() => setIsAddModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-98 shrink-0 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Tenant</span>
+              </button>
             </div>
-
-            <button
-              onClick={handleExportTenants}
-              className="h-8.5 inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Download className="w-3.5 h-3.5 text-slate-500" />
-              <span>Export</span>
-            </button>
           </div>
 
-          <div className="overflow-x-auto no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-90 pb-16">
-            <table className="w-full text-left text-xs text-slate-600">
-              <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
-                <tr>
-                  <th className="px-5 py-3.5 text-center whitespace-nowrap">
-                    Tenant ID
-                  </th>
-                  <th className="px-5 py-3.5">Business Name</th>
-                  <th className="px-5 py-3.5 text-center whitespace-nowrap">
-                    Registration Date
-                  </th>
-                  <th className="px-5 py-3.5 text-center whitespace-nowrap">
-                    Subscription Plan
-                  </th>
-                  <th className="px-5 py-3.5 text-center whitespace-nowrap">
-                    Account Status
-                  </th>
-                  <th className="px-5 py-3.5 text-right whitespace-nowrap">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {loading ? (
-                  <tr>
-                    <td colSpan="6" className="px-5 py-14 text-center">
-                      <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
-                        <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-3" />
-                        <h4 className="text-sm font-bold text-slate-900">
-                          Loading tenants...
-                        </h4>
-                        <p className="text-xs text-slate-500 mt-1">
-                          Fetching tenant organizations from database.
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                ) : paginatedTenants.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" className="px-5 py-14 text-center">
-                      <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
-                        <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
-                          <SearchX className="w-6 h-6" />
-                        </div>
-                        <h4 className="text-sm font-bold text-slate-900">
-                          {tenantLoadError ? "Tenant directory unavailable" : tenants.length === 0 ? "Your tenant directory is clear" : "No tenants found"}
-                        </h4>
-                        <p className="text-xs text-slate-500 mt-1 text-center">
-                          {tenantLoadError
-                            ? "Could not load tenant records. Refresh to try again."
-                            : tenants.length === 0
-                              ? "No tenant records are registered. Create a tenant to get started."
-                              : "No organizations match your current search query or applied filters."}
-                        </p>
-                        {tenants.length === 0 && !tenantLoadError && (
-                          <button
-                            type="button"
-                            onClick={() => setIsAddModalOpen(true)}
-                            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs cursor-pointer"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            Create your first tenant
-                          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {summaryCards.map((card, idx) => {
+              const IconComponent = card.icon;
+              return (
+                <div
+                  key={idx}
+                  className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      {card.label}
+                    </span>
+                    <div className={`p-2 rounded-xl ${card.iconBg}`}>
+                      <IconComponent className="w-4.5 h-4.5" />
+                    </div>
+                  </div>
+
+                  <div className="mt-3">
+                    <div className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                      {card.value}
+                    </div>
+                    <div className="flex items-center gap-2 mt-2">
+                      <span
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold ${
+                          card.trendType === "positive"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : card.trendType === "warning"
+                              ? "bg-amber-50 text-amber-700"
+                              : "bg-rose-50 text-rose-700"
+                        }`}
+                      >
+                        {card.trendType === "positive" && (
+                          <TrendingUp className="w-3 h-3" />
                         )}
-                        {tenants.length > 0 && (
-                          <button
-                            onClick={handleResetFilters}
-                            className="mt-4 px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-                          >
-                            Reset All Filters
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  paginatedTenants.map((tenant, idx) => (
-                    <tr
-                      key={tenant.id}
-                      className="hover:bg-slate-50/70 transition-colors"
-                    >
-                      <td className="px-5 py-3.5 text-center font-mono text-slate-700 text-xs whitespace-nowrap">
-                        <span className="inline-flex items-center justify-center px-2.5 py-1 rounded bg-slate-100 text-slate-600 font-medium whitespace-nowrap">
-                          {tenant.id}
-                        </span>
-                      </td>
+                        {card.trend}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-100">
-                            {tenant.name.slice(0, 2).toUpperCase()}
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+            <div>
+              <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 relative z-20">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative shrink-0">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      placeholder="Filter by name, ID, category..."
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setCurrentPage(1);
+                      }}
+                      className="h-8.5 pl-8 pr-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-slate-900 placeholder:text-slate-400 w-44 sm:w-48 lg:w-52 transition-all"
+                    />
+                  </div>
+
+                  <ThemedSelect
+                    value={statusFilter}
+                    onChange={(val) => {
+                      setStatusFilter(val);
+                      setCurrentPage(1);
+                    }}
+                    options={STATUS_FILTER_OPTIONS}
+                  />
+
+                  <ThemedSelect
+                    value={planFilter}
+                    onChange={(val) => {
+                      setPlanFilter(val);
+                      setCurrentPage(1);
+                    }}
+                    options={planFilterOptions}
+                  />
+
+                  <ThemedSelect
+                    icon={Calendar}
+                    value={dateFilter}
+                    onChange={(val) => {
+                      setDateFilter(val);
+                      setCurrentPage(1);
+                    }}
+                    options={DATE_FILTER_OPTIONS}
+                  />
+                </div>
+
+                <button
+                  onClick={handleExportTenants}
+                  className="h-8.5 inline-flex items-center gap-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Export</span>
+                </button>
+              </div>
+
+              <div className="overflow-x-auto no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-h-90 pb-16">
+                <table className="w-full text-left text-xs text-slate-600">
+                  <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
+                    <tr>
+                      <th className="px-5 py-3.5 text-center whitespace-nowrap">
+                        Tenant ID
+                      </th>
+                      <th className="px-5 py-3.5">Business Name</th>
+                      <th className="px-5 py-3.5 text-center whitespace-nowrap">
+                        Registration Date
+                      </th>
+                      <th className="px-5 py-3.5 text-center whitespace-nowrap">
+                        Subscription Plan
+                      </th>
+                      <th className="px-5 py-3.5 text-center whitespace-nowrap">
+                        Account Status
+                      </th>
+                      <th className="px-5 py-3.5 text-right whitespace-nowrap">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {loading ? (
+                      <tr>
+                        <td colSpan="6" className="px-5 py-14 text-center">
+                          <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
+                            <Loader2 className="w-8 h-8 text-blue-600 animate-spin mb-3" />
+                            <h4 className="text-sm font-bold text-slate-900">
+                              Loading tenants...
+                            </h4>
+                            <p className="text-xs text-slate-500 mt-1">
+                              Fetching tenant organizations from database.
+                            </p>
                           </div>
-                          <div>
-                            <div className="font-semibold text-slate-900 whitespace-nowrap">
-                              {tenant.name}
+                        </td>
+                      </tr>
+                    ) : paginatedTenants.length === 0 ? (
+                      <tr>
+                        <td colSpan="6" className="px-5 py-14 text-center">
+                          <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
+                            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                              <SearchX className="w-6 h-6" />
                             </div>
-                            <div className="text-[11px] text-slate-400 whitespace-nowrap">
-                              {tenant.domain}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-3.5 text-center whitespace-nowrap text-slate-500 font-medium">
-                        {tenant.registrationDate}
-                      </td>
-
-                      <td className="px-5 py-3.5 text-center whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${
-                            tenant.plan === "Enterprise"
-                              ? "bg-purple-50 text-purple-700 border border-purple-200/50"
-                              : tenant.plan === "Pro"
-                                ? "bg-blue-50 text-blue-700 border border-blue-200/50"
-                                : "bg-slate-100 text-slate-700 border border-slate-200/50"
-                          }`}
-                        >
-                          {tenant.plan}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-3.5 text-center whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${
-                            tenant.status === "Active"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
-                              : tenant.status === "Pending"
-                                ? "bg-amber-50 text-amber-700 border border-amber-200/50"
-                                : "bg-rose-50 text-rose-700 border border-rose-200/50"
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              tenant.status === "Active"
-                                ? "bg-emerald-500"
-                                : tenant.status === "Pending"
-                                  ? "bg-amber-500"
-                                  : "bg-rose-500"
-                            }`}
-                          />
-                          {tenant.status}
-                        </span>
-                      </td>
-
-                      <td className={`px-5 py-3.5 text-right whitespace-nowrap ${openActionId === tenant.id ? "relative z-30" : ""}`}>
-                        <div className={`relative inline-block text-left ${openActionId === tenant.id ? "z-30" : ""}`}>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setOpenActionId(
-                                openActionId === tenant.id ? null : tenant.id,
-                              )
-                            }
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
-                              openActionId === tenant.id
-                                ? "border-blue-400 bg-blue-50/70 text-blue-700 shadow-xs ring-2 ring-blue-100"
-                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs"
-                            }`}
-                            aria-label={`Actions for ${tenant.name}`}
-                          >
-                            <span>Actions</span>
-                            <ChevronDown
-                              className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${
-                                openActionId === tenant.id
-                                ? "rotate-180 text-blue-600"
-                                : ""
-                              }`}
-                            />
-                          </button>
-
-                          {openActionId === tenant.id && (
-                            <>
-                              <div
-                                className="fixed inset-0 z-30"
-                                onClick={() => setOpenActionId(null)}
-                              />
-                              <div
-                                className={`absolute right-0 w-48 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 text-xs ${
-                                  idx >= 3 && idx >= paginatedTenants.length - 2
-                                    ? "bottom-full mb-1.5"
-                                    : "top-full mt-1.5"
-                                }`}
+                            <h4 className="text-sm font-bold text-slate-900">
+                              {tenantLoadError
+                                ? "Tenant directory unavailable"
+                                : tenants.length === 0
+                                  ? "Your tenant directory is clear"
+                                  : "No tenants found"}
+                            </h4>
+                            <p className="text-xs text-slate-500 mt-1 text-center">
+                              {tenantLoadError
+                                ? "Could not load tenant records. Refresh to try again."
+                                : tenants.length === 0
+                                  ? "No tenant records are registered. Create a tenant to get started."
+                                  : "No organizations match your current search query or applied filters."}
+                            </p>
+                            {tenants.length === 0 && !tenantLoadError && (
+                              <button
+                                type="button"
+                                onClick={() => setIsAddModalOpen(true)}
+                                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs cursor-pointer"
                               >
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenActionId(null);
-                                    handleViewTenant(tenant);
-                                  }}
-                                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors font-medium cursor-pointer"
-                                >
-                                  <Eye className="w-3.5 h-3.5 text-slate-400" />
-                                  <span>View Details</span>
-                                </button>
+                                <Plus className="w-3.5 h-3.5" />
+                                Create your first tenant
+                              </button>
+                            )}
+                            {tenants.length > 0 && (
+                              <button
+                                onClick={handleResetFilters}
+                                className="mt-4 px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                              >
+                                Reset All Filters
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (
+                      paginatedTenants.map((tenant, idx) => (
+                        <tr
+                          key={tenant.id}
+                          className="hover:bg-slate-50/70 transition-colors"
+                        >
+                          <td className="px-5 py-3.5 text-center font-mono text-slate-700 text-xs whitespace-nowrap">
+                            <span className="inline-flex items-center justify-center px-2.5 py-1 rounded bg-slate-100 text-slate-600 font-medium whitespace-nowrap">
+                              {tenant.id}
+                            </span>
+                          </td>
 
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenActionId(null);
-                                    handleOpenEdit(tenant);
-                                  }}
-                                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors font-medium cursor-pointer"
-                                >
-                                  <Pencil className="w-3.5 h-3.5 text-slate-400" />
-                                  <span>Edit Tenant</span>
-                                </button>
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-100">
+                                {tenant.name.slice(0, 2).toUpperCase()}
+                              </div>
+                              <div>
+                                <div className="font-semibold text-slate-900 whitespace-nowrap">
+                                  {tenant.name}
+                                </div>
+                                <div className="text-[11px] text-slate-400 whitespace-nowrap">
+                                  {tenant.domain}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
 
-                                <div className="my-1 border-t border-slate-100" />
+                          <td className="px-5 py-3.5 text-center whitespace-nowrap text-slate-500 font-medium">
+                            {tenant.registrationDate}
+                          </td>
 
-                                {tenant.status === "Active" && (
-                                  <>
+                          <td className="px-5 py-3.5 text-center whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${
+                                tenant.plan === "Enterprise"
+                                  ? "bg-purple-50 text-purple-700 border border-purple-200/50"
+                                  : tenant.plan === "Pro"
+                                    ? "bg-blue-50 text-blue-700 border border-blue-200/50"
+                                    : "bg-slate-100 text-slate-700 border border-slate-200/50"
+                              }`}
+                            >
+                              {tenant.plan}
+                            </span>
+                          </td>
+
+                          <td className="px-5 py-3.5 text-center whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${
+                                tenant.status === "Active"
+                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
+                                  : tenant.status === "Pending"
+                                    ? "bg-amber-50 text-amber-700 border border-amber-200/50"
+                                    : "bg-rose-50 text-rose-700 border border-rose-200/50"
+                              }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  tenant.status === "Active"
+                                    ? "bg-emerald-500"
+                                    : tenant.status === "Pending"
+                                      ? "bg-amber-500"
+                                      : "bg-rose-500"
+                                }`}
+                              />
+                              {tenant.status}
+                            </span>
+                          </td>
+
+                          <td
+                            className={`px-5 py-3.5 text-right whitespace-nowrap ${openActionId === tenant.id ? "relative z-30" : ""}`}
+                          >
+                            <div
+                              className={`relative inline-block text-left ${openActionId === tenant.id ? "z-30" : ""}`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setOpenActionId(
+                                    openActionId === tenant.id
+                                      ? null
+                                      : tenant.id,
+                                  )
+                                }
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
+                                  openActionId === tenant.id
+                                    ? "border-blue-400 bg-blue-50/70 text-blue-700 shadow-xs ring-2 ring-blue-100"
+                                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs"
+                                }`}
+                                aria-label={`Actions for ${tenant.name}`}
+                              >
+                                <span>Actions</span>
+                                <ChevronDown
+                                  className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${
+                                    openActionId === tenant.id
+                                      ? "rotate-180 text-blue-600"
+                                      : ""
+                                  }`}
+                                />
+                              </button>
+
+                              {openActionId === tenant.id && (
+                                <>
+                                  <div
+                                    className="fixed inset-0 z-30"
+                                    onClick={() => setOpenActionId(null)}
+                                  />
+                                  <div
+                                    className={`absolute right-0 w-48 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 text-xs ${
+                                      idx >= 3 &&
+                                      idx >= paginatedTenants.length - 2
+                                        ? "bottom-full mb-1.5"
+                                        : "top-full mt-1.5"
+                                    }`}
+                                  >
                                     <button
                                       type="button"
                                       onClick={() => {
                                         setOpenActionId(null);
-                                        handleOpenSubscription(tenant);
+                                        handleViewTenant(tenant);
                                       }}
-                                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-blue-600 hover:bg-blue-50 transition-colors font-medium cursor-pointer"
+                                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors font-medium cursor-pointer"
                                     >
-                                      <CreditCard className="w-3.5 h-3.5 text-blue-500" />
-                                      <span>Subscription</span>
+                                      <Eye className="w-3.5 h-3.5 text-slate-400" />
+                                      <span>View Details</span>
                                     </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenActionId(null);
+                                        handleOpenEdit(tenant);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors font-medium cursor-pointer"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5 text-slate-400" />
+                                      <span>Edit Tenant</span>
+                                    </button>
+
+                                    <div className="my-1 border-t border-slate-100" />
+
+                                    {tenant.status === "Active" && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenActionId(null);
+                                            handleOpenSubscription(tenant);
+                                          }}
+                                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-blue-600 hover:bg-blue-50 transition-colors font-medium cursor-pointer"
+                                        >
+                                          <CreditCard className="w-3.5 h-3.5 text-blue-500" />
+                                          <span>Subscription</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenActionId(null);
+                                            setConfirmationAction({
+                                              type: "SUSPEND",
+                                              tenant,
+                                            });
+                                          }}
+                                          className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 transition-colors font-medium cursor-pointer"
+                                        >
+                                          <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
+                                          <span>Suspend</span>
+                                        </button>
+                                      </>
+                                    )}
+
+                                    {tenant.status === "Pending" && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenActionId(null);
+                                          setConfirmationAction({
+                                            type: "APPROVE",
+                                            tenant,
+                                          });
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-emerald-600 hover:bg-emerald-50 transition-colors font-medium cursor-pointer"
+                                      >
+                                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                        <span>Approve</span>
+                                      </button>
+                                    )}
+
+                                    {tenant.status === "Suspended" && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenActionId(null);
+                                          setConfirmationAction({
+                                            type: "REACTIVATE",
+                                            tenant,
+                                          });
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-blue-600 hover:bg-blue-50 transition-colors font-medium cursor-pointer"
+                                      >
+                                        <RotateCcw className="w-3.5 h-3.5 text-blue-500" />
+                                        <span>Reactivate</span>
+                                      </button>
+                                    )}
+
+                                    <div className="my-1 border-t border-slate-100" />
                                     <button
                                       type="button"
                                       onClick={() => {
                                         setOpenActionId(null);
                                         setConfirmationAction({
-                                          type: "SUSPEND",
+                                          type: "DELETE",
                                           tenant,
                                         });
                                       }}
                                       className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 transition-colors font-medium cursor-pointer"
                                     >
-                                      <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
-                                      <span>Suspend</span>
+                                      <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                                      <span>Delete Tenant</span>
                                     </button>
-                                  </>
-                                )}
-
-                                {tenant.status === "Pending" && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setOpenActionId(null);
-                                      setConfirmationAction({
-                                        type: "APPROVE",
-                                        tenant,
-                                      });
-                                    }}
-                                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-emerald-600 hover:bg-emerald-50 transition-colors font-medium cursor-pointer"
-                                  >
-                                    <Check className="w-3.5 h-3.5 text-emerald-500" />
-                                    <span>Approve</span>
-                                  </button>
-                                )}
-
-                                {tenant.status === "Suspended" && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setOpenActionId(null);
-                                      setConfirmationAction({
-                                        type: "REACTIVATE",
-                                        tenant,
-                                      });
-                                    }}
-                                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-blue-600 hover:bg-blue-50 transition-colors font-medium cursor-pointer"
-                                  >
-                                    <RotateCcw className="w-3.5 h-3.5 text-blue-500" />
-                                    <span>Reactivate</span>
-                                  </button>
-                                )}
-
-                                <div className="my-1 border-t border-slate-100" />
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenActionId(null);
-                                    setConfirmationAction({ type: "DELETE", tenant });
-                                  }}
-                                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 transition-colors font-medium cursor-pointer"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                                  <span>Delete Tenant</span>
-                                </button>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
-          <div className="flex items-center gap-4">
-            <div>
-              Showing{" "}
-              <strong className="text-slate-700">
-                {filteredTenants.length > 0
-                  ? (currentPage - 1) * pageSize + 1
-                  : 0}
-              </strong>{" "}
-              to{" "}
-              <strong className="text-slate-700">
-                {Math.min(currentPage * pageSize, filteredTenants.length)}
-              </strong>{" "}
-              of{" "}
-              <strong className="text-slate-700">
-                {filteredTenants.length}
-              </strong>{" "}
-              tenants
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
+
+            <Pagination
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredTenants.length}
+              pageSize={pageSize}
+              itemLabel="tenants"
+              onPageChange={setCurrentPage}
+              showPageNumbers
+            />
           </div>
-
-          <div className="flex items-center gap-1 self-end sm:self-auto">
-            <button
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span>Prev</span>
-            </button>
-
-            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
-              (pageNum) => (
-                <button
-                  key={pageNum}
-                  onClick={() => setCurrentPage(pageNum)}
-                  className={`px-3 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                    currentPage === pageNum
-                      ? "bg-blue-600 text-white border-blue-600"
-                      : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              ),
-            )}
-
-            <button
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              <span>Next</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
-      </>
+        </>
       )}
     </div>
   );

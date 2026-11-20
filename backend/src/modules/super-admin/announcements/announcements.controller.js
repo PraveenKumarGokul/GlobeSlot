@@ -1,9 +1,8 @@
 const announcementsService = require("./announcements.service");
-const notificationService = require("../../admin/notifications/notifications.service");
 
 async function getAnnouncements(req, res, next) {
   try {
-    const result = await announcementsService.getAnnouncements(req.user, req.query);
+    const result = await announcementsService.getAnnouncements(req.query);
     res.json(result);
   } catch (error) {
     next(error);
@@ -41,27 +40,11 @@ async function createAnnouncement(req, res, next) {
   try {
     const announcement = await announcementsService.createAnnouncement(req.user, req.body);
 
-    try {
-      await notificationService.createNotification({
-        role: "TENANT_ADMIN",
-        title: `Announcement: ${announcement.title}`,
-        message: announcement.message || announcement.content || "A new platform announcement has been published.",
-        category: "System",
-        type: "announcement",
-        severity: "info",
-        actionUrl: "/tenant-admin/dashboard",
-        entityType: "ANNOUNCEMENT",
-        entityId: announcement.id,
-      });
-    } catch (e) {
-      void e;
-    }
-
     res.status(201).json({
       success: true,
       announcement,
       data: announcement,
-      message: "Announcement broadcasted successfully.",
+      message: announcement.status === "Published" ? "Announcement published successfully." : "Announcement saved successfully.",
     });
   } catch (error) {
     next(error);

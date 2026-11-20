@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import imageService from '../../services/imageService.js'
+import { useState } from 'react'
 
 function clearStaleCachedAvatar(imageId) {
   try {
@@ -40,7 +39,6 @@ export default function StoredImage({
   const imageValue = String(imageRef || '').trim()
   const isLocalFileReference = /^(?:file:|[a-z]:[\\/]|\\\\)/i.test(imageValue)
   const safeImageValue = isLocalFileReference ? '' : imageValue
-  const [signedImage, setSignedImage] = useState(null)
   const [failedImageRef, setFailedImageRef] = useState(null)
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
   const cleanId = safeImageValue.startsWith('/api/images/')
@@ -48,48 +46,8 @@ export default function StoredImage({
     : safeImageValue
   const isStoredImage = uuidPattern.test(cleanId)
 
-  useEffect(() => {
-    if (!isStoredImage) return undefined
-
-    let active = true
-    let blobUrl = ''
-    imageService.getImageUrl(cleanId)
-      .then(async (image) => {
-        if (image.missing) {
-          clearStaleCachedAvatar(cleanId)
-          if (active) setFailedImageRef(imageRef)
-          return
-        }
-        if (image.url) {
-          if (active) setSignedImage({ id: cleanId, src: image.url })
-          return
-        }
-        if (image.legacy) {
-          const blob = await imageService.getImageContent(cleanId)
-          blobUrl = URL.createObjectURL(blob)
-          if (active) setSignedImage({ id: cleanId, src: blobUrl })
-          return
-        }
-        if (active) setSignedImage({ id: cleanId, src: `/api/images/${cleanId}/raw` })
-      })
-      .catch((error) => {
-        if (!active) return
-        if (error.response?.status === 404) {
-          clearStaleCachedAvatar(cleanId)
-          setFailedImageRef(imageRef)
-          return
-        }
-        setSignedImage({ id: cleanId, src: `/api/images/${cleanId}/raw` })
-      })
-
-    return () => {
-      active = false
-      if (blobUrl) URL.revokeObjectURL(blobUrl)
-    }
-  }, [cleanId, imageRef, isStoredImage])
-
   const src = isStoredImage
-    ? signedImage?.id === cleanId ? signedImage.src : ''
+    ? `/api/images/${cleanId}/raw`
     : safeImageValue
 
   if (failedImageRef === imageRef || !src) {
@@ -114,7 +72,10 @@ export default function StoredImage({
       alt={alt}
       className={className}
       onClick={onClick}
-      onError={() => setFailedImageRef(imageRef)}
+      onError={() => {
+        if (isStoredImage) clearStaleCachedAvatar(cleanId)
+        setFailedImageRef(imageRef)
+      }}
       {...rest}
     />
   )

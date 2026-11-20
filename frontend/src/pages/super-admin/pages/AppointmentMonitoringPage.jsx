@@ -3,6 +3,7 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import { tenantService } from "../../../services/tenantService.js";
 import { useAuth } from "../../../hooks/useAuth.js";
+import Pagination from "../components/Pagination.jsx";
 import {
   CalendarDays,
   Search,
@@ -11,8 +12,6 @@ import {
   XCircle,
   Check,
   Building2,
-  ChevronLeft,
-  ChevronRight,
   Download,
   RefreshCw,
   Loader2,
@@ -23,7 +22,7 @@ const STATUS_OPTIONS = [
   { value: "CONFIRMED", label: "Confirmed" },
   { value: "IN PROGRESS", label: "In Progress" },
   { value: "COMPLETED", label: "Completed" },
-  { value: "CANCELLED", label: "Cancelled" }
+  { value: "CANCELLED", label: "Cancelled" },
 ];
 
 export default function AppointmentMonitoringPage() {
@@ -53,7 +52,9 @@ export default function AppointmentMonitoringPage() {
     try {
       const res = await tenantService.getSuperAdminAppointments();
       const data = res?.data || {};
-      setAppointments(Array.isArray(data.appointments) ? data.appointments : []);
+      setAppointments(
+        Array.isArray(data.appointments) ? data.appointments : [],
+      );
       if (data.summary) {
         setSummaryData(data.summary);
       }
@@ -64,7 +65,7 @@ export default function AppointmentMonitoringPage() {
       showToast(
         err?.response?.data?.error ||
           err?.response?.data?.message ||
-          "Failed to load appointment records."
+          "Failed to load appointment records.",
       );
     } finally {
       setIsLoading(false);
@@ -102,41 +103,67 @@ export default function AppointmentMonitoringPage() {
 
       const matchesTenant =
         tenantFilter === "ALL" ||
-        (apt.tenantName && apt.tenantName.toLowerCase().includes(tenantFilter.toLowerCase()));
+        (apt.tenantName &&
+          apt.tenantName.toLowerCase().includes(tenantFilter.toLowerCase()));
 
       return matchesSearch && matchesStatus && matchesTenant;
     });
   }, [appointments, searchQuery, statusFilter, tenantFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredAppointments.length / pageSize));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredAppointments.length / pageSize),
+  );
   const paginatedAppointments = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize;
     return filteredAppointments.slice(startIndex, startIndex + pageSize);
   }, [filteredAppointments, currentPage, pageSize]);
 
   const totalBookingsCount = useMemo(() => {
-    if (summaryData?.totalBookings !== undefined && searchQuery === "" && statusFilter === "ALL" && tenantFilter === "ALL") {
+    if (
+      summaryData?.totalBookings !== undefined &&
+      searchQuery === "" &&
+      statusFilter === "ALL" &&
+      tenantFilter === "ALL"
+    ) {
       return summaryData.totalBookings;
     }
     return appointments.length;
   }, [summaryData, appointments, searchQuery, statusFilter, tenantFilter]);
 
   const confirmedTodayCount = useMemo(() => {
-    if (summaryData?.confirmedToday !== undefined && searchQuery === "" && statusFilter === "ALL" && tenantFilter === "ALL") {
+    if (
+      summaryData?.confirmedToday !== undefined &&
+      searchQuery === "" &&
+      statusFilter === "ALL" &&
+      tenantFilter === "ALL"
+    ) {
       return summaryData.confirmedToday;
     }
-    return appointments.filter((a) => a.status === "Confirmed" || a.status === "In Progress").length;
+    return appointments.filter(
+      (a) => a.status === "Confirmed" || a.status === "In Progress",
+    ).length;
   }, [summaryData, appointments, searchQuery, statusFilter, tenantFilter]);
 
   const completedSessionsCount = useMemo(() => {
-    if (summaryData?.completedSessions !== undefined && searchQuery === "" && statusFilter === "ALL" && tenantFilter === "ALL") {
+    if (
+      summaryData?.completedSessions !== undefined &&
+      searchQuery === "" &&
+      statusFilter === "ALL" &&
+      tenantFilter === "ALL"
+    ) {
       return summaryData.completedSessions;
     }
     return appointments.filter((a) => a.status === "Completed").length;
   }, [summaryData, appointments, searchQuery, statusFilter, tenantFilter]);
 
   const cancellationsCount = useMemo(() => {
-    if (summaryData?.cancellations !== undefined && searchQuery === "" && statusFilter === "ALL" && tenantFilter === "ALL") {
+    if (
+      summaryData?.cancellations !== undefined &&
+      searchQuery === "" &&
+      statusFilter === "ALL" &&
+      tenantFilter === "ALL"
+    ) {
       return summaryData.cancellations;
     }
     return appointments.filter((a) => a.status === "Cancelled").length;
@@ -149,22 +176,33 @@ export default function AppointmentMonitoringPage() {
     }
     setIsUpdatingStatus(true);
     try {
-      const res = await tenantService.updateSuperAdminAppointmentStatus(targetId, {
-        status: newStatus
-      });
+      const res = await tenantService.updateSuperAdminAppointmentStatus(
+        targetId,
+        {
+          status: newStatus,
+        },
+      );
       const updated = res?.data?.appointment;
       setAppointments((prev) =>
-        prev.map((a) => (a.uuid === targetId || a.id === targetId ? { ...a, ...updated } : a))
+        prev.map((a) =>
+          a.uuid === targetId || a.id === targetId ? { ...a, ...updated } : a,
+        ),
       );
-      if (selectedAppointment && (selectedAppointment.uuid === targetId || selectedAppointment.id === targetId)) {
+      if (
+        selectedAppointment &&
+        (selectedAppointment.uuid === targetId ||
+          selectedAppointment.id === targetId)
+      ) {
         setSelectedAppointment((prev) => ({ ...prev, ...updated }));
       }
-      showToast(res?.data?.message || `Appointment status updated to ${newStatus}`);
+      showToast(
+        res?.data?.message || `Appointment status updated to ${newStatus}`,
+      );
     } catch (err) {
       showToast(
         err?.response?.data?.error ||
           err?.response?.data?.message ||
-          "Failed to update appointment status."
+          "Failed to update appointment status.",
       );
     } finally {
       setIsUpdatingStatus(false);
@@ -179,13 +217,19 @@ export default function AppointmentMonitoringPage() {
     setIsUpdatingStatus(true);
     try {
       const res = await tenantService.cancelSuperAdminAppointment(targetId, {
-        reason: "Cancelled by Super Admin from Monitoring Console"
+        reason: "Cancelled by Super Admin from Monitoring Console",
       });
       const updated = res?.data?.appointment;
       setAppointments((prev) =>
-        prev.map((a) => (a.uuid === targetId || a.id === targetId ? { ...a, ...updated } : a))
+        prev.map((a) =>
+          a.uuid === targetId || a.id === targetId ? { ...a, ...updated } : a,
+        ),
       );
-      if (selectedAppointment && (selectedAppointment.uuid === targetId || selectedAppointment.id === targetId)) {
+      if (
+        selectedAppointment &&
+        (selectedAppointment.uuid === targetId ||
+          selectedAppointment.id === targetId)
+      ) {
         setSelectedAppointment((prev) => ({ ...prev, ...updated }));
       }
       showToast(res?.data?.message || "Appointment cancelled successfully.");
@@ -193,7 +237,7 @@ export default function AppointmentMonitoringPage() {
       showToast(
         err?.response?.data?.error ||
           err?.response?.data?.message ||
-          "Failed to cancel appointment."
+          "Failed to cancel appointment.",
       );
     } finally {
       setIsUpdatingStatus(false);
@@ -205,18 +249,22 @@ export default function AppointmentMonitoringPage() {
       showToast("No appointment records to export.");
       return;
     }
-    const header = "Booking ID,Tenant Workspace,Customer,Customer Email,Staff,Service,Schedule,Status\n";
+    const header =
+      "Booking ID,Tenant Workspace,Customer,Customer Email,Staff,Service,Schedule,Status\n";
     const rows = filteredAppointments
       .map(
         (a) =>
-          `"${a.id}","${a.tenantName}","${a.customerName}","${a.customerEmail}","${a.staffName}","${a.serviceName}","${a.time}","${a.status}"`
+          `"${a.id}","${a.tenantName}","${a.customerName}","${a.customerEmail}","${a.staffName}","${a.serviceName}","${a.time}","${a.status}"`,
       )
       .join("\n");
     const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `appointments-monitoring-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      "download",
+      `appointments-monitoring-${new Date().toISOString().slice(0, 10)}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -235,9 +283,12 @@ export default function AppointmentMonitoringPage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Appointment Monitoring</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Real-time global monitoring and telemetry of scheduled client sessions across all registered workspaces.
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            Appointment Monitoring
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Real-time global monitoring and telemetry of scheduled client
+            sessions across all registered workspaces.
           </p>
         </div>
 
@@ -246,10 +297,12 @@ export default function AppointmentMonitoringPage() {
             type="button"
             disabled={isLoading}
             onClick={fetchAppointments}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer shadow-2xs transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer shadow-2xs transition-all disabled:opacity-50"
             title="Refresh Live Telemetry"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isLoading ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 text-slate-500 ${isLoading ? "animate-spin" : ""}`}
+            />
             <span>Refresh</span>
           </button>
           <button
@@ -266,58 +319,90 @@ export default function AppointmentMonitoringPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Total Bookings</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Total Bookings
+            </span>
             <div className="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center">
               <CalendarDays className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">{totalBookingsCount}</span>
-            <span className="text-[11px] font-semibold text-emerald-600">Cross-Tenant</span>
+            <span className="text-2xl font-bold text-slate-900">
+              {totalBookingsCount}
+            </span>
+            <span className="text-[11px] font-semibold text-emerald-600">
+              Cross-Tenant
+            </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Across all active workspaces</p>
+          <p className="text-[11px] text-slate-400 mt-1">
+            Across all active workspaces
+          </p>
         </div>
 
         <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Confirmed Today</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Confirmed Today
+            </span>
             <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">{confirmedTodayCount}</span>
-            <span className="text-[11px] font-semibold text-blue-600">Active</span>
+            <span className="text-2xl font-bold text-slate-900">
+              {confirmedTodayCount}
+            </span>
+            <span className="text-[11px] font-semibold text-blue-600">
+              Active
+            </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Ready for fulfillment</p>
+          <p className="text-[11px] text-slate-400 mt-1">
+            Ready for fulfillment
+          </p>
         </div>
 
         <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Completed Sessions</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Completed Sessions
+            </span>
             <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">{completedSessionsCount}</span>
-            <span className="text-[11px] font-semibold text-emerald-600">Fulfilled</span>
+            <span className="text-2xl font-bold text-slate-900">
+              {completedSessionsCount}
+            </span>
+            <span className="text-[11px] font-semibold text-emerald-600">
+              Fulfilled
+            </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Successfully concluded</p>
+          <p className="text-[11px] text-slate-400 mt-1">
+            Successfully concluded
+          </p>
         </div>
 
         <div className="bg-white p-4.5 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Cancellations</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Cancellations
+            </span>
             <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
               <XCircle className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-slate-900">{cancellationsCount}</span>
-            <span className="text-[11px] font-semibold text-rose-600">Archived</span>
+            <span className="text-2xl font-bold text-slate-900">
+              {cancellationsCount}
+            </span>
+            <span className="text-[11px] font-semibold text-rose-600">
+              Archived
+            </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">No-shows or cancelled</p>
+          <p className="text-[11px] text-slate-400 mt-1">
+            No-shows or cancelled
+          </p>
         </div>
       </div>
 
@@ -387,31 +472,49 @@ export default function AppointmentMonitoringPage() {
                   <td colSpan="6" className="px-5 py-14 text-center">
                     <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
                       <CalendarDays className="w-8 h-8 text-slate-300 mb-2" />
-                      <h4 className="text-sm font-bold text-slate-800">No appointments found</h4>
-                      <p className="text-xs text-slate-500 mt-1">Try resetting search filters.</p>
+                      <h4 className="text-sm font-bold text-slate-800">
+                        No appointments found
+                      </h4>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Try resetting search filters.
+                      </p>
                     </div>
                   </td>
                 </tr>
               ) : (
                 paginatedAppointments.map((apt) => (
-                  <tr key={apt.uuid || apt.id} onClick={() => setSelectedAppointment(apt)} className="cursor-pointer hover:bg-slate-50/60 transition-colors">
-                    <td className="px-5 py-3.5 font-semibold text-slate-800">{apt.id}</td>
+                  <tr
+                    key={apt.uuid || apt.id}
+                    onClick={() => setSelectedAppointment(apt)}
+                    className="cursor-pointer hover:bg-slate-50/60 transition-colors"
+                  >
+                    <td className="px-5 py-3.5 font-semibold text-slate-800">
+                      {apt.id}
+                    </td>
 
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-1.5 font-semibold text-slate-900">
                         <Building2 className="w-3.5 h-3.5 text-brand-600" />
                         <span>{apt.tenantName}</span>
                       </div>
-                      <div className="text-[11px] text-slate-400">{apt.tenantCategory}</div>
+                      <div className="text-[11px] text-slate-400">
+                        {apt.tenantCategory}
+                      </div>
                     </td>
 
                     <td className="px-5 py-3.5">
-                      <div className="font-medium text-slate-900">{apt.customerName}</div>
-                      <div className="text-[11px] text-slate-400">{apt.customerEmail}</div>
+                      <div className="font-medium text-slate-900">
+                        {apt.customerName}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {apt.customerEmail}
+                      </div>
                     </td>
 
                     <td className="px-5 py-3.5">
-                      <div className="font-medium text-slate-800">{apt.serviceName}</div>
+                      <div className="font-medium text-slate-800">
+                        {apt.serviceName}
+                      </div>
                       <div className="text-[11px] text-slate-400">
                         Provider: {apt.staffName} ({apt.duration})
                       </div>
@@ -420,12 +523,20 @@ export default function AppointmentMonitoringPage() {
                     <td className="px-5 py-3.5 whitespace-nowrap">
                       {(() => {
                         const idx = apt.time ? apt.time.lastIndexOf(",") : -1;
-                        const dayText = idx !== -1 ? apt.time.slice(0, idx).trim() : apt.time;
-                        const timeText = idx !== -1 ? apt.time.slice(idx + 1).trim() : "";
+                        const dayText =
+                          idx !== -1 ? apt.time.slice(0, idx).trim() : apt.time;
+                        const timeText =
+                          idx !== -1 ? apt.time.slice(idx + 1).trim() : "";
                         return (
                           <div className="flex flex-col">
-                            <span className="font-medium text-slate-800 whitespace-nowrap">{dayText}</span>
-                            {timeText && <span className="text-xs text-slate-500 font-medium whitespace-nowrap">{timeText}</span>}
+                            <span className="font-medium text-slate-800 whitespace-nowrap">
+                              {dayText}
+                            </span>
+                            {timeText && (
+                              <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
+                                {timeText}
+                              </span>
+                            )}
                           </div>
                         );
                       })()}
@@ -437,10 +548,10 @@ export default function AppointmentMonitoringPage() {
                           apt.status === "Confirmed"
                             ? "bg-blue-50 text-blue-700 border border-blue-200/50"
                             : apt.status === "In Progress"
-                            ? "bg-amber-50 text-amber-700 border border-amber-200/50"
-                            : apt.status === "Completed"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
-                            : "bg-rose-50 text-rose-700 border border-rose-200/50"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200/50"
+                              : apt.status === "Completed"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200/50"
+                                : "bg-rose-50 text-rose-700 border border-rose-200/50"
                         }`}
                       >
                         {apt.status}
@@ -453,38 +564,14 @@ export default function AppointmentMonitoringPage() {
           </table>
         </div>
 
-        <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <div>
-            Showing{" "}
-            <strong className="text-slate-700">
-              {filteredAppointments.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}
-            </strong>{" "}
-            to{" "}
-            <strong className="text-slate-700">
-              {Math.min(currentPage * pageSize, filteredAppointments.length)}
-            </strong>{" "}
-            of <strong className="text-slate-700">{filteredAppointments.length}</strong> appointments
-          </div>
-
-          <div className="flex items-center gap-1">
-            <button
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 inline mr-1" />
-              Prev
-            </button>
-            <button
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-            >
-              Next
-              <ChevronRight className="w-3.5 h-3.5 inline ml-1" />
-            </button>
-          </div>
-        </div>
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          totalItems={filteredAppointments.length}
+          pageSize={pageSize}
+          itemLabel="appointments"
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {selectedAppointment && (
@@ -492,8 +579,12 @@ export default function AppointmentMonitoringPage() {
           <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4">
             <div className="pb-3 border-b border-slate-100">
               <div>
-                <h3 className="font-bold text-slate-900 text-base">{selectedAppointment.id}</h3>
-                <p className="text-xs text-slate-400">{selectedAppointment.serviceName}</p>
+                <h3 className="font-bold text-slate-900 text-base">
+                  {selectedAppointment.id}
+                </h3>
+                <p className="text-xs text-slate-400">
+                  {selectedAppointment.serviceName}
+                </p>
               </div>
             </div>
 
@@ -501,19 +592,27 @@ export default function AppointmentMonitoringPage() {
               <div className="p-3 rounded-xl bg-slate-50 space-y-2">
                 <div className="flex justify-between">
                   <span className="text-slate-400">Tenant Workspace:</span>
-                  <span className="font-semibold text-slate-800">{selectedAppointment.tenantName}</span>
+                  <span className="font-semibold text-slate-800">
+                    {selectedAppointment.tenantName}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Customer:</span>
-                  <span className="font-semibold text-slate-800">{selectedAppointment.customerName}</span>
+                  <span className="font-semibold text-slate-800">
+                    {selectedAppointment.customerName}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Assigned Provider:</span>
-                  <span className="font-semibold text-slate-800">{selectedAppointment.staffName}</span>
+                  <span className="font-semibold text-slate-800">
+                    {selectedAppointment.staffName}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Scheduled Time:</span>
-                  <span className="font-semibold text-slate-800">{selectedAppointment.time}</span>
+                  <span className="font-semibold text-slate-800">
+                    {selectedAppointment.time}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Duration:</span>
@@ -529,7 +628,9 @@ export default function AppointmentMonitoringPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Status:</span>
-                  <span className="font-semibold text-brand-700">{selectedAppointment.status}</span>
+                  <span className="font-semibold text-brand-700">
+                    {selectedAppointment.status}
+                  </span>
                 </div>
               </div>
             </div>
@@ -543,7 +644,7 @@ export default function AppointmentMonitoringPage() {
                     onClick={() =>
                       handleUpdateStatus(
                         selectedAppointment.uuid || selectedAppointment.id,
-                        "COMPLETED"
+                        "COMPLETED",
                       )
                     }
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors"
@@ -559,7 +660,7 @@ export default function AppointmentMonitoringPage() {
                     onClick={() =>
                       handleUpdateStatus(
                         selectedAppointment.uuid || selectedAppointment.id,
-                        "CONFIRMED"
+                        "CONFIRMED",
                       )
                     }
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors"
@@ -573,7 +674,9 @@ export default function AppointmentMonitoringPage() {
                     type="button"
                     disabled={isUpdatingStatus}
                     onClick={() =>
-                      handleCancelAppointment(selectedAppointment.uuid || selectedAppointment.id)
+                      handleCancelAppointment(
+                        selectedAppointment.uuid || selectedAppointment.id,
+                      )
                     }
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors"
                   >

@@ -383,6 +383,47 @@
   background-color: rgba(239, 68, 68, 0.12) !important;
 }
 
+:is(.dark, [data-theme="dark"]) .super-support .support-ticket-modal {
+  background-color: #1F1219 !important;
+  border-color: #603149 !important;
+  color: #F0DCE6 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-support .support-ticket-modal :is(input, textarea) {
+  background-color: #2B1922 !important;
+  border-color: #603149 !important;
+  color: #FCE7F0 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-support .support-ticket-modal :is(input, textarea)::placeholder {
+  color: #A98296 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-support .support-ticket-modal :is(input, textarea):focus {
+  background-color: #2B1922 !important;
+  border-color: #E879A5 !important;
+  --tw-ring-color: rgba(232, 121, 165, 0.35) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-support .support-ticket-modal .themed-select-menu {
+  background-color: #1F1219 !important;
+  border-color: #603149 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-support .support-ticket-modal .themed-select-menu [role="option"][aria-selected="true"] {
+  background-color: #472337 !important;
+  color: #FCE7F0 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-support .support-ticket-modal .themed-select-menu [role="option"][aria-selected="false"] {
+  color: #D2AFC1 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-support .support-ticket-modal .themed-select-menu [role="option"][aria-selected="false"]:hover {
+  background-color: #36202C !important;
+  color: #FCE7F0 !important;
+}
+
 /* Staff appointments page uses dense slate utilities; tune its surfaces and
    typography to the shared Dark Rose theme while preserving status colors. */
 [data-theme="dark"] .staff-appointments :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
@@ -3007,6 +3048,25 @@ body:has(.modal-backdrop-active) main {
   background-color: #5A3448 !important;
 }
 
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) .themed-select-menu {
+  background-color: var(--surface-raised) !important;
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) .themed-select-menu [role="option"][aria-selected="true"] {
+  background-color: color-mix(in srgb, var(--primary-violet) 18%, var(--surface-raised)) !important;
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) .themed-select-menu [role="option"][aria-selected="true"] svg {
+  color: var(--primary-violet) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) .themed-select-menu [role="option"][aria-selected="false"]:hover {
+  background-color: color-mix(in srgb, var(--primary-violet) 12%, var(--surface-raised)) !important;
+  color: var(--primary-text) !important;
+}
+
 /* Report & Analytics (super admin): slate surfaces/typography plus emerald,
    amber and rose status tints, scoped to the page. Blue/purple/indigo tokens
    remap via the theme palette; solid chart dots and the dark toast/tooltips
@@ -3966,3 +4026,48 @@ body:has(.modal-backdrop-active) main {
 }
 
 
+:root:not(.dark):not([data-theme="dark"]) .staff-dashboard .dashboard-welcome-banner {
+  background-color: var(--soft-bg) !important;
+  border: 1px solid var(--border-std);
+  color: var(--primary-text);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .staff-dashboard .dashboard-welcome-banner h1 {
+  color: var(--primary-violet);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .staff-dashboard .dashboard-welcome-banner p {
+  color: var(--secondary-text);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .staff-dashboard .dashboard-welcome-banner > div > div.inline-flex {
+  background-color: var(--white-surface);
+  border-color: var(--border-std);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .staff-dashboard .dashboard-welcome-banner > div > div.inline-flex > span:first-child {
+  background-color: var(--lavender);
+  color: var(--primary-violet);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .staff-dashboard .dashboard-welcome-banner > div > div.inline-flex > span:last-child > span:first-child {
+  color: var(--muted-text);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .staff-dashboard .dashboard-welcome-banner > div > div.inline-flex > span:last-child > span:last-child {
+  color: var(--primary-text);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .super-admin-dashboard .dashboard-welcome-banner {
+  background-color: var(--soft-bg) !important;
+  border: 1px solid var(--border-std);
+  color: var(--primary-text);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .super-admin-dashboard .dashboard-welcome-banner h2 {
+  color: var(--primary-violet);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .super-admin-dashboard .dashboard-welcome-banner p {
+  color: var(--secondary-text);
+}

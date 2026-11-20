@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
+import Pagination from "../components/Pagination.jsx";
 import {
   Download,
   Search,
@@ -12,17 +13,13 @@ import {
   TrendingDown,
   RotateCcw,
   Loader2,
-  ChevronLeft,
-  ChevronRight,
   X,
   Activity,
   AlertTriangle,
   Printer,
   SearchX,
 } from "lucide-react";
-import {
-  tenantService,
-} from "../../../services/tenantService.js";
+import { tenantService } from "../../../services/tenantService.js";
 
 const ANALYTICS_PERIOD_OPTIONS = [
   { value: "7d", label: "Last 7 Days" },
@@ -73,31 +70,44 @@ export default function ReportsPage() {
 
   useEffect(() => {
     let isMounted = true;
-    void Promise.resolve().then(() => {
-      if (!isMounted) return null;
-      setIsAnalyticsLoading(true);
-      setAnalyticsLoadError("");
-      setBackendTenants([]);
-      setBackendMonths([]);
-      setBackendTenantOptions([{ value: "ALL", label: "All Tenants" }]);
-      setBackendCategoryOptions([{ value: "ALL", label: "All Categories" }]);
-      setBackendMetrics(null);
-      return tenantService.getSuperAdminAnalytics({ period: analyticsPeriod });
-    })
+    void Promise.resolve()
+      .then(() => {
+        if (!isMounted) return null;
+        setIsAnalyticsLoading(true);
+        setAnalyticsLoadError("");
+        setBackendTenants([]);
+        setBackendMonths([]);
+        setBackendTenantOptions([{ value: "ALL", label: "All Tenants" }]);
+        setBackendCategoryOptions([{ value: "ALL", label: "All Categories" }]);
+        setBackendMetrics(null);
+        return tenantService.getSuperAdminAnalytics({
+          period: analyticsPeriod,
+        });
+      })
       .then((res) => {
         if (!res || !isMounted) return;
         const data = res?.data?.data || res?.data;
-        if (!data || !Array.isArray(data.tenants) || !Array.isArray(data.months)) {
-          throw new Error("The analytics service returned an incomplete report.");
+        if (
+          !data ||
+          !Array.isArray(data.tenants) ||
+          !Array.isArray(data.months)
+        ) {
+          throw new Error(
+            "The analytics service returned an incomplete report.",
+          );
         }
         setBackendTenants(data.tenants);
         setBackendMonths(data.months);
-        setBackendTenantOptions(Array.isArray(data.tenantOptions) && data.tenantOptions.length > 0
-          ? data.tenantOptions
-          : [{ value: "ALL", label: "All Tenants" }]);
-        setBackendCategoryOptions(Array.isArray(data.categoryOptions) && data.categoryOptions.length > 0
-          ? data.categoryOptions
-          : [{ value: "ALL", label: "All Categories" }]);
+        setBackendTenantOptions(
+          Array.isArray(data.tenantOptions) && data.tenantOptions.length > 0
+            ? data.tenantOptions
+            : [{ value: "ALL", label: "All Tenants" }],
+        );
+        setBackendCategoryOptions(
+          Array.isArray(data.categoryOptions) && data.categoryOptions.length > 0
+            ? data.categoryOptions
+            : [{ value: "ALL", label: "All Categories" }],
+        );
         setBackendMetrics(data.metrics || null);
       })
       .catch((error) => {
@@ -107,7 +117,12 @@ export default function ReportsPage() {
         setBackendTenantOptions([{ value: "ALL", label: "All Tenants" }]);
         setBackendCategoryOptions([{ value: "ALL", label: "All Categories" }]);
         setBackendMetrics(null);
-        setAnalyticsLoadError(error?.response?.data?.message || error?.response?.data?.error || error?.message || "Unable to load analytics from the database.");
+        setAnalyticsLoadError(
+          error?.response?.data?.message ||
+            error?.response?.data?.error ||
+            error?.message ||
+            "Unable to load analytics from the database.",
+        );
       })
       .finally(() => {
         if (isMounted) setIsAnalyticsLoading(false);
@@ -129,7 +144,7 @@ export default function ReportsPage() {
     }
 
     try {
-    const exportMethod = tenantService.exportSuperAdminAnalytics;
+      const exportMethod = tenantService.exportSuperAdminAnalytics;
 
       if (exportMethod) {
         const res = await exportMethod({
@@ -146,7 +161,7 @@ export default function ReportsPage() {
         link.href = url;
         link.setAttribute(
           "download",
-          `platform-analytics-${analyticsPeriod}-${new Date().toISOString().slice(0, 10)}.csv`
+          `platform-analytics-${analyticsPeriod}-${new Date().toISOString().slice(0, 10)}.csv`,
         );
         document.body.appendChild(link);
         link.click();
@@ -156,7 +171,10 @@ export default function ReportsPage() {
         return;
       }
     } catch {
-      triggerAnalyticsToast("Export failed, falling back to client-side data.", "warning");
+      triggerAnalyticsToast(
+        "Export failed, falling back to client-side data.",
+        "warning",
+      );
     }
 
     const headers = [
@@ -221,13 +239,8 @@ export default function ReportsPage() {
           ? item.pending > 0
           : analyticsStatusFilter === "CANCELLED"
             ? item.cancelled > 0
-          : false);
-    return (
-      matchesSearch &&
-      matchesTenant &&
-      matchesCategory &&
-      matchesStatus
-    );
+            : false);
+    return matchesSearch && matchesTenant && matchesCategory && matchesStatus;
   });
 
   const sortedTenants = [...filteredTenants].sort((a, b) => {
@@ -278,8 +291,10 @@ export default function ReportsPage() {
   const activeTenantsCount = filteredTenants.filter(
     (t) => t.status === "Active",
   ).length;
-  const hasDimensionFilters = analyticsTenantFilter !== "ALL" ||
-    analyticsStatusFilter !== "ALL" || analyticsCategoryFilter !== "ALL" ||
+  const hasDimensionFilters =
+    analyticsTenantFilter !== "ALL" ||
+    analyticsStatusFilter !== "ALL" ||
+    analyticsCategoryFilter !== "ALL" ||
     analyticsSearchQuery.trim() !== "";
 
   const trendOf = (key) => {
@@ -291,10 +306,9 @@ export default function ReportsPage() {
       trendType: pct >= 0 ? "positive" : "negative",
     };
   };
-  const operationalRateLabel =
-    hasDimensionFilters
-      ? "Filtered database records"
-      : backendMetrics?.operationalRate != null
+  const operationalRateLabel = hasDimensionFilters
+    ? "Filtered database records"
+    : backendMetrics?.operationalRate != null
       ? `${backendMetrics.operationalRate}% operational rate`
       : "Operational status";
 
@@ -338,7 +352,10 @@ export default function ReportsPage() {
   ];
 
   // Bar heights scale against the real monthly peak from the database.
-  const appointmentsMax = Math.max(1, ...backendMonths.map((m) => m.appointments));
+  const appointmentsMax = Math.max(
+    1,
+    ...backendMonths.map((m) => m.appointments),
+  );
   const revenueMax = Math.max(1, ...backendMonths.map((m) => m.revenue));
 
   const dynamicChartData = backendMonths.map((month, index) => {
@@ -346,17 +363,16 @@ export default function ReportsPage() {
     const revenue = Number(month.revenue) || 0;
     return {
       ...month,
-      growth: previousRevenue > 0
-        ? `${(((revenue - previousRevenue) / previousRevenue) * 100).toFixed(1)}%`
-        : "—",
+      growth:
+        previousRevenue > 0
+          ? `${(((revenue - previousRevenue) / previousRevenue) * 100).toFixed(1)}%`
+          : "—",
     };
   });
 
   const statusTotal = Math.max(
     1,
-    totalFilteredCompleted +
-      totalFilteredPending +
-      totalFilteredCancelled,
+    totalFilteredCompleted + totalFilteredPending + totalFilteredCancelled,
   );
   const completedPct = Math.round((totalFilteredCompleted / statusTotal) * 100);
   const pendingPct = Math.round((totalFilteredPending / statusTotal) * 100);
@@ -413,7 +429,10 @@ export default function ReportsPage() {
 
       {analyticsLoadError && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 flex flex-wrap items-center justify-between gap-3">
-          <span>Analytics could not be synchronized with the database: {analyticsLoadError}</span>
+          <span>
+            Analytics could not be synchronized with the database:{" "}
+            {analyticsLoadError}
+          </span>
           <button
             type="button"
             onClick={() => setAnalyticsRetryKey((key) => key + 1)}
@@ -755,8 +774,8 @@ export default function ReportsPage() {
                         {isHovered && (
                           <div className="absolute -top-12 z-30 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[10px] whitespace-nowrap shadow-lg animate-in fade-in zoom-in-95 pointer-events-none">
                             <p className="font-bold">
-                              {item.month} {item.year}: {item.activeTenants} Active
-                              Tenants
+                              {item.month} {item.year}: {item.activeTenants}{" "}
+                              Active Tenants
                             </p>
                             <p className="text-blue-300 text-[9px]">
                               +{item.newTenants} New Organizations Added
@@ -886,7 +905,6 @@ export default function ReportsPage() {
                       </span>
                     </div>
                   </div>
-
                 </div>
               </div>
 
@@ -1144,56 +1162,14 @@ export default function ReportsPage() {
               </div>
             </div>
 
-            <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
-              <div>
-                Showing{" "}
-                <span className="font-semibold text-slate-700">
-                  {sortedTenants.length === 0
-                    ? 0
-                    : (analyticsTablePage - 1) * tablePageSize + 1}
-                </span>{" "}
-                to{" "}
-                <span className="font-semibold text-slate-700">
-                  {Math.min(
-                    analyticsTablePage * tablePageSize,
-                    sortedTenants.length,
-                  )}
-                </span>{" "}
-                of{" "}
-                <span className="font-semibold text-slate-700">
-                  {sortedTenants.length}
-                </span>{" "}
-                tenants
-              </div>
-
-              <div className="flex items-center gap-1.5 self-end sm:self-auto">
-                <button
-                  type="button"
-                  disabled={analyticsTablePage <= 1}
-                  onClick={() =>
-                    setAnalyticsTablePage((prev) => Math.max(1, prev - 1))
-                  }
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <span className="px-2 text-slate-600 font-medium">
-                  Page {analyticsTablePage} of {totalTablePages}
-                </span>
-                <button
-                  type="button"
-                  disabled={analyticsTablePage >= totalTablePages}
-                  onClick={() =>
-                    setAnalyticsTablePage((prev) =>
-                      Math.min(totalTablePages, prev + 1),
-                    )
-                  }
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
+            <Pagination
+              page={analyticsTablePage}
+              totalPages={totalTablePages}
+              totalItems={sortedTenants.length}
+              pageSize={tablePageSize}
+              itemLabel="tenants"
+              onPageChange={setAnalyticsTablePage}
+            />
           </div>
         </>
       )}

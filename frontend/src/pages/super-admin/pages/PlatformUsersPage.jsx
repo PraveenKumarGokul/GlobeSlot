@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import authService from "../../../services/authService.js";
+import Pagination from "../components/Pagination.jsx";
 import {
   Users,
   Search,
@@ -18,8 +19,6 @@ import {
   Loader2,
   Pencil,
   Trash2,
-  ChevronLeft,
-  ChevronRight,
   RefreshCw,
 } from "lucide-react";
 
@@ -1183,371 +1182,345 @@ export default function PlatformUsersPage() {
         )}
 
       <>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              User &amp; Role Management
+            </h2>
+            <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+              Manage authenticated platform operators, admins under Super Admin,
+              tenant administrators, security privilege sets, and credential
+              policies.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={loadUsers}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all cursor-pointer"
+              title="Refresh user roster"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-blue-600" : ""}`}
+              />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsAddModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-xs font-semibold shadow-2xs hover:shadow-xs transition-all cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Admin / User</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
             <div>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-                User &amp; Role Management
-              </h2>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Manage authenticated platform operators, admins under Super
-                Admin, tenant administrators, security privilege sets, and
-                credential policies.
-              </p>
+              <span className="text-xs font-medium text-slate-500">
+                Total Users
+              </span>
+              <div className="text-2xl font-bold text-slate-900 mt-1">
+                {stats.total}
+              </div>
+              <span className="text-xs text-slate-400 mt-0.5 block">
+                Cross-tenant identities
+              </span>
             </div>
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={loadUsers}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all cursor-pointer"
-                title="Refresh user roster"
-              >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-blue-600" : ""}`}
-                />
-                <span>Refresh</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsAddModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-2xs hover:shadow-xs transition-all cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Admin / User</span>
-              </button>
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <Users className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
-              <div>
-                <span className="text-xs font-medium text-slate-500">
-                  Total Users
-                </span>
-                <div className="text-2xl font-bold text-slate-900 mt-1">
-                  {stats.total}
-                </div>
-                <span className="text-xs text-slate-400 mt-0.5 block">
-                  Cross-tenant identities
-                </span>
+          <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
+            <div>
+              <span className="text-xs font-medium text-slate-500">
+                Platform Admins
+              </span>
+              <div className="text-2xl font-bold text-slate-900 mt-1">
+                {stats.superAdmins}
               </div>
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                <Users className="w-5 h-5" />
-              </div>
+              <span className="text-xs text-blue-600 font-semibold mt-0.5 block">
+                Root &amp; delegated admins
+              </span>
             </div>
-
-            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
-              <div>
-                <span className="text-xs font-medium text-slate-500">
-                  Platform Admins
-                </span>
-                <div className="text-2xl font-bold text-slate-900 mt-1">
-                  {stats.superAdmins}
-                </div>
-                <span className="text-xs text-blue-600 font-semibold mt-0.5 block">
-                  Root &amp; delegated admins
-                </span>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-            </div>
-
-            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
-              <div>
-                <span className="text-xs font-medium text-slate-500">
-                  Tenant Admins
-                </span>
-                <div className="text-2xl font-bold text-slate-900 mt-1">
-                  {stats.tenantAdmins}
-                </div>
-                <span className="text-xs text-slate-400 mt-0.5 block">
-                  Clinic managers
-                </span>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-                <Building2 className="w-5 h-5" />
-              </div>
-            </div>
-
-            <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
-              <div>
-                <span className="text-xs font-medium text-slate-500">
-                  Active Accounts
-                </span>
-                <div className="text-2xl font-bold text-emerald-600 mt-1">
-                  {stats.active}
-                </div>
-                <span className="text-xs text-emerald-600 font-semibold mt-0.5 block">
-                  Healthy security status
-                </span>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <ShieldCheck className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-            <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
+          <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
+            <div>
+              <span className="text-xs font-medium text-slate-500">
+                Tenant Admins
+              </span>
+              <div className="text-2xl font-bold text-slate-900 mt-1">
+                {stats.tenantAdmins}
+              </div>
+              <span className="text-xs text-slate-400 mt-0.5 block">
+                Clinic managers
+              </span>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+              <Building2 className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
+            <div>
+              <span className="text-xs font-medium text-slate-500">
+                Active Accounts
+              </span>
+              <div className="text-2xl font-bold text-emerald-600 mt-1">
+                {stats.active}
+              </div>
+              <span className="text-xs text-emerald-600 font-semibold mt-0.5 block">
+                Healthy security status
+              </span>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+          <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="Search by name, email, tenant, or ID..."
+                className="w-full h-9 pl-9 pr-3 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                <ThemedSelect
+                  value={roleFilter}
+                  onChange={(val) => {
+                    setRoleFilter(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Search by name, email, tenant, or ID..."
-                  className="w-full h-9 pl-9 pr-3 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                  options={THEMED_ROLE_OPTIONS}
                 />
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap">
-                <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                  <ThemedSelect
-                    value={roleFilter}
-                    onChange={(val) => {
-                      setRoleFilter(val);
-                      setCurrentPage(1);
-                    }}
-                    options={THEMED_ROLE_OPTIONS}
-                  />
-                </div>
-
-                <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                  <ThemedSelect
-                    value={statusFilter}
-                    align="right"
-                    onChange={(val) => {
-                      setStatusFilter(val);
-                      setCurrentPage(1);
-                    }}
-                    options={THEMED_STATUS_OPTIONS}
-                  />
-                </div>
+              <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                <ThemedSelect
+                  value={statusFilter}
+                  align="right"
+                  onChange={(val) => {
+                    setStatusFilter(val);
+                    setCurrentPage(1);
+                  }}
+                  options={THEMED_STATUS_OPTIONS}
+                />
               </div>
             </div>
-
-            <div className="overflow-x-auto no-scrollbar">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/80 border-b border-slate-200/80 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
-                  <tr>
-                    <th className="px-4 py-3 whitespace-nowrap w-32">
-                      User ID
-                    </th>
-                    <th className="px-4 py-3">User</th>
-                    <th className="px-4 py-3">Platform Role</th>
-                    <th className="px-4 py-3">Tenant Association</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {isLoading ? (
-                    <tr>
-                      <td
-                        colSpan={6}
-                        className="text-center py-14 text-slate-400 text-xs"
-                      >
-                        <div className="flex flex-col items-center justify-center gap-2">
-                          <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
-                          <span>Loading platform user roster...</span>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : filteredUsers.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={6}
-                        className="text-center py-12 text-slate-400 text-xs"
-                      >
-                        No users matching the selected filters.
-                      </td>
-                    </tr>
-                  ) : (
-                    paginatedUsers.map((u) => {
-                      const statusKey = (u.status || "").trim().toLowerCase();
-                      let statusBadgeClass =
-                        "bg-slate-100 text-slate-700 border-slate-200";
-                      let statusDotClass = "bg-slate-400";
-
-                      if (statusKey === "active") {
-                        statusBadgeClass =
-                          "bg-emerald-50 text-emerald-700 border-emerald-200/60";
-                        statusDotClass = "bg-emerald-500";
-                      } else if (statusKey === "away") {
-                        statusBadgeClass =
-                          "bg-amber-50 text-amber-700 border-amber-200/60";
-                        statusDotClass = "bg-amber-500";
-                      } else if (
-                        statusKey === "do not disturb" ||
-                        statusKey === "dnd"
-                      ) {
-                        statusBadgeClass =
-                          "bg-rose-50 text-rose-700 border-rose-200/60";
-                        statusDotClass = "bg-rose-500";
-                      } else if (statusKey === "leave") {
-                        statusBadgeClass =
-                          "bg-indigo-50 text-indigo-700 border-indigo-200/60";
-                        statusDotClass = "bg-indigo-500";
-                      } else if (
-                        statusKey === "suspended" ||
-                        statusKey === "inactive"
-                      ) {
-                        statusBadgeClass =
-                          "bg-rose-50 text-rose-700 border-rose-200/60";
-                        statusDotClass = "bg-rose-500";
-                      }
-
-                      const roleBadgeColor =
-                        u.role === "Super Admin"
-                          ? "bg-purple-50 text-purple-700 border-purple-200/60"
-                          : u.role === "Admin"
-                            ? "bg-blue-50 text-blue-700 border-blue-200/60"
-                            : u.role === "Tenant Admin"
-                              ? "bg-indigo-50 text-indigo-700 border-indigo-200/60"
-                              : u.role === "Staff"
-                                ? "bg-teal-50 text-teal-700 border-teal-200/60"
-                                : "bg-slate-50 text-slate-700 border-slate-200";
-
-                      return (
-                        <tr
-                          key={u.id}
-                          className="hover:bg-slate-50/60 transition-colors"
-                        >
-                          <td className="px-4 py-3.5 font-mono text-slate-700 text-xs whitespace-nowrap">
-                            <span
-                              title={u.id}
-                              className="inline-block max-w-27.5 truncate align-middle px-2.5 py-1 rounded bg-slate-100 text-slate-600 font-medium"
-                            >
-                              {u.id}
-                            </span>
-                          </td>
-
-                          <td className="px-4 py-3.5 whitespace-nowrap">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 font-bold flex items-center justify-center text-xs shrink-0">
-                                {u.name
-                                  ? u.name.slice(0, 2).toUpperCase()
-                                  : "US"}
-                              </div>
-                              <div>
-                                <div className="font-semibold text-slate-900">
-                                  {u.name}
-                                </div>
-                                <div className="text-[11px] text-slate-400 font-mono mt-0.5">
-                                  {u.email}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-
-                          <td className="px-4 py-3.5 whitespace-nowrap">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${roleBadgeColor}`}
-                            >
-                              {u.role}
-                            </span>
-                          </td>
-
-                          <td className="px-4 py-3.5 whitespace-nowrap text-slate-600 text-xs">
-                            <span
-                              className="truncate max-w-37.5 inline-block align-middle"
-                              title={u.tenant}
-                            >
-                              {u.tenant}
-                            </span>
-                          </td>
-
-                          <td className="px-4 py-3.5 whitespace-nowrap">
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusBadgeClass}`}
-                            >
-                              <span
-                                className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`}
-                              />
-                              {u.status}
-                            </span>
-                          </td>
-
-                          <td className="px-4 py-3.5 whitespace-nowrap text-right">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => handleViewDetails(u)}
-                                className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 font-semibold text-xs transition-colors cursor-pointer"
-                                title="View User Details"
-                              >
-                                Details
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleStartEdit(u)}
-                                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
-                                title="Edit User Settings"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              {u.role !== "Super Admin" && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setConfirmationAction({
-                                      type: "DELETE",
-                                      user: u,
-                                    })
-                                  }
-                                  className="p-1.5 rounded-lg border border-rose-200 text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
-                                  title="Revoke Identity"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {filteredUsers.length > 0 && (
-              <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-                <div>
-                  Showing {(currentPageSafe - 1) * pageSize + 1} to{" "}
-                  {Math.min(currentPageSafe * pageSize, filteredUsers.length)}{" "}
-                  of {filteredUsers.length} platform users
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={currentPageSafe <= 1}
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <span className="font-medium text-slate-700">
-                    Page {currentPageSafe} of {totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={currentPageSafe >= totalPages}
-                    onClick={() =>
-                      setCurrentPage((p) => Math.min(totalPages, p + 1))
-                    }
-                    className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
+
+          <div className="overflow-x-auto no-scrollbar">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50/80 border-b border-slate-200/80 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+                <tr>
+                  <th className="px-4 py-3 whitespace-nowrap w-32">User ID</th>
+                  <th className="px-4 py-3">User</th>
+                  <th className="px-4 py-3">Platform Role</th>
+                  <th className="px-4 py-3">Tenant Association</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {isLoading ? (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="text-center py-14 text-slate-400 text-xs"
+                    >
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                        <span>Loading platform user roster...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : filteredUsers.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="text-center py-12 text-slate-400 text-xs"
+                    >
+                      No users matching the selected filters.
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedUsers.map((u) => {
+                    const statusKey = (u.status || "").trim().toLowerCase();
+                    let statusBadgeClass =
+                      "bg-slate-100 text-slate-700 border-slate-200";
+                    let statusDotClass = "bg-slate-400";
+
+                    if (statusKey === "active") {
+                      statusBadgeClass =
+                        "bg-emerald-50 text-emerald-700 border-emerald-200/60";
+                      statusDotClass = "bg-emerald-500";
+                    } else if (statusKey === "away") {
+                      statusBadgeClass =
+                        "bg-amber-50 text-amber-700 border-amber-200/60";
+                      statusDotClass = "bg-amber-500";
+                    } else if (
+                      statusKey === "do not disturb" ||
+                      statusKey === "dnd"
+                    ) {
+                      statusBadgeClass =
+                        "bg-rose-50 text-rose-700 border-rose-200/60";
+                      statusDotClass = "bg-rose-500";
+                    } else if (statusKey === "leave") {
+                      statusBadgeClass =
+                        "bg-indigo-50 text-indigo-700 border-indigo-200/60";
+                      statusDotClass = "bg-indigo-500";
+                    } else if (
+                      statusKey === "suspended" ||
+                      statusKey === "inactive"
+                    ) {
+                      statusBadgeClass =
+                        "bg-rose-50 text-rose-700 border-rose-200/60";
+                      statusDotClass = "bg-rose-500";
+                    }
+
+                    const roleBadgeColor =
+                      u.role === "Super Admin"
+                        ? "bg-purple-50 text-purple-700 border-purple-200/60"
+                        : u.role === "Admin"
+                          ? "bg-blue-50 text-blue-700 border-blue-200/60"
+                          : u.role === "Tenant Admin"
+                            ? "bg-indigo-50 text-indigo-700 border-indigo-200/60"
+                            : u.role === "Staff"
+                              ? "bg-teal-50 text-teal-700 border-teal-200/60"
+                              : "bg-slate-50 text-slate-700 border-slate-200";
+
+                    return (
+                      <tr
+                        key={u.id}
+                        className="hover:bg-slate-50/60 transition-colors"
+                      >
+                        <td className="px-4 py-3.5 font-mono text-slate-700 text-xs whitespace-nowrap">
+                          <span
+                            title={u.id}
+                            className="inline-block max-w-27.5 truncate align-middle px-2.5 py-1 rounded bg-slate-100 text-slate-600 font-medium"
+                          >
+                            {u.id}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 font-bold flex items-center justify-center text-xs shrink-0">
+                              {u.name ? u.name.slice(0, 2).toUpperCase() : "US"}
+                            </div>
+                            <div>
+                              <div className="font-semibold text-slate-900">
+                                {u.name}
+                              </div>
+                              <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                                {u.email}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${roleBadgeColor}`}
+                          >
+                            {u.role}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap text-slate-600 text-xs">
+                          <span
+                            className="truncate max-w-37.5 inline-block align-middle"
+                            title={u.tenant}
+                          >
+                            {u.tenant}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusBadgeClass}`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`}
+                            />
+                            {u.status}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleViewDetails(u)}
+                              className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 font-semibold text-xs transition-colors cursor-pointer"
+                              title="View User Details"
+                            >
+                              Details
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleStartEdit(u)}
+                              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
+                              title="Edit User Settings"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            {u.role !== "Super Admin" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmationAction({
+                                    type: "DELETE",
+                                    user: u,
+                                  })
+                                }
+                                className="p-1.5 rounded-lg border border-rose-200 text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
+                                title="Revoke Identity"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {filteredUsers.length > 0 && (
+            <Pagination
+              page={currentPageSafe}
+              totalPages={totalPages}
+              totalItems={filteredUsers.length}
+              pageSize={pageSize}
+              itemLabel="platform users"
+              onPageChange={setCurrentPage}
+            />
+          )}
+        </div>
       </>
     </div>
   );

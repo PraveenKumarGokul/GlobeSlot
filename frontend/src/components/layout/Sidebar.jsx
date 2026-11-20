@@ -151,8 +151,7 @@ export default function Sidebar({
             <button
               type="button"
               onClick={onToggleCollapse}
-              aria-label={isCollapsed ? 'Expand menu' : 'Collapse menu'}
-              title={isCollapsed ? 'Expand menu' : undefined}
+              aria-label={isCollapsed ? 'Expand menu' : 'Collapse Menu'}
               className={`flex items-center ${isCollapsed ? 'justify-center w-11 h-11 mx-auto' : 'gap-3 px-3.5 py-2.5 w-full'} text-sm font-semibold text-[#472337] dark:text-[#F0DCE6] bg-[#F8EEF3] dark:bg-[#36202C] border border-[#EBDCE4] dark:border-[#603149] hover:bg-[#FBCFE8] dark:hover:bg-[#472337] hover:text-[#190D14] dark:hover:text-[#FCE7F0] rounded-xl transition-colors cursor-pointer shadow-sm`}
             >
               {isCollapsed ? <ChevronRight className="w-5 h-5 shrink-0" /> : <ChevronLeft className="w-5 h-5 shrink-0" />}

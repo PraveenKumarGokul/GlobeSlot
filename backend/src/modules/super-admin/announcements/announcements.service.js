@@ -1,4 +1,56 @@
 const prisma = require("../../../lib/prisma");
+const notificationService = require("../../admin/notifications/notifications.service");
+const { randomUUID } = require("node:crypto");
+
+const statusValues = new Set(["Published", "Draft", "Scheduled", "Archived"]);
+const priorityValues = new Set(["High", "Normal", "Low", "Critical"]);
+
+function normalizeValue(value, allowedValues, field) {
+  const normalized = String(value || "").trim().toLowerCase();
+  const match = [...allowedValues].find((item) => item.toLowerCase() === normalized);
+  if (!match) {
+    const error = new Error(`${field} is invalid.`);
+    error.statusCode = 400;
+    throw error;
+  }
+  return match;
+}
+
+async function settleInBatches(tasks, batchSize = 50) {
+  for (let index = 0; index < tasks.length; index += batchSize) {
+    const results = await Promise.allSettled(
+      tasks.slice(index, index + batchSize).map((task) => task()),
+    );
+    const failures = results.filter((result) => result.status === "rejected");
+    if (failures.length) {
+      console.error(`Announcement delivery batch had ${failures.length} failures.`);
+    }
+  }
+}
+
+async function validateAnnouncementAudience(recipientRoles, selectedTenantIds) {
+  const validRoles = new Set(["ADMIN", "BUSINESS", "STAFF", "CUSTOMER"]);
+  if (!Array.isArray(recipientRoles) || recipientRoles.some((role) => !validRoles.has(role))) {
+    const error = new Error("Recipient roles must be ADMIN, BUSINESS, STAFF, or CUSTOMER.");
+    error.statusCode = 400;
+    throw error;
+  }
+  if (!Array.isArray(selectedTenantIds)) {
+    const error = new Error("Selected workspace identifiers must be an array.");
+    error.statusCode = 400;
+    throw error;
+  }
+  if (selectedTenantIds.length) {
+    const matchingTenants = await prisma.business.count({
+      where: { id: { in: selectedTenantIds }, status: "ACTIVE" },
+    });
+    if (matchingTenants !== new Set(selectedTenantIds).size) {
+      const error = new Error("One or more selected workspaces are unavailable.");
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+}
 
 function formatDate(date) {
   if (!date) return "Just now";
@@ -49,9 +101,9 @@ function formatAnnouncement(ann) {
     ? ann.status.charAt(0).toUpperCase() + ann.status.slice(1).toLowerCase()
     : "Published";
 
-  if (ann.scheduledAt && new Date(ann.scheduledAt) > now && statusFormatted !== "Archived") {
+  if (ann.status === "Scheduled" && ann.scheduledAt && new Date(ann.scheduledAt) > now) {
     statusFormatted = "Scheduled";
-  } else if (ann.expiresAt && new Date(ann.expiresAt) <= now) {
+  } else if (ann.status !== "Draft" && ann.status !== "Archived" && ann.expiresAt && new Date(ann.expiresAt) <= now) {
     statusFormatted = "Archived";
   }
 
@@ -80,70 +132,6 @@ function formatAnnouncement(ann) {
   };
 }
 
-async function ensureSeedAnnouncements(authorUser) {
-  const initialItems = [
-    {
-      announcementCode: "ANN-501",
-      title: "GlobeSlot Platform Infrastructure Maintenance (Oct 2026)",
-      target: "All Workspaces",
-      priority: "High",
-      status: "Published",
-      publishedAt: new Date("2026-10-28T09:00:00.000Z"),
-      authorName: authorUser?.fullName ? `Super Admin (${authorUser.fullName})` : "Super Admin",
-      reach: "100% of tenants",
-      content: "Scheduled core database optimizations and network load balancer maintenance will occur on Sunday at 02:00 AM UTC. No downtime expected.",
-    },
-    {
-      announcementCode: "ANN-502",
-      title: "New Automated Appointment Reminders & SMS Routing Enabled",
-      target: "Clinics",
-      priority: "Normal",
-      status: "Published",
-      publishedAt: new Date("2026-10-24T14:30:00.000Z"),
-      authorName: authorUser?.fullName ? `Super Admin (${authorUser.fullName})` : "Super Admin",
-      reach: "Clinics & Medical Tenants",
-      content: "Healthcare and dental tenants can now configure automated patient SMS appointment confirmations and real-time intake telemetry.",
-    },
-    {
-      announcementCode: "ANN-503",
-      title: "Q4 Tax Invoicing & Stripe Payout Settlement Updates",
-      target: "All Workspaces",
-      priority: "Normal",
-      status: "Published",
-      publishedAt: new Date("2026-10-18T11:00:00.000Z"),
-      authorName: "Billing Operations",
-      reach: "All Paid Tenants",
-      content: "Standardized merchant payout schedules and revised automated tax invoice statements for the fourth quarter are now operational.",
-    },
-    {
-      announcementCode: "ANN-504",
-      title: "Upcoming Holiday Appointment Scheduling Policies",
-      target: "Shops",
-      priority: "Low",
-      status: "Draft",
-      publishedAt: null,
-      scheduledAt: new Date("2026-11-10T09:00:00.000Z"),
-      authorName: authorUser?.fullName ? `Super Admin (${authorUser.fullName})` : "Super Admin",
-      reach: "Retail & Shops",
-      content: "Reminder for retail and salon workspaces to update their branch holiday operating hours and staff shift schedules.",
-    },
-  ];
-
-  for (const item of initialItems) {
-    const existing = await prisma.announcement.findFirst({
-      where: { announcementCode: item.announcementCode },
-    });
-    if (!existing) {
-      await prisma.announcement.create({
-        data: {
-          ...item,
-          authorId: authorUser?.id || null,
-        },
-      }).catch(() => null);
-    }
-  }
-}
-
 async function broadcastToTenants(announcement, actor) {
   if (!announcement || announcement.status !== "Published") return;
 
@@ -160,27 +148,84 @@ async function broadcastToTenants(announcement, actor) {
     const normTarget = (announcement.target || "").toLowerCase();
 
     if (Array.isArray(announcement.selectedTenantIds) && announcement.selectedTenantIds.length > 0) {
-      whereCondition = { id: { in: announcement.selectedTenantIds } };
+      whereCondition = { id: { in: announcement.selectedTenantIds }, status: "ACTIVE" };
     } else if (normTarget.includes("clinic") || normTarget.includes("health")) {
-      whereCondition = { type: "CLINIC" };
+      whereCondition = { type: "CLINIC", status: "ACTIVE" };
     } else if (normTarget.includes("shop") || normTarget.includes("salon")) {
-      whereCondition = { type: "SALON" };
+      whereCondition = { type: "SALON", status: "ACTIVE" };
     } else if (normTarget.includes("service") || normTarget.includes("desk")) {
-      whereCondition = { type: "OTHERS" };
+      whereCondition = { type: "OTHERS", status: "ACTIVE" };
     } else {
       whereCondition = { status: "ACTIVE" };
     }
 
-    const targetBusinesses = await prisma.business.findMany({
-      where: whereCondition,
-      select: { id: true, name: true },
-      take: 50,
-    });
+    const [targetBusinesses, platformAdmins] = await Promise.all([
+      prisma.business.findMany({
+        where: whereCondition,
+        select: { id: true, name: true },
+      }),
+      (announcement.recipientRoles || []).includes("ADMIN")
+        ? prisma.user.findMany({ where: { role: "ADMIN", isActive: true }, select: { id: true } })
+        : Promise.resolve([]),
+    ]);
 
-    for (const b of targetBusinesses) {
-      await prisma.tenantActivity.create({
+    const businessIds = targetBusinesses.map((business) => business.id);
+    const recipientRoles = new Set(announcement.recipientRoles || []);
+    const [members, customers] = await Promise.all([
+      businessIds.length && (recipientRoles.has("BUSINESS") || recipientRoles.has("STAFF"))
+        ? prisma.businessMember.findMany({
+            where: {
+              businessId: { in: businessIds },
+              status: "ACTIVE",
+              role: { in: [
+                ...(recipientRoles.has("BUSINESS") ? ["OWNER"] : []),
+                ...(recipientRoles.has("STAFF") ? ["STAFF"] : []),
+              ] },
+            },
+            select: { userId: true, businessId: true, role: true },
+          })
+        : Promise.resolve([]),
+      businessIds.length && recipientRoles.has("CUSTOMER")
+        ? prisma.customer.findMany({
+            where: { businessId: { in: businessIds } },
+            select: { userId: true, businessId: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const businessNames = new Map(targetBusinesses.map((business) => [business.id, business.name]));
+    const notificationJobs = [
+      ...platformAdmins.map(({ id }) => ({ userId: id, role: "ADMIN", actionUrl: "/super-admin/announcements" })),
+      ...members.map((member) => ({
+        userId: member.userId,
+        businessId: member.businessId,
+        role: member.role === "OWNER" ? "BUSINESS" : "STAFF",
+        actionUrl: "/admin/announcements",
+      })),
+      ...customers.map((customer) => ({
+        userId: customer.userId,
+        businessId: customer.businessId,
+        role: "CUSTOMER",
+        actionUrl: "/appointments",
+      })),
+    ];
+
+    const existingActivities = businessIds.length
+      ? await prisma.tenantActivity.findMany({
+          where: {
+            businessId: { in: businessIds },
+            entityId: announcement.id,
+            action: "ANNOUNCEMENT_BROADCAST",
+          },
+          select: { businessId: true },
+        })
+      : [];
+    const activeBusinessIds = new Set(existingActivities.map((activity) => activity.businessId));
+    const activityJobs = targetBusinesses
+      .filter((business) => !activeBusinessIds.has(business.id))
+      .map((business) => () => prisma.tenantActivity.create({
         data: {
-          businessId: b.id,
+          businessId: business.id,
           actorUserId: actor?.id || null,
           actorName: actor?.fullName || "Super Administrator",
           action: "ANNOUNCEMENT_BROADCAST",
@@ -197,10 +242,24 @@ async function broadcastToTenants(announcement, actor) {
             recipientRoles: announcement.recipientRoles,
           },
         },
-      }).catch(() => null);
-    }
+      }));
+    const notificationTasks = notificationJobs.map((recipient) =>
+      () => notificationService.createNotification({
+        ...recipient,
+        title: announcement.title,
+        message: announcement.description || announcement.content,
+        category: "Announcement",
+        type: "announcement",
+        severity: announcement.priority === "High" || announcement.priority === "Critical" ? "warning" : "info",
+        entityType: "ANNOUNCEMENT",
+        entityId: announcement.id,
+        metadata: { announcementId: announcement.id, code: announcement.announcementCode, businessName: businessNames.get(recipient.businessId) },
+        idempotencyKey: `announcement-${announcement.id}-${recipient.userId}`,
+      }),
+    );
+    await settleInBatches([...activityJobs, ...notificationTasks]);
   } catch (e) {
-    void e;
+    console.error("Announcement broadcast preparation failed:", e);
   }
 }
 
@@ -218,9 +277,7 @@ async function findAnnouncementByIdOrCode(identifier) {
   return found;
 }
 
-async function getAnnouncements(actor, query = {}) {
-  await ensureSeedAnnouncements(actor);
-
+async function getAnnouncements(query = {}) {
   const {
     q,
     search,
@@ -321,13 +378,13 @@ async function getAnnouncementStats() {
         ],
       },
     }),
-    prisma.business.count(),
+    prisma.business.count({ where: { status: "ACTIVE" } }),
   ]);
 
   return {
     totalBulletins: total,
     activePublished: published,
-    platformReach: "100%",
+    platformReach: tenantsCount ? "100%" : "0%",
     draftsQueued: drafts,
     totalTenants: tenantsCount,
   };
@@ -345,6 +402,7 @@ async function getAnnouncementById(identifier) {
 
 async function getAvailableTenants() {
   const tenants = await prisma.business.findMany({
+    where: { status: "ACTIVE" },
     select: {
       id: true,
       name: true,
@@ -360,23 +418,34 @@ async function createAnnouncement(actor, body) {
   const title = body.title;
   const content = body.content;
   const target = body.target || "All Workspaces";
-  const priority = body.priority || "Normal";
-  let status = body.status || "Published";
+  const priority = normalizeValue(body.priority || "Normal", priorityValues, "Priority");
+  let status = normalizeValue(body.status || "Published", statusValues, "Status");
   const announcementType = body.announcementType || "OPERATIONAL";
-  const recipientRoles = Array.isArray(body.recipientRoles) ? body.recipientRoles : [];
+  const recipientRoles = Array.isArray(body.recipientRoles)
+    ? body.recipientRoles
+    : ["ADMIN", "BUSINESS", "STAFF", "CUSTOMER"];
   const tenantTargeting = body.tenantTargeting || "ALL";
   const selectedTenantIds = Array.isArray(body.selectedTenantIds) ? body.selectedTenantIds : [];
   const scheduledAt = body.scheduledAt ? new Date(body.scheduledAt) : null;
   const expiresAt = body.expiresAt ? new Date(body.expiresAt) : null;
 
   const now = new Date();
-  if (scheduledAt && scheduledAt > now) {
+  await validateAnnouncementAudience(recipientRoles, selectedTenantIds);
+  if (status.toLowerCase() !== "draft" && status.toLowerCase() !== "archived" && scheduledAt && scheduledAt > now) {
     status = "Scheduled";
   }
+  if (status === "Scheduled" && (!scheduledAt || scheduledAt <= now)) {
+    const error = new Error("Scheduled announcements require a future publication date.");
+    error.statusCode = 400;
+    throw error;
+  }
+  if (expiresAt && expiresAt <= (status === "Scheduled" ? scheduledAt : now)) {
+    const error = new Error("The expiry date must be after publication.");
+    error.statusCode = 400;
+    throw error;
+  }
 
-  const count = await prisma.announcement.count();
-  const nextNum = 500 + count + 1;
-  const announcementCode = body.announcementCode || `ANN-${nextNum}`;
+  const announcementCode = `ANN-${randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
 
   const authorName = actor?.fullName
     ? `Super Admin (${actor.fullName})`
@@ -430,7 +499,9 @@ async function updateAnnouncement(identifier, body, actor) {
     updateData.target = body.target;
     updateData.reach = calculateReach(body.target, Array.isArray(body.selectedTenantIds) ? body.selectedTenantIds.length : existing.selectedTenantIds?.length);
   }
-  if (body.priority !== undefined) updateData.priority = body.priority;
+  if (body.priority !== undefined) {
+    updateData.priority = normalizeValue(body.priority, priorityValues, "Priority");
+  }
   if (body.announcementType !== undefined) updateData.announcementType = body.announcementType;
   if (body.recipientRoles !== undefined) updateData.recipientRoles = body.recipientRoles;
   if (body.tenantTargeting !== undefined) updateData.tenantTargeting = body.tenantTargeting;
@@ -439,13 +510,38 @@ async function updateAnnouncement(identifier, body, actor) {
   if (body.expiresAt !== undefined) updateData.expiresAt = body.expiresAt ? new Date(body.expiresAt) : null;
 
   const now = new Date();
-  if (updateData.scheduledAt && updateData.scheduledAt > now) {
+  await validateAnnouncementAudience(
+    body.recipientRoles !== undefined
+      ? body.recipientRoles
+      : Array.isArray(existing.recipientRoles) && existing.recipientRoles.length
+        ? existing.recipientRoles
+        : ["ADMIN", "BUSINESS", "STAFF", "CUSTOMER"],
+    body.selectedTenantIds !== undefined ? body.selectedTenantIds : existing.selectedTenantIds || [],
+  );
+  const resultingSchedule = updateData.scheduledAt !== undefined ? updateData.scheduledAt : existing.scheduledAt;
+  const requestedStatus = body.status !== undefined
+    ? normalizeValue(body.status, statusValues, "Status")
+    : existing.status;
+  if (requestedStatus !== "Draft" && requestedStatus !== "Archived" && resultingSchedule && resultingSchedule > now) {
     updateData.status = "Scheduled";
   } else if (body.status !== undefined) {
-    updateData.status = body.status;
-    if (body.status === "Published" && existing.status !== "Published") {
+    updateData.status = requestedStatus;
+    if (requestedStatus === "Published" && existing.status !== "Published") {
       updateData.publishedAt = new Date();
     }
+  }
+
+  const resultingExpiry = updateData.expiresAt !== undefined ? updateData.expiresAt : existing.expiresAt;
+  const effectivePublicationDate = updateData.status === "Scheduled" ? resultingSchedule : now;
+  if (updateData.status === "Scheduled" && (!resultingSchedule || resultingSchedule <= now)) {
+    const error = new Error("Scheduled announcements require a future publication date.");
+    error.statusCode = 400;
+    throw error;
+  }
+  if (resultingExpiry && effectivePublicationDate && resultingExpiry <= effectivePublicationDate) {
+    const error = new Error("The expiry date must be after publication.");
+    error.statusCode = 400;
+    throw error;
   }
 
   const updated = await prisma.announcement.update({
@@ -465,6 +561,12 @@ async function publishAnnouncement(identifier, actor) {
   if (!existing) {
     const error = new Error("Announcement not found.");
     error.statusCode = 404;
+    throw error;
+  }
+
+  if (existing.expiresAt && new Date(existing.expiresAt) <= new Date()) {
+    const error = new Error("Expired announcements cannot be published.");
+    error.statusCode = 400;
     throw error;
   }
 
@@ -519,6 +621,36 @@ async function deleteAnnouncement(identifier) {
   };
 }
 
+async function publishDueAnnouncements() {
+  const now = new Date();
+  await prisma.announcement.updateMany({
+    where: {
+      status: { in: ["Published", "Scheduled"] },
+      expiresAt: { lte: now },
+    },
+    data: { status: "Archived", updatedAt: now },
+  });
+
+  const dueAnnouncements = await prisma.announcement.findMany({
+    where: {
+      status: "Scheduled",
+      scheduledAt: { lte: now },
+      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+    },
+    select: { id: true },
+  });
+
+  await Promise.allSettled(dueAnnouncements.map(async ({ id }) => {
+    const claimed = await prisma.announcement.updateMany({
+      where: { id, status: "Scheduled", scheduledAt: { lte: now } },
+      data: { status: "Published", publishedAt: now, updatedAt: now },
+    });
+    if (!claimed.count) return;
+    const announcement = await prisma.announcement.findUnique({ where: { id } });
+    await broadcastToTenants(announcement, null);
+  }));
+}
+
 module.exports = {
   getAnnouncements,
   getAnnouncementStats,
@@ -529,4 +661,5 @@ module.exports = {
   publishAnnouncement,
   deactivateAnnouncement,
   deleteAnnouncement,
+  publishDueAnnouncements,
 };

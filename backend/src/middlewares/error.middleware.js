@@ -30,7 +30,7 @@ function errorMiddleware(error, req, res, next) {
     console.error(error);
   }
 
-  return res.status(statusCode).json({ error: { message } });
+  return res.status(statusCode).json({ message, error: { message } });
 }
 
 module.exports = errorMiddleware;

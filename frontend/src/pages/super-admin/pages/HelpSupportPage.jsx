@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import Pagination from "../components/Pagination.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import {
   Search,
@@ -12,8 +13,6 @@ import {
   Send,
   AlertCircle,
   Plus,
-  ChevronLeft,
-  ChevronRight,
   Lock,
   User,
   Clock,
@@ -556,7 +555,6 @@ export default function HelpSupportPage() {
     showToast("All operational notifications marked as read.");
   };
 
-
   return (
     <div className="super-support space-y-6">
       {toastMessage && (
@@ -579,7 +577,7 @@ export default function HelpSupportPage() {
 
       {isCreateModalOpen && (
         <div className="modal-backdrop-active fixed inset-0 z-100 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto overflow-x-hidden no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          <div className="support-ticket-modal bg-white rounded-2xl border border-slate-200/80 shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto overflow-x-hidden no-scrollbar scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             <div className="flex items-start justify-between pb-3.5 border-b border-slate-100">
               <div>
                 <h3 className="font-bold text-slate-900 text-base">
@@ -673,7 +671,7 @@ export default function HelpSupportPage() {
                         (c) => c.value !== "ALL",
                       )}
                       className="w-full min-w-0"
-                      menuClassName="w-full min-w-full"
+                      menuClassName="w-52 max-w-[calc(100vw-2rem)]"
                       buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
                     />
                   </div>
@@ -1456,44 +1454,14 @@ export default function HelpSupportPage() {
               </div>
             )}
 
-            <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
-              <div className="flex items-center gap-3">
-                <span>
-                  Showing{" "}
-                  <strong className="text-slate-700">
-                    {totalTickets === 0 ? 0 : (page - 1) * pageSize + 1}
-                  </strong>{" "}
-                  to{" "}
-                  <strong className="text-slate-700">
-                    {Math.min(page * pageSize, totalTickets)}
-                  </strong>{" "}
-                  of <strong className="text-slate-700">{totalTickets}</strong>{" "}
-                  tickets
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5 self-end sm:self-auto">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>Prev</span>
-                </button>
-                
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              totalItems={totalTickets}
+              pageSize={pageSize}
+              itemLabel="tickets"
+              onPageChange={setPage}
+            />
           </div>
         </div>
       )}

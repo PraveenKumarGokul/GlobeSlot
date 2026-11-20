@@ -1,6 +1,6 @@
 import { createContext, useState, useEffect, useCallback } from 'react'
 import { onIdTokenChanged } from 'firebase/auth'
-import { api, auth } from '../lib/utils.js'
+import { api, apiClient, auth } from '../lib/utils.js'
 
 const AuthContext = createContext(null)
 
@@ -28,7 +28,6 @@ export function AuthProvider({ children }) {
       if (typeof auth?.authStateReady === 'function') await auth.authStateReady()
       if (!auth?.currentUser && !hasStoredToken) return null
       setLoading(true)
-      let res
       const firebaseUser = auth?.currentUser
       const isGoogleCustomer = firebaseUser?.providerData?.some((provider) => provider.providerId === 'google.com')
       let savedProfile = null
@@ -37,10 +36,13 @@ export function AuthProvider({ children }) {
       } catch {
         /* ignore invalid local storage */
       }
-      if (isGoogleCustomer && firebaseUser.photoURL && !savedProfile?.avatarUrl) {
-        try {
+      const role = String(savedProfile?.role || savedProfile?.user?.role || '').toUpperCase()
+      let profileRequest = Promise.resolve(null)
+      if (role === 'STAFF') profileRequest = apiClient.get('/staff/profile')
+      const authRequest = isGoogleCustomer && firebaseUser.photoURL && !savedProfile?.avatarUrl
+        ? (async () => {
           const token = await firebaseUser.getIdToken()
-          res = await api.auth.sync({
+          return api.auth.sync({
             name: firebaseUser.displayName || '',
             email: firebaseUser.email || '',
             photoURL: firebaseUser.photoURL,
@@ -48,14 +50,20 @@ export function AuthProvider({ children }) {
             allowCreate: false,
             isSignUp: false,
           }, token)
-        } catch {
-          res = await api.auth.me()
-        }
-      } else {
-        res = await api.auth.me()
-      }
+        })().catch(() => api.auth.me())
+        : api.auth.me()
+      const [authResult, profileResult] = await Promise.allSettled([authRequest, profileRequest])
+      if (authResult.status === 'rejected') throw authResult.reason
+      const res = authResult.value
+      const staffProfile = profileResult.status === 'fulfilled'
+        ? profileResult.value?.data?.data || profileResult.value?.data
+        : null
       const raw = res.data?.user || res.data
       const userData = raw?.user && typeof raw.user === 'object' ? { ...raw, ...raw.user } : raw
+      if (staffProfile && userData && !userData.avatarUrl && !userData.avatar && !userData.photoURL) {
+        const avatarUrl = staffProfile.avatarUrl || staffProfile.avatar || staffProfile.photoURL
+        if (avatarUrl) Object.assign(userData, { avatarUrl, avatar: avatarUrl, photoURL: avatarUrl })
+      }
       if (userData && typeof userData === 'object') {
         setUser(userData)
         try {

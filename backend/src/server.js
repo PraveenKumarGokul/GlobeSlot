@@ -1,6 +1,7 @@
 const app = require("./app");
 const prisma = require("./lib/prisma");
 const { port } = require("./config/env");
+const { publishDueAnnouncements } = require("./modules/super-admin/announcements/announcements.service");
 
 async function startServer() {
   try {
@@ -12,6 +13,14 @@ async function startServer() {
   const server = app.listen(port, () => {
     console.log(`Server listening on port ${port}.`);
   });
+  const announcementScheduler = setInterval(() => {
+    publishDueAnnouncements().catch((error) => {
+      console.error("Announcement schedule processing failed:", error);
+    });
+  }, 30000);
+  publishDueAnnouncements().catch((error) => {
+    console.error("Announcement schedule processing failed:", error);
+  });
 
   let shuttingDown = false;
 
@@ -19,6 +28,7 @@ async function startServer() {
     if (shuttingDown) return;
     shuttingDown = true;
     console.log(`${signal} received; shutting down.`);
+    clearInterval(announcementScheduler);
 
     server.close(async (error) => {
       if (error) {
