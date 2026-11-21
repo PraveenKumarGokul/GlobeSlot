@@ -6,7 +6,7 @@ import { useThemeContext } from '../../../context/ThemeContext.jsx'
 export default function SignupBanner() {
   const { platformBranding } = useThemeContext()
   return (
-    <div className="relative hidden lg:flex lg:w-1/2 bg-[#472337] p-8 sm:p-10 xl:p-14 flex-col justify-between overflow-hidden text-white select-none h-full">
+    <div className="relative hidden lg:flex lg:w-1/2 bg-[#472337] p-8 sm:p-12 xl:p-16 flex-col justify-between overflow-hidden text-white select-none">
       <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/10 blur-xl pointer-events-none" />
       <div className="absolute top-1/4 -right-20 w-105 h-105 rounded-full border border-white/15 bg-white/5 pointer-events-none" />
       <div className="absolute -bottom-20 -left-20 w-80 h-80 rounded-full bg-[#E879A5]/40 blur-2xl pointer-events-none" />
@@ -20,7 +20,7 @@ export default function SignupBanner() {
         </Link>
       </div>
 
-      <div className="relative z-10 max-w-xl my-auto py-6 xl:py-8">
+      <div className="relative z-10 max-w-xl my-auto py-12">
         <h1 className="text-4xl xl:text-5xl font-bold tracking-tight text-white leading-[1.15]">
           One platform.
           <br />

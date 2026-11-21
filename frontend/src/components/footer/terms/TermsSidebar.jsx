@@ -10,7 +10,7 @@ export default function TermsSidebar({
 }) {
   return (
     <aside className="lg:col-span-4 order-2 lg:order-1 flex flex-col">
-      <div className="h-[496px] flex flex-col p-6 rounded-3xl bg-white dark:bg-[#1F1219] border border-slate-200/90 dark:border-[#472B39] shadow-xs transition-colors">
+      <div className="h-124 flex flex-col p-6 rounded-3xl bg-white dark:bg-[#1F1219] border border-slate-200/90 dark:border-[#472B39] shadow-xs transition-colors">
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100 dark:border-[#472B39] shrink-0">
           <h3 className="text-base font-bold text-slate-900 dark:text-[#FCE7F0] flex items-center gap-2">
             <Scale className="w-4 h-4 text-violet-600 dark:text-[#E879A5]" />
@@ -30,7 +30,7 @@ export default function TermsSidebar({
           />
         </div>
 
-        <nav className="h-[340px] space-y-1 overflow-y-auto pr-1">
+        <nav className="h-85 space-y-1 overflow-y-auto pr-1">
           {filteredSections.map((sec) => {
             const IconComponent = sec.icon;
             const isActive = activeSection === sec.id;

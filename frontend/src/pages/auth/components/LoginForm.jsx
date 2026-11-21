@@ -160,12 +160,12 @@ export default function LoginForm() {
           <div className="text-center mt-5 mb-1">
             <p className="text-xs text-slate-500 dark:text-[#D2AFC1]">Don't have an organization account?</p>
             <div className="flex items-center justify-center gap-1.5 mt-1 text-xs">
-              <a
-                href="/#contact"
+              <Link
+                to="/contact-us"
                 className="text-[#472337] dark:text-[#E879A5] hover:text-[#2B1421] dark:hover:text-[#FBCFE8] font-medium cursor-pointer"
               >
                 Contact administrator
-              </a>
+              </Link>
               <span className="text-slate-300 dark:text-[#806575]">&middot;</span>
               <Link
                 to="/signup"

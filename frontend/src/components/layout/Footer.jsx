@@ -2,26 +2,26 @@ import { BrandLogo } from "../common/index.js";
 import { useThemeContext } from "../../context/ThemeContext.jsx";
 import { Link } from "react-router-dom";
 
-const productLinks = [
-  { label: "Appointment tickets", href: "#solutions" },
-  { label: "UTC scheduling", href: "#solutions" },
-  { label: "Payments", href: "#solutions" },
-  { label: "Locations", href: "#how-it-works" },
-  { label: "Pricing", href: "#pricing" },
+const productItems = [
+  { label: "Appointment tickets" },
+  { label: "UTC scheduling" },
+  { label: "Payments" },
+  { label: "Locations" },
+  { label: "Pricing", to: "/pricing" },
 ];
 
-const audienceLinks = [
-  { label: "Hospitals & clinics", href: "#solutions" },
-  { label: "Shops & retail", href: "#solutions" },
-  { label: "Pharmacies & labs", href: "#solutions" },
-  { label: "Service counters", href: "#solutions" },
+const audienceItems = [
+  { label: "Hospitals & clinics" },
+  { label: "Shops & retail" },
+  { label: "Pharmacies & labs" },
+  { label: "Service counters" },
 ];
 
-const supportLinks = [
-  { label: "Help center", href: "#faq" },
-  { label: "Guides & stories", href: "#faq" },
-  { label: "About Globeslot", href: "#solutions" },
-  { label: "Contact us", href: "#contact" },
+const supportItems = [
+  { label: "Help center", to: "/faq" },
+  { label: "Guides & stories" },
+  { label: "About Globeslot" },
+  { label: "Contact us", to: "/contact-us" },
 ];
 
 export default function Footer() {
@@ -59,14 +59,20 @@ export default function Footer() {
                 Product
               </h4>
               <ul className="space-y-3">
-                {productLinks.map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="text-sm text-slate-600 dark:text-[#D2AFC1] hover:text-blue-600 dark:hover:text-[#E879A5] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 focus-visible:rounded-xs inline-block"
-                    >
-                      {link.label}
-                    </a>
+                {productItems.map((item) => (
+                  <li key={item.label}>
+                    {item.to ? (
+                      <Link
+                        to={item.to}
+                        className="text-sm text-slate-600 dark:text-[#D2AFC1] hover:text-blue-600 dark:hover:text-[#E879A5] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 focus-visible:rounded-xs inline-block"
+                      >
+                        {item.label}
+                      </Link>
+                    ) : (
+                      <span className="text-sm text-slate-500 dark:text-[#A98296] inline-block">
+                        {item.label}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -77,14 +83,20 @@ export default function Footer() {
                 Made for you
               </h4>
               <ul className="space-y-3">
-                {audienceLinks.map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="text-sm text-slate-600 dark:text-[#D2AFC1] hover:text-blue-600 dark:hover:text-[#E879A5] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 focus-visible:rounded-xs inline-block"
-                    >
-                      {link.label}
-                    </a>
+                {audienceItems.map((item) => (
+                  <li key={item.label}>
+                    {item.to ? (
+                      <Link
+                        to={item.to}
+                        className="text-sm text-slate-600 dark:text-[#D2AFC1] hover:text-blue-600 dark:hover:text-[#E879A5] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 focus-visible:rounded-xs inline-block"
+                      >
+                        {item.label}
+                      </Link>
+                    ) : (
+                      <span className="text-sm text-slate-500 dark:text-[#A98296] inline-block">
+                        {item.label}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -95,14 +107,20 @@ export default function Footer() {
                 A little support
               </h4>
               <ul className="space-y-3">
-                {supportLinks.map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="text-sm text-slate-600 dark:text-[#D2AFC1] hover:text-blue-600 dark:hover:text-[#E879A5] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 focus-visible:rounded-xs inline-block"
-                    >
-                      {link.label}
-                    </a>
+                {supportItems.map((item) => (
+                  <li key={item.label}>
+                    {item.to ? (
+                      <Link
+                        to={item.to}
+                        className="text-sm text-slate-600 dark:text-[#D2AFC1] hover:text-blue-600 dark:hover:text-[#E879A5] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 focus-visible:rounded-xs inline-block"
+                      >
+                        {item.label}
+                      </Link>
+                    ) : (
+                      <span className="text-sm text-slate-500 dark:text-[#A98296] inline-block">
+                        {item.label}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

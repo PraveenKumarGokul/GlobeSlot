@@ -30,7 +30,7 @@ export default function TermsPage() {
     <PageContainer>
       <Navbar />
 
-      <section className="relative pt-32 pb-16 md:pt-40 md:pb-20 overflow-hidden bg-gradient-to-b from-violet-50/70 via-slate-50 to-white dark:from-[#190D14] dark:via-[#1F1219] dark:to-[#140C11] border-b border-slate-200/80 dark:border-[#472B39] transition-colors">
+      <section className="relative pt-32 pb-16 md:pt-40 md:pb-20 overflow-hidden bg-linear-to-b from-violet-50/70 via-slate-50 to-white dark:from-[#190D14] dark:via-[#1F1219] dark:to-[#140C11] border-b border-slate-200/80 dark:border-[#472B39] transition-colors">
         <div className="absolute inset-0 bg-grid-slate-100 mask-[linear-gradient(0deg,#fff,rgba(255,255,255,0.6))] dark:bg-grid-slate-800/10 -z-10" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

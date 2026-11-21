@@ -112,8 +112,8 @@ export default function SignupForm() {
   }
 
   return (
-    <div className="relative flex-1 bg-[#F8FAFC] dark:bg-[#140C11] flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 h-full overflow-hidden">
-      <div className="lg:hidden w-full max-w-105 mb-2.5 flex items-center justify-between">
+    <div className="relative flex-1 bg-[#F8FAFC] dark:bg-[#140C11] flex flex-col items-center justify-center p-4 sm:p-8 lg:p-12 min-h-screen">
+      <div className="lg:hidden w-full max-w-105 mb-4 flex items-center justify-between">
         <Link to="/" className="inline-flex items-center gap-2">
           <div className="w-7 h-7 shrink-0">
             <BrandLogo alt="" />
@@ -122,13 +122,13 @@ export default function SignupForm() {
         </Link>
       </div>
 
-      <div className="w-full max-w-105 bg-white dark:bg-[#1F1219] rounded-3xl shadow-xl shadow-slate-200/70 dark:shadow-black/30 border border-slate-100 dark:border-[#472B39] p-6 sm:p-7 relative z-10">
-        <div className="flex flex-col items-center mb-4">
-          <div className="w-9 h-9 rounded-xl mb-2 shadow-md shadow-[#472337]/20">
+      <div className="w-full max-w-105 bg-white dark:bg-[#1F1219] rounded-3xl shadow-xl shadow-slate-200/70 dark:shadow-black/30 border border-slate-100 dark:border-[#472B39] p-7 sm:p-9 relative z-10">
+        <div className="flex flex-col items-center mb-5">
+          <div className="w-11 h-11 rounded-xl mb-3 shadow-md shadow-[#472337]/20">
             <BrandLogo alt="" />
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#FCE7F0]">{platformBranding.platformName || 'Globeslot'}</h2>
-          <p className="text-xs text-slate-500 dark:text-[#D2AFC1] mt-0.5">Create your scheduling workspace</p>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[#FCE7F0]">{platformBranding.platformName || 'Globeslot'}</h2>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-[#D2AFC1] mt-1">Create your scheduling workspace</p>
         </div>
 
         {selectedPlanId && (
@@ -335,12 +335,12 @@ export default function SignupForm() {
                 Sign In
               </Link>
               <span className="text-slate-300 dark:text-[#806575]">&middot;</span>
-              <a
-                href="/#contact"
+              <Link
+                to="/contact-us"
                 className="text-[#472337] dark:text-[#E879A5] hover:text-[#2B1421] dark:hover:text-[#FBCFE8] font-medium cursor-pointer"
               >
                 Contact administrator
-              </a>
+              </Link>
             </div>
           </div>
         </form>
