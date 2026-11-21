@@ -16,6 +16,8 @@ import { Routes as AdminRoutes } from "../pages/admin/routes.jsx";
 import { TenantAdminRoutes } from "../pages/tenant-admin/routes.jsx";
 import StaffRoutes from "../pages/staff/routes.jsx";
 import CustomerRoutes from "../pages/customer/routes.jsx";
+import PrivacyPage from "../components/footer/privacy/PrivacyPage.jsx";
+import TermsPage from "../components/footer/terms/TermsPage.jsx";
 
 function HomePage() {
   const location = useLocation();
@@ -95,6 +97,8 @@ export function AppRouter() {
       <Route path="/solutions" element={<HomePage />} />
       <Route path="/pricing" element={<HomePage />} />
       <Route path="/faq" element={<HomePage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
 
       {authRoutes}
       {SuperAdminRoutes()}

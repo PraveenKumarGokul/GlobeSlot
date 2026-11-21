@@ -8,7 +8,7 @@ const benefits = [
 
 export default function BenefitsSection() {
   return (
-    <section id="benefits" className="relative bg-white text-slate-900 py-16 sm:py-20 lg:py-28 border-t border-slate-100 overflow-hidden scroll-mt-16 sm:scroll-mt-20">
+    <section id="benefits" className="relative bg-white dark:bg-[#140C11] text-slate-900 dark:text-[#FCE7F0] py-16 sm:py-20 lg:py-28 border-t border-slate-100 dark:border-[#472B39] overflow-hidden scroll-mt-16 sm:scroll-mt-20 transition-colors">
       <div className="relative z-10 w-full px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <div className="relative w-full max-w-lg lg:max-w-none mx-auto pb-10 pr-6 sm:pb-12 sm:pr-8">

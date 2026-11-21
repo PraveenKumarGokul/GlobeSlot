@@ -230,25 +230,25 @@ export default function Navbar() {
                   onClick={(e) => handleNavClick(e, link.path, link.id)}
                   className={`block py-2.5 px-3 rounded-lg text-base transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-blue-50 text-blue-600 font-semibold'
-                      : 'text-slate-600 hover:text-slate-950 hover:bg-slate-50 font-medium'
+                      ? 'bg-blue-50 dark:bg-[#36202C] text-blue-600 dark:text-[#E879A5] font-semibold'
+                      : 'text-slate-600 dark:text-[#D2AFC1] hover:text-slate-950 dark:hover:text-[#FCE7F0] hover:bg-slate-50 dark:hover:bg-[#2B1922] font-medium'
                   }`}
                 >
                   {link.label}
                 </Link>
               )
             })}
-            <div className="pt-3 border-t border-slate-200 flex flex-col space-y-2">
+            <div className="pt-3 border-t border-slate-200 dark:border-[#472B39] flex flex-col space-y-2">
               {currentUser ? (
                 <div className="flex flex-col space-y-2">
-                  <div className="flex items-center space-x-2 py-2 px-3 text-sm font-medium text-slate-800">
-                    <User className="w-4 h-4 text-blue-600" />
+                  <div className="flex items-center space-x-2 py-2 px-3 text-sm font-medium text-slate-800 dark:text-[#FCE7F0]">
+                    <User className="w-4 h-4 text-blue-600 dark:text-[#E879A5]" />
                     <span>{currentUser.name}</span>
                   </div>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="text-left py-2 px-3 text-sm font-medium text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer flex items-center"
+                    className="text-left py-2 px-3 text-sm font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg cursor-pointer flex items-center"
                   >
                     <LogOut className="w-4 h-4 mr-2" />
                     <span>Sign Out</span>
@@ -259,7 +259,7 @@ export default function Navbar() {
                   <Link
                     to="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="text-center py-2 text-sm font-medium text-slate-600 hover:text-slate-950 cursor-pointer"
+                    className="text-center py-2 text-sm font-medium text-slate-600 dark:text-[#D2AFC1] hover:text-slate-950 dark:hover:text-[#FCE7F0] cursor-pointer"
                   >
                     Sign In
                   </Link>

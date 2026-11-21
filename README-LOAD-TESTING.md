@@ -1,9 +1,5 @@
 # GlobeSlot SaaS — Load Testing & Scalability Assessment
 
-This report documents the load testing and concurrency evaluation of the GlobeSlot SaaS application under workloads scaling up to **100 concurrent virtual users (VUs)**. The evaluation measures system resilience, response latency distributions, throughput limits, and resource saturation across both browser rendering and backend API layers without altering production architecture or role security boundaries.
-
----
-
 ## 1. System Architecture & Testbed
 
 Establishes the hardware specifications, connection pool configurations, and environment topology.
