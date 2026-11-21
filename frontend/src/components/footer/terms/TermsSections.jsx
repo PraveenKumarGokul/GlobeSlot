@@ -23,14 +23,13 @@ import {
   Globe2,
   Mail,
   AlertCircle,
-  HelpCircle,
 } from "lucide-react";
 import { TERMS_SECTIONS } from "./termsData.js";
 
 export default function TermsSections({ activeSection }) {
   return (
     <main className="lg:col-span-8 order-1 lg:order-2 flex flex-col">
-      <div className="h-[496px] flex flex-col p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#1F1219] border border-slate-200/90 dark:border-[#472B39] shadow-xs transition-colors">
+      <div className="h-124 flex flex-col p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#1F1219] border border-slate-200/90 dark:border-[#472B39] shadow-xs transition-colors">
         <div className="flex-1 min-h-0 overflow-y-auto pr-2">
 
           {activeSection === "intro-acceptance" && (
