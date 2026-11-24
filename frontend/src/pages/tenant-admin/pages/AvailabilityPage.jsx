@@ -257,7 +257,7 @@ export default function AvailabilityPage() {
                 onChange={(val) => setSelectedStaffId(val)}
                 options={staff.map((member) => ({ value: member.id, label: staffName(member) }))}
                 className="w-full"
-                buttonClassName="w-full justify-between h-10 border-white/20 bg-white/10 text-white hover:bg-white/15 hover:border-white/30 cursor-pointer [&>span]:!text-white [&>span_span]:!text-white [&_svg]:!text-white backdrop-blur-xs font-medium"
+                buttonClassName="w-full justify-between h-10 border-white/20 bg-white/10 text-white hover:bg-white/15 hover:border-white/30 aria-expanded:border-white/70 aria-expanded:ring-white/30 focus-visible:outline-current backdrop-blur-xs font-medium"
                 menuClassName="w-full max-w-full"
               />
             </div>
@@ -370,7 +370,7 @@ export default function AvailabilityPage() {
                         disabled={!day.isAvailable}
                         options={TIME_OPTIONS}
                         className="w-full"
-                        buttonClassName="w-full justify-between h-9 border-slate-200 bg-white text-slate-800 cursor-pointer text-xs font-medium"
+                        buttonClassName="w-full justify-between h-9 text-xs font-medium"
                         menuClassName="w-full max-h-56 overflow-y-auto"
                       />
                     </div>
@@ -382,7 +382,7 @@ export default function AvailabilityPage() {
                         disabled={!day.isAvailable}
                         options={TIME_OPTIONS}
                         className="w-full"
-                        buttonClassName="w-full justify-between h-9 border-slate-200 bg-white text-slate-800 cursor-pointer text-xs font-medium"
+                        buttonClassName="w-full justify-between h-9 text-xs font-medium"
                         menuClassName="w-full max-h-56 overflow-y-auto"
                       />
                     </div>
@@ -423,7 +423,7 @@ export default function AvailabilityPage() {
                   disabled={!timeOffReady || !staff.length}
                   options={staff.map((member) => ({ value: member.id, label: staffName(member) }))}
                   className="w-full"
-                  buttonClassName="w-full justify-between h-11 border-slate-200 bg-white text-slate-900 cursor-pointer text-sm font-medium"
+                  buttonClassName="w-full justify-between h-11 text-sm font-medium"
                   menuClassName="w-full max-w-full"
                 />
               </div>

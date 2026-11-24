@@ -1294,7 +1294,7 @@ export default function ServicesPage() {
                             <ThemedSelect
                               value=""
                               placeholder="Actions"
-                              buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-blue-500 hover:text-blue-700"
+                              buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold"
                               menuClassName="right-0 left-auto"
                               onChange={(val) => {
                                 if (val === "view") {

@@ -405,25 +405,6 @@
   --tw-ring-color: rgba(232, 121, 165, 0.35) !important;
 }
 
-:is(.dark, [data-theme="dark"]) .super-support .support-ticket-modal .themed-select-menu {
-  background-color: #1F1219 !important;
-  border-color: #603149 !important;
-}
-
-:is(.dark, [data-theme="dark"]) .super-support .support-ticket-modal .themed-select-menu [role="option"][aria-selected="true"] {
-  background-color: #472337 !important;
-  color: #FCE7F0 !important;
-}
-
-:is(.dark, [data-theme="dark"]) .super-support .support-ticket-modal .themed-select-menu [role="option"][aria-selected="false"] {
-  color: #D2AFC1 !important;
-}
-
-:is(.dark, [data-theme="dark"]) .super-support .support-ticket-modal .themed-select-menu [role="option"][aria-selected="false"]:hover {
-  background-color: #36202C !important;
-  color: #FCE7F0 !important;
-}
-
 /* Staff appointments page uses dense slate utilities; tune its surfaces and
    typography to the shared Dark Rose theme while preserving status colors. */
 [data-theme="dark"] .staff-appointments :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
@@ -1435,26 +1416,6 @@ body:has(.modal-backdrop-active) main {
   color: #3b1728;
 }
 
-.tenant-admin-staff .themed-select-menu [role="option"][aria-selected="true"] {
-  background-color: var(--accent-violet) !important;
-  color: #3b1728 !important;
-}
-
-.tenant-admin-staff .themed-select-menu [role="option"][aria-selected="false"]:hover {
-  background-color: var(--soft-bg) !important;
-  color: var(--primary-text) !important;
-}
-
-.tenant-admin-branches .themed-select-menu [role="option"][aria-selected="true"] {
-  background-color: var(--accent-violet) !important;
-  color: #3b1728 !important;
-}
-
-.tenant-admin-branches .themed-select-menu [role="option"][aria-selected="false"]:hover {
-  background-color: var(--soft-bg) !important;
-  color: var(--primary-text) !important;
-}
-
 :is(.dark, [data-theme="dark"]) :is(.tenant-admin-staff, .tenant-admin-staff-modal) [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -1671,26 +1632,6 @@ body:has(.modal-backdrop-active) main {
 
 :is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="text-sky-700"] {
   color: #7dd3fc !important;
-}
-
-.tenant-admin-reports .themed-select-menu [role="option"][aria-selected="true"] {
-  background-color: var(--accent-violet) !important;
-  color: #3b1728 !important;
-}
-
-.tenant-admin-reports .themed-select-menu [role="option"][aria-selected="false"]:hover {
-  background-color: var(--soft-bg) !important;
-  color: var(--primary-text) !important;
-}
-
-.tenant-admin-billing .themed-select-menu [role="option"][aria-selected="true"] {
-  background-color: var(--accent-violet) !important;
-  color: #3b1728 !important;
-}
-
-.tenant-admin-billing .themed-select-menu [role="option"][aria-selected="false"]:hover {
-  background-color: var(--soft-bg) !important;
-  color: var(--primary-text) !important;
 }
 
 /* Tenant admin hero banners: the light rule pins the background to
@@ -2010,16 +1951,6 @@ body:has(.modal-backdrop-active) main {
   background-color: color-mix(in srgb, #f43f5e 18%, var(--surface-raised)) !important;
 }
 
-.tenant-admin-availability .themed-select-menu [role="option"][aria-selected="true"] {
-  background-color: var(--accent-violet) !important;
-  color: #3b1728 !important;
-}
-
-.tenant-admin-availability .themed-select-menu [role="option"][aria-selected="false"]:hover {
-  background-color: var(--soft-bg) !important;
-  color: var(--primary-text) !important;
-}
-
 /* Tenant organization settings form follows the selected theme throughout. */
 :is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="bg-white"] {
   background-color: var(--white-surface) !important;
@@ -2088,16 +2019,6 @@ body:has(.modal-backdrop-active) main {
 
 :is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="text-emerald-800"] {
   color: #86efac !important;
-}
-
-.tenant-admin-organization-settings .themed-select-menu [role="option"][aria-selected="true"] {
-  background-color: var(--accent-violet) !important;
-  color: #3b1728 !important;
-}
-
-.tenant-admin-organization-settings .themed-select-menu [role="option"][aria-selected="false"]:hover {
-  background-color: var(--soft-bg) !important;
-  color: var(--primary-text) !important;
 }
 
 /* Billing uses blue utilities in the light palette. Keep the same semantic
@@ -2738,8 +2659,6 @@ body:has(.modal-backdrop-active) main {
   color: var(--muted-text);
 }
 
-/* Inputs and ThemedSelect triggers switch to bg-white on focus; keep that
-   state inside the theme instead of flashing pure white. */
 :is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) [class~="focus:bg-white"]:focus {
   background-color: var(--surface-raised) !important;
 }
@@ -3046,25 +2965,6 @@ body:has(.modal-backdrop-active) main {
 
 :is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) [class~="hover:bg-slate-800"]:hover {
   background-color: #5A3448 !important;
-}
-
-:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) .themed-select-menu {
-  background-color: var(--surface-raised) !important;
-  border-color: var(--border-std) !important;
-}
-
-:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) .themed-select-menu [role="option"][aria-selected="true"] {
-  background-color: color-mix(in srgb, var(--primary-violet) 18%, var(--surface-raised)) !important;
-  color: var(--primary-text) !important;
-}
-
-:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) .themed-select-menu [role="option"][aria-selected="true"] svg {
-  color: var(--primary-violet) !important;
-}
-
-:is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) .themed-select-menu [role="option"][aria-selected="false"]:hover {
-  background-color: color-mix(in srgb, var(--primary-violet) 12%, var(--surface-raised)) !important;
-  color: var(--primary-text) !important;
 }
 
 /* Report & Analytics (super admin): slate surfaces/typography plus emerald,
@@ -3958,12 +3858,12 @@ body:has(.modal-backdrop-active) main {
   border-color: #4A2B3B !important;
 }
 
-:is(.dark, [data-theme="dark"]) .customer-profile-modal button:not(.profile-modal-save):not([type="submit"]) {
+:is(.dark, [data-theme="dark"]) .customer-profile-modal button:not(.profile-modal-save, [type="submit"], [data-slot^="themed-select-"]) {
   border-color: #4A2B3B !important;
   color: #D7B7C6 !important;
 }
 
-:is(.dark, [data-theme="dark"]) .customer-profile-modal button:not(.profile-modal-save):not([type="submit"]):hover {
+:is(.dark, [data-theme="dark"]) .customer-profile-modal button:not(.profile-modal-save, [type="submit"], [data-slot^="themed-select-"]):hover {
   background-color: #2B1A24 !important;
   color: #FFF4F8 !important;
 }
@@ -4225,30 +4125,4 @@ body:has(.modal-backdrop-active) main {
 
 :root:not(.dark):not([data-theme="dark"]) .super-admin-dashboard .dashboard-welcome-banner p {
   color: var(--secondary-text);
-}
-
-/* Keep Super Admin filter menus readable against the dark rose theme. The
-   global violet-100 mapping resolves to a dark shade in dark mode. */
-:is(.dark, [data-theme="dark"]) .super-admins .themed-select-menu {
-  background-color: var(--white-surface) !important;
-  border-color: var(--border-std) !important;
-  color: var(--primary-text) !important;
-}
-
-:is(.dark, [data-theme="dark"]) .super-admins .themed-select-menu [role="option"][aria-selected="true"] {
-  background-color: #472337 !important;
-  color: #F8FAFC !important;
-}
-
-:is(.dark, [data-theme="dark"]) .super-admins .themed-select-menu [role="option"][aria-selected="true"] svg {
-  color: #F8FAFC !important;
-}
-
-:is(.dark, [data-theme="dark"]) .super-admins .themed-select-menu [role="option"][aria-selected="false"] {
-  color: #D2AFC1 !important;
-}
-
-:is(.dark, [data-theme="dark"]) .super-admins .themed-select-menu [role="option"][aria-selected="false"]:hover {
-  background-color: #36202C !important;
-  color: #F8FAFC !important;
 }

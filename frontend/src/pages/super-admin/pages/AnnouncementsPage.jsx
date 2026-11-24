@@ -630,8 +630,8 @@ export default function AnnouncementsPage() {
                       }
                       align="right"
                       className="w-32"
-                      buttonClassName="w-full whitespace-nowrap dark:border-[#6B3450] dark:bg-[#1F1219] dark:text-[#F2A9C7] dark:hover:bg-[#2B1922]"
-                      menuClassName="w-44 dark:border-[#472B39] dark:bg-[#1F1219]"
+                      buttonClassName="w-full whitespace-nowrap"
+                      menuClassName="w-44"
                       options={[
                         ...(ann.status !== "Published"
                           ? [
@@ -641,7 +641,7 @@ export default function AnnouncementsPage() {
                                 icon: Send,
                                 iconClassName: "text-emerald-600 dark:text-emerald-400",
                                 className:
-                                  "text-emerald-700 hover:bg-emerald-50 font-semibold dark:text-emerald-300 dark:hover:bg-emerald-500/10",
+                                  "text-emerald-700 hover:bg-emerald-600/10 font-semibold dark:text-emerald-300 dark:hover:bg-emerald-500/10",
                               },
                             ]
                           : []),
@@ -653,7 +653,7 @@ export default function AnnouncementsPage() {
                                 icon: Archive,
                                 iconClassName: "text-amber-600 dark:text-amber-400",
                                 className:
-                                  "text-amber-700 hover:bg-amber-50 font-medium dark:text-amber-300 dark:hover:bg-amber-500/10",
+                                  "text-amber-700 hover:bg-amber-600/10 font-medium dark:text-amber-300 dark:hover:bg-amber-500/10",
                               },
                             ]
                           : []),
@@ -661,17 +661,13 @@ export default function AnnouncementsPage() {
                           value: "edit",
                           label: "Edit announcement",
                           icon: Edit2,
-                          iconClassName: "text-blue-600 dark:text-sky-300",
-                          className:
-                            "text-slate-700 hover:bg-blue-50 font-medium dark:text-slate-100 dark:hover:bg-slate-800/80",
+                          iconClassName: "text-primary",
                         },
                         {
                           value: "view",
                           label: "View details",
                           icon: Eye,
-                          iconClassName: "text-slate-500 dark:text-slate-400",
-                          className:
-                            "text-slate-700 hover:bg-slate-50 font-medium dark:text-slate-100 dark:hover:bg-slate-800/80",
+                          iconClassName: "text-muted-foreground",
                         },
                         {
                           value: "delete",
@@ -679,7 +675,7 @@ export default function AnnouncementsPage() {
                           icon: Trash2,
                           iconClassName: "text-rose-600 dark:text-rose-400",
                           className:
-                            "text-rose-700 hover:bg-rose-50 font-medium dark:text-rose-300 dark:hover:bg-rose-500/10",
+                            "text-rose-700 hover:bg-rose-600/10 font-medium dark:text-rose-300 dark:hover:bg-rose-500/10",
                         },
                       ]}
                     />

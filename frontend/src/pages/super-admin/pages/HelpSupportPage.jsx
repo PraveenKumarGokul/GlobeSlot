@@ -672,7 +672,7 @@ export default function HelpSupportPage() {
                       )}
                       className="w-full min-w-0"
                       menuClassName="w-52 max-w-[calc(100vw-2rem)]"
-                      buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
+                      buttonClassName="w-full h-10 px-3.5 rounded-xl bg-muted hover:bg-accent text-xs font-normal justify-between shadow-none"
                     />
                   </div>
                   <div className="space-y-1.5 min-w-0">
@@ -689,7 +689,7 @@ export default function HelpSupportPage() {
                       )}
                       className="w-full min-w-0"
                       menuClassName="w-full min-w-full"
-                      buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
+                      buttonClassName="w-full h-10 px-3.5 rounded-xl bg-muted hover:bg-accent text-xs font-normal justify-between shadow-none"
                     />
                   </div>
                 </div>
@@ -707,7 +707,7 @@ export default function HelpSupportPage() {
                     align="right"
                     className="w-full min-w-0"
                     menuClassName="min-w-full w-max max-w-sm sm:max-w-md"
-                    buttonClassName="w-full h-10 px-3.5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-xs font-normal text-slate-800 justify-between shadow-none"
+                    buttonClassName="w-full h-10 px-3.5 rounded-xl bg-muted hover:bg-accent text-xs font-normal justify-between shadow-none"
                   />
                 </div>
               </div>
@@ -869,7 +869,7 @@ export default function HelpSupportPage() {
                   align="right"
                   className="w-full min-w-0"
                   menuClassName="min-w-full w-max max-w-sm sm:max-w-md"
-                  buttonClassName="w-full h-8 px-2.5 text-xs font-medium justify-between bg-white"
+                  buttonClassName="w-full h-8 px-2.5 text-xs font-medium justify-between"
                 />
               </div>
             </div>

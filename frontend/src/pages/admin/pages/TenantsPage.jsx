@@ -1395,8 +1395,8 @@ export default function TenantsPage() {
                             <ThemedSelect
                               value=""
                               placeholder="Actions"
-                              buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-brand-500 hover:text-brand-700 bg-white"
-                              menuClassName="right-0 left-auto w-48 shadow-lg rounded-xl border border-slate-200/80 p-1 bg-white"
+                              buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold"
+                              menuClassName="right-0 left-auto w-48 shadow-lg rounded-xl border p-1"
                               onChange={(val) => {
                                 if (val === "view") {
                                   handleViewTenant(tenant);
@@ -1419,34 +1419,34 @@ export default function TenantsPage() {
                                   value: "view",
                                   label: "View Details",
                                   icon: Eye,
-                                  iconClassName: "text-blue-600",
+                                  iconClassName: "text-primary",
                                   className:
-                                    "text-slate-700 hover:bg-blue-50 hover:text-blue-700 font-medium",
+                                    "hover:bg-accent hover:text-accent-foreground",
                                 },
                                 {
                                   value: "edit",
                                   label: "Edit Tenant",
                                   icon: Pencil,
-                                  iconClassName: "text-amber-600",
+                                  iconClassName: "text-amber-600 dark:text-amber-400",
                                   className:
-                                    "text-slate-700 hover:bg-amber-50 hover:text-amber-700 font-medium",
+                                    "hover:bg-amber-600/10 hover:text-amber-800 dark:hover:bg-amber-400/15 dark:hover:text-amber-200",
                                 },
                                 tenant.status === "Active"
                                   ? {
                                       value: "suspend",
                                       label: "Suspend Workspace",
                                       icon: AlertTriangle,
-                                      iconClassName: "text-rose-600",
+                                      iconClassName: "text-rose-600 dark:text-rose-400",
                                       className:
-                                        "text-rose-700 hover:bg-rose-50 hover:text-rose-800 font-medium",
+                                        "text-rose-700 dark:text-rose-300 hover:bg-rose-600/10 hover:text-rose-800 dark:hover:bg-rose-400/15 dark:hover:text-rose-200",
                                     }
                                   : {
                                       value: "activate",
                                       label: "Activate Workspace",
                                       icon: CheckCircle2,
-                                      iconClassName: "text-emerald-600",
+                                      iconClassName: "text-emerald-600 dark:text-emerald-400",
                                       className:
-                                        "text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 font-medium",
+                                        "text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600/10 hover:text-emerald-800 dark:hover:bg-emerald-400/15 dark:hover:text-emerald-200",
                                     },
                               ]}
                             />

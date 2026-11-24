@@ -708,7 +708,7 @@ export default function SettingsPage() {
                   value={settings.general.contactNumber}
                   onChange={(value) => updateField("general", "contactNumber", value)}
                   className="w-32 pl-8"
-                  buttonClassName="py-2 text-slate-900 bg-slate-50/50 dark:bg-[#2B1922] dark:text-[#FCE7F0] dark:border-[#603149]"
+                  buttonClassName="py-2 bg-muted"
                   ariaLabel="Contact phone country code"
                 />
                 <input

@@ -952,7 +952,7 @@ export default function SubscriptionsPage() {
                       })
                     }
                     options={BILLING_INTERVAL_OPTIONS}
-                    buttonClassName="w-full justify-between h-10 px-3 bg-slate-50 focus:bg-white"
+                    buttonClassName="w-full justify-between h-10 px-3 bg-muted focus:bg-white-surface"
                     menuClassName="w-full"
                   />
                 </div>
@@ -969,7 +969,7 @@ export default function SubscriptionsPage() {
                       })
                     }
                     options={PLAN_STATUS_OPTIONS}
-                    buttonClassName="w-full justify-between h-10 px-3 bg-slate-50 focus:bg-white"
+                    buttonClassName="w-full justify-between h-10 px-3 bg-muted focus:bg-white-surface"
                     menuClassName="w-full"
                   />
                 </div>
@@ -1247,7 +1247,7 @@ export default function SubscriptionsPage() {
                       })
                     }
                     options={PLAN_STATUS_OPTIONS}
-                    buttonClassName="w-full justify-between h-9 px-3 bg-slate-50 focus:bg-white"
+                    buttonClassName="w-full justify-between h-9 px-3 bg-muted focus:bg-white-surface"
                     menuClassName="w-full"
                   />
                 </div>
@@ -1306,7 +1306,7 @@ export default function SubscriptionsPage() {
                       })
                     }
                     options={BILLING_INTERVAL_OPTIONS}
-                    buttonClassName="w-full justify-between h-9 px-3 bg-slate-50 focus:bg-white"
+                    buttonClassName="w-full justify-between h-9 px-3 bg-muted focus:bg-white-surface"
                     menuClassName="w-full"
                   />
                 </div>
@@ -1782,7 +1782,7 @@ export default function SubscriptionsPage() {
                       })
                     }
                     options={BILLING_CYCLE_OPTIONS}
-                    buttonClassName="w-full justify-between h-10 px-3 bg-slate-50 focus:bg-white"
+                    buttonClassName="w-full justify-between h-10 px-3 bg-muted focus:bg-white-surface"
                     menuClassName="w-full"
                   />
                 </div>
@@ -1799,7 +1799,7 @@ export default function SubscriptionsPage() {
                       })
                     }
                     options={PAYMENT_STATUS_OPTIONS}
-                    buttonClassName="w-full justify-between h-10 px-3 bg-slate-50 focus:bg-white"
+                    buttonClassName="w-full justify-between h-10 px-3 bg-muted focus:bg-white-surface"
                     menuClassName="w-full"
                   />
                 </div>
@@ -1819,7 +1819,7 @@ export default function SubscriptionsPage() {
                       })
                     }
                     options={SUBSCRIPTION_STATUS_OPTIONS}
-                    buttonClassName="w-full justify-between h-10 px-3 bg-slate-50 focus:bg-white"
+                    buttonClassName="w-full justify-between h-10 px-3 bg-muted focus:bg-white-surface"
                     menuClassName="w-full"
                   />
                 </div>
@@ -2176,7 +2176,7 @@ export default function SubscriptionsPage() {
                   value={cancelReason}
                   onChange={(val) => setCancelReason(val)}
                   options={CANCEL_REASON_OPTIONS}
-                  buttonClassName="w-full justify-between h-10 px-3 bg-slate-50 focus:bg-white"
+                  buttonClassName="w-full justify-between h-10 px-3 bg-muted focus:bg-white-surface"
                   menuClassName="w-full"
                 />
               </div>

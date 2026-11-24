@@ -731,8 +731,8 @@ export default function UsersPage() {
                           <ThemedSelect
                             value=""
                             placeholder="Actions"
-                            buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 hover:border-blue-500 hover:text-blue-700 bg-white"
-                            menuClassName="right-0 left-auto w-48 shadow-lg rounded-xl border border-slate-200/80 p-1 bg-white"
+                            buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold"
+                            menuClassName="right-0 left-auto w-48 shadow-lg rounded-xl border p-1"
                             onChange={(val) => {
                               if (val === "view") {
                                 setSelectedUser(user);
@@ -751,8 +751,8 @@ export default function UsersPage() {
                                 value: "view",
                                 label: "View Details",
                                 icon: Eye,
-                                iconClassName: "text-blue-600",
-                                className: "text-slate-700 hover:bg-blue-50 hover:text-blue-700 font-medium"
+                                iconClassName: "text-primary",
+                                className: "hover:bg-accent hover:text-accent-foreground"
                               },
                               ...(canManageUsers && (isSuperAdmin || (user.role !== "Super Admin" && user.role !== "Admin"))
                                 ? [
@@ -760,8 +760,8 @@ export default function UsersPage() {
                                       value: "edit",
                                       label: "Edit User",
                                       icon: Pencil,
-                                      iconClassName: "text-amber-600",
-                                      className: "text-slate-700 hover:bg-amber-50 hover:text-amber-700 font-medium"
+                                      iconClassName: "text-amber-600 dark:text-amber-400",
+                                      className: "hover:bg-amber-600/10 hover:text-amber-800 dark:hover:bg-amber-400/15 dark:hover:text-amber-200"
                                     }
                                   ]
                                 : []),
@@ -771,8 +771,8 @@ export default function UsersPage() {
                                       value: "activate",
                                       label: "Activate User",
                                       icon: CheckCircle2,
-                                      iconClassName: "text-emerald-600",
-                                      className: "text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 font-medium"
+                                      iconClassName: "text-emerald-600 dark:text-emerald-400",
+                                      className: "text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600/10 hover:text-emerald-800 dark:hover:bg-emerald-400/15 dark:hover:text-emerald-200"
                                     }
                                   ]
                                 : []),
@@ -782,8 +782,8 @@ export default function UsersPage() {
                                       value: "deactivate",
                                       label: "Deactivate User",
                                       icon: UserX,
-                                      iconClassName: "text-amber-600",
-                                      className: "text-amber-700 hover:bg-amber-50 hover:text-amber-800 font-medium"
+                                      iconClassName: "text-amber-600 dark:text-amber-400",
+                                      className: "text-amber-700 dark:text-amber-300 hover:bg-amber-600/10 hover:text-amber-800 dark:hover:bg-amber-400/15 dark:hover:text-amber-200"
                                     }
                                   ]
                                 : []),
@@ -793,8 +793,8 @@ export default function UsersPage() {
                                       value: "suspend",
                                       label: "Suspend Account",
                                       icon: Lock,
-                                      iconClassName: "text-rose-600",
-                                      className: "text-rose-700 hover:bg-rose-50 hover:text-rose-800 font-medium"
+                                      iconClassName: "text-rose-600 dark:text-rose-400",
+                                      className: "text-rose-700 dark:text-rose-300 hover:bg-rose-600/10 hover:text-rose-800 dark:hover:bg-rose-400/15 dark:hover:text-rose-200"
                                     }
                                   ]
                                 : [])

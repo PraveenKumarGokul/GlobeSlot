@@ -180,7 +180,7 @@ export default function ReportsPage() {
             onChange={(val) => setPeriod(Number(val))}
             options={PERIODS}
             className="w-full"
-            buttonClassName="w-full justify-between h-10 border-white/20 bg-white/10 text-white hover:bg-white/15 hover:border-white/30 cursor-pointer [&>span]:!text-white [&>span_span]:!text-white [&_svg]:!text-white"
+            buttonClassName="w-full justify-between h-10 border-white/20 bg-white/10 text-white hover:bg-white/15 hover:border-white/30 aria-expanded:border-white/70 aria-expanded:ring-white/30 focus-visible:outline-current"
             menuClassName="w-full max-w-full"
           />
         </div>

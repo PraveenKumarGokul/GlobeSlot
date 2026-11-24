@@ -627,8 +627,8 @@ export default function SubscriptionsPage() {
                             <ThemedSelect
                               value=""
                               placeholder="Actions"
-                              buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/50 hover:text-blue-700 shadow-2xs transition-colors"
-                              menuClassName="right-0 left-auto w-48 shadow-lg border border-slate-200"
+                              buttonClassName="h-7.5 px-2.5 text-[11px] font-semibold shadow-2xs transition-colors"
+                              menuClassName="right-0 left-auto w-48 shadow-lg border"
                               align="right"
                               onChange={(val) => {
                                 if (val === "view") {
@@ -643,15 +643,15 @@ export default function SubscriptionsPage() {
                                   value: "view",
                                   label: "View Details",
                                   icon: Eye,
-                                  iconClassName: "text-blue-600",
-                                  className: "text-slate-700 hover:bg-blue-50 hover:text-blue-700 font-medium"
+                                  iconClassName: "text-primary",
+                                  className: "hover:bg-accent hover:text-accent-foreground"
                                 },
                                 {
                                   value: "change_plan",
                                   label: "Request Plan Change",
                                   icon: Sparkles,
-                                  iconClassName: "text-amber-500",
-                                  className: "text-slate-700 hover:bg-amber-50 hover:text-amber-700 font-medium"
+                                  iconClassName: "text-amber-500 dark:text-amber-400",
+                                  className: "hover:bg-amber-600/10 hover:text-amber-800 dark:hover:bg-amber-400/15 dark:hover:text-amber-200"
                                 }
                               ]}
                             />
