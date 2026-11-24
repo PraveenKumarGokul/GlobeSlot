@@ -136,7 +136,9 @@ export default function BillingPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const selectedPlanId = searchParams.get("planId");
-  const selectedBillingInterval = searchParams.get("billingInterval") === "YEARLY" ? "YEARLY" : "MONTHLY";
+  const [selectedBillingInterval, setSelectedBillingInterval] = useState(() =>
+    searchParams.get("billingInterval") === "YEARLY" ? "YEARLY" : "MONTHLY",
+  );
   const [paymentSearch, setPaymentSearch] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("All payments");
   const [billing, setBilling] = useState(null);
@@ -148,6 +150,12 @@ export default function BillingPage() {
   const [checkoutPlanId, setCheckoutPlanId] = useState("");
   const [paymentMessage, setPaymentMessage] = useState("");
   const [paymentError, setPaymentError] = useState("");
+
+  useEffect(() => {
+    setSelectedBillingInterval(
+      searchParams.get("billingInterval") === "YEARLY" ? "YEARLY" : "MONTHLY",
+    );
+  }, [searchParams]);
 
   const loadBilling = useCallback(async () => {
     setLoading(true);
@@ -197,9 +205,7 @@ export default function BillingPage() {
     setPaymentError("");
 
     try {
-      const billingInterval = selectedPlanId
-        ? selectedBillingInterval
-        : selectedPlan.billingInterval || "MONTHLY";
+      const billingInterval = selectedBillingInterval;
       const response = await paymentService.createCheckout({ planId: selectedPlan.id, billingInterval });
       const checkout = response.data;
 
@@ -391,6 +397,31 @@ export default function BillingPage() {
           <span className="text-xs text-slate-400">Plan period is paid up front; it does not renew automatically.</span>
         </div>
 
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+          <div>
+            <p className="text-sm font-semibold text-slate-800">Billing period</p>
+            <p className="text-xs text-slate-500">Choose how long you want this plan to cover.</p>
+          </div>
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1" role="group" aria-label="Choose billing period">
+            <button
+              type="button"
+              aria-pressed={selectedBillingInterval === "MONTHLY"}
+              onClick={() => setSelectedBillingInterval("MONTHLY")}
+              className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition ${selectedBillingInterval === "MONTHLY" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50"}`}
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              aria-pressed={selectedBillingInterval === "YEARLY"}
+              onClick={() => setSelectedBillingInterval("YEARLY")}
+              className={`cursor-pointer rounded-lg px-4 py-2 text-sm font-semibold transition ${selectedBillingInterval === "YEARLY" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50"}`}
+            >
+              Yearly
+            </button>
+          </div>
+        </div>
+
         {plansError ? (
           <p role="alert" className="mt-5 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">
             {plansError}
@@ -407,9 +438,7 @@ export default function BillingPage() {
             {plans.map((availablePlan) => {
               const isCurrentPlan = subscription?.planId === availablePlan.id;
               const isSelectedPlan = selectedPlanId === availablePlan.id;
-              const cardBillingInterval = isSelectedPlan
-                ? selectedBillingInterval
-                : availablePlan.billingInterval || "MONTHLY";
+              const cardBillingInterval = selectedBillingInterval;
               const planMeta = availablePlan.features && typeof availablePlan.features === "object" && !Array.isArray(availablePlan.features)
                 ? availablePlan.features
                 : {};
@@ -464,7 +493,7 @@ export default function BillingPage() {
                   >
                     {checkoutPlanId === availablePlan.id
                       ? "Opening Razorpay checkout…"
-                      : isSelectedPlan && selectedBillingInterval === "YEARLY"
+                      : selectedBillingInterval === "YEARLY"
                         ? "Choose annual plan"
                       : isCurrentPlan
                         ? "Renew this plan"

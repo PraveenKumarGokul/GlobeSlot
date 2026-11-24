@@ -1,5 +1,5 @@
 import { chromium } from '@playwright/test'
-import { spawn, execSync } from 'child_process'
+import { spawn } from 'child_process'
 import http from 'http'
 import fs from 'fs'
 import path from 'path'
@@ -18,24 +18,6 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const frontendRoot = path.resolve(__dirname, '../../..')
-
-function cleanPort(port) {
-  if (process.platform === 'win32') {
-    try {
-      const out = execSync(`netstat -ano | findstr :${port}`).toString()
-      const lines = out.split('\n').filter((l) => l.includes('LISTENING'))
-      for (const line of lines) {
-        const parts = line.trim().split(/\s+/)
-        const pid = parts[parts.length - 1]
-        if (pid && pid !== '0') {
-          execSync(`taskkill /pid ${pid} /T /F`)
-        }
-      }
-    } catch (e) {
-      void e
-    }
-  }
-}
 
 function checkServerReady(url) {
   return new Promise((resolve) => {
@@ -103,17 +85,13 @@ export async function runLoadTest(options = {}) {
   console.log(`Target URL: ${config.baseUrl}`)
   console.log(`Concurrency: ${config.totalUsers} browser sessions`)
 
-  cleanPort(config.port)
-
   let isReady = await checkServerReady(config.baseUrl)
   if (!isReady) {
     console.log('Preview server not detected. Starting Vite preview on port 4173...')
-    const isWindows = process.platform === 'win32'
-    const cmd = isWindows ? 'npx.cmd' : 'npx'
-    serverProcess = spawn(cmd, ['vite', 'preview', '--port', '4173', '--host', '127.0.0.1'], {
+    const viteCli = path.resolve(frontendRoot, 'node_modules/vite/bin/vite.js')
+    serverProcess = spawn(process.execPath, [viteCli, 'preview', '--port', String(config.port), '--host', '127.0.0.1'], {
       cwd: frontendRoot,
-      stdio: 'pipe',
-      shell: true,
+      stdio: 'inherit',
     })
 
     isReady = await waitForServer(config.baseUrl, 15000)
@@ -168,9 +146,7 @@ export async function runLoadTest(options = {}) {
   metrics.finish()
 
   await browser.close()
-  if (serverProcess) {
-    cleanPort(config.port)
-  }
+  if (serverProcess) serverProcess.kill()
 
   const summary = metrics.getSummary()
 

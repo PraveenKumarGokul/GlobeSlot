@@ -3976,6 +3976,161 @@ body:has(.modal-backdrop-active) main {
   color: #F5B4CC !important;
 }
 
+/* Project-wide dark theme fallback for pages and components that still use
+   the shared slate/gray utility palette without page-specific dark variants. */
+:is(.dark, [data-theme="dark"]) [class~="bg-white"] {
+  background-color: var(--white-surface) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="bg-slate-50"], [class~="bg-slate-50/40"], [class~="bg-slate-50/50"],
+  [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"],
+  [class~="bg-slate-100"], [class~="bg-slate-100/50"], [class~="bg-slate-100/60"],
+  [class~="bg-slate-100/70"], [class~="bg-slate-100/80"], [class~="bg-gray-50"],
+  [class~="bg-gray-100"], [class~="bg-neutral-50"], [class~="bg-neutral-50/50"],
+  [class~="bg-neutral-100"], [class~="bg-neutral-100/90"]
+) {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="bg-slate-200"], [class~="bg-slate-200/50"], [class~="bg-slate-200/60"],
+  [class~="bg-slate-200/70"], [class~="bg-slate-200/80"], [class~="bg-gray-200"],
+  [class~="bg-neutral-200"]
+) {
+  background-color: color-mix(in srgb, var(--border-std) 72%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="text-slate-950"], [class~="text-slate-900"], [class~="text-slate-800"],
+  [class~="text-neutral-900"], [class~="text-neutral-800"],
+  [class~="text-gray-900"], [class~="text-gray-800"]
+) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="text-slate-700"], [class~="text-slate-600"], [class~="text-neutral-700"],
+  [class~="text-neutral-600"], [class~="text-gray-700"], [class~="text-gray-600"]
+) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="text-slate-500"], [class~="text-slate-400"], [class~="text-slate-300"],
+  [class~="text-neutral-500"], [class~="text-neutral-400"], [class~="text-neutral-300"], [class~="text-neutral-200"],
+  [class~="text-gray-500"], [class~="text-gray-400"], [class~="text-gray-300"]
+) {
+  color: var(--muted-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="border-slate-100"], [class~="border-slate-100/60"], [class~="border-slate-200"],
+  [class~="border-slate-200/50"], [class~="border-slate-200/60"], [class~="border-slate-200/70"],
+  [class~="border-slate-200/80"], [class~="border-slate-200/90"], [class~="border-slate-300"],
+  [class~="border-gray-100"], [class~="border-gray-200"], [class~="border-gray-300"],
+  [class~="border-neutral-100"], [class~="border-neutral-200"], [class~="border-neutral-200/80"]
+) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="divide-slate-100"], [class~="divide-slate-200"], [class~="divide-gray-100"],
+  [class~="divide-gray-200"]
+) > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]), select, textarea) {
+  color-scheme: dark;
+  background-color: var(--surface-raised);
+  border-color: var(--border-std);
+  color: var(--primary-text);
+}
+
+:is(.dark, [data-theme="dark"]) :is(input, textarea)::placeholder {
+  color: var(--muted-text);
+  opacity: 1;
+}
+
+:is(.dark, [data-theme="dark"]) option {
+  color: var(--primary-text);
+  background-color: var(--surface-raised);
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="bg-emerald-50"], [class~="bg-emerald-50/60"], [class~="bg-emerald-50/80"],
+  [class~="bg-emerald-100"], [class~="bg-green-50"], [class~="bg-green-100"]
+) {
+  background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="bg-amber-50"], [class~="bg-amber-50/60"], [class~="bg-amber-50/70"],
+  [class~="bg-amber-50/80"], [class~="bg-amber-100"], [class~="bg-yellow-50"],
+  [class~="bg-yellow-100"]
+) {
+  background-color: color-mix(in srgb, #f59e0b 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="bg-rose-50"], [class~="bg-rose-50/30"], [class~="bg-rose-50/40"],
+  [class~="bg-rose-50/50"], [class~="bg-rose-50/60"], [class~="bg-rose-50/70"],
+  [class~="bg-rose-50/80"], [class~="bg-rose-100"], [class~="bg-red-50"],
+  [class~="bg-red-100"]
+) {
+  background-color: color-mix(in srgb, #f43f5e 14%, var(--surface-raised)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="text-emerald-900"], [class~="text-emerald-800"], [class~="text-emerald-700"],
+  [class~="text-emerald-600"], [class~="text-green-900"], [class~="text-green-800"],
+  [class~="text-green-700"], [class~="text-green-600"]
+) {
+  color: #86efac !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="text-amber-900"], [class~="text-amber-800"], [class~="text-amber-700"],
+  [class~="text-amber-600"], [class~="text-yellow-900"], [class~="text-yellow-800"],
+  [class~="text-yellow-700"], [class~="text-yellow-600"]
+) {
+  color: #fcd34d !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="text-rose-900"], [class~="text-rose-800"], [class~="text-rose-700"],
+  [class~="text-rose-600"], [class~="text-red-900"], [class~="text-red-800"],
+  [class~="text-red-700"], [class~="text-red-600"]
+) {
+  color: #fda4af !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="border-emerald-100"], [class~="border-emerald-200"], [class~="border-emerald-200/50"],
+  [class~="border-emerald-200/60"], [class~="border-amber-100"], [class~="border-amber-200"],
+  [class~="border-amber-200/50"], [class~="border-amber-200/60"], [class~="border-rose-100"],
+  [class~="border-rose-200"], [class~="border-rose-200/50"], [class~="border-rose-200/60"],
+  [class~="border-red-100"], [class~="border-red-200"]
+) {
+  border-color: var(--border-std) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is(
+  [class~="hover:bg-slate-50"], [class~="hover:bg-slate-50/50"], [class~="hover:bg-slate-50/60"],
+  [class~="hover:bg-slate-50/70"], [class~="hover:bg-slate-100"], [class~="hover:bg-slate-100/60"],
+  [class~="hover:bg-slate-100/70"], [class~="hover:bg-slate-100/80"], [class~="hover:bg-slate-200"],
+  [class~="hover:bg-slate-200/50"], [class~="hover:bg-slate-200/60"],
+  [class~="hover:bg-gray-50"], [class~="hover:bg-gray-100"], [class~="hover:bg-neutral-50"],
+  [class~="hover:bg-neutral-100"]
+):hover {
+  background-color: var(--soft-bg) !important;
+}
+
+:is(.dark, [data-theme="dark"]) :is([class~="hover:text-slate-900"], [class~="hover:text-slate-800"]):hover {
+  color: var(--primary-text) !important;
+}
+
 :root:not(.dark):not([data-theme="dark"]) {
   --light-pink-accent: #A63863;
   --light-pink-accent-hover: #84284F;
