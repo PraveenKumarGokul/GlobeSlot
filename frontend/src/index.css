@@ -4226,3 +4226,29 @@ body:has(.modal-backdrop-active) main {
 :root:not(.dark):not([data-theme="dark"]) .super-admin-dashboard .dashboard-welcome-banner p {
   color: var(--secondary-text);
 }
+
+/* Keep Super Admin filter menus readable against the dark rose theme. The
+   global violet-100 mapping resolves to a dark shade in dark mode. */
+:is(.dark, [data-theme="dark"]) .super-admins .themed-select-menu {
+  background-color: var(--white-surface) !important;
+  border-color: var(--border-std) !important;
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admins .themed-select-menu [role="option"][aria-selected="true"] {
+  background-color: #472337 !important;
+  color: #F8FAFC !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admins .themed-select-menu [role="option"][aria-selected="true"] svg {
+  color: #F8FAFC !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admins .themed-select-menu [role="option"][aria-selected="false"] {
+  color: #D2AFC1 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .super-admins .themed-select-menu [role="option"][aria-selected="false"]:hover {
+  background-color: #36202C !important;
+  color: #F8FAFC !important;
+}
