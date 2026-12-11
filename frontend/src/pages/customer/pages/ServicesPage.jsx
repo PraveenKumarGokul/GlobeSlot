@@ -447,11 +447,6 @@ export default function ServicesPage() {
               ? "Saved Services"
               : "Browse Services & Appointments"
           }
-          description={
-            isSavedProvidersMode
-              ? "Quickly access pricing, details, and book visits with your bookmarked services."
-              : "Explore verified services, specialists, and available appointment slots across all five GlobeSlot categories."
-          }
         >
           <div className="flex items-center gap-2.5">
             <button

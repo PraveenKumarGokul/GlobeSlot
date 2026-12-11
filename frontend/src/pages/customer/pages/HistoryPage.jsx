@@ -338,7 +338,6 @@ export default function HistoryPage() {
       <div className="space-y-1">
         <PageHeader
           title="Payment History"
-          description="Track consultation payments, view receipts, download VAT/GST statements, and review refund statuses."
         >
           <div className="flex items-center gap-2.5">
             <button

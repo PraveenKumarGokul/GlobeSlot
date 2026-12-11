@@ -1088,12 +1088,6 @@ export default function ProfilePage() {
             isSupportMode ? "Help & Support Center" :
             "My Profile"
           }
-          description={
-            isAddressesMode ? "Manage your delivery addresses and service locations for seamless appointment bookings, clinic visits, and doorstep services." :
-            isSettingsMode ? "Manage your security credentials, password, communication preferences, privacy controls, and account lifecycle." :
-            isSupportMode ? "Browse frequently asked questions, reach customer support, and track service tickets." :
-            "View your personal account details, credentials, and verification status."
-          }
         >
           <div className="flex items-center gap-2">
             {isAddressesMode && (

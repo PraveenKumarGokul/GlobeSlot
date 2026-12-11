@@ -624,10 +624,6 @@ export default function AdminManagementPage() {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Admin Management
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Independently create, manage, assign tenants to, and control the
-            permissions of multiple Admin accounts.
-          </p>
         </div>
         <button
           onClick={() => setIsAddModalOpen(true)}

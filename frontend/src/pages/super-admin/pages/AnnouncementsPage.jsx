@@ -381,10 +381,6 @@ export default function AnnouncementsPage() {
           <h1 className="text-xl font-bold text-slate-900 tracking-tight">
             Announcements
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Broadcast platform-wide notices, operational bulletins, and targeted
-            tenant communications.
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <button

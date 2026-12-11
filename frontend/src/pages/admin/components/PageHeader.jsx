@@ -1,6 +1,5 @@
 export default function PageHeader({
   title,
-  description,
   badge = null,
   actions = null,
   className = '',
@@ -14,11 +13,6 @@ export default function PageHeader({
           </h2>
           {badge}
         </div>
-        {description && (
-          <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-            {description}
-          </p>
-        )}
       </div>
       {actions && (
         <div className="flex items-center gap-2 shrink-0">

@@ -208,7 +208,6 @@ export default function ServicesPage() {
     <main className="tenant-admin-services space-y-6 pb-8 text-slate-900">
       <PageHeader
         title="Services"
-        description="Shape a clear, consistent service menu for your workspace."
         className="no-underline"
       >
         <button type="button" onClick={() => setShowCreateForm((value) => !value)} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-violet-800 cursor-pointer"><Plus className="h-4 w-4" aria-hidden="true" />Add service</button>
@@ -250,7 +249,7 @@ export default function ServicesPage() {
       </section>
 
       {suggestions.length > 0 && !loading && !loadError && (
-        <section className="rounded-3xl border border-violet-100 bg-violet-50/60 p-5 sm:p-6" aria-labelledby="suggested-services-heading">
+        <section className="service-suggestions-panel rounded-3xl border border-violet-100 bg-violet-50/60 p-5 sm:p-6" aria-labelledby="suggested-services-heading">
           <div className="flex flex-col gap-1">
             <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.15em] text-violet-700"><Sparkles className="h-4 w-4" /> Suggestions for {businessTypeLabel(businessType)}</span>
             <h2 id="suggested-services-heading" className="text-lg font-bold text-slate-900">Give your service menu a head start</h2>
@@ -258,13 +257,13 @@ export default function ServicesPage() {
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {suggestions.map((suggestion) => (
-              <article key={suggestion.name} className="flex flex-col rounded-2xl border border-violet-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md">
+              <article key={suggestion.name} className="service-suggestion-card flex flex-col rounded-2xl border border-violet-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-semibold text-slate-900">{suggestion.name}</h3>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700"><Clock3 className="h-3.5 w-3.5" />{suggestion.durationMinutes} min</span>
+                  <span className="service-suggestion-duration inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700"><Clock3 className="h-3.5 w-3.5" />{suggestion.durationMinutes} min</span>
                 </div>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{suggestion.description}</p>
-                <button type="button" onClick={() => handleUseSuggestion(suggestion)} className="mt-4 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-violet-200 px-3 py-2.5 text-sm font-semibold text-violet-800 transition hover:bg-violet-50"><Plus className="h-4 w-4" />Customize service</button>
+                <button type="button" onClick={() => handleUseSuggestion(suggestion)} className="service-suggestion-action mt-4 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-violet-200 px-3 py-2.5 text-sm font-semibold transition hover:bg-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"><Plus className="h-4 w-4" />Customize service</button>
               </article>
             ))}
           </div>

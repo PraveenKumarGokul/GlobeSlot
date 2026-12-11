@@ -200,7 +200,6 @@ export default function ProfilePage() {
     <div className="tenant-admin-profile mx-auto max-w-[1240px] space-y-6 pb-8">
       <PageHeader
         title="My Profile"
-        description="Your administrator account and company workspace details."
       >
         <button
           type="button"

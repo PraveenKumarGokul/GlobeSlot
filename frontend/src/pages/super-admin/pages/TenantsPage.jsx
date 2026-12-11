@@ -1257,10 +1257,6 @@ export default function TenantsPage() {
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                 Tenant Requests & Approvals
               </h2>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-                Review incoming business tenant onboarding requests, verify
-                applicant credentials, and provision authorized workspaces.
-              </p>
             </div>
           </div>
 
@@ -1517,10 +1513,6 @@ export default function TenantsPage() {
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                 Authorized Service Management
               </h2>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-                Monitor catalog offerings, session pricing, and scheduling
-                availability for assigned organizations.
-              </p>
             </div>
           </div>
 
@@ -1684,10 +1676,6 @@ export default function TenantsPage() {
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                 Tenant Management
               </h2>
-              <p className="text-sm text-slate-500 mt-1 max-w-3xl">
-                Monitor registered business organizations, provision instances,
-                and manage subscription statuses across clusters.
-              </p>
             </div>
 
             <div className="flex items-center gap-2.5">

@@ -583,7 +583,6 @@ export default function AppointmentsPage() {
 
       <PageHeader
         title="My Appointments"
-        subtitle="Manage assigned customer appointments, review booking details, and update session statuses."
         actions={
           <button
             type="button"

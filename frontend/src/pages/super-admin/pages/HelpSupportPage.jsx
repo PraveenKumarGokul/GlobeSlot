@@ -1085,10 +1085,6 @@ export default function HelpSupportPage() {
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                 Operational Notifications
               </h2>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Real-time activity dispatches, tenant verification alerts, and
-                appointment event notifications.
-              </p>
             </div>
             <button
               type="button"
@@ -1164,10 +1160,6 @@ export default function HelpSupportPage() {
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                 Platform Announcements
               </h2>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Super Admin system broadcasts, maintenance advisories, and
-                architecture release notes.
-              </p>
             </div>
           </div>
 
@@ -1219,10 +1211,6 @@ export default function HelpSupportPage() {
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                 Help &amp; Support Operations
               </h2>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Platform-wide support desk across all tenant clusters,
-                operational dispatches, and ticket resolutions.
-              </p>
             </div>
             <button
               type="button"

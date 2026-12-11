@@ -558,11 +558,6 @@ export default function BookingsPage() {
       <div className="space-y-1">
         <PageHeader
           title={isReviewsMode ? "My Reviews & Ratings" : "My Appointments"}
-          description={
-            isReviewsMode
-              ? "Submit feedback and view ratings across your completed appointments."
-              : "Review your upcoming schedules, track past appointments, reschedule sessions, and manage cancellations."
-          }
         >
           <div className="flex items-center gap-2.5">
             <button

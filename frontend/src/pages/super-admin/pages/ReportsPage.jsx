@@ -454,11 +454,6 @@ export default function ReportsPage() {
               </div>
             </div>
           </div>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-            Cross-tenant operational metrics, financial growth benchmarks,
-            appointment volumes, and infrastructure telemetry across registered
-            clusters.
-          </p>
         </div>
 
         <div className="relative inline-block text-left shrink-0">

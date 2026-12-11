@@ -1028,11 +1028,6 @@ export default function ServicesPage() {
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Service Management
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-            Centralized multi-tenant service catalog, pricing governance,
-            duration controls, and capacity management across all five GlobeSlot
-            categories.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">

@@ -1,5 +1,4 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-/* eslint-disable react-hooks/set-state-in-effect */
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -186,9 +185,7 @@ function getDateRangeBounds(range, date = new Date()) {
 function groupForChart(appointments, period) {
   const today = new Date();
   if (period === "quarter") {
-    const currentWeek = mondayOf(today);
-    const firstWeek = new Date(currentWeek);
-    firstWeek.setDate(firstWeek.getDate() - 84);
+    const { start: firstWeek } = getDateRangeBounds("quarter", today);
     return Array.from({ length: 13 }, (_, index) => {
       const start = new Date(firstWeek);
       start.setDate(start.getDate() + index * 7);
@@ -206,12 +203,8 @@ function groupForChart(appointments, period) {
     });
   }
   if (period === "month") {
-    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-    const weekCount = Math.ceil(
-      (monthStart.getDay() +
-        new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()) /
-        7,
-    );
+    const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+    const weekCount = Math.ceil(daysInMonth / 7);
     return Array.from({ length: weekCount }, (_, index) => {
       const start = new Date(
         today.getFullYear(),
@@ -322,10 +315,7 @@ export default function DashboardPage() {
 
       const appointmentBranchId = getKnownAppointmentBranchId(appointment, branches);
       if (selectedBranch === "unassigned") return !appointmentBranchId;
-      if (appointmentBranchId) return appointmentBranchId === selectedBranch;
-
-      // Older bookings without a branch can be safely matched when the workspace has one location.
-      return branches.length === 1 && getBranchRecordId(branches[0]) === selectedBranch;
+      return appointmentBranchId === selectedBranch;
     }),
     [appointments, branches, dateRange, selectedBranch],
   );
@@ -434,11 +424,6 @@ export default function DashboardPage() {
   const todayLabel = loading || error ? "—" : todayAppointments.length;
   const completedLabel = loading || error ? "—" : completedCount;
   const activeLabel = loading || error ? "—" : activeCount;
-  const monthLabel = now.toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
   const selectedBranchLabel = selectedBranch === "all"
     ? "All branches"
     : selectedBranch === "unassigned"
@@ -458,7 +443,6 @@ export default function DashboardPage() {
             <span className="max-w-full truncate rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">{workspaceTitle}</span>
           </div>
           <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">Welcome, {adminName}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">Your appointment and operations overview for {monthLabel}.</p>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Appointment summary">
@@ -694,6 +678,15 @@ export default function DashboardPage() {
                     <span className="shrink-0 rounded-full bg-violet-50 px-2 py-1 text-[10px] font-semibold capitalize text-violet-800">
                       {appointment.status || appointment.state || "Scheduled"}
                     </span>
+                    {(appointment.id || appointment._id) && (
+                      <Link
+                        to={`/tenant-admin/appointments?appointmentId=${encodeURIComponent(appointment.id || appointment._id)}`}
+                        aria-label={`Open booking for ${getCustomerName(appointment)} at ${formatTime(appointment)}`}
+                        className="self-center rounded text-xs font-semibold text-violet-700 underline underline-offset-4 dark:text-violet-300"
+                      >
+                        Open booking
+                      </Link>
+                    )}
                   </article>
                 );
               })

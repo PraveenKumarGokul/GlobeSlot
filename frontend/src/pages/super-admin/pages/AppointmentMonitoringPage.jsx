@@ -286,10 +286,6 @@ export default function AppointmentMonitoringPage() {
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
             Appointment Monitoring
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Real-time global monitoring and telemetry of scheduled client
-            sessions across all registered workspaces.
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">

@@ -395,7 +395,6 @@ export default function ProfilePage() {
 
       <PageHeader
         title="My Profile"
-        subtitle="Manage your personal credentials, contact details, station assignments, and professional certification records."
         actions={
           <div className="flex items-center gap-2.5">
             <button

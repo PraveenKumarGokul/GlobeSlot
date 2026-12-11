@@ -578,11 +578,6 @@ export default function AnnouncementsPage() {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Announcements
           </h1>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Broadcast system notifications, schedule maintenance alerts, and
-            publish updates across assigned tenant scopes and business
-            categories.
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto">

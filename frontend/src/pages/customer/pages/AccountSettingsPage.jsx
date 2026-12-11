@@ -338,7 +338,6 @@ export default function AccountSettingsPage() {
     <div className="customer-settings mx-auto max-w-7xl space-y-6 pb-12">
       <PageHeader
         title="Account Settings"
-        description="Manage your security credentials, password, communication preferences, privacy controls, and account lifecycle."
       >
         <div className="flex items-center gap-2">
           <Link

@@ -5,6 +5,33 @@ class NotificationBroker extends EventEmitter {}
 const notificationBroker = new NotificationBroker();
 notificationBroker.setMaxListeners(200);
 
+const tenantEventQueue = [];
+let isDispatchingTenantEvents = false;
+
+function enqueueTenantEvent(event) {
+  tenantEventQueue.push(event);
+  if (isDispatchingTenantEvents) return;
+
+  isDispatchingTenantEvents = true;
+  const drain = () => {
+    while (tenantEventQueue.length) {
+      const nextEvent = tenantEventQueue.shift();
+      try {
+        notificationBroker.emit("tenant-event", nextEvent);
+      } catch (error) {
+        console.error("Tenant real-time event dispatch failed:", error.message);
+      }
+    }
+    isDispatchingTenantEvents = false;
+    if (tenantEventQueue.length) {
+      isDispatchingTenantEvents = true;
+      queueMicrotask(drain);
+    }
+  };
+
+  queueMicrotask(drain);
+}
+
 async function createNotification(data) {
   try {
     const {
@@ -297,6 +324,7 @@ module.exports = {
   markAllAsRead,
   deleteNotification,
   notificationBroker,
+  enqueueTenantEvent,
   canUserReceive,
   formatNotification,
 };

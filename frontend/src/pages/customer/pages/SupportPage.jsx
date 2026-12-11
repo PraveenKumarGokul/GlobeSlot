@@ -372,7 +372,6 @@ export default function SupportPage() {
     <div className="customer-support space-y-6">
       <PageHeader
         title="Help & Support"
-        subtitle="Find answers to common questions or reach out to our support team."
       />
 
       <div className="relative overflow-hidden rounded-2xl bg-linear-to-r from-primary/10 via-primary/5 to-transparent border border-primary/20 p-6 md:p-8">
@@ -380,12 +379,9 @@ export default function SupportPage() {
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary/20 text-primary border border-primary/30 mb-3">
             <LifeBuoy className="w-3.5 h-3.5" /> 24/7 Dedicated Support
           </span>
-          <h2 className="text-2xl md:text-3xl font-bold text-base-content tracking-tight">
+          <h2 className="mb-5 text-2xl md:text-3xl font-bold text-base-content tracking-tight">
             How can we help you today?
           </h2>
-          <p className="text-base-content/70 text-sm mt-1 mb-5">
-            Search our knowledge base or browse frequently asked questions below.
-          </p>
 
           <div className="relative">
             <Search className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />

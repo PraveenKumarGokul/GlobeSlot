@@ -389,10 +389,6 @@ export default function DashboardPage() {
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-accent-violet">
             Welcome{userRoleLabel ? `, ${userRoleLabel}` : ""}
           </h2>
-          <p className="max-w-3xl text-base sm:text-lg leading-relaxed text-white/85">
-            Monitor tenant activity and platform operations from your admin
-            dashboard.
-          </p>
         </div>
       </div>
 

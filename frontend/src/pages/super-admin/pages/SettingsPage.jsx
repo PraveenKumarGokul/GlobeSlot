@@ -484,11 +484,6 @@ export default function SettingsPage() {
               </h2>
             </div>
           </div>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-            Centralized platform identity, branding assets, regional
-            localization, notification channels, and maintenance availability
-            modes.
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">

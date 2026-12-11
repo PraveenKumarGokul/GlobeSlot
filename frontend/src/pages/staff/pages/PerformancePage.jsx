@@ -151,7 +151,6 @@ export default function PerformancePage() {
 
       <PageHeader
         title="My Performance Analytics"
-        subtitle="Track clinical delivery velocity, schedule punctuality, service distribution, and patient satisfaction ratings."
         actions={
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-slate-500 hidden sm:inline">

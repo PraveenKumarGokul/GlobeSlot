@@ -380,7 +380,6 @@ export default function BranchesPage() {
     <main className="tenant-admin-branches grid gap-6 pb-8 text-slate-900 space-y-6">
       <PageHeader
         title="Branches"
-        description="See your locations, contacts, and operating status in one place."
       >
         <button
           type="button"

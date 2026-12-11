@@ -296,7 +296,6 @@ export default function LeaveRequestsPage() {
 
       <PageHeader
         title="Leave Requests"
-        subtitle="Manage your time-off applications, PTO balances, supervisor approvals, and absence records."
         actions={
           <button
             type="button"

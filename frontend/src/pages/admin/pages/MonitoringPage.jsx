@@ -322,11 +322,6 @@ export default function MonitoringPage() {
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Appointment Monitoring
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-            Real-time multi-tenant booking telemetry, customer service
-            fulfillment, and appointment lifecycle governance across all five
-            GlobeSlot categories.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">

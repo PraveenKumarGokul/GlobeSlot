@@ -2420,11 +2420,6 @@ export default function SubscriptionsPage() {
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Subscription & Plan Management
           </h2>
-          <p className="text-sm text-slate-500 mt-1 max-w-5xl">
-            Configure recurring tier pricing, oversee tenant subscription
-            lifecycles, track renewal deadlines, and monitor platform recurring
-            billing.
-          </p>
         </div>
         <button
           type="button"

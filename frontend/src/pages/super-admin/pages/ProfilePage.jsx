@@ -411,9 +411,6 @@ export default function ProfilePage() {
     <div className="admin-profile-page space-y-6 max-w-7xl mx-auto pb-12">
       <PageHeader
         title={isSuperAdminProfile ? "Super Admin Profile" : "Admin Profile"}
-        description={isSuperAdminProfile
-          ? "Platform administrator credentials, authority clearance, and security status"
-          : "Administrator profile details, account access, and active sessions"}
       >
         <div className="flex items-center gap-2">
           <button

@@ -2,7 +2,6 @@ import { memo } from 'react'
 
 export function PageHeader({
   title,
-  description,
   badge,
   children
 }) {
@@ -17,11 +16,6 @@ export function PageHeader({
             </span>
           )}
         </div>
-        {description && (
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            {description}
-          </p>
-        )}
       </div>
       {children && <div className="flex items-center gap-2.5 shrink-0">{children}</div>}
     </div>

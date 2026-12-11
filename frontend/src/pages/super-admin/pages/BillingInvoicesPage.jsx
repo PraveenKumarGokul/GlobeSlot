@@ -1020,10 +1020,6 @@ export default function BillingInvoicesPage() {
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Billing &amp; Invoices
           </h2>
-          <p className="text-sm text-slate-500 mt-1 max-w-4xl leading-relaxed">
-            Supervise multi-tenant payments, automated recurring invoices, and
-            payment transactions across all registered clinic organizations.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">

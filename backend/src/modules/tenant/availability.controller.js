@@ -1,5 +1,6 @@
 const prisma = require("../../lib/prisma");
 const { recordTenantActivity } = require("./activity-log");
+const { enqueueTenantEvent } = require("../admin/notifications/notifications.service");
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -8,15 +9,6 @@ function parseDate(value) {
   if (typeof value !== "string" || !DATE_PATTERN.test(value)) return null;
   const date = new Date(`${value}T00:00:00.000Z`);
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date;
-}
-
-function appointmentLocalTime(date, timezone) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).formatToParts(date);
-  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-  const weekday = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[values.weekday];
-  return { weekday, time: `${values.hour}:${values.minute}` };
 }
 
 async function getAvailability(req, res) {
@@ -97,42 +89,32 @@ async function saveAvailability(req, res) {
     return res.status(400).json({ error: { message: "One or more staff members are unavailable." } });
   }
 
-  const upcomingBookings = staffIds.length ? await prisma.appointment.findMany({
-    where: { businessId, staffProfileId: { in: staffIds }, status: { not: "CANCELLED" }, startTime: { gte: new Date() } },
-    select: { staffProfileId: true, startTime: true, endTime: true, branch: { select: { timezone: true } } },
-  }) : [];
-  const proposedSchedule = new Map(schedules.map((entry) => [`${entry.staffProfileId}:${entry.weekday}`, entry]));
-  for (const booking of upcomingBookings) {
-    const timezone = booking.branch?.timezone || req.tenant.business.timezone;
-    let localStart; let localEnd;
-    try {
-      localStart = appointmentLocalTime(booking.startTime, timezone);
-      localEnd = appointmentLocalTime(booking.endTime, timezone);
-    } catch {
-      return res.status(400).json({ error: { message: "A branch has an invalid time zone; update it before changing staff availability." } });
-    }
-    const schedule = proposedSchedule.get(`${booking.staffProfileId}:${localStart.weekday}`);
-    if (
-      !schedule?.isAvailable || localEnd.weekday !== localStart.weekday ||
-      localStart.time < schedule.startTime || localEnd.time > schedule.endTime
-    ) {
-      return res.status(409).json({ error: { message: "The proposed schedule would make an existing booking unavailable. Reschedule or cancel that booking first." } });
-    }
-  }
-
   await prisma.$transaction(async (transaction) => {
-    await transaction.staffAvailability.deleteMany({ where: { businessId } });
-    if (schedules.length) {
-      await transaction.staffAvailability.createMany({
-        data: schedules.map((entry) => ({
+    if (!schedules.length) {
+      await transaction.staffAvailability.deleteMany({ where: { businessId } });
+    } else {
+      await Promise.all(schedules.map((entry) => transaction.staffAvailability.upsert({
+        where: {
+          staffProfileId_weekday: {
+            staffProfileId: entry.staffProfileId,
+            weekday: entry.weekday,
+          },
+        },
+        update: {
+          businessId,
+          isAvailable: entry.isAvailable,
+          startTime: entry.isAvailable ? entry.startTime : null,
+          endTime: entry.isAvailable ? entry.endTime : null,
+        },
+        create: {
           businessId,
           staffProfileId: entry.staffProfileId,
           weekday: entry.weekday,
           isAvailable: entry.isAvailable,
           startTime: entry.isAvailable ? entry.startTime : null,
           endTime: entry.isAvailable ? entry.endTime : null,
-        })),
-      });
+        },
+      })));
     }
     await recordTenantActivity(transaction, req, {
       action: "UPDATED",
@@ -149,6 +131,16 @@ async function saveAvailability(req, res) {
         })),
       },
     });
+  });
+
+  enqueueTenantEvent({
+    businessId,
+    type: "AVAILABILITY_UPDATED",
+    data: {
+      changedBy: req.user?.id || null,
+      staffProfileIds: staffIds,
+      savedAt: new Date().toISOString(),
+    },
   });
 
   return res.json({ saved: schedules.length });
@@ -242,6 +234,12 @@ async function createTimeOff(req, res) {
     return created;
   });
 
+  enqueueTenantEvent({
+    businessId,
+    type: "AVAILABILITY_UPDATED",
+    data: { changedBy: req.user?.id || null, staffProfileIds: [staffProfileId], savedAt: new Date().toISOString() },
+  });
+
   return res.status(201).json({
     timeOff: {
       id: item.id,
@@ -278,6 +276,12 @@ async function cancelTimeOff(req, res) {
       summary: `Cancelled time off for ${item.staffProfile.displayName}.`,
       details: { staffProfileId: item.staffProfileId },
     });
+  });
+
+  enqueueTenantEvent({
+    businessId: req.tenant.business.id,
+    type: "AVAILABILITY_UPDATED",
+    data: { changedBy: req.user?.id || null, staffProfileIds: [item.staffProfileId], savedAt: new Date().toISOString() },
   });
 
   return res.json({ cancelled: true });

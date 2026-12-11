@@ -174,6 +174,16 @@ export default function SchedulePage() {
     }
   }, [loadScheduleData])
 
+  useEffect(() => {
+    const handleAvailabilityUpdate = (event) => {
+      const staffIds = event.detail?.staffProfileIds
+      if (Array.isArray(staffIds) && staffProfile?.id && !staffIds.includes(staffProfile.id)) return
+      if (document.visibilityState === 'visible') loadScheduleData()
+    }
+    window.addEventListener('availability:updated', handleAvailabilityUpdate)
+    return () => window.removeEventListener('availability:updated', handleAvailabilityUpdate)
+  }, [loadScheduleData, staffProfile?.id])
+
   const activeDaysCount = useMemo(
     () => daysSchedule.filter((d) => d.enabled).length,
     [daysSchedule]
@@ -553,7 +563,6 @@ export default function SchedulePage() {
 
       <PageHeader
         title="Schedule & Availability"
-        subtitle="Configure your regular shift hours, block off personal or operational time, and manage real-time appointment availability across your assigned clinic stations."
         actions={
           <>
             <button

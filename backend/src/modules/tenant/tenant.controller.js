@@ -201,14 +201,18 @@ async function createAppointment(req, res) {
   }
   const dayStart = new Date(Date.UTC(localStart.year, localStart.month - 1, localStart.day));
   const dayEnd = new Date(Date.UTC(localStart.year, localStart.month - 1, localStart.day + 1));
-  const [conflict, timeOff] = await Promise.all([
-    prisma.appointment.findFirst({ where: { businessId, staffProfileId: staff.id, status: { not: "CANCELLED" }, startTime: { lt: endTime }, endTime: { gt: startTime } }, select: { id: true } }),
-    prisma.staffTimeOff.findFirst({ where: { businessId, staffProfileId: staff.id, isCancelled: false, startDate: { lt: dayEnd }, endDate: { gte: dayStart } }, select: { id: true } }),
-  ]);
-  if (conflict) return res.status(409).json({ error: { message: "The selected staff member already has an appointment at that time." } });
-  if (timeOff) return res.status(409).json({ error: { message: "The selected staff member is on time off at that time." } });
-
   const appointment = await withSerializablePlanTransaction(prisma, async (transaction) => {
+    const [conflict, timeOff] = await Promise.all([
+      transaction.appointment.findFirst({ where: { businessId, staffProfileId: staff.id, status: { not: "CANCELLED" }, startTime: { lt: endTime }, endTime: { gt: startTime } }, select: { id: true } }),
+      transaction.staffTimeOff.findFirst({ where: { businessId, staffProfileId: staff.id, isCancelled: false, startDate: { lt: dayEnd }, endDate: { gte: dayStart } }, select: { id: true } }),
+    ]);
+    if (conflict || timeOff) {
+      const error = new Error(conflict
+        ? "The selected staff member already has an appointment at that time."
+        : "The selected staff member is on time off at that time.");
+      error.statusCode = 409;
+      throw error;
+    }
     await assertTenantPlanCapacity(transaction, businessId, "bookings", {
       at: startTime,
       timezone: timezone,
@@ -272,10 +276,10 @@ async function getAppointments(req, res) {
   const appointments = await prisma.appointment.findMany({
     where: { businessId: req.tenant.business.id },
     include: {
-      customer: true,
+      customer: { select: { fullName: true, email: true } },
       service: true,
       staff: { select: { id: true, fullName: true, email: true } },
-      staffProfile: true,
+      staffProfile: { select: { displayName: true } },
       ...(hasBranchColumn ? { branch: { select: { id: true, name: true } } } : {}),
       payments: { where: { status: "PAID" }, select: { amountPaise: true } },
     },
@@ -332,10 +336,19 @@ async function updateAppointmentStatus(req, res) {
   if (!validNextStatuses[appointment.status]?.includes(status)) {
     return res.status(409).json({ error: { message: `A ${appointment.status.toLowerCase()} booking cannot be changed to ${status.toLowerCase()}.` } });
   }
-  const updated = await prisma.appointment.update({
-    where: { id: appointment.id },
-    data: { status },
-  });
+  let updated;
+  try {
+    updated = await prisma.appointment.update({
+      where: { id: appointment.id, businessId: req.tenant.business.id, status: appointment.status },
+      data: {
+        status,
+        statusHistory: { create: { previousStatus: appointment.status, newStatus: status, changedBy: req.tenant.user.id } },
+      },
+    });
+  } catch (error) {
+    if (error.code !== "P2025") throw error;
+    return res.status(409).json({ error: { message: "This booking changed. Refresh it before updating its status." } });
+  }
 
   try {
     const customer = await prisma.customer.findUnique({

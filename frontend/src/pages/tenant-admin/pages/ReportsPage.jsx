@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Activity, CalendarDays, CheckCircle2, Download, IndianRupee, RotateCw, TrendingUp, Users } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
 import LoadingState from "../components/LoadingState.jsx";
@@ -40,7 +40,7 @@ function countBy(items, keyFor) {
 }
 
 function moneyFromPaise(value) {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format((Number(value) || 0) / 100);
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format((Number(value) || 0) / 100);
 }
 
 function Metric({ label, value, detail, icon: Icon }) {
@@ -81,19 +81,23 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
+  const latestRequest = useRef(0);
   const loadAppointments = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
     setLoadError("");
     try {
       const response = await appointmentService.getReport(period);
+      if (request !== latestRequest.current) return;
       const records = getAppointments(response.data);
       if (!records) throw new Error("The appointments service returned an unexpected response.");
       setAppointments(records);
     } catch (error) {
+      if (request !== latestRequest.current) return;
       setAppointments([]);
       setLoadError(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Could not load appointment reports.");
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [period]);
 
@@ -164,7 +168,6 @@ export default function ReportsPage() {
     <main className="tenant-admin-reports grid gap-6 pb-8 text-slate-900">
       <PageHeader
         title="Reports & Analytics"
-        description="Track booking volume, revenue, popular services, and team performance."
         className="no-underline"
       >
         <button type="button" onClick={exportReport} disabled={loading || !report.records.length} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-violet-200 hover:bg-violet-50/50 disabled:cursor-wait disabled:opacity-55 cursor-pointer transition [&>svg]:h-4 [&>svg]:w-4 font-semibold"><Download className="h-4 w-4" aria-hidden="true" /> Export CSV</button>
@@ -172,7 +175,7 @@ export default function ReportsPage() {
       </PageHeader>
 
       <section className="tenant-admin-hero relative z-20 grid gap-6 rounded-3xl bg-[var(--primary-violet)] bg-none p-6 text-white shadow-xl shadow-violet-950/15 lg:grid-cols-[1fr_auto] lg:items-end sm:p-8 [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white">
-        <div><span className="text-xs font-bold uppercase tracking-[0.16em] text-violet-200">Workspace overview</span><h2 className="mt-3 text-3xl font-bold text-white! sm:text-4xl">Your business, at a glance.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100">Compare booking activity, service demand, and team workload over time.</p></div>
+        <div><span className="text-xs font-bold uppercase tracking-[0.16em] text-violet-200">Workspace overview</span><h2 className="mt-3 text-3xl font-bold sm:text-4xl">Your business, at a glance.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100">Compare booking activity, service demand, and team workload over time.</p></div>
         <div className="grid gap-1.5 text-xs font-semibold text-violet-100 sm:w-56">
           <span>Report period</span>
           <ThemedSelect

@@ -34,11 +34,11 @@ export default function TenantAdminLayout({ user, onLogout, items = [] }) {
       activePath={location.pathname}
       title="Tenant Admin Dashboard"
       roleLabel="Tenant Admin"
-      user={user}
+      user={activeUser}
       onLogout={onLogout}
       collapsible={true}
     >
-      <div className="tenant-admin-pages w-full min-w-0 [&>*]:w-full [&>*]:min-w-0 [&_main]:min-w-0 [&_section]:min-w-0 [&_article]:min-w-0 [&_form]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full [&_textarea]:max-w-full [&_*:focus-visible]:outline-[3px] [&_*:focus-visible]:outline-[color-mix(in_srgb,var(--primary-violet)_42%,transparent)] [&_*:focus-visible]:outline-offset-2 [&_button:disabled]:cursor-not-allowed">
+      <div className="tenant-admin-pages w-full min-w-0 [&>*]:w-full [&>*]:min-w-0 [&_main]:min-w-0 [&_section]:min-w-0 [&_article]:min-w-0 [&_form]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full [&_textarea]:max-w-full [&_*:focus-visible]:outline-[3px] [&_*:focus-visible]:outline-[color-mix(in_srgb,var(--primary-violet)_85%,transparent)] [&_*:focus-visible]:outline-offset-2 [&_button:disabled]:cursor-not-allowed">
         <Outlet />
       </div>
     </DashboardLayout>

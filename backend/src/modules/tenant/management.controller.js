@@ -351,9 +351,16 @@ async function getAppointmentReport(req, res, next) {
       include: { customer: { select: { fullName: true } }, service: { select: { name: true } }, staffProfile: { select: { displayName: true } }, branch: { select: { name: true } }, payments: { where: { status: "PAID" }, select: { amountPaise: true } } },
       orderBy: { startTime: "desc" },
     });
-    const counts = (key) => Object.entries(appointments.reduce((total, item) => {
-      const label = key(item) || "Unassigned"; total[label] = (total[label] || 0) + 1; return total;
-    }, {})).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 10);
+    function counts(key) {
+      const totals = new Map();
+      for (const appointment of appointments) {
+        const name = key(appointment) || "Unassigned";
+        totals.set(name, (totals.get(name) || 0) + 1);
+      }
+      return Array.from(totals, ([name, count]) => ({ name, count }))
+        .sort((left, right) => right.count - left.count)
+        .slice(0, 10);
+    }
     const completed = appointments.filter((item) => item.status === "COMPLETED");
     const cancelled = appointments.filter((item) => item.status === "CANCELLED");
     return res.json({

@@ -126,6 +126,8 @@ export function NotificationProvider({ children }) {
               setConnected(true)
             } else if (payload.type === 'NOTIFICATION' && payload.data) {
               addNotification(payload.data)
+            } else if (payload.type === 'AVAILABILITY_UPDATED' && payload.data) {
+              window.dispatchEvent(new CustomEvent('availability:updated', { detail: payload.data }))
             }
           } catch {
             void 0

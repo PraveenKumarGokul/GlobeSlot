@@ -197,7 +197,6 @@ export default function AssignedServicesPage() {
 
       <PageHeader
         title="Assigned Services"
-        subtitle="Inspect the service offerings, standard durations, and pricing structures authorized for your profile."
         actions={
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">
             <ShieldCheck className="w-4 h-4" />

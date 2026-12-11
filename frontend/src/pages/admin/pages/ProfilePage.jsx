@@ -407,7 +407,6 @@ export default function ProfilePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <PageHeader
           title="Admin Profile"
-          subtitle="Manage your platform administrative identity, operator permissions, and security credentials."
         />
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <button

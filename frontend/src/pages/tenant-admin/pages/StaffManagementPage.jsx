@@ -250,7 +250,6 @@ export default function StaffManagementPage() {
     <main className="tenant-admin-staff grid gap-6 pb-8 text-slate-900">
       <PageHeader
         title="Staff Management"
-        description="Keep your team directory clear, organized, and easy to review."
         className="no-underline"
       >
         <div className="flex flex-wrap gap-2.5">

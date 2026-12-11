@@ -1269,10 +1269,6 @@ export default function SupportPage() {
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                 Operational Notifications
               </h2>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Real-time activity dispatches, tenant verification alerts, and
-                appointment event notifications.
-              </p>
             </div>
             <button
               type="button"
@@ -1355,10 +1351,6 @@ export default function SupportPage() {
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                 Help &amp; Support Operations
               </h2>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Manage operational support tickets, tenant inquiries, issue
-                escalations, and customer conversations.
-              </p>
             </div>
             <div className="flex items-center gap-2.5">
               <button

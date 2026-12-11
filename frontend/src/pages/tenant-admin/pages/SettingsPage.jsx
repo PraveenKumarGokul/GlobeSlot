@@ -68,6 +68,7 @@ export default function SettingsPage() {
 
   async function saveProfile(event) {
     event.preventDefault();
+    if (!businessId || loading || saving) return;
     setSaving(true);
     setError("");
     setMessage("");
@@ -113,7 +114,7 @@ export default function SettingsPage() {
 
   return (
     <div className="tenant-admin-organization-settings mx-auto max-w-300 space-y-6 pb-8">
-      <PageHeader title="Organization Settings" description="Manage the business details used by your tenant workspace.">
+      <PageHeader title="Organization Settings">
         <button type="button" onClick={loadProfile} disabled={loading || saving} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-violet-50 disabled:opacity-60">
           <RotateCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" /> Refresh
         </button>
@@ -140,7 +141,7 @@ export default function SettingsPage() {
                 entityId={businessId}
                 tenantId={businessId}
                 replaceExisting={true}
-                disabled={loading || saving}
+                disabled={loading || saving || !businessId}
                 onImageUploaded={(result) => {
                   const rawUrl = result?.rawUrl || (result?.id ? `/api/images/${result.id}/raw` : "");
                   const finalUrl = rawUrl ? `${rawUrl}?v=${Date.now()}` : "";
@@ -220,7 +221,7 @@ export default function SettingsPage() {
         </div>}
 
         <div className="mt-6 flex justify-end border-t border-slate-100 pt-5">
-          <button type="submit" disabled={loading || saving} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-800 disabled:cursor-wait disabled:opacity-60"><Save className="h-4 w-4" aria-hidden="true" />{saving ? "Saving…" : "Save changes"}</button>
+          <button type="submit" disabled={loading || saving || !businessId} className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-800 disabled:cursor-wait disabled:opacity-60"><Save className="h-4 w-4" aria-hidden="true" />{saving ? "Saving…" : "Save changes"}</button>
         </div>
       </form>
     </div>

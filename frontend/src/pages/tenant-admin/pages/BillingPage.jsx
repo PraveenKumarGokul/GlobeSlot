@@ -329,7 +329,7 @@ export default function BillingPage() {
     const query = paymentSearch.trim().toLowerCase();
 
     return paymentRecords.filter((payment) => {
-      const matchesSearch = payment.id.toLowerCase().includes(query);
+      const matchesSearch = String(payment.id ?? "").toLowerCase().includes(query);
       const matchesStatus =
         paymentFilter === "All payments" ||
         statusLabel(payment.status) === paymentFilter;
@@ -341,7 +341,6 @@ export default function BillingPage() {
     <div className="tenant-admin-billing mx-auto max-w-[1600px] space-y-6 pb-8">
       <PageHeader
         title="Subscription & Billing"
-        description="Review your plan, usage, payment method, and payment history."
       >
         <button
           type="button"

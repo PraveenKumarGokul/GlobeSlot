@@ -486,9 +486,6 @@ export default function UsersPage() {
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             User Management
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-            Administer platform members, assign authorized access roles, associate tenant workspaces, and govern user lifecycle permissions.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">

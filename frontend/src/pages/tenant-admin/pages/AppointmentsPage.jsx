@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
@@ -136,6 +136,7 @@ function statusStyle(a) {
 export default function AppointmentsPage() {
   const [searchParams] = useSearchParams();
   const requestedAppointmentId = searchParams.get("appointmentId") || "";
+  const requestedRow = useRef(null);
   const [items, setItems] = useState([]);
   const [availableStaff, setAvailableStaff] = useState([]);
   const [availableBranches, setAvailableBranches] = useState([]);
@@ -166,8 +167,8 @@ export default function AppointmentsPage() {
       if (!list) throw new Error("Unexpected appointments response.");
       setItems(list);
       if (requestedAppointmentId) {
-        const requestedAppointment = list.find((item) => item.id === requestedAppointmentId);
-        const requestedDate = dateOf(requestedAppointment);
+        const requestedAppointment = list.find((item) => String(item.id || item._id) === requestedAppointmentId);
+        const requestedDate = requestedAppointment && dateOf(requestedAppointment);
         if (requestedDate) setSelected(requestedDate);
         setFilter("All");
         setQuery("");
@@ -202,6 +203,13 @@ export default function AppointmentsPage() {
       return load();
     });
   }, [load, searchParams]);
+
+  useEffect(() => {
+    if (!loading && requestedAppointmentId && requestedRow.current) {
+      requestedRow.current.focus({ preventScroll: true });
+      requestedRow.current.scrollIntoView({ block: "center" });
+    }
+  }, [loading, requestedAppointmentId]);
 
   const changeAppointmentStaff = async (appointment, staffProfileId) => {
     if (!appointment.id || !staffProfileId) return;
@@ -328,7 +336,6 @@ export default function AppointmentsPage() {
     <div className="tenant-admin-appointments mx-auto max-w-[1600px] space-y-6 pb-8">
       <PageHeader
         title="Appointments"
-        description="Plan the week and follow each day’s booking timeline."
         className="no-underline"
       >
         <button
@@ -340,6 +347,11 @@ export default function AppointmentsPage() {
           {loading ? "Refreshing…" : "Refresh"}
         </button>
       </PageHeader>
+      {!loading && !error && requestedAppointmentId && !items.some((item) => String(item.id || item._id) === requestedAppointmentId) && (
+        <p role="status" className="rounded-xl border border-slate-200 p-4 text-sm text-slate-600">
+          This booking is no longer available in this workspace.
+        </p>
+      )}
       {actionMessage && <p role="status" className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">{actionMessage}</p>}
       <section className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,.8fr)]">
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
@@ -430,7 +442,7 @@ export default function AppointmentsPage() {
           <p className="mt-6 text-xs font-bold uppercase tracking-widest text-violet-200">
             Selected day
           </p>
-          <h2 className="mt-2 text-2xl font-bold text-white!">
+          <h2 className="mt-2 text-2xl font-bold">
             {selected.toLocaleDateString(undefined, { weekday: "long" })}
           </h2>
           <p className="mt-1 text-sm text-violet-100">
@@ -519,7 +531,10 @@ export default function AppointmentsPage() {
             {dayItems.map((a, i) => (
               <article
                 key={a.id || a._id || i}
-                className="grid gap-4 p-4 transition-colors hover:bg-slate-50/70 sm:p-5 lg:grid-cols-[132px_minmax(0,1fr)_260px] lg:items-center lg:gap-6 lg:px-6"
+                ref={String(a.id || a._id) === requestedAppointmentId ? requestedRow : undefined}
+                tabIndex={String(a.id || a._id) === requestedAppointmentId ? -1 : undefined}
+                aria-label={`Booking for ${client(a)} at ${time(a)}`}
+                className="focus:ring-2 focus:ring-inset focus:ring-violet-500 grid gap-4 p-4 transition-colors hover:bg-slate-50/70 sm:p-5 lg:grid-cols-[132px_minmax(0,1fr)_260px] lg:items-center lg:gap-6 lg:px-6"
               >
                 <div className="flex items-center gap-3 rounded-2xl bg-violet-50 px-3.5 py-3 text-sm font-bold text-slate-900 dark:bg-violet-500/10 dark:text-slate-100 lg:flex-col lg:items-start lg:gap-2">
                   <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-violet-600 shadow-sm dark:bg-slate-800 dark:text-pink-400">

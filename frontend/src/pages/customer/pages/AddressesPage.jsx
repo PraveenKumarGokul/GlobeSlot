@@ -278,7 +278,6 @@ export default function AddressesPage() {
       <div className="space-y-1">
         <PageHeader
           title="Saved Addresses"
-          description="Manage your delivery addresses and service locations for seamless appointment bookings, clinic visits, and doorstep services."
         >
           <div className="flex items-center gap-2">
             <button

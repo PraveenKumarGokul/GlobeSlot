@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, CircleX, Clock3, Plus, RotateCcw, RotateCw, Save, Users } from "lucide-react";
 import PageHeader from "../../../components/common/PageHeader.jsx";
-import LoadingState from "../components/LoadingState.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
 import availabilityService from "../../../services/availabilityService.js";
+import { useAuth } from "../../../hooks/useAuth.js";
 
 const WEEKDAYS = [
   { value: 1, label: "Monday" }, { value: 2, label: "Tuesday" },
@@ -65,12 +65,14 @@ function hoursFor(week) {
 }
 
 export default function AvailabilityPage() {
+  const { user } = useAuth();
   const [staff, setStaff] = useState([]);
   const [selectedStaffId, setSelectedStaffId] = useState("");
   const [weeks, setWeeks] = useState({});
   const [savedWeeks, setSavedWeeks] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [message, setMessage] = useState("");
   const [loadError, setLoadError] = useState("");
   const [timeOffEntries, setTimeOffEntries] = useState([]);
@@ -135,28 +137,58 @@ export default function AvailabilityPage() {
   const hasInvalidHours = availableDays.some((day) => day.endTime <= day.startTime);
   const canAddTimeOff = Boolean(timeOffReady && timeOffForm.staffProfileId && timeOffForm.startDate && timeOffForm.endDate && timeOffForm.endDate >= timeOffForm.startDate && timeOffForm.reason.length <= 160);
 
+  useEffect(() => {
+    const handleAvailabilityUpdate = (event) => {
+      const update = event.detail || {};
+      if (update.changedBy && update.changedBy === user?.id) return;
+      if (hasUnsavedChanges || saving) {
+        setMessage("Availability changed in another session. Save your edits or refresh to load the latest schedule.");
+        return;
+      }
+      loadAvailability();
+      setMessage("Schedule refreshed with the latest workspace changes.");
+    };
+
+    window.addEventListener("availability:updated", handleAvailabilityUpdate);
+    return () => window.removeEventListener("availability:updated", handleAvailabilityUpdate);
+  }, [hasUnsavedChanges, loadAvailability, saving, user?.id]);
+
   const updateDay = (weekday, changes) => {
     setMessage("");
+    setSaveFailed(false);
     setWeeks((current) => ({ ...current, [selectedStaffId]: { ...(current[selectedStaffId] || blankWeek()), [weekday]: { ...(current[selectedStaffId]?.[weekday] || blankWeek()[weekday]), ...changes } } }));
   };
 
-  const discardScheduleChanges = () => { setWeeks(savedWeeks); setMessage("Unsaved schedule changes were reverted."); };
+  const discardScheduleChanges = () => { setWeeks(savedWeeks); setSaveFailed(false); setMessage("Unsaved schedule changes were reverted."); };
 
-  const saveAvailability = async () => {
-    if (hasInvalidHours) return;
+  const saveAvailability = useCallback(async () => {
+    if (hasInvalidHours || saving || loading || !staff.length) return;
     setSaving(true);
+    setSaveFailed(false);
     setMessage("");
-    const schedules = staff.flatMap((member) => WEEKDAYS.map(({ value }) => ({ staffProfileId: member.id, ...weeks[member.id][value] })));
+    const snapshot = weeks;
+    const schedules = staff.flatMap((member) => WEEKDAYS.map(({ value }) => ({ staffProfileId: member.id, ...snapshot[member.id][value] })));
     try {
       await availabilityService.save(schedules);
-      setSavedWeeks(weeks);
+      setSavedWeeks(snapshot);
       setMessage("Availability saved for this workspace.");
     } catch (saveError) {
-      setMessage(saveError.response?.data?.error?.message || "Schedule could not be saved. Check the connection and try again.");
+      const responseMessage = saveError.response?.data?.error?.message || saveError.response?.data?.message;
+      const failureMessage = responseMessage || (saveError.response
+        ? `The server could not save this schedule (HTTP ${saveError.response.status}). Try again; if it continues, check the backend log.`
+        : "Could not reach the server. Check that the backend is running and try again.");
+      setSaveFailed(true);
+      setMessage(failureMessage);
     } finally {
       setSaving(false);
     }
-  };
+  }, [hasInvalidHours, loading, saving, staff, weeks]);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges || saving || loading || !staff.length || hasInvalidHours || saveFailed) return undefined;
+    const timer = window.setTimeout(() => saveAvailability(), 700);
+    return () => window.clearTimeout(timer);
+  }, [hasInvalidHours, hasUnsavedChanges, loading, saveAvailability, saveFailed, saving, staff.length]);
 
   const addTimeOff = async (event) => {
     event.preventDefault();
@@ -189,10 +221,9 @@ export default function AvailabilityPage() {
   };
 
   return (
-    <main className="tenant-admin-availability grid gap-6 pb-8 text-slate-900 space-y-6">
+    <main className="tenant-admin-availability grid gap-6 pb-8 text-slate-900">
       <PageHeader
         title="Availability Management"
-        description="Plan weekly hours and time off for each team member."
       >
         <button
           type="button"
@@ -210,11 +241,11 @@ export default function AvailabilityPage() {
           className="inline-flex items-center gap-2 rounded-xl border border-violet-700 bg-violet-700 px-3.5 py-2 text-sm font-semibold text-white shadow-2xs hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer transition"
         >
           <Save className="h-4 w-4" aria-hidden="true" />
-          {saving ? "Saving…" : "Save schedule"}
+          {saving ? "Saving…" : "Save now"}
         </button>
       </PageHeader>
 
-      {message && (
+      {message && !saveFailed && (
         <p role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-2xs">
           {message}
         </p>
@@ -241,14 +272,11 @@ export default function AvailabilityPage() {
             />
             <div className="relative z-10">
               <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-violet-200">
-                Team availability
+                Availability
               </span>
-              <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
-                Schedules that keep work moving.
+              <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                Staff schedules
               </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-violet-100/90">
-                Balance regular opening hours with time off, all in one weekly view.
-              </p>
             </div>
             <div className="relative z-10 grid gap-1.5 text-xs font-semibold text-violet-100 sm:w-56">
               <span className="tracking-wide">Team Member</span>
@@ -316,12 +344,12 @@ export default function AvailabilityPage() {
                   Opening hours
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Set the working days and hours for {staffName(staff.find((member) => member.id === selectedStaffId) || {})}.
+                  Changes save automatically for {staffName(staff.find((member) => member.id === selectedStaffId) || {})}. Existing bookings remain confirmed; these hours apply to new bookings.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${hasUnsavedChanges ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}`}>
-                  {hasUnsavedChanges ? "Unsaved changes" : "All changes saved"}
+                <span title={saveFailed ? message : undefined} className={`rounded-full px-3 py-1 text-xs font-semibold ${saveFailed || hasInvalidHours ? "border border-rose-200 bg-rose-50 text-rose-700" : saving || hasUnsavedChanges ? "border border-amber-200 bg-amber-50 text-amber-800" : "border border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+                  {saveFailed ? "Save failed" : hasInvalidHours ? "Check hours" : saving ? "Saving…" : hasUnsavedChanges ? "Saving shortly…" : "All changes saved"}
                 </span>
                 {hasUnsavedChanges && (
                   <button
@@ -336,6 +364,12 @@ export default function AvailabilityPage() {
                 )}
               </div>
             </div>
+
+            {saveFailed && (
+              <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                {message}
+              </p>
+            )}
 
             {hasInvalidHours && (
               <p className="py-3 text-sm font-medium text-rose-700">

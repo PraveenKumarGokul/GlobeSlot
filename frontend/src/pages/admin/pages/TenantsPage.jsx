@@ -1142,10 +1142,6 @@ export default function TenantsPage() {
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Tenant Management
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-            Monitor and manage organizations assigned to your administrative
-            authority across all business categories.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">

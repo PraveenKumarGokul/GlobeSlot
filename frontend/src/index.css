@@ -318,7 +318,7 @@
   --sidebar-ring: var(--primary-violet);
 }
 
-/* Theme switching is instantaneous with zero delay, transitions, or animations. */
+
 .theme-transitioning,
 .theme-transitioning *,
 .theme-transitioning *::before,
@@ -327,8 +327,6 @@
   animation: none !important;
 }
 
-/* Help & Support uses a dense set of slate utility colors. Keep its cards,
-   FAQ rows, ticket table, inputs, and dialogs readable in the dashboard theme. */
 [data-theme="dark"] .support-center :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-100"]),
 [data-theme="dark"] .support-center-modal :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-100"]) {
   background-color: #1a182f !important;
@@ -371,10 +369,6 @@
   background-color: #26223f !important;
 }
 
-/* Help & Support ticket pages (super admin + admin): rose action buttons use
-   border/hover tokens the generic .dark rules miss; tint them instead of
-   leaving literal light-pink borders on the dark theme. Blue/emerald tokens
-   remap via the theme palette and global status rules. */
 :is(.dark, [data-theme="dark"]) :is(.super-support, .admin-support) [class~="border-rose-200"] {
   border-color: rgba(239, 68, 68, 0.4) !important;
 }
@@ -405,8 +399,8 @@
   --tw-ring-color: rgba(232, 121, 165, 0.35) !important;
 }
 
-/* Staff appointments page uses dense slate utilities; tune its surfaces and
-   typography to the shared Dark Rose theme while preserving status colors. */
+
+
 [data-theme="dark"] .staff-appointments :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
   background-color: #1F1219 !important;
 }
@@ -476,8 +470,8 @@
   color: #F0DCE6 !important;
 }
 
-/* Day-view status chips use tinted slate/emerald/amber surfaces with opacity
-   variants the generic .dark rules do not catch; keep their status colors. */
+
+
 [data-theme="dark"] .staff-appointments [class~="bg-emerald-50/80"] {
   background-color: rgba(16, 185, 129, 0.15) !important;
   color: #34D399 !important;
@@ -767,11 +761,11 @@
   color: #F6BED2 !important;
 }
 
-/* Staff dashboard, leave requests, assigned services, and performance pages:
-   slate utilities (including opacity variants such as bg-slate-50/80) are not
-   remapped by the generic .dark rules, so retune their surfaces and typography
-   to the shared Dark Rose theme here. Status tints on emerald/amber/rose badges
-   stay handled by the global rules. */
+
+
+
+
+
 [data-theme="dark"] :is(.staff-dashboard, .staff-leave-requests, .staff-services, .staff-performance) :is([class~="bg-white"], [class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"], [class~="bg-slate-100"], [class~="bg-slate-100/70"]) {
   background-color: #1F1219 !important;
 }
@@ -1178,8 +1172,8 @@ body:has(.modal-backdrop-active) main {
   border: 1px solid var(--border-std);
 }
 
-/* Tenant admin dashboard: slate surfaces/typography plus emerald/amber status
-   tints, scoped to the page. Violet tokens remap via the theme palette. */
+
+
 :is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -1236,9 +1230,9 @@ body:has(.modal-backdrop-active) main {
   border-color: var(--border-std) !important;
 }
 
-/* These selected states use text-violet-100 in dark mode, but the app's
-   violet-100 token is a dark surface shade. Pin foreground and background
-   explicitly so the active date range and status filter remain readable. */
+
+
+
 :is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [aria-label="Select date range"] [aria-pressed="true"],
 :is(.dark, [data-theme="dark"]) .tenant-admin-dashboard [aria-label="Filter appointments by status"] [aria-pressed="true"] {
   background-color: var(--primary-violet) !important;
@@ -1251,9 +1245,9 @@ body:has(.modal-backdrop-active) main {
   color: var(--primary-text) !important;
 }
 
-/* Tenant admin appointments: slate surfaces/typography plus emerald/amber/rose
-   status tints, scoped to the page. Violet and blue tokens remap via the theme
-   palette; solid buttons keep the app-wide pattern. */
+
+
+
 :is(.dark, [data-theme="dark"]) .tenant-admin-appointments [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -1270,8 +1264,8 @@ body:has(.modal-backdrop-active) main {
   color: var(--accent-violet) !important;
 }
 
-/* Daily agenda segmented control: the track, active pill and hover state need
-   distinct tones in dark mode or the control dissolves into the header strip. */
+
+
 .tenant-admin-appointments .agenda-filter-track {
   border: 1px solid var(--border-std);
   background: var(--soft-bg);
@@ -1372,9 +1366,9 @@ body:has(.modal-backdrop-active) main {
   color: #fda4af !important;
 }
 
-/* Tenant admin staff management: slate surfaces/typography plus emerald/amber/
-   rose status tints, scoped to the page and its two modals. Violet and blue
-   tokens remap via the theme palette; solid buttons keep the app pattern. */
+
+
+
 .tenant-admin-staff .staff-status-tabs {
   border: 1px solid var(--border-std);
   background: var(--soft-bg);
@@ -1570,9 +1564,9 @@ body:has(.modal-backdrop-active) main {
   color: #fda4af !important;
 }
 
-/* Tenant admin reports & analytics: slate surfaces/typography plus emerald/
-   amber/rose status tints, scoped to the page. Violet tokens remap via the
-   theme palette. */
+
+
+
 :is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -1625,7 +1619,7 @@ body:has(.modal-backdrop-active) main {
   border-color: var(--border-std) !important;
 }
 
-/* Confirmed chips use sky blue so they stay distinct from the pink accent. */
+
 :is(.dark, [data-theme="dark"]) .tenant-admin-reports [class~="bg-sky-50"] {
   background-color: color-mix(in srgb, #0ea5e9 14%, var(--surface-raised)) !important;
 }
@@ -1634,9 +1628,9 @@ body:has(.modal-backdrop-active) main {
   color: #7dd3fc !important;
 }
 
-/* Tenant admin hero banners: the light rule pins the background to
-   --primary-violet, which flips to bright pink in dark mode; re-skin with the
-   deep rose gradient and muted accent text. */
+
+
+
 :is(.dark, [data-theme="dark"]) .tenant-admin-pages .tenant-admin-hero {
   background-color: var(--surface-raised) !important;
   background-image: linear-gradient(135deg, #472337, #2B1922) !important;
@@ -1659,7 +1653,7 @@ body:has(.modal-backdrop-active) main {
   color: #fda4af !important;
 }
 
-/* Tenant service catalog surfaces and text adapt as a unit in dark mode. */
+
 .tenant-admin-services .service-status-tabs {
   border: 1px solid var(--border-std);
   background: var(--soft-bg);
@@ -1827,7 +1821,7 @@ body:has(.modal-backdrop-active) main {
   border-color: var(--border-std) !important;
 }
 
-/* Tenant branch directory and schedule editor use the active theme tokens. */
+
 :is(.dark, [data-theme="dark"]) .tenant-admin-branches .branch-overview-hero {
   background: linear-gradient(120deg, #36202c 0%, #25161e 60%, #1f1219 100%) !important;
 }
@@ -1951,7 +1945,7 @@ body:has(.modal-backdrop-active) main {
   background-color: color-mix(in srgb, #f43f5e 18%, var(--surface-raised)) !important;
 }
 
-/* Tenant organization settings form follows the selected theme throughout. */
+
 :is(.dark, [data-theme="dark"]) .tenant-admin-organization-settings [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -2021,9 +2015,9 @@ body:has(.modal-backdrop-active) main {
   color: #86efac !important;
 }
 
-/* Billing uses blue utilities in the light palette. Keep the same semantic
-   blue accent in dark mode while remapping its pale surfaces and slate
-   structure to the app's raised surfaces for consistent contrast. */
+
+
+
 :is(.dark, [data-theme="dark"]) .tenant-admin-billing [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -2119,8 +2113,8 @@ body:has(.modal-backdrop-active) main {
   background-color: var(--white-surface) !important;
 }
 
-/* Tenant Admin profile surfaces, metadata cards, and status accents. */
-/* Light theme palette & typography */
+
+
 .tenant-admin-profile .tenant-admin-profile-hero,
 .tenant-admin-pages .tenant-admin-profile-hero {
   background-color: #472337 !important;
@@ -2617,10 +2611,10 @@ body:has(.modal-backdrop-active) main {
   background-color: var(--soft-bg) !important;
 }
 
-/* Subscription & Plan Management (super admin): the page and its modals use
-   dense slate utilities plus raw emerald/amber/rose status tints; scope their
-   surfaces, typography, chips, inputs and hovers to the shared Dark Rose
-   theme. Solid colored buttons keep the app-wide pattern. */
+
+
+
+
 :is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -2679,7 +2673,7 @@ body:has(.modal-backdrop-active) main {
   color: var(--secondary-text) !important;
 }
 
-/* Status chips, banners and tinted action rows. */
+
 :is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) :is([class~="bg-emerald-50"], [class~="bg-emerald-50/60"], [class~="bg-emerald-50/80"]) {
   background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
 }
@@ -2740,7 +2734,7 @@ body:has(.modal-backdrop-active) main {
   color: #fda4af !important;
 }
 
-/* Neutral strong-action buttons (Done / Save) switch to the rose surface. */
+
 :is(.dark, [data-theme="dark"]) :is(.super-subscriptions, .super-subscriptions-modal) [class~="bg-slate-900"] {
   background-color: #472337 !important;
 }
@@ -2749,11 +2743,11 @@ body:has(.modal-backdrop-active) main {
   background-color: #5A3448 !important;
 }
 
-/* Admin Management & Platform Users (super admin): the pages and their
-   portaled modals use slate utilities with opacity variants the generic .dark
-   rules miss; scope their surfaces, typography, chips, inputs and hovers to
-   the shared Dark Rose theme. Solid colored buttons keep the app-wide
-   pattern. */
+
+
+
+
+
 :is(.dark, [data-theme="dark"]) :is(.super-admins, .super-admins-modal, .super-users, .super-users-modal) [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -2820,7 +2814,7 @@ body:has(.modal-backdrop-active) main {
   color: var(--primary-text) !important;
 }
 
-/* Status pills: Active / Suspended chips and tinted rows keep status colors. */
+
 :is(.dark, [data-theme="dark"]) :is(.super-admins, .super-admins-modal, .super-users, .super-users-modal) :is([class~="bg-emerald-50"], [class~="bg-emerald-50/60"], [class~="bg-emerald-50/80"]) {
   background-color: color-mix(in srgb, #22c55e 14%, var(--surface-raised)) !important;
 }
@@ -2873,9 +2867,9 @@ body:has(.modal-backdrop-active) main {
   color: #fcd34d !important;
 }
 
-/* Billing & Invoices (super admin): same treatment as Subscriptions — slate
-   surfaces/typography plus emerald & amber status tints, scoped to the page
-   and its modals. Blue/indigo tokens remap via the theme palette. */
+
+
+
 :is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -2940,8 +2934,8 @@ body:has(.modal-backdrop-active) main {
   background-color: color-mix(in srgb, #f59e0b 24%, var(--surface-raised)) !important;
 }
 
-/* Download action keeps a cool blue tint (sky does not remap to the rose
-   palette, so it stays visibly distinct from the pink primary). */
+
+
 :is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) [class~="bg-sky-50"] {
   background-color: color-mix(in srgb, #38bdf8 14%, var(--surface-raised)) !important;
 }
@@ -2958,7 +2952,7 @@ body:has(.modal-backdrop-active) main {
   color: #7dd3fc !important;
 }
 
-/* Neutral strong-action buttons switch to the rose surface. */
+
 :is(.dark, [data-theme="dark"]) :is(.super-billing, .super-billing-modal) [class~="bg-slate-900"] {
   background-color: #472337 !important;
 }
@@ -2967,10 +2961,10 @@ body:has(.modal-backdrop-active) main {
   background-color: #5A3448 !important;
 }
 
-/* Report & Analytics (super admin): slate surfaces/typography plus emerald,
-   amber and rose status tints, scoped to the page. Blue/purple/indigo tokens
-   remap via the theme palette; solid chart dots and the dark toast/tooltips
-   stay as-is. */
+
+
+
+
 :is(.dark, [data-theme="dark"]) .super-reports [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -3039,10 +3033,10 @@ body:has(.modal-backdrop-active) main {
   color: #fda4af !important;
 }
 
-/* Global Platform Settings (super admin): slate surfaces/typography, inputs,
-   toggle switches and emerald/amber/rose status tints, scoped to the page and
-   its modal. Blue/indigo/purple tokens remap via the theme palette; solid
-   colored buttons keep the app-wide pattern. */
+
+
+
+
 :is(.dark, [data-theme="dark"]) :is(.super-settings, .super-settings-modal) [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -3207,9 +3201,9 @@ body:has(.modal-backdrop-active) main {
   to { opacity: 1; }
 }
 
-/* Customer profile page: cards, detail rows, address forms, edit dialogs, and
-   the country-code phone selector. Inputs need explicit focus/hover handling
-   because their focus:bg-white toggle would flash light otherwise. */
+
+
+
 :is(.dark, [data-theme="dark"]) .customer-profile [class~="bg-white"] {
   background-color: var(--surface-raised) !important;
 }
@@ -3330,7 +3324,7 @@ body:has(.modal-backdrop-active) main {
   background-color: var(--soft-bg) !important;
 }
 
-/* Step 5 & Booking confirmation theme enhancements */
+
 :is(.dark, [data-theme="dark"]) .customer-book-appointment :is([class~="bg-blue-50"], [class~="bg-blue-50/50"], [class~="bg-blue-50/80"], [class~="bg-blue-100/70"]) {
   background-color: rgba(232, 121, 165, 0.15) !important;
   border-color: rgba(232, 121, 165, 0.3) !important;
@@ -3361,8 +3355,8 @@ body:has(.modal-backdrop-active) main {
   border-color: var(--primary-violet) !important;
 }
 
-/* Interactive calendar: unavailable day cells stay dark, and the selected
-   date pill gets dark ink on the pink accent (matches the time slots). */
+
+
 :is(.dark, [data-theme="dark"]) .customer-book-appointment [class~="bg-slate-100/50"] {
   background-color: rgba(255, 255, 255, 0.06) !important;
 }
@@ -3385,10 +3379,10 @@ body:has(.modal-backdrop-active) main {
   color: #190D14 !important;
 }
 
-/* My Appointments and Browse Services pages render dense slate utilities plus
-   raw cyan/red chips and uncovered status-tint hovers; scope their surfaces,
-   typography, badges, buttons and hovers to the shared Dark Rose theme,
-   including their modals. */
+
+
+
+
 :is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -3427,8 +3421,8 @@ body:has(.modal-backdrop-active) main {
   color: var(--muted-text);
 }
 
-/* Status chips and tinted banners: extend the generic translucent tints to the
-   shades and hover variants this page uses that the global rules miss. */
+
+
 :is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="text-rose-900"], [class~="text-rose-950"], [class~="text-rose-800"], [class~="text-rose-800/80"], [class~="text-rose-700"], [class~="text-rose-600"], [class~="text-rose-500"]) {
   color: #F87171 !important;
 }
@@ -3437,8 +3431,8 @@ body:has(.modal-backdrop-active) main {
   border-color: rgba(239, 68, 68, 0.35) !important;
 }
 
-/* Account Settings extras: filled rose/emerald chips, tinted delete card,
-   notice dismiss hovers. */
+
+
 :is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) :is([class~="bg-rose-100"]) {
   background-color: rgba(239, 68, 68, 0.18) !important;
 }
@@ -3455,8 +3449,8 @@ body:has(.modal-backdrop-active) main {
   background-color: rgba(239, 68, 68, 0.25) !important;
 }
 
-/* Help & Support page uses semantic base-* tokens (now mapped above) plus a
-   few raw status colors; brighten them for the Dark Rose theme. */
+
+
 :is(.dark, [data-theme="dark"]) :is(.customer-support, .customer-support-modal) [class~="text-emerald-600"] {
   color: #34D399 !important;
 }
@@ -3473,8 +3467,8 @@ body:has(.modal-backdrop-active) main {
   background-color: rgba(239, 68, 68, 0.25) !important;
 }
 
-/* My Profile hero banner: the blue gradient remaps to light pink in dark
-   mode; the JSX carries dark: variants, this mirrors them for safety. */
+
+
 :is(.dark, [data-theme="dark"]) .customer-profile .profile-hero {
   background-image: linear-gradient(135deg, #472337, #2B1922) !important;
   border: 1px solid #472B39;
@@ -3525,7 +3519,7 @@ body:has(.modal-backdrop-active) main {
   background-color: #F097B9 !important;
 }
 
-/* My Profile: actionable buttons show the pointer cursor (disabled stays default). */
+
 .customer-profile button:not(:disabled) {
   cursor: pointer;
 }
@@ -3567,7 +3561,7 @@ body:has(.modal-backdrop-active) main {
   background-color: rgba(245, 158, 11, 0.1) !important;
 }
 
-/* Raw cyan/red chips (category + rejected badges) have no global dark rules. */
+
 :is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="bg-cyan-50"] {
   background-color: rgba(6, 182, 212, 0.15) !important;
 }
@@ -3592,7 +3586,7 @@ body:has(.modal-backdrop-active) main {
   border-color: rgba(239, 68, 68, 0.35) !important;
 }
 
-/* Card footer buttons flip to white on hover in light mode; keep them dark. */
+
 :is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-bookings-modal, .customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="hover:bg-white"]:hover {
   background-color: var(--surface-raised) !important;
 }
@@ -3613,16 +3607,16 @@ body:has(.modal-backdrop-active) main {
   color: #F0DCE6 !important;
 }
 
-/* Active status-filter tab: bg-white resolves darker than its slate-100
-   container in dark mode, so lift it onto a lighter pill with theme accent. */
+
+
 :is(.dark, [data-theme="dark"]) :is(.customer-bookings, .customer-history) .status-tab-active {
   background-color: #3B2330 !important;
   color: #F2A9C7 !important;
   box-shadow: inset 0 0 0 1px rgba(232, 121, 165, 0.35), 0 1px 2px rgba(0, 0, 0, 0.4) !important;
 }
 
-/* Browse Services / Payment History extras: search input tint + focus
-   surface, bookmark hover, tinted badge rings, table row hover. */
+
+
 :is(.dark, [data-theme="dark"]) :is(.customer-services, .customer-services-modal, .customer-history, .customer-history-modal, .customer-addresses, .customer-addresses-modal, .customer-settings, .customer-settings-modal, .customer-profile, .customer-profile-modal) [class~="bg-slate-50/60"] {
   background-color: var(--soft-bg) !important;
 }
@@ -3647,7 +3641,7 @@ body:has(.modal-backdrop-active) main {
   --tw-ring-color: rgba(245, 158, 11, 0.3) !important;
 }
 
-/* Shared neutral hover treatment for controls and rows in both themes. */
+
 :root {
   --interactive-hover-bg: #f3edff;
 }
@@ -3674,8 +3668,8 @@ body:has(.modal-backdrop-active) main {
   }
 }
 
-/* Customer profile palette and type scale, with explicit values to avoid
-   clashes between light and dark utility variants. */
+
+
 .customer-profile .profile-hero {
   background: linear-gradient(130deg, #FFF1F6 0%, #FCE7F3 100%) !important;
   border: 1px solid #F3C3D7 !important;
@@ -3832,7 +3826,7 @@ body:has(.modal-backdrop-active) main {
   background: #F097B9 !important;
 }
 
-/* Supplemental Customer Profile & Modal Dark Theme Refinements */
+
 :is(.dark, [data-theme="dark"]) .customer-profile-modal .bg-white {
   background-color: #21141B !important;
   border-color: #4A2B3B !important;
@@ -3876,8 +3870,8 @@ body:has(.modal-backdrop-active) main {
   color: #F5B4CC !important;
 }
 
-/* Project-wide dark theme fallback for pages and components that still use
-   the shared slate/gray utility palette without page-specific dark variants. */
+
+
 :is(.dark, [data-theme="dark"]) [class~="bg-white"] {
   background-color: var(--white-surface) !important;
 }
@@ -4125,4 +4119,116 @@ body:has(.modal-backdrop-active) main {
 
 :root:not(.dark):not([data-theme="dark"]) .super-admin-dashboard .dashboard-welcome-banner p {
   color: var(--secondary-text);
+}
+
+
+:root:not(.dark):not([data-theme="dark"]) .tenant-admin-pages .tenant-admin-hero {
+  background-color: var(--white-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--border-std) !important;
+  border-radius: 1.5rem !important;
+  color: var(--primary-text) !important;
+  box-shadow: 0 1px 3px rgb(25 13 20 / 7%);
+}
+
+:root:not(.dark):not([data-theme="dark"]) .tenant-admin-pages .tenant-admin-hero :is(
+  h1, h2, h3, strong, [class~="text-white"]
+) {
+  color: var(--primary-text) !important;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .tenant-admin-pages .tenant-admin-hero :is(
+  [class~="text-white/90"], [class~="text-white/85"], [class~="text-white/80"],
+  [class~="text-violet-100"], [class~="text-violet-100/90"], [class~="text-violet-200"],
+  [class~="text-violet-200/90"]
+) {
+  color: var(--secondary-text) !important;
+}
+
+:root:not(.dark):not([data-theme="dark"]) .tenant-admin-pages .tenant-admin-hero :is(
+  [class~="bg-white/10"], [class~="bg-white/15"]
+) {
+  background-color: color-mix(in srgb, var(--primary-violet) 7%, var(--white-surface)) !important;
+  border-color: color-mix(in srgb, var(--primary-violet) 18%, var(--border-std)) !important;
+}
+
+.tenant-admin-pages .tenant-admin-hero [class~="blur-2xl"] {
+  display: none !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-pages .tenant-admin-hero {
+  background-color: var(--surface-raised) !important;
+  background-image: none !important;
+  border: 1px solid var(--border-std) !important;
+  border-radius: 1.5rem !important;
+  color: var(--primary-text) !important;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 22%);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-pages .tenant-admin-hero :is(
+  h1, h2, h3, strong, [class~="text-white"]
+) {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-pages .tenant-admin-hero :is(
+  [class~="text-white/90"], [class~="text-white/85"], [class~="text-white/80"],
+  [class~="text-violet-100"], [class~="text-violet-100/90"], [class~="text-violet-200"],
+  [class~="text-violet-200/90"]
+) {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-pages .tenant-admin-hero :is(
+  [class~="bg-white/10"], [class~="bg-white/15"]
+) {
+  background-color: color-mix(in srgb, var(--primary-violet) 12%, var(--surface-raised)) !important;
+  border-color: color-mix(in srgb, var(--primary-violet) 24%, var(--border-std)) !important;
+}
+
+
+.tenant-admin-services button.service-suggestion-action {
+  color: var(--primary-violet) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services .service-suggestions-panel {
+  border-color: var(--border-std) !important;
+  background-color: color-mix(in srgb, var(--primary-violet) 7%, var(--main-bg)) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services article.service-suggestion-card {
+  border-color: var(--border-std) !important;
+  background-color: var(--surface-raised) !important;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services .service-suggestion-card h3 {
+  color: var(--primary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services .service-suggestion-card p {
+  color: var(--secondary-text) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services .service-suggestion-duration {
+  background-color: color-mix(in srgb, var(--primary-violet) 15%, var(--surface-raised)) !important;
+  color: var(--primary-violet) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services button.service-suggestion-action {
+  border-color: transparent !important;
+  background-color: var(--primary-violet) !important;
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services button.service-suggestion-action :is(svg, span) {
+  color: #190D14 !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-services button.service-suggestion-action:hover {
+  background-color: var(--primary-hover) !important;
+}
+
+:is(.dark, [data-theme="dark"]) .tenant-admin-pages :is(.divide-slate-100, .divide-slate-200) > * {
+  border-color: var(--border-std);
 }

@@ -2,7 +2,6 @@ import { memo } from "react";
 
 function PageHeader({
   title,
-  subtitle,
   badge,
   actions,
   className = "",
@@ -18,11 +17,6 @@ function PageHeader({
           </h1>
           {badge && <div className="shrink-0">{badge}</div>}
         </div>
-        {subtitle && (
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-xl">
-            {subtitle}
-          </p>
-        )}
       </div>
 
       {actions && (

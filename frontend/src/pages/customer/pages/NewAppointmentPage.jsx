@@ -5,7 +5,6 @@ import paymentService from "../../../services/paymentService.js";
 import authService, { addressService } from "../../../services/authService.js";
 import ServicePicker from "../components/ServicePicker.jsx";
 import ThemedSelect from "../../../components/common/ThemedSelect.jsx";
-import { useThemeContext } from "../../../context/ThemeContext.jsx";
 
 let razorpayScriptPromise = null;
 
@@ -227,7 +226,6 @@ const StepNavigation = ({ onPrevious, onContinue, nextLabel }) => (
 );
 
 export default function NewAppointmentPage() {
-  const { platformBranding } = useThemeContext();
   const [searchParams] = useSearchParams();
   const preselectedServiceId = searchParams.get("service") || null;
   const preselectedCategory = searchParams.get("category") || null;
@@ -1702,14 +1700,6 @@ export default function NewAppointmentPage() {
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight mt-1">
               Book an Appointment
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              Schedule your appointment across shops, hospitals, clinics,
-              service desks, and pharmacies. Explore offerings, choose your
-              branch and specialist, and pick an time slot.
-            </p>
-            {platformBranding.branding.tagline && (
-              <p className="text-xs text-slate-400">{platformBranding.branding.tagline}</p>
-            )}
           </div>
         </div>
       </div>

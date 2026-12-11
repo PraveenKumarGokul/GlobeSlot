@@ -100,12 +100,21 @@ function streamNotifications(req, res) {
   res.write("data: " + JSON.stringify({ type: "CONNECTED" }) + "\n\n");
 
   const onNotification = (notification) => {
-    if (notificationService.canUserReceive(notification, req.user)) {
+    if (notificationService.canUserReceive(notification, req.user) && !res.writableEnded) {
       res.write("data: " + JSON.stringify({ type: "NOTIFICATION", data: notification }) + "\n\n");
     }
   };
 
+  const onTenantEvent = (event) => {
+    const role = String(req.user?.role || "").toUpperCase();
+    const businessId = req.user?.businessId || req.user?.tenant?.business?.id;
+    if (["BUSINESS", "TENANT_ADMIN", "STAFF"].includes(role) && event.businessId === businessId && !res.writableEnded) {
+      res.write("data: " + JSON.stringify({ type: event.type, data: event.data }) + "\n\n");
+    }
+  };
+
   notificationService.notificationBroker.on("notification", onNotification);
+  notificationService.notificationBroker.on("tenant-event", onTenantEvent);
 
   const heartbeatInterval = setInterval(() => {
     res.write(": heartbeat\n\n");
@@ -114,6 +123,7 @@ function streamNotifications(req, res) {
   req.on("close", () => {
     clearInterval(heartbeatInterval);
     notificationService.notificationBroker.removeListener("notification", onNotification);
+    notificationService.notificationBroker.removeListener("tenant-event", onTenantEvent);
     res.end();
   });
 }

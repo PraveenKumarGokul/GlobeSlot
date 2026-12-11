@@ -355,9 +355,6 @@ export default function SubscriptionsPage() {
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Subscription Monitoring
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
-            Real-time multi-tenant subscription oversight, recurring billing cycles, plan utilization, and account status across all GlobeSlot business categories.
-          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
